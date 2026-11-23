@@ -10,7 +10,7 @@
 {{-- review  → fuchsia/primary, scan-search, Review --}}
 
 @props([
-    'label' => __('ui.button.review.review'),
+    'label' => __('translation-workbench.tabs.review'),
     'icon' => true,
     'type' => 'button',
     'size' => null,

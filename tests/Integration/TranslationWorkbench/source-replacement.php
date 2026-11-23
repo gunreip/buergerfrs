@@ -105,6 +105,32 @@ try {
     $rows[0]['source_line'] = 3;
     $reject(fn () => $planner->build('example.php', $bytes, $rows, $edits, $scanner), 'stale for finding #10');
 
+    // A stale coordinate on an edited line must not block untouched ambiguous calls elsewhere.
+    $movedBytes = "<?php\n__('Old');\n__('Save');\n__('Old');\n";
+    $movedEdits = $edits;
+    $movedEdits[0]['edit']['offset'] = strpos($movedBytes, "'Save'");
+    $movedPlan = $planner->build('example.php', $movedBytes, $rows, $movedEdits, $scanner);
+    $check(array_column($movedPlan['transitions'], 'predecessor') === [11], 'Unresolved neighbour was moved or linked by an unrelated replacement');
+    $check(substr_count($movedPlan['after'], "__('Old')") === 2, 'Unrelated ambiguous occurrences were changed');
+    // An actual candidate on the edited line still requires resolution.
+    $sameLineBytes = str_replace("__('Save');", "__('Save'); __('Old');", $movedBytes);
+    $reject(fn () => $planner->build('example.php', $sameLineBytes, $rows, $movedEdits, $scanner), 'stale for finding #10');
+    // Multiline edits cannot use the independent-line exemption.
+    $multilineEdits = $movedEdits;
+    $multilineEdits[0]['edit']['replacement'] .= "\n";
+    $reject(fn () => $planner->build('example.php', $movedBytes, $rows, $multilineEdits, $scanner), 'stale for finding #10');
+
+    $dynamicParent = "__(['current' => __('Save')]['current'])";
+    $dynamicBytes = "<?php\n".$dynamicParent.";\n";
+    $dynamicRows = [
+        ['id' => 10, 'source_line' => 2, 'source_column' => 1, 'raw_expression' => $dynamicParent, 'raw_source_code_literal' => null],
+        ['id' => 11, 'source_line' => 2, 'source_column' => strpos($dynamicParent, "__('Save')") + 1,
+            'raw_expression' => "__('Save')", 'raw_source_code_literal' => 'Save', 'key_id' => 9],
+    ];
+    $dynamicEdits = $edits;
+    $dynamicEdits[0]['edit']['offset'] = strpos($dynamicBytes, "'Save'");
+    $reject(fn () => $planner->build('example.php', $dynamicBytes, $dynamicRows, $dynamicEdits, $scanner), 'overlaps the edited argument: finding #10');
+
     $scan = (string) Str::uuid();
     $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed','{}',now())", [$scan]);
     $editor = new GenerationEditor($db);
@@ -128,6 +154,11 @@ try {
     };
     $preview = fn ($id) => (new SourceReplacementPreview)->inspect($editor->inspect($id, 'en'), 'en', $dir, $dir.'/lang');
     [$id, $file, $original] = $make('one.php');
+    $check($editor->workflowQueueCounts() === [
+        'translations' => $editor->translationTasks('', 1)->total(),
+        'review' => $editor->reviewWorklist()->page('', 1)->total(),
+        'publication' => $editor->reviewWorklist()->publicationPage('', 1)->total(),
+    ], 'Statistics must use the current worklist totals');
     $exact = fn (string $search, bool $case = false) => $editor->page($search, (string) $id, 'active', 1,
         caseSensitive: $case, wholeLiteral: true)->total();
     $check($exact('Save') === 1 && $exact('save') === 1 && $exact('save', true) === 0, 'Whole literal case matching');
@@ -136,6 +167,7 @@ try {
     $run = $writer->prepare($id, 'en', $preview($id)['fingerprint'], 7, 'Replace this source call');
     $check(file_get_contents($dir.'/one.php') === $original, 'Preparation wrote source');
     $check($writer->inspect($run)['state'] === 'pending', 'Prepared plan not durable');
+    $check($editor->pendingSourceReplacementFiles() === 1, 'Statistics must count the prepared file');
     $reject(fn () => $writer->prepare($id, 'en', $preview($id)['fingerprint'], 7, 'Duplicate plan'), 'open source replacement');
     $reject(fn () => $writer->apply($run, 8), 'preparing user');
     $reject(fn () => $writer->apply($run, 7, function () {
@@ -152,11 +184,13 @@ try {
     });
     $successor = $result['successors'][0]['successor'];
     $check($writer->inspect($run)['state'] === 'complete', 'No complete receipt');
+    $check($editor->pendingSourceReplacementFiles() === 0, 'Statistics must exclude the completed file');
     $check($editor->inspect($successor, 'en')['review']['approved'], 'Single replacement invalidated source approval');
     $old = $editor->inspect($id, 'en')['finding'];
     $new = $editor->inspect($successor, 'en')['finding'];
     $check($old['status'] === 'obsolete' && $old['raw_expression'] === $raw['raw_expression'], 'Original capture not preserved');
     $check($new['predecessor_id'] === $id && $new['key_id'] === $raw['key_id'], 'Wrong successor link');
+    $check($new['assignment_reason'] === 'Assign explicit key', 'Replacement must show the original reason for the carried assignment');
     $check($new['suggested_key'] === $raw['suggested_key'] && $new['raw_literal'] === null, 'Immutable suggestion or raw literal corrupted');
     $check($new['raw_source_code_literal'] === 'ui.button.save' && $new['suggested_literal'] === 'Save', 'Successor capture not derived by scanner');
     $check(file_get_contents($dir.'/one.php') === str_replace("__('Save')", "__('ui.button.save')", $original), 'Source contents differ');
@@ -169,6 +203,7 @@ try {
     $run2 = $writer->prepare($next, 'en', $preview($next)['fingerprint'], 7, 'Second source');
     $writer->close($run2, 7, 'Leave source unchanged');
     $check($writer->inspect($run2)['state'] === 'closed', 'Closure not recorded');
+    $check($editor->pendingSourceReplacementFiles() === 0, 'Statistics must exclude the closed file');
     $reject(fn () => $writer->apply($run2, 7), 'Operation request changed');
     $run3 = $writer->prepare($next, 'en', $preview($next)['fingerprint'], 7, 'New plan');
     file_put_contents($dir.'/two.php', "<?php // external change\n");
@@ -342,6 +377,7 @@ try {
 
     $scanList = $editor->recentScans();
     $check(count($scanList) >= 6 && count($scanList) <= 20 && (int) $scanList[0]['removed'] === 1, 'Scan summary missing latest archival');
+    $check($editor->recentScans(1) === [$scanList[0]], 'Statistics must use the latest saved scan');
     $createdPage = $editor->scanPage($createdResult['scan'], 'created', 999);
     $check($createdPage->total() === 1 && $createdPage->currentPage() === 1 && (int) $createdPage->items()[0]['id'] === $fresh, 'Created scan results do not navigate to the captured finding');
     $removedPage = $editor->scanPage($scanList[0]['id'], 'removed', 1);
@@ -436,7 +472,7 @@ try {
     $reject(fn () => $editor->scanUsage($preservedResult['scan'], 'lines.php', 99), 'not found');
     file_put_contents($dir.'/lines.php', $beforeReview);
 
-    // Rewriting an inner call must not silently invalidate its stored enclosing call.
+    // A nested rewrite recaptures each affected call separately.
     file_put_contents($dir.'/lang/en/ui.php', "<?php return ['button' => ['save' => 'Save']];");
     [$outer, $nestedFile, $nestedBytes] = $make('nested.php', '', "__('Save', ['nested' => __('Save')])");
     $nestedItems = $scanner->scanSource($dir.'/nested.php', $nestedBytes)->values();
@@ -447,10 +483,29 @@ try {
     $editor->assign($inner, $context['finding']['key_id'], null, 7, 'Assign nested source');
     $context = $editor->inspect($inner, 'en');
     $editor->review($context['revision']['id'], $context['review']['fingerprint'], true, 7, 'Review nested source');
-    $operations = $q('SELECT count(*) FROM translation_workbench_operations')->fetchColumn();
-    $reject(fn () => $writer->prepare($inner, 'en', $preview($inner)['fingerprint'], 7, 'Overlapping rewrite'), 'overlaps the edited argument');
-    $check(file_get_contents($dir.'/nested.php') === $nestedBytes && $q('SELECT count(*) FROM translation_workbench_operations')->fetchColumn() === $operations, 'Rejected overlap left file changes or a prepared plan');
-    $check($editor->inspect($outer, 'en')['finding']['status'] === 'active' && $editor->inspect($inner, 'en')['finding']['status'] === 'active', 'Rejected overlap retired findings');
+    $outerList = $editor->page('', (string) $outer, 'active', 1)->items()[0];
+    $innerList = $editor->page('', (string) $inner, 'active', 1)->items()[0];
+    $check($outerList['nested_members'] === [$inner] && $innerList['nested_parents'] === [$outer],
+        'Findings must identify both sides of nesting even when only one row is visible');
+    $run = $writer->prepare($inner, 'en', $preview($inner)['fingerprint'], 7, 'Replace the inner call');
+    $check(file_get_contents($dir.'/nested.php') === $nestedBytes, 'Nested replacement preview wrote the file');
+    $nestedResult = $writer->apply($run, 7);
+    $nestedSuccessors = array_column($nestedResult['successors'], 'successor', 'predecessor');
+    $outerAfter = $editor->inspect($nestedSuccessors[$outer], 'en')['finding'];
+    $innerAfter = $editor->inspect($nestedSuccessors[$inner], 'en')['finding'];
+    $check($outerAfter['raw_expression'] === "__('Save', ['nested' => __('ui.button.save')])"
+        && $outerAfter['raw_literal'] === 'Save' && $outerAfter['key_id'] === $context['finding']['key_id']
+        && $innerAfter['raw_expression'] === "__('ui.button.save')" && $innerAfter['key_id'] === $context['finding']['key_id'],
+        'The enclosing and nested calls must preserve their separate captured arguments and assignments');
+    $check($writer->apply($run, 7) == $nestedResult, 'A nested rewrite retry must retain its original successors');
+    $nestedEvidence = ['ui.button.save' => ['value' => 'Save', 'provenance' => [
+        'path' => 'en/ui.php', 'sha256' => hash_file('sha256', $dir.'/lang/en/ui.php'),
+    ]]];
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $nestedScan = $rescan->apply((string) Str::uuid(), $rescan->prepare(['nested.php'], $nestedEvidence), actor: 7);
+        $check($nestedScan['confirmed'] === 2 && $nestedScan['created'] === [] && $nestedScan['moved'] === [] && $nestedScan['removed'] === [],
+            'An unchanged scan must confirm both successors without introducing findings: '.json_encode($nestedScan));
+    }
     $check($q('SELECT count(*) FROM public.translation_workbench_findings')->fetchColumn() == 1, 'Legacy data changed');
 
     // Suggested keys identify a lineage, not a shared translation key.
@@ -497,6 +552,7 @@ try {
     $result = $decisions->apply($op, $moveId, $moveKey, $plan['fingerprint'], 'moved', 7, 'Confirmed movement');
     $successor = $editor->inspect($result['successors'][0]['successor'], 'en')['finding'];
     $check((int) $successor['source_line'] === 4 && $successor['suggested_key'] === 'immutable.suggested.key' && (int) $successor['key_id'] === $moveKey, 'Movement lost position or immutable key/assignment');
+    $check($successor['assignment_reason'] === 'Assign explicit key', 'A position decision must show the reason attached to the carried key');
     $check($q('SELECT status FROM translation_workbench_findings WHERE id=?', [$moveId])->fetchColumn() === 'obsolete', 'Movement did not archive predecessor');
     $check($decisions->apply($op, $moveId, $moveKey, $plan['fingerprint'], 'moved', 7, 'Confirmed movement') == $result, 'Retry result differs');
     $check((int) $q('SELECT count(*) FROM translation_workbench_findings WHERE predecessor_id=?', [$moveId])->fetchColumn() === 1, 'Retry created duplicate successor');
@@ -556,6 +612,53 @@ try {
     $result = $decisions->apply($op, $duplicateId, null, $plan['fingerprint'], 'duplicate', 7, 'Verified both captures');
     $check($result['retained'] === $existingId && $result['archived'] === [$duplicateId], 'Duplicate archive receipt lost the finding references');
     $check($q("SELECT id FROM translation_workbench_findings WHERE source_file_id=? AND status='active'", [$duplicateFile])->fetchAll(PDO::FETCH_COLUMN) == [$existingId], 'Expected only the retained finding to stay active');
+
+    $groupScope = ['decision-extra.blade.php'];
+    $groupPath = $dir.'/'.$groupScope[0];
+    $header = "<h2>\n    {{ __('Group comparison label') }}\n</h2>";
+    $placeholder = "<x-input\n    :placeholder=\"__('Group comparison label')\"\n/>";
+    $bothCalls = $header."\n".$placeholder;
+    file_put_contents($groupPath, $bothCalls."\n{{ __('Group comparison label') }}");
+    $groupStart = $rescan->apply((string) Str::uuid(), $rescan->prepare($groupScope), actor: 7);
+    [$firstId, $secondId, $extraId] = $q('SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? ORDER BY source_line',
+        [$groupStart['scan']])->fetchAll(PDO::FETCH_COLUMN);
+    file_put_contents($groupPath, $header."\n\n".$placeholder);
+    $groupCheck = $issueEditor->sourceReplacementComparison($extraId, null)['decision'];
+    $group = $groupCheck['group'];
+    $check(count($group['stored']) === 3 && count($group['current']) === 2 && !$groupCheck['can_remove']
+        && $group['current']['2:8']['confirmed'] === [$firstId] && $group['current']['6:19']['confirmed'] === []
+        && $group['current']['6:19']['lines'][1] === [
+            'number' => 6, 'focus' => true, 'before' => '    :placeholder="',
+            'match' => "__('Group comparison label')", 'after' => '"',
+        ], 'Group comparison must show active findings, confirmed calls and the highlighted free target');
+    $reject(fn () => $decisions->apply((string) Str::uuid(), $extraId, null, $groupCheck['fingerprint'], 'removed', 7, 'An occurrence is still unassigned'), 'not supported');
+
+    file_put_contents($groupPath, $bothCalls);
+    $groupCheck = $issueEditor->sourceReplacementComparison($extraId, null)['decision'];
+    $check($groupCheck['can_remove'] && $groupCheck['retained'] === null
+        && $groupCheck['group']['current']['5:19']['confirmed'] === [$secondId], 'Covered calls must allow explicit removal without guessing a duplicate owner');
+    $issue = $issueEditor->describeSourceIssueRows([['id' => $extraId, 'reason' => 'ambiguous']])[0];
+    $check($issue['reason'] === 'covered' && $issue['observations'] === ['covered' => 2], 'Covered positions must not be shown as possible moves');
+    $ready = $rescan->prepare($groupScope)['plan']['files'][$groupScope[0]];
+    $check($ready['state'] === 'ready' && $ready['removed'] === [$extraId]
+        && $ready['position_preview'][$extraId]['state'] === 'surplus', 'A fully matched file must preview its automatic surplus archival');
+    $survivorLink = $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?) RETURNING id', [$firstId, $moveKey])->fetchColumn();
+    $surplusLink = $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?) RETURNING id', [$extraId, $moveKey])->fetchColumn();
+
+    file_put_contents($groupPath, $bothCalls."\n\n{{ __(\$dynamic) }}");
+    $request = $rescan->prepare($groupScope);
+    $review = $request['plan']['files'][$groupScope[0]];
+    $check($review['state'] === 'review' && $review['removed'] === [$extraId] && !in_array($extraId, $review['preserved'], true)
+        && $review['position_preview'][$extraId]['state'] === 'surplus', 'Independent source issues must not block proven surplus archival');
+    $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($groupScope), actor: 7);
+    $check($result['removed'] === [$extraId] && !$result['created'] && !$result['moved'] && $repeat['confirmed'] === 2
+        && !$repeat['created'] && !$repeat['moved'] && !$repeat['removed'],
+        'Removal must keep both active calls and the following scan must only confirm them');
+    $survivorUsage = ['finding' => $firstId, 'link' => $survivorLink];
+    $check(\Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity::contextMatches($db,
+        ['key_id' => $moveKey, 'usages' => [$survivorUsage, ['finding' => $extraId, 'link' => $surplusLink]]],
+        ['key_id' => $moveKey, 'usages' => [$survivorUsage]]), 'Receipted surplus archival must preserve approval for surviving usages');
 
     [$removedId] = $make('decision-removed.php');
     unlink($dir.'/decision-removed.php');
@@ -694,6 +797,25 @@ try {
 
     require __DIR__.'/scan-write-batching.php';
     require __DIR__.'/missing-immutable.php';
+    // Older confirmation evidence must remain reachable beyond the first scan batch.
+    $auditFinding = (int) $q('SELECT min(id) FROM translation_workbench_findings')->fetchColumn();
+    $auditPath = 'scan-confirmation-regression.php';
+    $auditHash = hash('sha256', 'older verified bytes');
+    $oldScan = (string) Str::uuid();
+    $q("INSERT INTO translation_workbench_scan_runs VALUES (?,'completed',?::jsonb,now()-interval '1 day')", [$oldScan,
+        json_encode(['mode' => 'generation_rescan', 'inventory' => ['hashes' => [$auditPath => $auditHash]]])]);
+    $q('INSERT INTO translation_workbench_scan_findings VALUES (?,?)', [$oldScan, $auditFinding]);
+    for ($i = 0; $i < 18; $i++) {
+        $newScan = (string) Str::uuid();
+        $q("INSERT INTO translation_workbench_scan_runs VALUES (?,'completed',?::jsonb,now()+interval '1 day')", [$newScan,
+            json_encode(['mode' => 'generation_rescan', 'inventory' => ['hashes' => [$auditPath => hash('sha256', 'other bytes')]]])]);
+        $q('INSERT INTO translation_workbench_scan_findings VALUES (?,?)', [$newScan, $auditFinding]);
+    }
+    $confirmations = new ReflectionMethod(GenerationEditor::class, 'scanConfirmedFindingIds');
+    $candidate = ['id' => $auditFinding, 'path' => $auditPath, 'hash' => $auditHash];
+    $check(array_map('intval', $confirmations->invoke($editor, [$candidate])) === [$auditFinding], 'Older valid scan confirmation was skipped');
+    $candidate['hash'] = hash('sha256', 'unscanned bytes');
+    $check($confirmations->invoke($editor, [$candidate]) === [], 'Changed file was confirmed by a different hash');
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;
 } finally {
     if ($started) {

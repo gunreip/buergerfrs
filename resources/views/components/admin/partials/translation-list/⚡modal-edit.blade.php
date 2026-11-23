@@ -70,7 +70,7 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <flux:heading>
-                                {{ __('admin.translation_list.modal_edit.translation_key') }}
+                                {{ __('translation-workbench.translation.translation_key') }}
                             </flux:heading>
 
                             @if (($editingTranslationKey->status ?? '') === 'obsolete')

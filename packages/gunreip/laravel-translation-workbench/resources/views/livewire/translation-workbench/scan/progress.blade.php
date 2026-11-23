@@ -31,9 +31,9 @@
                         </flux:callout.text>
                         <flux:callout.text class="shrink-0 tabular-nums">
                             {{ match ($step['status']) {
-                                'completed' => __('Completed'),
+                                'completed' => __('translation-workbench.tabs.completed'),
                                 'failed' => __('Failed'),
-                                default => __('In progress'),
+                                default => __('translation-workbench.tabs.in_progress'),
                             } }}
                             · {{ $step['percent'] }}%
                         </flux:callout.text>

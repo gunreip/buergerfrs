@@ -55,7 +55,7 @@ final class CorrectedSourceReconciler
                     || ! $contentValid || $row['source_context']['state'] !== 'confirmed_call') {
                     throw new RuntimeException('Rewrite evidence or active assignment changed');
                 }
-                $verified[$id] = [$old, $row, $transitionKey, $transitionMovement];
+                $verified[$id] = [$old, $row, $transitionKey, $transitionMovement, !empty($transition['nested_update']) && $amended];
             }
             if ($confirmed !== []) {
                 if ($verified !== []) {
@@ -65,15 +65,16 @@ final class CorrectedSourceReconciler
                 return ['key' => $key, 'successors' => array_values($confirmed)];
             }
             $this->q("INSERT INTO translation_workbench_scan_runs VALUES (?,'completed',?::jsonb,now())", [$operation, json_encode(['mode' => $movement ? 'confirmed_movement_only' : 'confirmed_rewrite_only', 'exhaustive' => false, 'transitions' => $transitions], JSON_THROW_ON_ERROR)]);
-            foreach ($verified as $id => [$old, $row, $transitionKey, $transitionMovement]) {
+            foreach (array_keys($verified) as $id) {
                 $this->q("UPDATE translation_workbench_findings SET status='obsolete',retired_at=now(),retired_reason=? WHERE id=?", [$reason, $id]);
                 $this->q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=? AND valid_to IS NULL', [$id]);
             }
             $successors = [];
-            foreach ($verified as $id => [$old, $row, $transitionKey, $transitionMovement]) {
+            foreach ($verified as $id => [$old, $row, $transitionKey, $transitionMovement, $nestedUpdate]) {
+                $mode = $nestedUpdate ? 'confirmed_nested_update' : ($transitionMovement ? 'confirmed_movement' : 'confirmed_rewrite');
                 $new = (int) $this->q('INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,predecessor_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_literal,suggested_key,provenance) VALUES (?,?,?,?,?,?,?,?,?,?,?::jsonb) RETURNING id',
                     [$old['source_file_id'], $operation, $id, $row['source_line'], $row['source_column'], $row['raw_expression'], $row['raw_source_code_literal'], $row['raw_literal'],
-                        $transitionMovement ? $old['suggested_literal'] : $row['suggested_literal'], $old['suggested_key'], json_encode(['mode' => $transitionMovement ? 'confirmed_movement' : 'confirmed_rewrite', 'capture' => $row], JSON_THROW_ON_ERROR)])->fetchColumn();
+                        $transitionMovement ? $old['suggested_literal'] : $row['suggested_literal'], $old['suggested_key'], json_encode(['mode' => $mode, 'capture' => $row], JSON_THROW_ON_ERROR)])->fetchColumn();
                 if ($transitionKey !== null) {
                     $this->q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$new, $transitionKey]);
                 }

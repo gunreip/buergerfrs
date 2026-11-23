@@ -31,7 +31,7 @@
             <flux:callout.text>
                 {{ __('All previous findings were explicitly assigned to key #:id. Archiving this unused key record retains its history and the shared translation values.', ['id' => $retirement['target_id']]) }}
             </flux:callout.text>
-            <flux:callout.text>{{ __('Findings') }}:
+            <flux:callout.text>{{ __('translation-workbench.tabs.findings') }}:
                 {{ implode(', ', array_map(fn($id) => '#' . $id, $retirement['finding_ids'])) }}</flux:callout.text>
             <flux:button
                 class="mt-3"
@@ -184,7 +184,7 @@
                         </flux:table.column>
                         <flux:table.column>
                             <flux:callout.heading>
-                                {{ __('Suggested key') }}
+                                {{ __('translation-workbench.key.suggested_key') }}
                             </flux:callout.heading>
                         </flux:table.column>
                         <flux:table.column>
@@ -277,7 +277,7 @@
                             {{-- Source --}}
                             <flux:table.column>
                                 <flux:callout.heading>
-                                    {{ __('Source') }}
+                                    {{ __('translation-workbench.source.source') }}
                                 </flux:callout.heading>
                             </flux:table.column>
                             {{-- Status / Link --}}

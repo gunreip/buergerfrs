@@ -25,7 +25,7 @@
                     $entryTypeLabel = match ($entryType) {
                         'dynamic' => __('Dynamic values'),
                         'dynamic_numeric' => __('Numeric dynamic'),
-                        'key' => __('ui.translation.translation-key'),
+                        'key' => __('translation-workbench.translation.translation_key'),
                         'literal' => __('ui.literal.literal'),
                         default => $entryType,
                     };

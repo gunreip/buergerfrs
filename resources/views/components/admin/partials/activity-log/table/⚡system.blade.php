@@ -122,7 +122,7 @@
 
                 {{-- Table-Header Source --}}
                 <flux:table.column class="w-px whitespace-nowrap">
-                    {{ __('admin.translation_list.modal.source') }}
+                    {{ __('translation-workbench.source.source') }}
                 </flux:table.column>
 
                 {{-- Table-Header Data --}}
@@ -138,7 +138,7 @@
                     class="w-px whitespace-nowrap"
                     align="center"
                 >
-                    <span class="mr-4">{{ __('ui.table.headers.actions') }}</span>
+                    <span class="mr-4">{{ __('translation-workbench.action.actions') }}</span>
                 </flux:table.column>
             </flux:table.columns>
 

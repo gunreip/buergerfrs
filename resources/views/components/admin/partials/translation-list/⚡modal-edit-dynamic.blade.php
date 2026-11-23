@@ -88,7 +88,7 @@
                 >
                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <flux:heading>
-                            {{ __('admin.translation_list.modal_edit.translation_key') }}
+                            {{ __('translation-workbench.translation.translation_key') }}
                         </flux:heading>
 
                         <flux:badge

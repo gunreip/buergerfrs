@@ -60,10 +60,10 @@
             <flux:table.column class="w-px whitespace-nowrap">
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Actions') }}
+                        {{ __('translation-workbench.action.actions') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Actions')"
+                        :heading="__('translation-workbench.action.actions')"
                         :text="__(
                             'View the workflow status for this key or open an approved revision to prepare its publication. Opening the task does not write language files; publication requires a separate confirmation.',
                         )"

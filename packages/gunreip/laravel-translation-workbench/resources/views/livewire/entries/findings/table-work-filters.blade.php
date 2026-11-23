@@ -153,7 +153,7 @@
                             class="text-zinc-400"
                             variant="mini"
                         />
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </div>
                 </flux:select.option>
                 @foreach ($findingKindOptions as $option)
@@ -201,7 +201,7 @@
                             class="text-zinc-400"
                             variant="mini"
                         />
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </div>
                 </flux:select.option>
                 @foreach ($findingCandidateTypeOptions as $option)
@@ -248,7 +248,7 @@
                             class="text-zinc-400"
                             variant="mini"
                         />
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </div>
                 </flux:select.option>
                 @foreach ($findingNamespaceOptions as $option)
@@ -295,7 +295,7 @@
                             class="text-zinc-400"
                             variant="mini"
                         />
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </div>
                 </flux:select.option>
                 @foreach ($findingGroupOptions as $option)
@@ -318,7 +318,7 @@
         {{-- Translation Key Filter --}}
         <flux:label>
             <span class="inline-flex items-center gap-1">
-                <span>{{ __('ui.translation.translation-key') }}</span>
+                <span>{{ __('translation-workbench.translation.translation_key') }}</span>
                 <x-ui.tooltip.simple
                     :header="__('ui.translation.translation-key-state')"
                     :text="__(
@@ -343,7 +343,7 @@
                             class="text-zinc-400"
                             variant="mini"
                         />
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </div>
                 </flux:select.option>
                 <flux:select.option value="linked">
@@ -365,7 +365,7 @@
                     </div>
                 </flux:select.option>
 
-                <flux:separator text="{{ __('Translations') }}" />
+                <flux:separator text="{{ __('translation-workbench.tabs.translations') }}" />
                 <flux:select.option value="translation_all">
                     <div class="flex items-center gap-2">
                         <flux:icon.languages
@@ -484,7 +484,7 @@
                             class="text-zinc-400"
                             variant="mini"
                         />
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </div>
                 </flux:select.option>
                 <flux:select.option value="source_available">
@@ -676,7 +676,7 @@
             class="w-full cursor-pointer"
             wire:model.live="findingOnlyErrors"
             :on:label="__('Errors')"
-            :off:label="__('All')"
+            :off:label="__('translation-workbench.all.all')"
             variant="filled"
             :aria-label="__('Show only errors')"
         >

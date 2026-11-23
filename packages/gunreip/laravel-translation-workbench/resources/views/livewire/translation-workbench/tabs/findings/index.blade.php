@@ -2,7 +2,7 @@
     class="space-y-4"
     color="green"
     icon="radar"
-    heading="{{ __('Findings') }} · {{ number_format($rows->total()) }}"
+    heading="{{ __('translation-workbench.tabs.findings') }} · {{ number_format($rows->total()) }}"
     text="{{ __('translation-workbench.literal.open_shows_active_findings_that_still_need_work_for_the_active_target_language_enable') }}"
 >
     @include('translation-workbench::livewire.translation-workbench.tabs.findings.filters')

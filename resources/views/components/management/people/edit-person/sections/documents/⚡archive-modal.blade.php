@@ -3,7 +3,7 @@
 @php
     $archiveFilters = [
         'current' => __('ui.badge.current.current'),
-        'all' => __('ui.states.all'),
+        'all' => __('translation-workbench.all.all'),
         'expired' => __('Expired'),
         'replaced' => __('Replaced'),
         'correspondence' => __('Correspondence'),
@@ -134,11 +134,11 @@
                         :direction="$documentArchiveSortDirection"
                         wire:click="sortDocumentArchiveBy('source')"
                     >
-                        {{ __('admin.translation_list.modal.source') }}
+                        {{ __('translation-workbench.source.source') }}
                     </flux:table.column>
                     {{-- Column Actions --}}
                     <flux:table.column align="center">
-                        {{ __('ui.table.headers.actions') }}
+                        {{ __('translation-workbench.action.actions') }}
                     </flux:table.column>
                 </flux:table.columns>
 

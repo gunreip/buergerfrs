@@ -23,7 +23,7 @@
     <x-slot name="search">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Translation key')"
+                :heading="__('translation-workbench.translation.translation_key')"
                 :text="__('Enter a full translation key or part of its name. Use Whole word to match a complete segment, or Match case to distinguish uppercase and lowercase.')"
             />
             <flux:input.group>
@@ -32,7 +32,7 @@
                 </flux:input.group.prefix>
                 <x-translation-workbench::ui.common.search-input
                     wire:model.live.debounce.300ms="reviewSearch"
-                    :placeholder="__('Translation key')"
+                    :placeholder="__('translation-workbench.translation.translation_key')"
                     :case-sensitive="$textSearchOptions['reviewSearch']['case'] ?? false"
                     :whole-word="$textSearchOptions['reviewSearch']['word'] ?? false"
                     case-action="toggleTextSearchOption('reviewSearch', 'case')"

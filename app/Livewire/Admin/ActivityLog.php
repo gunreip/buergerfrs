@@ -504,7 +504,7 @@ class ActivityLog extends Component
         return collect([
             [
                 'key' => 'all',
-                'label' => __('ui.states.all'),
+                'label' => __('translation-workbench.all.all'),
                 'color' => 'sky',
             ],
             [
@@ -552,7 +552,7 @@ class ActivityLog extends Component
         $cards = [
             [
                 'key' => 'all',
-                'label' => __('ui.states.all'),
+                'label' => __('translation-workbench.all.all'),
                 'count' => (clone $baseQuery)->count(),
                 'color' => 'sky',
             ],

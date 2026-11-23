@@ -370,14 +370,14 @@
                                             sticky
                                         >
                                             <flux:table.column class="w-24">{{ __('ID') }}</flux:table.column>
-                                            <flux:table.column>{{ __('ui.source.source') }}</flux:table.column>
+                                            <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
                                             <flux:table.column class="w-36">{{ __('ui.state.state') }}
                                             </flux:table.column>
                                             <flux:table.column
                                                 class="w-28"
                                                 align="center"
                                             >
-                                                {{ __('ui.table.headers.actions') }}
+                                                {{ __('translation-workbench.action.actions') }}
                                             </flux:table.column>
                                         </flux:table.columns>
                                         <flux:table.rows>
@@ -699,7 +699,7 @@
                                             ]"
                                         />
                                     </flux:table.column>
-                                    <flux:table.column class="">{{ __('ui.source.source') }}</flux:table.column>
+                                    <flux:table.column class="">{{ __('translation-workbench.source.source') }}</flux:table.column>
                                     <flux:table.column class="">
                                         {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.current_expression') }}
                                     </flux:table.column>
@@ -710,7 +710,7 @@
                                         class="w-20"
                                         align="center"
                                     >
-                                        {{ __('ui.table.headers.actions') }}
+                                        {{ __('translation-workbench.action.actions') }}
                                     </flux:table.column>
                                 </flux:table.columns>
                                 <flux:table.rows>

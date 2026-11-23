@@ -13,6 +13,36 @@ final class TranslationFileEditor
 {
     public function render(?string $original, array $tree): string
     {
+        return $this->renderTree($original, $tree);
+    }
+
+    public function sort(string $original): string
+    {
+        $tree = (new BaselineValueReader)->treeFromBytes($original, true);
+        $sorted = $this->sortTextMap($tree);
+
+        return $sorted === $tree ? $original : $this->renderTree($original, $sorted, sort: true);
+    }
+
+    private function sortTextMap(array $tree): array
+    {
+        foreach (array_keys($tree) as $key) {
+            if (is_int($key)) {
+                return $tree;
+            }
+        }
+        ksort($tree, SORT_STRING);
+        foreach ($tree as $key => $value) {
+            if ($key !== 'options' && is_array($value)) {
+                $tree[$key] = $this->sortTextMap($value);
+            }
+        }
+
+        return $tree;
+    }
+
+    private function renderTree(?string $original, array $tree, bool $sort = false): string
+    {
         $reader = new BaselineValueReader;
         if ($original !== null) {
             $reader->treeFromBytes($original, true);
@@ -26,7 +56,7 @@ final class TranslationFileEditor
         }
         foreach ($new as $statement) {
             if ($statement instanceof Node\Stmt\Return_) {
-                $this->update($statement->expr, $tree);
+                $this->update($statement->expr, $tree, $sort);
             }
         }
         $printer = new class(['indent' => '    ']) extends Standard
@@ -71,17 +101,17 @@ final class TranslationFileEditor
         }
     }
 
-    private function update(Node\Expr\Array_ $node, array $tree): void
+    private function update(Node\Expr\Array_ $node, array $tree, bool $sort = false): void
     {
         $existing = [];
         foreach ($node->items as $item) {
             $key = $item->key->value;
-            $existing[$key] = true;
+            $existing[$key] = $item;
             if (! array_key_exists($key, $tree)) {
                 throw new RuntimeException('Publication cannot remove unrelated entries');
             }
             if (is_array($tree[$key]) && $item->value instanceof Node\Expr\Array_) {
-                $this->update($item->value, $tree[$key]);
+                $this->update($item->value, $tree[$key], $sort);
             } elseif ($item->value instanceof Node\Scalar\String_ && $item->value->value !== $tree[$key]) {
                 $item->value = new Node\Scalar\String_($tree[$key], ['kind' => $item->value->getAttribute('kind')]);
             }
@@ -90,6 +120,9 @@ final class TranslationFileEditor
             if (! isset($existing[$key])) {
                 $node->items[] = new Node\ArrayItem($this->expression($value), is_int($key) ? new Node\Scalar\Int_($key) : new Node\Scalar\String_($key));
             }
+        }
+        if ($sort) {
+            $node->items = array_map(static fn ($key) => $existing[$key], array_keys($tree));
         }
     }
 

@@ -234,9 +234,9 @@
                                     <flux:callout.heading>
                                         <span class="flex w-full items-center justify-between gap-2">
                                             <span class="inline-flex items-center gap-1.5">
-                                                <span>{{ __('ui.key.suggested-key') }}</span>
+                                                <span>{{ __('translation-workbench.key.suggested_key') }}</span>
                                                 <x-ui.tooltip.simple
-                                                    :header="__('ui.key.suggested-key')"
+                                                    :header="__('translation-workbench.key.suggested_key')"
                                                     :text="__(
                                                         'The original suggestion stored when this finding was first captured. Later scans, key edits and changes to its key assignment do not replace it. This value belongs to the finding, not to the linked key record.',
                                                     )"
@@ -305,9 +305,9 @@
                         <flux:callout.heading>
                             <span class="flex w-full items-center justify-between gap-2">
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span>{{ __('ui.translation.translation-key') }}</span>
+                                    <span>{{ __('translation-workbench.translation.translation_key') }}</span>
                                     <x-ui.tooltip.simple
-                                        :header="__('ui.translation.translation-key')"
+                                        :header="__('translation-workbench.translation.translation_key')"
                                         :text="__(
                                             'The translation key to use for this finding. It will be saved to the workbench key record and can be used in the source code.',
                                         )"
@@ -417,7 +417,7 @@
                                                     <div
                                                         class="grid max-h-40 grid-cols-2 gap-x-3 gap-y-2 overflow-y-auto pr-1">
                                                         <flux:callout.heading>
-                                                            {{ __('ui.translation.translation-key') }}
+                                                            {{ __('translation-workbench.translation.translation_key') }}
                                                         </flux:callout.heading>
                                                         <flux:callout.heading>
                                                             {{ __('Translation values') }}
@@ -558,8 +558,8 @@
                                 @foreach ($translationKeySegmentStats as $segmentStat)
                                     @php
                                         $sectionLabel = match ($segmentStat['label']) {
-                                            __('Current key') => __('ui.translation.translation-key'),
-                                            __('ui.key.suggested-key') => __('ui.key.suggested-key'),
+                                            __('Current key') => __('translation-workbench.translation.translation_key'),
+                                            __('translation-workbench.key.suggested_key') => __('translation-workbench.key.suggested_key'),
                                             default => $segmentStat['label'],
                                         };
                                     @endphp
@@ -603,7 +603,7 @@
 
                                                 {{-- Text Translation Key --}}
                                                 <flux:callout.text class="col-span-2 text-xs">
-                                                    {{ __('ui.translation.translation-key') }}
+                                                    {{ __('translation-workbench.translation.translation_key') }}
                                                 </flux:callout.text>
                                                 <flux:callout.text class="text-xs tabular-nums">
                                                     {{ number_format($segmentStat['translation_key_count']) }}
@@ -611,7 +611,7 @@
 
                                                 {{-- Text Suggested Key --}}
                                                 <flux:callout.text class="col-span-2 text-xs">
-                                                    {{ __('ui.key.suggested-key') }}
+                                                    {{ __('translation-workbench.key.suggested_key') }}
                                                 </flux:callout.text>
                                                 <flux:callout.text class="text-xs tabular-nums">
                                                     {{ number_format($segmentStat['suggested_key_count']) }}

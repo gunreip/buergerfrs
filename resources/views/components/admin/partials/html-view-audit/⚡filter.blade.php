@@ -57,7 +57,7 @@
                     name="html-view-audit-filter-status"
                     wire:model.live="statusFilter"
                 >
-                    <flux:select.option value="open">{{ __('admin.translation_list.filter.open') }}</flux:select.option>
+                    <flux:select.option value="open">{{ __('translation-workbench.buttons.open') }}</flux:select.option>
                     <flux:select.option value="changed">{{ __('Changed / moved') }}</flux:select.option>
                     <flux:select.option value="resolved">{{ __('Resolved') }}</flux:select.option>
                     <flux:select.option value="ignored">{{ __('Ignored') }}</flux:select.option>
@@ -112,7 +112,7 @@
                     name="html-view-audit-filter-type"
                     wire:model.live="typeFilter"
                 >
-                    <flux:select.option value="all">{{ __('ui.all.all-types') }}</flux:select.option>
+                    <flux:select.option value="all">{{ __('translation-workbench.all.all') }}</flux:select.option>
                     <flux:select.option value="unclosed">{{ __('Unclosed') }}</flux:select.option>
                     <flux:select.option value="mismatched">{{ __('Mismatched') }}</flux:select.option>
                     <flux:select.option value="unexpected_closing">{{ __('Unexpected closing') }}</flux:select.option>

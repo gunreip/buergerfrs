@@ -56,7 +56,7 @@
             class="hyphens-auto"
             color="green"
             icon="check-circle"
-            heading="{{ __('ui.state.active') }}"
+            heading="{{ __('translation-workbench.active.active') }}"
         >
             <flux:callout.text class="text-2xl! font-semibold tabular-nums">
                 {{ $summary['active'] }}

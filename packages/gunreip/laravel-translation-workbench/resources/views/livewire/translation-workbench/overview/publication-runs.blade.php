@@ -44,7 +44,7 @@
                                 {{-- Table Header Column Open --}}
                                 <flux:table.column>
                                     <flux:callout.heading class="mr-3">
-                                        {{ __('Open') }}
+                                        {{ __('translation-workbench.buttons.open') }}
                                     </flux:callout.heading>
                                 </flux:table.column>
                             </flux:table.columns>
@@ -94,7 +94,7 @@
                                                     color="sky"
                                                     wire:click="openPublication('{{ $run['id'] }}')"
                                                 >
-                                                    {{ __('Open') }}
+                                                    {{ __('translation-workbench.buttons.open') }}
                                                 </flux:button>
                                             </flux:button.group>
                                         </flux:table.cell>

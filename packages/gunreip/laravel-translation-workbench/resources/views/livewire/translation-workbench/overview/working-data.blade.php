@@ -17,7 +17,7 @@
         />
         <x-translation-workbench::ui.common.details.item
             class="tabular-nums"
-            :label="__('Archived findings')"
+            :label="__('translation-workbench.findings.archived_findings')"
             :item="number_format($totals['archived'])"
         />
         <x-translation-workbench::ui.common.details.item

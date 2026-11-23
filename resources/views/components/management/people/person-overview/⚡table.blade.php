@@ -81,7 +81,7 @@
 
                 {{-- Actions Column --}}
                 <flux:table.column align="center">
-                    {{ __('ui.table.headers.actions') }}
+                    {{ __('translation-workbench.action.actions') }}
                 </flux:table.column>
             </flux:table.columns>
 

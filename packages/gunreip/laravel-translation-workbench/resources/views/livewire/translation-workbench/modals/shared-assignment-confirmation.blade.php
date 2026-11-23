@@ -77,7 +77,7 @@
                         {{-- Column Source --}}
                         <flux:table.column>
                             <flux:callout.heading>
-                                {{ __('Source') }}
+                                {{ __('translation-workbench.source.source') }}
                             </flux:callout.heading>
                         </flux:table.column>
                     </flux:table.columns>

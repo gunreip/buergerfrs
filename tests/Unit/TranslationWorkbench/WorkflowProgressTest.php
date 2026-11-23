@@ -76,6 +76,7 @@ it('renders the flux timeline with language and blocker details', function () {
 });
 
 it('does not suggest continuing an archived finding and completes only a verified workflow', function () {
+    app()->setLocale('en');
     $language = [['locale' => 'en', 'state' => 'published', 'revision' => 1]];
     $archived = (new WorkflowProgress)->steps(['status' => 'obsolete', 'key_id' => null, 'retired_reason' => 'Duplicate capture'], [], false, false);
     expect(array_column($archived, 'status', 'id'))->toBe([

@@ -72,7 +72,7 @@
                         color="red"
                         variant="subtle"
                     >
-                        {{ __('ui.open') }}: {{ $statistics['by_status']['open'] ?? 0 }}
+                        {{ __('translation-workbench.buttons.open') }}: {{ $statistics['by_status']['open'] ?? 0 }}
                     </flux:badge>
 
                     <flux:badge

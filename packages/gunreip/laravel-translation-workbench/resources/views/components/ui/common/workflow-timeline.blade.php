@@ -112,7 +112,7 @@
                                                                         'existing_publication' => __(
                                                                             'Existing publication verified in the language file',
                                                                         ),
-                                                                        'published' => __('Published'),
+                                                                        'published' => __('translation-workbench.tabs.published'),
                                                                         'approved' => __('Approved'),
                                                                         'review' => __('Waiting for review'),
                                                                         'draft' => __('Draft'),
@@ -170,7 +170,7 @@
                                                                     >
                                                                         @if ($translationStep['id'] === 'publication' && !empty($language['file']))
                                                                             <p class="mt-2 break-all">
-                                                                                {{ $language['file']['actual'] ? __('Language file') : __('Expected language file') }}:
+                                                                                {{ $language['file']['actual'] ? __('translation-workbench.language.language_file') : __('Expected language file') }}:
                                                                                 lang/{{ $language['file']['path'] }}</p>
                                                                             <p class="mt-2">
                                                                                 {{ __($language['file']['detail']) }}
@@ -342,7 +342,7 @@
                                                         'existing_publication' => __(
                                                             'Existing publication verified in the language file',
                                                         ),
-                                                        'published' => __('Published'),
+                                                        'published' => __('translation-workbench.tabs.published'),
                                                         'approved' => __('Approved'),
                                                         'review' => __('Waiting for review'),
                                                         'draft' => __('Draft'),
@@ -425,7 +425,7 @@
                                                     >
                                                         @if ($step['id'] === 'publication' && !empty($language['file']))
                                                             <p class="mt-2 break-all">
-                                                                {{ $language['file']['actual'] ? __('Language file') : __('Expected language file') }}:
+                                                                {{ $language['file']['actual'] ? __('translation-workbench.language.language_file') : __('Expected language file') }}:
                                                                 lang/{{ $language['file']['path'] }}</p>
                                                             <p class="mt-2">{{ __($language['file']['detail']) }}</p>
                                                         @endif

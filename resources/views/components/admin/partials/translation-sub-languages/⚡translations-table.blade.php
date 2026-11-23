@@ -106,7 +106,7 @@
                         :direction="$translationRowsSortDirection"
                         wire:click="sortTranslationRowsBy('key')"
                     >
-                        {{ __('admin.translation_list.modal_edit.translation_key') }}
+                        {{ __('translation-workbench.translation.translation_key') }}
                     </flux:table.column>
 
                     <flux:table.column

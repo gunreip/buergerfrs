@@ -79,7 +79,7 @@
                     <flux:badge
                         color="red"
                         variant="subtle"
-                        :label="__('admin.translation_list.filter.open').
+                        :label="__('translation-workbench.buttons.open').
                         ':'.$historyCounts['open']"
                     />
                     <flux:badge
@@ -120,7 +120,7 @@
                     <div class="gap-2">
                         <flux:field class="grid grid-cols-4 items-center">
                             <div class="font-semibold">
-                                {{ __('admin.translation_list.modal.source') }}:
+                                {{ __('translation-workbench.source.source') }}:
                             </div>
                             <div class="col-span-3">
                                 {{ $audit['path'] ?? 'storage/audits/html/view-html-check.json' }}
@@ -173,7 +173,7 @@
                 <flux:callout.text>
                     <div class="grid gap-x-4 gap-y-1 text-sm md:grid-cols-[auto_1fr]">
                         <div class="font-semibold">
-                            {{ __('admin.translation_list.modal.source') }}:
+                            {{ __('translation-workbench.source.source') }}:
                         </div>
                         <div>
                             {{ $referenceDisplay['source_name'] ?? ($referenceDisplay['source'] ?? 'n/a') }}

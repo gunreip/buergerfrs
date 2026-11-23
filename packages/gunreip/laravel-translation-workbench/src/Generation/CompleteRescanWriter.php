@@ -16,7 +16,7 @@ final class CompleteRescanWriter
     public function prepare(array $paths, array $lang = []): array
     {
         $before = $this->state();
-        $plan = (new CompleteRescanPlan)->build($this->scanner, $paths, $this->findings(), $lang, (new ScanCaptureDecisions($this->db))->latest(), $this->progress);
+        $plan = $this->buildPlan($paths, $this->findings(), $lang);
         $plan = $this->suggestions($plan);
         if ($before !== $this->state()) {
             throw new RuntimeException('Database changed during planning');
@@ -25,6 +25,17 @@ final class CompleteRescanWriter
         $total = 2 * count($plan['inventory']['hashes']) + 1;
         $this->progress && ($this->progress)('preview_complete', $total, $total);
         return ['paths' => $paths, 'lang' => $lang, 'database' => $before, 'plan' => $plan];
+    }
+
+    public function previewFile(string $path, string $expectedHash, array $lang): array
+    {
+        $findings = $this->findings($path);
+        $plan = $this->buildPlan([$path], $findings, $lang);
+        if (($plan['inventory']['hashes'][$path] ?? null) !== $expectedHash || $findings !== $this->findings($path)) {
+            throw new RuntimeException('Source or findings changed during comparison. Open it again.');
+        }
+
+        return $plan['files'][$path];
     }
 
     public function apply(string $operation, array $request, ?callable $fault = null, ?int $actor = null): array
@@ -37,7 +48,7 @@ final class CompleteRescanWriter
                 throw new RuntimeException('Stale rescan database state');
             }
             $old = $this->findings();
-            $plan = (new CompleteRescanPlan)->build($this->scanner, $request['paths'], $old, $request['lang'], (new ScanCaptureDecisions($this->db))->latest(), $this->progress);
+            $plan = $this->buildPlan($request['paths'], $old, $request['lang']);
             $plan = $this->suggestions($plan);
             if ($plan !== $request['plan']) {
                 throw new RuntimeException('Stale rescan source plan');
@@ -77,7 +88,9 @@ final class CompleteRescanWriter
                     $placeholders = implode(',', array_fill(0, count($ids), '?'));
                     $links += $this->q("SELECT finding_id,key_id FROM translation_workbench_key_findings WHERE finding_id IN ($placeholders) AND valid_to IS NULL", $ids)->fetchAll(PDO::FETCH_KEY_PAIR);
                 }
-                $this->retireFindings($file['removed'] ?? [], 'Absent from completed scan inventory');
+                $surplus = array_keys(array_filter($file['position_preview'] ?? [], fn ($row) => $row['state'] === 'surplus'));
+                $this->retireFindings($surplus, 'Surplus capture: all matching source occurrences already covered');
+                $this->retireFindings(array_diff($file['removed'] ?? [], $surplus), 'Absent from completed scan inventory');
                 $retirements = [];
                 foreach ($moves as $move) {
                     $reason = ($move['evidence']['method'] ?? '') === 'formatting_only'
@@ -219,13 +232,14 @@ final class CompleteRescanWriter
         return $plan;
     }
 
-    private function findings(): array
+    private function findings(?string $path = null): array
     {
         // Retired neighbours still describe the file at capture time. Compute the
         // window before filtering by active status, never across different file hashes.
-        $rows = $this->db->query("WITH captures AS (
+        $scope = $path === null ? '' : ' WHERE source_file_id=(SELECT id FROM translation_workbench_source_files WHERE path=?)';
+        $sql = "WITH captures AS (
             SELECT f.*, COALESCE(provenance->>'source_sha256', provenance->'capture'->>'source_sha256') capture_hash
-            FROM translation_workbench_findings f
+            FROM translation_workbench_findings f".$scope."
         ), neighbours AS (
             SELECT id, capture_hash,
                 lag(id) OVER w previous_id, lag(raw_expression) OVER w previous_expression,
@@ -234,13 +248,19 @@ final class CompleteRescanWriter
             WINDOW w AS (PARTITION BY source_file_id,capture_hash ORDER BY source_line,source_column,id)
         )
         SELECT f.*,s.path,COALESCE(f.provenance->'capture'->>'source_window', f.provenance->>'source_window') AS source_window,COALESCE(f.provenance->'capture'->'source_context'->>'context',
-            f.provenance->'source_context'->>'context') AS captured_context,n.previous_id,n.previous_expression,n.next_id,n.next_expression
+            f.provenance->'source_context'->>'context') AS captured_context,
+            COALESCE(f.provenance->'capture'->'source_context',f.provenance->'source_context')->'blade_attribute' AS blade_attribute,
+            n.previous_id,n.previous_expression,n.next_id,n.next_expression
         FROM captures f JOIN translation_workbench_source_files s ON s.id=f.source_file_id
-        LEFT JOIN neighbours n ON n.id=f.id WHERE f.status='active' ORDER BY f.id")->fetchAll(PDO::FETCH_ASSOC);
+        LEFT JOIN neighbours n ON n.id=f.id WHERE f.status='active' ORDER BY f.id";
+        $rows = ($path === null ? $this->db->query($sql) : $this->q($sql, [$path]))->fetchAll(PDO::FETCH_ASSOC);
 
         // Older replacement captures retain the exact post-replacement file in the prepared operation.
         $missing = [];
         foreach ($rows as $index => $row) {
+            if ($row['blade_attribute'] !== null) {
+                $rows[$index]['blade_attribute'] = json_decode($row['blade_attribute'], true, flags: JSON_THROW_ON_ERROR);
+            }
             if (!$row['source_window'] && $row['capture_hash']) {
                 $missing[$row['captured_scan_id']][] = $index;
             }
@@ -263,18 +283,25 @@ final class CompleteRescanWriter
         return $rows;
     }
 
+    private function buildPlan(array $paths, array $findings, array $lang): array
+    {
+        return (new CompleteRescanPlan)->build($this->scanner, $paths, $findings, $lang,
+            (new ScanCaptureDecisions($this->db))->latest(), $this->progress, (new FindingCaptureHistory($this->db))->forFindings(...));
+    }
+
     private function state(): array
     {
+        // Hash each row before aggregation so large historical scan snapshots stay out of the aggregate.
         $hashes = [];
         foreach (['source_files', 'findings', 'key_findings', 'scan_runs'] as $table) {
-            $hashes[$table] = $this->db->query('SELECT md5(coalesce(string_agg(row_to_json(t)::text,chr(10) ORDER BY id),\'\')) FROM translation_workbench_'.$table.' t')->fetchColumn();
+            $hashes[$table] = $this->db->query('SELECT md5(coalesce(string_agg(md5(row_to_json(t)::text),\'\' ORDER BY id),\'\')) FROM translation_workbench_'.$table.' t')->fetchColumn();
         }
 
         foreach (['translation_workbench_key_names', 'published_value_evidence', 'published_value_sources'] as $table) {
-            $hashes[$table] = $this->db->query('SELECT md5(coalesce(string_agg(row_to_json(t)::text,chr(10) ORDER BY row_to_json(t)::text),\'\')) FROM '.$table.' t')->fetchColumn();
+            $hashes[$table] = $this->db->query('SELECT md5(coalesce(string_agg(md5(row_to_json(t)::text),\'\' ORDER BY md5(row_to_json(t)::text)),\'\')) FROM '.$table.' t')->fetchColumn();
         }
 
-        $hashes['usage_decisions'] = $this->db->query("SELECT md5(coalesce(string_agg(row_to_json(e)::text,chr(10) ORDER BY id),''))
+        $hashes['usage_decisions'] = $this->db->query("SELECT md5(coalesce(string_agg(md5(row_to_json(e)::text),'' ORDER BY id),''))
             FROM translation_workbench_events e WHERE event_type='scan_source_usage_decided'")->fetchColumn();
 
         return $hashes;

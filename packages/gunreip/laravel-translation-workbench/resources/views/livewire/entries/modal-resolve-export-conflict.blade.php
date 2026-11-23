@@ -169,7 +169,7 @@
                         <div class="space-y-3">
                             <div>
                                 <flux:callout.heading>
-                                    {{ __('ui.translation.translation-key') }}
+                                    {{ __('translation-workbench.translation.translation_key') }}
                                 </flux:callout.heading>
                                 <flux:callout.text class="wrap-anywhere font-mono text-xs">
                                     {{ $conflict['translation_key'] ?? '—' }}
@@ -281,9 +281,9 @@
                                 sticky
                             >
                                 <flux:table.column class="w-24">{{ __('Finding') }}</flux:table.column>
-                                <flux:table.column>{{ __('ui.source.source') }}</flux:table.column>
+                                <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
                                 <flux:table.column class="w-32">{{ __('Kind') }}</flux:table.column>
-                                <flux:table.column align="center">{{ __('ui.table.headers.actions') }}</flux:table.column>
+                                <flux:table.column align="center">{{ __('translation-workbench.action.actions') }}</flux:table.column>
                             </flux:table.columns>
                             {{-- Table Body Blocking Key Usage --}}
                             <flux:table.rows>
@@ -349,7 +349,7 @@
                                                 icon="scan-search"
                                                 wire:click="openBlockingFindingReviewFromExportConflict({{ $finding->id }})"
                                             >
-                                                {{ __('ui.button.review.review') }}
+                                                {{ __('translation-workbench.tabs.review') }}
                                             </flux:button>
                                         </flux:table.cell>
                                     </flux:table.row>

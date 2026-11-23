@@ -181,7 +181,7 @@
                             :color="$decisionFilter === 'all' ? 'sky' : null"
                             wire:click="$set('decisionFilter', 'all')"
                         >
-                            {{ __('ui.states.all') }}
+                            {{ __('translation-workbench.all.all') }}
                         </flux:button>
                     </x-ui.tooltip.trigger>
 

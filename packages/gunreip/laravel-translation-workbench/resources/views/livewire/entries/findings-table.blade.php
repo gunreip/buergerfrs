@@ -7,7 +7,7 @@
 
 <flux:card id="translation-workbench-findings">
     <x-ui.headers.card
-        :title="__('Findings')"
+        :title="__('translation-workbench.tabs.findings')"
         :description="__('Translation-capable code findings from the new Workbench data model.')"
     >
         <div class="flex flex-wrap items-center justify-end gap-2">

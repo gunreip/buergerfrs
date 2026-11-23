@@ -31,10 +31,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Source') }}
+                    {{ __('translation-workbench.source.source') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Source')"
+                    :heading="__('translation-workbench.source.source')"
                     :text="__(
                         'Sort by source. This column will show the source file and line number:column for each finding.',
                     )"
@@ -83,10 +83,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Suggested key') }}
+                    {{ __('translation-workbench.key.suggested_key') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Suggested key')"
+                    :heading="__('translation-workbench.key.suggested_key')"
                     :text="__(
                         'Immutable suggestion created when the finding was first captured. It does not mean a translation key has been assigned.',
                     )"
@@ -102,10 +102,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Translation key') }}
+                    {{ __('translation-workbench.translation.translation_key') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Translation key')"
+                    :heading="__('translation-workbench.translation.translation_key')"
                     :text="__('This column will show the assigned translation keys for the findings.')"
                 />
             </flux:tooltip>
@@ -175,7 +175,7 @@
                         :whole-word="$searchWholeWord"
                         :length="50"
                         side="center"
-                        :heading="__('Source')"
+                        :heading="__('translation-workbench.source.source')"
                     />
                 </flux:table.cell>
                 {{-- Table Row Column Open in VSC --}}
@@ -265,13 +265,17 @@
                         :length="120"
                         side="center"
                     />
+                    <x-translation-workbench::ui.common.nested-call-badges
+                        :parents="$row['nested_parents'] ?? []"
+                        :members="$row['nested_members'] ?? []"
+                    />
                 </flux:table.cell>
                 {{-- Table Row Column Suggested Key --}}
                 <flux:table.cell class="max-w-sm whitespace-normal break-all">
                     @if (($row['suggested_key'] ?? '') !== '')
                         <x-translation-workbench::ui.common.text-preview
                             :mono="true"
-                            :heading="__('Suggested key')"
+                            :heading="__('translation-workbench.key.suggested_key')"
                             :text="$row['suggested_key']"
                             :length="60"
                             side="center"
@@ -291,11 +295,11 @@
                         <x-translation-workbench::ui.common.text-preview
                             :mono="true"
                             :prefix-key="'#' . $row['key_id']"
-                            :heading="__('Translation Key')"
+                            :heading="__('translation-workbench.translation.key.translation-key')"
                             :text="$row['full_name']"
                             :search="$search"
-                        :case-sensitive="$searchCaseSensitive"
-                        :whole-word="$searchWholeWord"
+                            :case-sensitive="$searchCaseSensitive"
+                            :whole-word="$searchWholeWord"
                             :length="80"
                             side="center"
                         />
@@ -342,11 +346,17 @@
                                         as="button"
                                         size="sm"
                                         color="amber"
-                                        label="{{ ($row['successor_kind'] ?? '') === 'moved' ? __('Moved') : __('Replaced') }}"
+                                        label="{{ match ($row['successor_kind'] ?? '') {
+                                            'nested_updated' => __('Enclosing call updated'),
+                                            'moved' => __('Moved'),
+                                            default => __('Replaced'),
+                                        } }}"
                                     />
                                     <x-translation-workbench::ui.common.tooltip-content
-                                        heading="{{ ($row['successor_kind'] ?? '') === 'moved' ? __('Moved') : __('Replaced') }}"
-                                        :text="[__('Because the archived finding has been') . ' ' . (($row['successor_kind'] ?? '') === 'moved' ? __('moved') : __('replaced')) . ' ' . __('to a successor, the successor finding replaces this archived finding.'), __('Successor finding: #:id', ['id' => $row['successor_id']])]"
+                                        :heading="__('Successor finding: #:id', ['id' => $row['successor_id']])"
+                                        :text="($row['successor_kind'] ?? '') === 'nested_updated'
+                                            ? __('A nested replacement updated the recorded expression of this enclosing call.')
+                                            : __('The successor finding replaces this archived finding.')"
                                     />
                                 </flux:tooltip>
                             @elseif (($row['retired_reason'] ?? '') === 'Absent from completed scan inventory')
@@ -371,11 +381,11 @@
                         </div>
                     @else
                         <div class="flex flex-col items-start gap-2">
-                            @if (!in_array($status, ['open', 'active', 'active_compact'], true))
+                            @if (!in_array($status, ['open', 'active', 'active_compact', 'shared_candidates'], true))
                                 <flux:badge
                                     size="sm"
                                     color="zinc"
-                                >{{ __('Active') }}</flux:badge>
+                                >{{ __('translation-workbench.active.active') }}</flux:badge>
                             @endif
                             @include(
                                 'translation-workbench::livewire.translation-workbench.shared.finding-workflow-status',
@@ -397,10 +407,13 @@
                                         : null,
                                 ]
                             )
-                            @include('translation-workbench::livewire.translation-workbench.shared.linked-candidates', [
-                                'summary' => $sharedSummaries[$row['id']] ?? [],
-                                'asBadge' => true,
-                            ])
+                            @include(
+                                'translation-workbench::livewire.translation-workbench.shared.linked-candidates',
+                                [
+                                    'summary' => $sharedSummaries[$row['id']] ?? [],
+                                    'asBadge' => true,
+                                ]
+                            )
                         </div>
                     @endif
                 </flux:table.cell>
@@ -445,7 +458,7 @@
                                 </flux:button>
                             </flux:button.group>
                             <x-translation-workbench::ui.common.tooltip-content
-                                heading="{{ __('Open') }}"
+                                heading="{{ __('translation-workbench.buttons.open') }}"
                                 :text="[
                                     __('Open the Edit finding modal for editing finding ID #:id.', [
                                         'id' => $row['id'],

@@ -52,12 +52,12 @@
                         :label="__('Key ID')"
                         :item="'#' . $summary['single_key']"
                     />
-                    <x-translation-workbench::ui.common.details.item :label="__('Translation key')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.translation_key')">
                         <x-translation-workbench::ui.common.text-preview
                             :text="$linkedKey"
                             :length="56"
                             :mono="true"
-                            :heading="__('Translation key')"
+                            :heading="__('translation-workbench.translation.translation_key')"
                         />
                     </x-translation-workbench::ui.common.details.item>
                 @else
@@ -76,8 +76,17 @@
                     <flux:button.group>
                         <flux:button
                             size="sm"
-                            variant="filled"
                             color="fuchsia"
+                            variant="filled"
+                            square
+                            wire:click="open({{ $target['finding'] }})"
+                        >
+                            <flux:icon.package-open class="size-5" />
+                        </flux:button>
+                        <flux:button
+                            size="sm"
+                            color="fuchsia"
+                            variant="filled"
                             wire:click="open({{ $target['finding'] }})"
                         >
                             {{ __('Open finding #:id', ['id' => $target['finding']]) }}
@@ -87,12 +96,12 @@
                         </flux:button>
                         <flux:button
                             size="sm"
+                            color="fuchsia"
                             variant="filled"
                             square
-                            color="fuchsia"
                             wire:click="open({{ $target['finding'] }})"
                         >
-                            <flux:icon.arrow-right size="5" />
+                            <flux:icon.arrow-right class="size-5" />
                         </flux:button>
                     </flux:button.group>
                 @endforeach

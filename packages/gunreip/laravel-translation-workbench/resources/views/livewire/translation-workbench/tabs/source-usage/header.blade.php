@@ -1,6 +1,6 @@
 {{-- <div class="flex flex-wrap items-center gap-3"> --}}
 <flux:callout.heading>
-    {{ __('Review source usage') }} · {{ __('Open') }}: {{ $openCount }}
+    {{ __('Review source usage') }} · {{ __('translation-workbench.buttons.open') }}: {{ $openCount }}
 </flux:callout.heading>
 {{-- </div> --}}
 <flux:callout.text>

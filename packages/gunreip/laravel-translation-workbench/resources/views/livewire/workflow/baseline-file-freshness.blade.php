@@ -67,7 +67,7 @@
                                             {{-- Kind --}}
                                             <flux:table.cell>
                                                 <flux:callout.text>
-                                                    {{ $file['kind'] === 'source' ? __('Source') : __('Language file') }}
+                                                    {{ $file['kind'] === 'source' ? __('translation-workbench.source.source') : __('translation-workbench.language.language_file') }}
                                                 </flux:callout.text>
                                             </flux:table.cell>
                                             {{-- Files --}}

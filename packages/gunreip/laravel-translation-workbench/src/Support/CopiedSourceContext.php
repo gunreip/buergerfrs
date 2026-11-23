@@ -34,7 +34,8 @@ final class CopiedSourceContext
                 return ['state' => $region['state'], 'context' => $region['context']];
             }
             if (isset($region['calls'][$offset])) {
-                return ['state' => 'confirmed_call', 'context' => $region['context'], 'call' => $region['calls'][$offset]];
+                return ['state' => 'confirmed_call', 'context' => $region['context'], 'call' => $region['calls'][$offset]]
+                    + (isset($region['blade_attribute']) ? ['blade_attribute' => $region['blade_attribute']] : []);
             }
             foreach ($region['excluded'] as $span) {
                 if ($offset >= $span['start'] && $offset < $span['end']) {
@@ -208,6 +209,8 @@ final class CopiedSourceContext
                 }
             } else {
                 $position = $offset + strlen($opening);
+                $boundRegions = [];
+                $models = [];
                 while (preg_match('/\G\s+/A', $bytes, $space, 0, $position)) {
                     $position += strlen($space[0]);
                     if (substr($bytes, $position, 4) === '{{--') {
@@ -243,9 +246,20 @@ final class CopiedSourceContext
                     $position += strlen($attribute[0][0]);
                     $name = $attribute[1][0];
                     $value = $attribute[2][0] !== null ? $attribute[2] : $attribute[3];
+                    if (preg_match('/^wire:model(?:\.[A-Za-z0-9_-]+)*$/D', $name)) {
+                        $model = $value[0] ?? $attribute[4][0] ?? '';
+                        $models[] = preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/D', $model) ? $model : null;
+                    }
                     if (str_starts_with($name, ':') && ! str_starts_with($name, '::') && $value[0] !== null) {
                         $this->expression($bytes, $value[1], $value[1] + strlen($value[0]), 'blade_bound_attribute');
+                        $boundRegions[array_key_last($this->regions)] = $name;
                     }
+                }
+                foreach ($boundRegions as $region => $name) {
+                    $this->regions[$region]['blade_attribute'] = [
+                        'name' => $name,
+                        'model' => count($models) === 1 ? $models[0] : null,
+                    ];
                 }
                 // Ordinary attributes may still contain Blade echos, handled separately.
             }

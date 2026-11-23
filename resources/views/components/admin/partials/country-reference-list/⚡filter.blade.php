@@ -53,7 +53,7 @@
                 wire:model.live="regionFilter"
             >
                 <flux:select.option value="">
-                    {{ __('ui.states.all') }}
+                    {{ __('translation-workbench.all.all') }}
                 </flux:select.option>
 
                 @foreach ($regions as $region)
@@ -80,11 +80,11 @@
                 wire:model.live="statusFilter"
             >
                 <flux:select.option value="">
-                    {{ __('ui.states.all') }}
+                    {{ __('translation-workbench.all.all') }}
                 </flux:select.option>
 
                 <flux:select.option value="active">
-                    {{ __('ui.state.active') }}
+                    {{ __('translation-workbench.active.active') }}
                 </flux:select.option>
 
                 <flux:select.option value="inactive">
@@ -109,7 +109,7 @@
                 wire:model.live="membershipFilter"
             >
                 <flux:select.option value="">
-                    {{ __('ui.states.all') }}
+                    {{ __('translation-workbench.all.all') }}
                 </flux:select.option>
 
                 <flux:select.option value="eu">
@@ -142,7 +142,7 @@
                 wire:model.live="dataFilter"
             >
                 <flux:select.option value="">
-                    {{ __('ui.states.all') }}
+                    {{ __('translation-workbench.all.all') }}
                 </flux:select.option>
 
                 <flux:select.option value="missing_capital">

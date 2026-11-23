@@ -28,9 +28,9 @@
         <flux:callout.heading>
             <span class="flex w-full items-center justify-between gap-2">
                 <span class="inline-flex items-center gap-1.5">
-                    <span>{{ __('ui.source.source') }}</span>
+                    <span>{{ __('translation-workbench.source.source') }}</span>
                     <x-ui.tooltip.simple
-                        :header="__('ui.source.source')"
+                        :header="__('translation-workbench.source.source')"
                         :text="__('Scanned file path, line number and translation function found in the code.')"
                     />
                 </span>
@@ -58,7 +58,7 @@
                     <flux:callout.heading>
                         <span class="text-xs uppercase">{{ __('Path') }}</span>
                         <x-ui.tooltip.simple
-                            :header="__('ui.source.source-path')"
+                            :header="__('translation-workbench.source.source_path')"
                             :text="__('Absolute path to the source file that produced this finding.')"
                         />
                     </flux:callout.heading>
@@ -198,10 +198,10 @@
                 <div class="space-y-1">
                     <flux:callout.heading>
                         <span class="text-xs uppercase">
-                            {{ __('ui.translation.translation-key') }}
+                            {{ __('translation-workbench.translation.translation_key') }}
                         </span>
                         <x-ui.tooltip.simple
-                            :header="__('ui.translation.translation-key')"
+                            :header="__('translation-workbench.translation.translation_key')"
                             :text="__('The translation key that is currently linked to this finding.')"
                         />
                     </flux:callout.heading>
@@ -213,10 +213,10 @@
                 <div class="space-y-1">
                     <flux:callout.heading>
                         <span class="text-xs uppercase">
-                            {{ __('ui.key.suggested-key') }}
+                            {{ __('translation-workbench.key.suggested_key') }}
                         </span>
                         <x-ui.tooltip.simple
-                            :header="__('ui.key.suggested-key')"
+                            :header="__('translation-workbench.key.suggested_key')"
                             :text="__(
                                 'The suggested translation key that is derived from the scanner and workbench.',
                             )"

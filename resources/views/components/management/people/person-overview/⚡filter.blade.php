@@ -60,7 +60,7 @@
                     variant="listbox"
                     wire:model.live="testDataFilter"
                 >
-                    <flux:select.option value="">{{ __('ui.states.all') }}</flux:select.option>
+                    <flux:select.option value="">{{ __('translation-workbench.all.all') }}</flux:select.option>
                     <flux:select.option value="test">{{ __('ui.badge.test-data') }}</flux:select.option>
                     <flux:select.option value="real">{{ __('Real data') }}</flux:select.option>
                 </flux:select>
@@ -89,7 +89,7 @@
                     variant="listbox"
                     wire:model.live="userFilter"
                 >
-                    <flux:select.option value="">{{ __('ui.states.all') }}</flux:select.option>
+                    <flux:select.option value="">{{ __('translation-workbench.all.all') }}</flux:select.option>
                     <flux:select.option value="with_user">{{ __('With user') }}</flux:select.option>
                     <flux:select.option value="without_user">{{ __('Without user') }}</flux:select.option>
                 </flux:select>
@@ -118,7 +118,7 @@
                     variant="listbox"
                     wire:model.live="clientFilter"
                 >
-                    <flux:select.option value="">{{ __('ui.states.all') }}</flux:select.option>
+                    <flux:select.option value="">{{ __('translation-workbench.all.all') }}</flux:select.option>
                     <flux:select.option value="with_client">{{ __('With client') }}</flux:select.option>
                     <flux:select.option value="without_client">{{ __('Without client') }}</flux:select.option>
                 </flux:select>
@@ -154,8 +154,8 @@
                             class="mr-2 inline-block text-zinc-400"
                             stroke-width="1"
                         />
-                        {{ __('ui.states.all') }}
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
+                        {{ __('translation-workbench.all.all') }}
                         {{--
                         TODO:Testweise implementiert,unbedingt wieder löschen --}}
                     </flux:select.option>

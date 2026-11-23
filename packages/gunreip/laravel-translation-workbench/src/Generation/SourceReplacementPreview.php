@@ -10,6 +10,8 @@ use RuntimeException;
 /** Exact, read-only replacement plan. No broad literal matching or source evaluation. */
 final class SourceReplacementPreview
 {
+    private ?CopiedSourceContext $sourceContext = null;
+
     public const POSITION_CHANGED = 'Source position changed. Run a fresh scan before continuing.';
 
     public const OCCURRENCE_CHANGED = 'Source occurrence changed or moved. Run a fresh scan before continuing.';
@@ -49,7 +51,7 @@ final class SourceReplacementPreview
         if ($before === '' || substr($bytes, $offset, strlen($before)) !== $before) {
             throw new RuntimeException(self::OCCURRENCE_CHANGED);
         }
-        $sourceContext = (new CopiedSourceContext)->check($finding['path'], $bytes, $offset);
+        $sourceContext = ($this->sourceContext ??= new CopiedSourceContext)->check($finding['path'], $bytes, $offset);
         if ($sourceContext['state'] !== 'confirmed_call') {
             throw new RuntimeException('The selected occurrence is not a confirmed active translation call.');
         }

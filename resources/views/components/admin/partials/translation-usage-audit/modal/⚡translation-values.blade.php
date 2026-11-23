@@ -235,7 +235,7 @@
                                                                             : null,
                                                                         $subLanguageSource !== ''
                                                                             ? __(
-                                                                                    'admin.translation_list.modal.source',
+                                                                                    'translation-workbench.source.source',
                                                                                 ) .
                                                                                 ': ' .
                                                                                 $subLanguageSource

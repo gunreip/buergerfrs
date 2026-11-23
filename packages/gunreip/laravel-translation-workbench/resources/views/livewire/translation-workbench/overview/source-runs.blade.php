@@ -62,9 +62,9 @@
                             {{-- Table Header Column Open --}}
                             <flux:table.column>
                                 <flux:tooltip>
-                                    <flux:callout.heading>{{ __('Open') }}</flux:callout.heading>
+                                    <flux:callout.heading>{{ __('translation-workbench.buttons.open') }}</flux:callout.heading>
                                     <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('Open')"
+                                        :heading="__('translation-workbench.buttons.open')"
                                         :text="__(
                                             'Open the source replacement run to inspect its details and available next steps.',
                                         )"
@@ -109,7 +109,7 @@
                                                 color="sky"
                                                 wire:click="openSourceRun('{{ $run['id'] }}')"
                                             >
-                                                {{ __('Open') }}
+                                                {{ __('translation-workbench.buttons.open') }}
                                             </flux:button>
                                         </flux:button.group>
                                     </flux:table.cell>

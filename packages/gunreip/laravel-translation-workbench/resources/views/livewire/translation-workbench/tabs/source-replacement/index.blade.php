@@ -1,7 +1,7 @@
 <flux:callout
     class="group/replacement"
     color="sky"
-    heading="{{ __('Source replacement') }}"
+    heading="{{ __('translation-workbench.tabs.source_replacement') }}"
     icon="code-xml"
 >
     <div class="mt-3 grid items-start gap-3 lg:grid-cols-5">
@@ -9,7 +9,7 @@
         <flux:callout
             class="col-span-3 min-h-full"
             color="sky"
-            heading="{{ __('Source replacement') }}"
+            heading="{{ __('translation-workbench.tabs.source_replacement') }}"
             icon="code-xml"
         >
             <flux:callout.text>
@@ -26,23 +26,28 @@
             icon="list-check"
         >
             @if ($sourceReplacementGroup === [])
-                <div class="hidden group-has-[[data-source-all-assigned]]/replacement:block">
+                <div class="group-has-data-source-all-assigned/replacement:block hidden">
                     <flux:callout.heading>{{ __('Current selection') }}</flux:callout.heading>
-                    <flux:callout.text>{{ __('All matching findings already use their assigned key in source.') }}</flux:callout.text>
-                    <div class="hidden group-has-[[data-source-awaiting-scan]]/replacement:block">
-                        <flux:callout.text>{{ __('A new scan is needed to confirm the updated source positions.') }}</flux:callout.text>
+                    <flux:callout.text>{{ __('All matching findings already use their assigned key in source.') }}
+                    </flux:callout.text>
+                    <div class="group-has-data-source-awaiting-scan/replacement:block hidden">
+                        <flux:callout.text>{{ __('A new scan is needed to confirm the updated source positions.') }}
+                        </flux:callout.text>
                     </div>
                 </div>
-                <div class="hidden group-has-[[data-source-list-empty]]/replacement:block">
+                <div class="group-has-data-source-list-empty/replacement:block hidden">
                     <flux:callout.heading>{{ __('Current selection') }}</flux:callout.heading>
                     <flux:callout.text>{{ __('No findings match the current filters.') }}</flux:callout.text>
                 </div>
             @endif
-            <div @class(['group-has-[[data-source-all-assigned]]/replacement:hidden group-has-[[data-source-list-empty]]/replacement:hidden' => $sourceReplacementGroup === []])>
+            <div @class([
+                'group-has-data-source-all-assigned/replacement:hidden group-has-data-source-list-empty/replacement:hidden' =>
+                    $sourceReplacementGroup === [],
+            ])>
                 @if ($sourceReplacementGroup !== [])
                     <flux:callout.heading>
                         {{ __('Current selection') }}
-                        <flux:icon.dot class="size=6" />
+                        <flux:icon.dot class="size-6" />
                         {{ __('Key ID') }}
                         #{{ $sourceReplacementGroup['key_id'] }}
                     </flux:callout.heading>

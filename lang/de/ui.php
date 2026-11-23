@@ -19,8 +19,9 @@ return [
     'all' => [
         'all-decisions' => 'Alle Entscheidungen',
         'all-dynamic' => 'Alles dynamisch',
-        'all-entries' => 'Alle',
-        'all-types' => 'Alle',
+        'all-entries' => 'Alle Einträge',
+        'all-types' => 'Alle Typen',
+        'all' => 'Alle',
     ],
     'already-target' => 'Bereits als Ziel festgelegt',
     'app-settings' => 'App-Einstellungen',
@@ -351,7 +352,8 @@ return [
     ],
     'table' => [
         'headers' => [
-            'actions' => 'Aktionen', 'decision' => 'Entscheidung',
+            'actions' => 'Aktionen',
+            'decision' => 'Entscheidung',
         ],
         'pagination' => [
             'results' => 'Ergebnisse',
@@ -360,7 +362,9 @@ return [
         'per_page_selector' => [
             'per_page' => 'Für Seite',
         ],
-        'header' => ['reason' => 'Grund'],
+        'header' => [
+            'reason' => 'Grund',
+        ],
     ],
     'target' => [
         'target-language' => 'Zielsprache',

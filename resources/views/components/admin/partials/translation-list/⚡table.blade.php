@@ -235,10 +235,10 @@
                     >
                         <x-ui.tooltip.trigger
                             class="mr-3"
-                            :title="__('ui.table.headers.actions')"
+                            :title="__('translation-workbench.action.actions')"
                             :text="__('admin.translation_list.table.open_the_translation_key_review_modal')"
                         >
-                            {{ __('ui.table.headers.actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
 
@@ -517,7 +517,7 @@
                                     <div class="space-y-1">
                                         <div
                                             class="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                                            {{ __('admin.translation_list.table.suggested_key') }}
+                                            {{ __('translation-workbench.key.suggested_key') }}
                                         </div>
 
                                         @if ($suggestedKey !== '')

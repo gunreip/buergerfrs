@@ -2,7 +2,7 @@
     class="space-y-4"
     color="teal"
     icon="book-open-check"
-    heading="{{ __('Publication') }} · {{ number_format($publicationTasks->total()) }} {{ __('Language revisions') }}"
+    heading="{{ __('translation-workbench.tabs.publication') }} · {{ number_format($publicationTasks->total()) }} {{ __('Language revisions') }}"
     text="{{ __('Approved language revisions awaiting publication. Inspect the saved text, prepare the file preview and confirm writing separately.') }}"
 >
 

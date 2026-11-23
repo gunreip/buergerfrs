@@ -61,11 +61,11 @@
                     wire:model.live="statusFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="open">
-                        {{ __('ui.open') }}
+                        {{ __('translation-workbench.buttons.open') }}
                     </flux:select.option>
 
                     <flux:select.option value="reviewed">

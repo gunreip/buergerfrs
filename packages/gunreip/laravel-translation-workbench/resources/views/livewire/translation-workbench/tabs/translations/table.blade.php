@@ -1,7 +1,10 @@
 {{-- Table Translations --}}
 <flux:table container:class="max-h-[100vh] overflow-auto rounded-t-lg">
     {{-- Table Header --}}
-    <flux:table.columns class="bg-white dark:bg-zinc-800">
+    <flux:table.columns
+        class="bg-white dark:bg-zinc-800"
+        sticky
+    >
         {{-- Table Header Column Key --}}
         <flux:table.column
             sortable
@@ -80,10 +83,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Actions') }}
+                    {{ __('translation-workbench.action.actions') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Actions')"
+                    :heading="__('translation-workbench.action.actions')"
                     :text="__(
                         'View the workflow status or open the translation editor through an active finding linked to this key. Translations saved for a shared key apply to all findings using that key.',
                     )"
@@ -122,9 +125,36 @@
                 </flux:table.cell>
                 {{-- Column Active Findings --}}
                 <flux:table.cell>
-                    <flux:callout.text class="tabular-nums">
-                        {{ $task['findings_count'] }}
-                    </flux:callout.text>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <flux:callout.text class="tabular-nums">
+                            {{ $task['findings_count'] }}
+                        </flux:callout.text>
+                        @php
+                            $translationGroup = explode('.', $task['full_name'], 2)[0];
+                            $invalidTranslationGroup = !in_array(
+                                $translationGroup,
+                                config('translation-workbench.allowed_first_translation_key_segments', []),
+                                true,
+                            );
+                            $translationGroupIssue = $invalidTranslationGroup
+                                ? \Gunreip\TranslationWorkbench\Generation\TranslationKeySegments::configured()->publicationIssue($task['full_name'])
+                                : null;
+                        @endphp
+                        @if ($translationGroupIssue)
+                            <flux:tooltip>
+                                <flux:badge as="button" size="sm" color="amber" icon="exclamation-triangle">
+                                    {{ __('Invalid translation group') }}
+                                </flux:badge>
+                                <x-translation-workbench::ui.common.tooltip-content
+                                    :heading="$translationGroupIssue['heading']"
+                                    :text="[
+                                        $translationGroupIssue['hint'],
+                                        __('Update the key assignment in Edit finding before preparing publication.'),
+                                    ]"
+                                />
+                            </flux:tooltip>
+                        @endif
+                    </div>
                 </flux:table.cell>
                 {{-- Column Saved Language Revisions --}}
                 <flux:table.cell>

@@ -265,7 +265,7 @@
 
                             <flux:table.cell align="center">
                                 @if ($country->is_active)
-                                    <flux:tooltip content="{{ __('ui.state.active') }}">
+                                    <flux:tooltip content="{{ __('translation-workbench.active.active') }}">
                                         <flux:badge
                                             color="green"
                                             variant="subtle"

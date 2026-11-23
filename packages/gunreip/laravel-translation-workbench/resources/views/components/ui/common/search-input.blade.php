@@ -1,11 +1,21 @@
-@props(['caseSensitive' => false, 'wholeWord' => false, 'caseAction', 'wordAction', 'wholeLiteral' => false, 'literalAction' => null])
+@props([
+    'caseSensitive' => false,
+    'wholeWord' => false,
+    'caseAction',
+    'wordAction',
+    'wholeLiteral' => false,
+    'literalAction' => null,
+])
 
 <flux:input
     :attributes="$attributes"
     :input:class="$literalAction ? 'pe-44!' : 'pe-36!'"
 >
     <x-slot name="iconTrailing">
-        <flux:tooltip position="top" gap="12">
+        <flux:tooltip
+            position="top"
+            gap="12"
+        >
             <flux:button
                 type="button"
                 size="xs"
@@ -25,7 +35,10 @@
                 )"
             />
         </flux:tooltip>
-        <flux:tooltip position="top" gap="12">
+        <flux:tooltip
+            position="top"
+            gap="12"
+        >
             <flux:button
                 type="button"
                 size="xs"
@@ -46,7 +59,10 @@
             />
         </flux:tooltip>
         @if ($literalAction)
-            <flux:tooltip position="top" gap="12">
+            <flux:tooltip
+                position="top"
+                gap="12"
+            >
                 <flux:button
                     type="button"
                     size="xs"
@@ -60,7 +76,9 @@
                 </flux:button>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('Match entire literal')"
-                    :text="__('Enter the complete text inside the quotes of the translation call. Enable Match case to require the same capitalization.')"
+                    :text="__(
+                        'Enter the complete text inside the quotes of the translation call. Enable Match case to require the same capitalization.',
+                    )"
                 />
             </flux:tooltip>
         @endif

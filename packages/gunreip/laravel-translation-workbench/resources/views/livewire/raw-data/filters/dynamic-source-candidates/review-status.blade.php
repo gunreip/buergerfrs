@@ -2,7 +2,7 @@
 
 <flux:field class="{{ $fieldClass ?? '' }}">
     <flux:label>
-        {{ __('ui.button.review.review') }}
+        {{ __('translation-workbench.tabs.review') }}
     </flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
@@ -17,7 +17,7 @@
                 value="all"
                 icon="badge-check"
             >
-                {{ __('ui.states.all') }}
+                {{ __('translation-workbench.all.all') }}
             </x-ui.input.select-option>
             @foreach ($dynamicSourceCandidateOptions['review_statuses'] ?? [] as $option)
                 <x-ui.input.select-option

@@ -35,7 +35,7 @@
                 size="xl"
                 level="3"
             >
-                {{ __('Findings') }}
+                {{ __('translation-workbench.tabs.findings') }}
             </flux:heading>
 
             <flux:field>
@@ -80,7 +80,7 @@
             <div class="grid grid-cols-3 gap-4">
                 <flux:field class="col-span-2 min-w-0">
                     <flux:label>
-                        {{ __('Translation key') }}
+                        {{ __('translation-workbench.translation.translation_key') }}
                     </flux:label>
                     <flux:input.group>
                         <flux:input.group.prefix>
@@ -227,7 +227,7 @@
                                                 {{-- Source --}}
                                                 <flux:table.column>
                                                     <flux:callout.heading>
-                                                        {{ __('Source') }}
+                                                        {{ __('translation-workbench.source.source') }}
                                                     </flux:callout.heading>
                                                 </flux:table.column>
                                                 {{-- Line / Column --}}
@@ -438,7 +438,7 @@
                                         {{-- Source --}}
                                         <flux:table.column>
                                             <flux:callout.heading>
-                                                {{ __('Source') }}
+                                                {{ __('translation-workbench.source.source') }}
                                             </flux:callout.heading>
                                         </flux:table.column>
                                         {{-- Chksum --}}
@@ -468,7 +468,7 @@
                                         {{-- Review --}}
                                         <flux:table.column>
                                             <flux:callout.heading>
-                                                {{ __('ui.button.review.review') }}
+                                                {{ __('translation-workbench.tabs.review') }}
                                             </flux:callout.heading>
                                         </flux:table.column>
                                     </flux:table.columns>

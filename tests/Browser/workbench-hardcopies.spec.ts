@@ -1,13 +1,19 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { writeHardcopyGallery } from './support/hardcopy-gallery.mjs';
 
 test('Translation Workbench – Hardcopys', async ({ page }) => {
+    test.setTimeout(600_000);
+    page.setDefaultTimeout(25_000);
+    page.setDefaultNavigationTimeout(60_000);
+    const unavailable: string[] = [];
     const directory = path.resolve('storage/app/private/playwright/hardcopies');
     await mkdir(directory, { recursive: true });
     const shots: string[] = [];
 
     async function capture(name: string) {
+        console.log('Capture:', name);
         await page.mouse.move(0, 0);
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         await expect(page.locator('[data-workbench-page-loading]:visible, [data-workbench-modal-loading]:visible, [data-flux-tab-panel][data-selected] [role="status"]:visible').filter({ has: page.locator('svg') })).toHaveCount(0);
@@ -37,17 +43,74 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
     }
 
     const dialog = (name: string) => page.locator(`dialog[data-modal="${name}"]`);
+    // Opening read-only views through the component also works when overview accordions are collapsed.
+    async function openView(method: string, ...args: unknown[]) {
+        console.log('Open view:', method);
+        await page.locator('[data-flux-tab]').first().evaluate(async (el, payload) => {
+            const id = el.closest('[wire\\:id]')?.getAttribute('wire:id');
+            if (!id) throw new Error('Workbench component not found');
+            const component = (window as any).Livewire.find(id);
+            const request = payload.method === '$set' ? component.$set(...payload.args) : component.$call(payload.method, ...payload.args);
+            let timer: ReturnType<typeof setTimeout>;
+            try {
+                await Promise.race([request, new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(new Error('View request did not finish: ' + payload.method)), 60_000);
+                })]);
+            } finally { clearTimeout(timer!); }
+        }, { method, args });
+    }
+
     const route = '/admin/translation-workbench';
     await page.goto(route + '?tab=findings');
     const toggle = page.locator('[wire\\:click="toggleTestcase"]');
     await expect(toggle, 'Workbench-Anmeldung und lokale Testcase-Funktion erforderlich').toBeVisible();
     const sandbox = page.locator('[data-workbench-test-environment]');
     await expect(sandbox, 'Für den Lauf eine eigene Sitzung mit ausgeschaltetem Testcase verwenden').toHaveCount(0);
+    // These views read existing working data. Never start or save a production scan here.
+    await openView('openScanWorkflow');
+    await captureDialog('run-scan', dialog('workbench-run-scan'));
+    await openView('$set', 'overviewOpen', true);
+    await expect(page.locator('#workbench-scan-results')).toBeAttached();
+    const lastScan = await page.locator('button[wire\\:click^="openScan("]').evaluateAll(els => els[0]?.getAttribute('wire:click'));
+    const scanId = lastScan?.match(/openScan\('([^']+)'/ )?.[1];
+    if (scanId) {
+        await openView('openScan', scanId, 'review_files');
+        const scan = dialog('workbench-scan-results');
+        await expect(scan).toBeVisible();
+        await capture('scan-results');
+        const captures = scan.locator('button[wire\\:click^="openScanCaptures("]:visible').first();
+        if (await captures.count()) {
+            await captures.click();
+            await capture('captured-source-occurrences');
+            const classify = scan.locator('button[wire\\:click^="openScanUsage("]:visible').first();
+            if (await classify.count()) {
+                await classify.click();
+                await captureDialog('classify-source-usage', dialog('workbench-scan-usage'));
+            } else unavailable.push('classify-source-usage: no classifiable capture in the latest scan');
+        } else unavailable.push('captured-source-occurrences: no files requiring review in the latest scan');
+        await openView('openScan', scanId, 'review_files');
+        const preserved = scan.locator('button[wire\\:click^="openPreservedFindings("]:visible').first();
+        if (await preserved.count()) {
+            await preserved.click();
+            await capture('preserved-findings');
+        } else unavailable.push('preserved-findings: no preserved findings in the latest scan');
+        if (!shots.includes('classify-source-usage')) {
+            await openView('openScan', scanId, 'usage_decisions');
+            const considered = scan.locator('button[wire\\:click^="openConsideredScanUsage("]:visible').first();
+            if (await considered.count()) {
+                await considered.click();
+                await captureDialog('classify-source-usage', dialog('workbench-scan-usage'));
+                const missingIndex = unavailable.findIndex(item => item.startsWith('classify-source-usage:'));
+                if (missingIndex >= 0) unavailable.splice(missingIndex, 1);
+            }
+        }
+        await page.goto(route + '?tab=findings');
+    } else unavailable.push('scan-results: no saved scan available');
     await toggle.click();
     await expect(sandbox).toBeVisible();
 
     try {
-        const tabs = ['findings', 'in-progress', 'translations', 'review', 'publication', 'published', 'source-replacement', 'source-issues', 'completed', 'source-usage'];
+        const tabs = await page.locator('[data-flux-tab][name]').evaluateAll(elements => elements.map(el => el.getAttribute('name')!));
         for (const tab of tabs) {
             await test.step(tab, async () => {
                 const trigger = page.locator(`[data-flux-tab][name="${tab}"]`);
@@ -62,6 +125,8 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
             });
         }
 
+        await page.goto(route + '?tab=source-usage');
+        await expect(sandbox).toBeVisible();
         const usage = page.locator('[data-flux-tab-panel][name="source-usage"] tbody tr').first();
         await usage.locator('button[wire\\:click^="openUsageWorkflow("]').click();
         await captureDialog('source-usage-workflow', dialog('source-usage-workflow'));
@@ -75,7 +140,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await page.goto(route + '?tab=findings');
         await expect(sandbox).toBeVisible();
         const findings = page.locator('[data-flux-tab-panel][name="findings"]');
-        await findings.locator('input[wire\\:model\\.live\\.debounce\\.300ms="search"]').fill('fixtures/shared-1.php');
+        await findings.locator('input[wire\\:model\\.live\\.debounce\\.500ms="search"]').fill('fixtures/shared-1.php');
         const row = findings.locator('tr').filter({ hasText: 'fixtures/shared-1.php' });
         await row.locator('button[wire\\:click^="open("]').last().click();
         const editor = page.locator('dialog[data-modal="generation-finding-editor"]');
@@ -84,6 +149,9 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await editor.locator('button[wire\\:click^="openWorkflowStatus("]').last().click();
         await captureDialog('workflow-status', dialog('workbench-workflow-status'));
         await openCreateOption(editor.locator('[data-editor-error-target="assignmentKey"]'));
+        await expect(dialog('workbench-create-translation-key')).toBeVisible();
+        await expect(dialog('workbench-create-translation-key').locator('input[wire\\:model\\.live\\.debounce\\.200ms="newTranslationKey"]')).not.toHaveValue('');
+        const fixtureKey = await dialog('workbench-create-translation-key').locator('input[wire\\:model\\.live\\.debounce\\.200ms="newTranslationKey"]').inputValue();
         await captureDialog('create-translation-key', dialog('workbench-create-translation-key'));
         await openCreateOption(editor.locator('[data-editor-error-target="reason"]'));
         await captureDialog('create-translation-reason', dialog('workbench-create-change-reason'));
@@ -92,9 +160,9 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await expect(shared.locator('tbody tr').first()).toBeVisible();
         await capture('shared-ui-candidates');
         const sharedReason = shared.locator('ui-select[wire\\:model\\.live="sharedReason"]');
+        await shared.locator('tbody ui-checkbox:not([disabled])').first().click();
         await openCreateOption(sharedReason);
         await captureDialog('create-assignment-reason', dialog('workbench-create-assignment-reason'));
-        await shared.locator('tbody ui-checkbox:not([disabled])').first().click();
         await chooseReason(sharedReason);
         await shared.locator('button[wire\\:click="reviewSharedAssignment"]').last().click();
         await captureDialog('confirm-shared-key-assignment', dialog('workbench-shared-assignment-confirmation'));
@@ -112,6 +180,8 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await target.fill(text);
         await chooseReason(editor.locator('[data-editor-error-target="reason"]'));
         await editor.locator('button[wire\\:click="saveDraft"]').last().click();
+        await editor.locator('button[wire\\:click="confirmReview(true)"]').last().click();
+        await captureDialog('confirm-revision-approval', dialog('generation-revision-confirmation'));
         await editor.locator('button[wire\\:click="submitForReview"]').last().click();
         await expect(editor).toBeHidden();
         const reviewPanel = page.locator('[data-flux-tab-panel][name="review"]');
@@ -127,6 +197,13 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await chooseReason(reviewReason);
         await review.locator('button[wire\\:click="decideReviewBatch(true)"]').last().click();
         await expect(review).toBeHidden();
+
+        // The single-finding publication language picker is separate from the bulk preparation dialog.
+        await page.goto(route + '?tab=findings');
+        await findings.locator('input[wire\\:model\\.live\\.debounce\\.500ms="search"]').fill('fixtures/shared-1.php');
+        await row.locator('button[wire\\:click^="open("]').last().click();
+        await editor.locator('button[wire\\:click="openPublicationSelection"]').last().click();
+        await captureDialog('select-publication-languages', dialog('workbench-publication-languages'));
 
         await page.goto(route + '?tab=publication');
         await expect(sandbox).toBeVisible();
@@ -145,9 +222,14 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await expect(publication).toBeVisible();
         await capture('publication-preview');
         await expect(sandbox).toBeAttached();
-        await publication.locator('button[wire\\:click="publish"]').last().click();
-        await expect(publication.locator('button[wire\\:click="publish"]')).toHaveCount(0);
+        await publication.locator('button[x-on\\:click="confirmPublication()"]').last().click();
+        await expect(publication.locator('button[x-on\\:click="confirmPublication()"]')).toHaveCount(0);
         await capture('publication-result');
+
+        await page.goto(route + '?tab=translation-files');
+        await expect(sandbox).toBeVisible();
+        await page.locator('button[wire\\:click^="showTranslationFile("]').first().click();
+        await captureDialog('translation-file-details', dialog('translation-file-details'));
 
         await page.goto(route + '?tab=source-replacement');
         await expect(sandbox).toBeVisible();
@@ -169,21 +251,43 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await captureDialog('create-source-replacement-reason', reasonDialog);
         await chooseReason(sourceReason);
         await preview.locator('button[wire\\:click="prepareSource"]').last().click();
-        await captureDialog('confirm-source-replacement', dialog('generation-source-run'));
+        const sourceRun = dialog('generation-source-run');
+        await expect(sourceRun).toBeVisible();
+        await capture('confirm-selected-source-replacements');
+        await expect(sandbox).toBeAttached();
+        await sourceRun.locator('button[x-on\\:click="confirmBatch()"]').last().click();
+        await expect(sourceRun.locator('button[wire\\:click="acknowledgeSourceBatch"]')).toBeVisible();
+        await capture('source-replacement-result');
+        await sourceRun.locator('button[wire\\:click^="openSourceRun("]').last().click();
+        await captureDialog('confirm-source-replacement', sourceRun);
+
+        await page.goto(route + '?tab=findings');
+        await findings.locator('input[wire\\:model\\.live\\.debounce\\.500ms="search"]').fill('fixtures/unassigned-1.php');
+        await findings.locator('tr').filter({ hasText: 'fixtures/unassigned-1.php' }).locator('button[wire\\:click^="open("]').last().click();
+        await openCreateOption(editor.locator('[data-editor-error-target="assignmentKey"]'));
+        const createKey = dialog('workbench-create-translation-key');
+        await expect(createKey).toBeVisible();
+        await createKey.locator('input[wire\\:model\\.live\\.debounce\\.200ms="newTranslationKey"]').fill(fixtureKey);
+        await createKey.locator('button[type="submit"]').last().click();
+        await expect(createKey).toBeHidden();
+        await chooseReason(editor.locator('ui-select[wire\\:model="assignmentReason"]'));
+        await editor.locator('button[wire\\:click="confirmAssignment"]').last().click();
+        await captureDialog('confirm-key-assignment', dialog('generation-assignment-confirmation'));
+    } catch (error) {
+        await page.screenshot({ path: test.info().outputPath('failure-before-cleanup.png'), animations: 'disabled' });
+        throw error;
     } finally {
         await page.goto(route);
         await expect(sandbox).toBeVisible();
         await toggle.click();
-        await expect(sandbox).toHaveCount(0);
+        await expect(sandbox).toHaveCount(0, { timeout: 60_000 });
     }
 
-    const version = Date.now();
+    const coverage = { capturedAt: new Date().toISOString(), captured: shots, unavailable };
+    await writeFile(path.join(directory, 'coverage.json'), JSON.stringify(coverage, null, 2));
     for (const name of shots) {
         await rename(test.info().outputPath(name + '.png'), path.join(directory, name + '.png'));
     }
-    const tiles = shots.map(name => `<figure><a href="${name}.png?v=${version}"><img src="${name}.png?v=${version}" alt="${name}"></a><figcaption>${name}</figcaption></figure>`);
-    await writeFile(path.join(directory, 'index.html'), `<!doctype html><html lang="de"><meta charset="utf-8"><title>Translation Workbench</title>
-<style>body{background:#18181b;color:white;font:16px system-ui}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem}figure{margin:0}img{width:100%}</style>
-<h1>Translation Workbench</h1><main>${tiles.join('\n')}</main></html>`);
+    await writeHardcopyGallery(directory, coverage);
     console.log('Hardcopys:', directory);
 });

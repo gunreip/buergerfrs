@@ -169,7 +169,7 @@
                 class="col-span-1 hyphens-auto"
                 color="purple"
                 icon="folder-search"
-                heading="{{ __('admin.translation_list.modal.source') }}"
+                heading="{{ __('translation-workbench.source.source') }}"
             >
                 <flux:callout.text class="text-2xl! font-mono font-semibold">
                     {{ __('lang/{ll}|{ll-CC}/*') }}

@@ -1,7 +1,7 @@
 <flux:callout
     icon="exclamation-triangle"
     :color="$sourceIssueTotal > 0 ? 'red' : 'sky'"
-    :heading="__('Source issues')"
+    :heading="__('translation-workbench.tabs.source_issues')"
     text="{{ __('Open finding positions from the latest saved scan and blocked source replacements.') }}"
 >
     @php
@@ -11,6 +11,7 @@
             'moved' => __('Possible move'),
             'ambiguous' => __('Multiple candidates'),
             'occupied' => __('Position occupied'),
+            'covered' => __('Matching positions already covered'),
             'expression_missing' => __('No matching call'),
             'source_unavailable' => __('Source unavailable'),
             'source_changed' => __('Source changed during check'),
@@ -47,7 +48,7 @@
             {{-- Table Header Column Actions --}}
             <flux:table.column>
                 <flux:callout.text class="mr-3">
-                    {{ __('Actions') }}
+                    {{ __('translation-workbench.action.actions') }}
                 </flux:callout.text>
             </flux:table.column>
         </flux:table.columns>
@@ -61,6 +62,7 @@
                         <flux:callout.text class="ml-2">
                             {{ match ($issue['reason']) {
                                 'ambiguous' => __('Several matching occurrences'),
+                                'covered' => __('Matching positions already covered'),
                                 'no_match' => __('Stored occurrence could not be matched'),
                                 'occupied_destination' => __('Matching position is occupied'),
                                 'source_usage' => __('Source usage needs review'),
@@ -133,6 +135,7 @@
                                         'moved' => [$observationLabels['moved'], 'sky', __('A candidate occurs at a different line or column.')],
                                         'ambiguous' => [$observationLabels['ambiguous'], 'amber', __('Compare the candidates to identify the original occurrence.')],
                                         'occupied' => [$observationLabels['occupied'], 'red', __('Another active finding is recorded at a candidate position. Compare source shows its finding ID.')],
+                                        'covered' => [$observationLabels['covered'], 'sky', __('Each matching position already has an active finding for this expression.')],
                                         'expression_missing' => [$observationLabels['expression_missing'], 'amber', __('No candidate was found in the current file.')],
                                         'source_unavailable' => [$observationLabels['source_unavailable'], 'red', __('The source file could not be read.')],
                                         'source_changed' => [$observationLabels['source_changed'], 'amber', __('The file changed while its positions were being checked.')],

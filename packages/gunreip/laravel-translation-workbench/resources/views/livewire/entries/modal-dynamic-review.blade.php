@@ -126,9 +126,9 @@
                     icon="key-round"
                 >
                     <flux:callout.heading>
-                        <span>{{ __('ui.translation.translation-key') }}</span>
+                        <span>{{ __('translation-workbench.translation.translation_key') }}</span>
                         <x-ui.tooltip.simple
-                            :header="__('ui.translation.translation-key')"
+                            :header="__('translation-workbench.translation.translation_key')"
                             :text="__(
                                 'The translation key is the anchor for this dynamic finding. It may be missing or unresolved if the finding has not been reviewed yet.',
                             )"
@@ -512,7 +512,7 @@
                                         {{-- Table Header Column Source --}}
                                         <flux:table.column>
                                             <div class="flex items-center gap-1.5">
-                                                <span>{{ __('ui.source.source') }}</span>
+                                                <span>{{ __('translation-workbench.source.source') }}</span>
                                                 <flux:badge
                                                     size="sm"
                                                     variant="subtle"
@@ -679,7 +679,7 @@
                                                             @if ($source['suggested_key'])
                                                                 <div
                                                                     class="wrap-anywhere text-wrap font-mono text-xs text-cyan-700 dark:text-cyan-300">
-                                                                    {{ __('ui.key.suggested-key') }}:
+                                                                    {{ __('translation-workbench.key.suggested_key') }}:
                                                                     {{ $source['suggested_key'] }}
                                                                 </div>
                                                             @endif
@@ -687,7 +687,7 @@
                                                             @if ($source['source_path'])
                                                                 <x-ui.tooltip.simple
                                                                     class="wrap-anywhere font-mono text-xs text-zinc-500 dark:text-zinc-400"
-                                                                    :title="__('ui.source.source-path')"
+                                                                    :title="__('translation-workbench.source.source_path')"
                                                                     :text="$source['source_path']"
                                                                 >
                                                                     {{ $source['source_path'] }}@if ($source['source_line'])

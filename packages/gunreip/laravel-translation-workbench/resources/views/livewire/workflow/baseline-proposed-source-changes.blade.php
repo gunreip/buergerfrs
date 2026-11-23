@@ -39,7 +39,7 @@
                                     <flux:table.rows>
                                         @foreach ($baselineProposedChanges['issues'] as $proposalIssue)
                                             <flux:table.row>
-                                                <flux:table.cell>{{ $proposalIssue['kind'] === 'source' ? __('Source') : __('Language file') }}</flux:table.cell>
+                                                <flux:table.cell>{{ $proposalIssue['kind'] === 'source' ? __('translation-workbench.source.source') : __('translation-workbench.language.language_file') }}</flux:table.cell>
                                                 <flux:table.cell class="whitespace-normal break-all font-mono">{{ $proposalIssue['path'] }}</flux:table.cell>
                                                 <flux:table.cell class="whitespace-normal">
                                                     {{ match ($proposalIssue['status']) {

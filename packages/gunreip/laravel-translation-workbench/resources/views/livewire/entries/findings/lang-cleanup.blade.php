@@ -84,7 +84,7 @@
                 {{-- Column Header Cleanup Candidate Key --}}
                 <flux:table.column>
                     <span class="inline-flex items-center gap-1">
-                        <span>{{ __('ui.translation.translation-key') }}</span>
+                        <span>{{ __('translation-workbench.translation.translation_key') }}</span>
                         <x-ui.tooltip.simple
                             :header="__('Cleanup candidate key')"
                             :text="__(
@@ -142,7 +142,7 @@
                     </span>
                 </flux:table.column>
                 {{-- Column Header Actions --}}
-                <flux:table.column align="center">{{ __('ui.table.headers.actions') }}</flux:table.column>
+                <flux:table.column align="center">{{ __('translation-workbench.action.actions') }}</flux:table.column>
             </flux:table.columns>
 
             {{-- Table Body Rows --}}
@@ -240,7 +240,7 @@
                                                     size="sm"
                                                     color="{{ $row['source_value_status'] === 'active' ? 'green' : ($row['source_value_status'] === 'obsolete' ? 'amber' : 'zinc') }}"
                                                 >
-                                                    {{ __('Source') }}: {{ $row['source_value_status'] }}
+                                                    {{ __('translation-workbench.source.source') }}: {{ $row['source_value_status'] }}
                                                 </flux:badge>
                                             </div>
                                         @endif
@@ -275,7 +275,7 @@
                                     size="sm"
                                     color="{{ (int) $row['finding_active_count'] > 0 ? 'red' : 'green' }}"
                                 >
-                                    {{ __('Active') }}: {{ number_format((int) $row['finding_active_count']) }}
+                                    {{ __('translation-workbench.active.active') }}: {{ number_format((int) $row['finding_active_count']) }}
                                 </flux:badge>
                                 <flux:badge
                                     size="sm"

@@ -113,7 +113,7 @@
                                                 />
 
                                                 <flux:field>
-                                                    <flux:label>{{ __('New translation key') }}</flux:label>
+                                                    <flux:label>{{ __('translation-workbench.translation.new_translation_key') }}</flux:label>
 
                                                     <flux:input.group>
                                                         <flux:input.group.prefix>

@@ -88,27 +88,41 @@ final class SourceOccurrenceCheck
             ...array_slice($result['positions'], 0, 5)];
         $result['contexts'] = [];
         foreach ($positions as $position) {
-            $start = max(0, $position['line'] - 3);
-            $snippet = [];
-            $displayLines = [];
-            $remaining = empty($position['captured']) ? strlen((string) ($position['expression'] ?? $finding['raw_expression'])) : 0;
-            foreach (array_slice($lines, $start, 5, true) as $index => $text) {
-                $snippet[] = ($index + 1).': '.$text;
-                $offset = $index + 1 === $position['line'] ? max(0, $position['column'] - 1) : 0;
-                $length = $index + 1 >= $position['line'] ? min($remaining, max(0, strlen($text) - $offset)) : 0;
-                $displayLines[] = ['number' => $index + 1, 'focus' => $index + 1 === $position['line'],
-                    'before' => substr($text, 0, $offset), 'match' => substr($text, $offset, $length),
-                    'after' => substr($text, $offset + $length)];
-                if ($index + 1 >= $position['line'] && $remaining > 0) {
-                    $remaining = max(0, $remaining - $length - 1);
-                }
-            }
+            $slice = array_slice($lines, max(0, $position['line'] - 3), 5, true);
+            $snippet = array_map(static fn ($index, $text) => ($index + 1).': '.$text, array_keys($slice), $slice);
+            $length = empty($position['captured']) ? strlen((string) ($position['expression'] ?? $finding['raw_expression'])) : 0;
+            $displayLines = self::previewLines($slice, $position['line'], $position['column'], $length);
             $result['contexts'][] = [...$position, 'text' => implode("\n", $snippet), 'lines' => $displayLines];
         }
         if (@hash_file('sha256', $path) !== $result['sha256']) {
             return ['state' => 'source_changed', 'detail' => 'The source file changed during inspection. Check it again.', 'positions' => []];
         }
         return $result;
+    }
+
+    /** Format a slice that retains its zero-based source line indexes and byte offsets. */
+    public static function previewLines(array $slice, int $line, int $column, int $remaining, int $indent = 0): array
+    {
+        $displayLines = [];
+        foreach ($slice as $index => $text) {
+            $number = $index + 1;
+            $offset = $number === $line ? max(0, $column - 1) : 0;
+            $length = $number >= $line ? min($remaining, max(0, strlen($text) - $offset)) : 0;
+            $start = max($indent, $offset);
+            $end = max($start, $offset + $length);
+            $displayLines[] = [
+                'number' => $number,
+                'focus' => $number === $line || $length > 0,
+                'before' => substr($text, $indent, $start - $indent),
+                'match' => substr($text, $start, $end - $start),
+                'after' => substr($text, $end),
+            ];
+            if ($number >= $line) {
+                $remaining = max(0, $remaining - $length - 1);
+            }
+        }
+
+        return $displayLines;
     }
 
     private function includeChangedCalls(array $finding, array &$file, array $result): array

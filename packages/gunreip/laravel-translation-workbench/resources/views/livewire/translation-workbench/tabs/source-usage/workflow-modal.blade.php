@@ -28,7 +28,7 @@
             @endphp
             <flux:callout color="sky">
                 <x-translation-workbench::ui.common.details>
-                    <x-translation-workbench::ui.common.details.item :label="__('Source')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.source.source')">
                         <x-translation-workbench::ui.common.path-preview :path="$workflowCase['source_path']" />
                     </x-translation-workbench::ui.common.details.item>
                     <x-translation-workbench::ui.common.details.item :label="__('Line')" :item="$workflowCase['source_line']" />

@@ -8,7 +8,7 @@ return [
     'analysis_cache' => ['enabled' => true, 'path' => null],
 
     'version' => [
-        'fallback' => '0.8.0',
+        'fallback' => '0.8.1',
         'package_path' => 'packages/gunreip/laravel-translation-workbench',
         'tag_prefixes' => [
             'translation-workbench/v',
@@ -56,8 +56,12 @@ return [
     // Extend this list deliberately; never derive it from existing files or keys.
     // SuggestedKey generation and scanner capture are independent of this list.
     'allowed_first_translation_key_segments' => [
+        'account',
         'admin',
+        'application',
+        'auth',
         'buergerfrs',
+        'pages',
         'rfc',
         'translation-workbench',
         'ui',
@@ -68,7 +72,8 @@ return [
     ],
 
     'editor' => [
-        'vscode_wsl_distro' => env('TRANSLATION_WORKBENCH_VSCODE_WSL_DISTRO', env('WSL_DISTRO_NAME', 'Ubuntu-24.04')),
+        // WSL supplies this process variable; it is not an application .env setting.
+        'vscode_wsl_distro' => env('TRANSLATION_WORKBENCH_VSCODE_WSL_DISTRO', getenv('WSL_DISTRO_NAME') ?: 'Ubuntu-24.04'),
     ],
 
     'timeline_presentation' => [

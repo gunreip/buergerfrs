@@ -33,10 +33,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Translation key') }}
+                    {{ __('translation-workbench.translation.translation_key') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Translation key')"
+                    :heading="__('translation-workbench.translation.translation_key')"
                     :text="__('Full name of the key being edited, including its namespace when present.')"
                 />
             </flux:tooltip>
@@ -45,10 +45,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Findings') }}
+                    {{ __('translation-workbench.tabs.findings') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Findings')"
+                    :heading="__('translation-workbench.tabs.findings')"
                     :text="__('Shows how many active findings share this key and which finding opens when you resume work.')"
                 />
             </flux:tooltip>
@@ -93,10 +93,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading class="mr-3">
-                    {{ __('Actions') }}
+                    {{ __('translation-workbench.action.actions') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Actions')"
+                    :heading="__('translation-workbench.action.actions')"
                     :text="__('View the workflow status or resume work at the indicated step.')"
                 />
             </flux:tooltip>
@@ -120,7 +120,7 @@
                         :case-sensitive="$textSearchOptions['workSearch']['case'] ?? false"
                         :whole-word="$textSearchOptions['workSearch']['word'] ?? false"
                         :text="($work['namespace'] !== '' ? $work['namespace'].'::' : '').$work['full_name']"
-                        :heading="__('Translation key')"
+                        :heading="__('translation-workbench.translation.translation_key')"
                         :length="55"
                         :mono="true"
                     />

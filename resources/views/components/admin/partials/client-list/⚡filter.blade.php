@@ -64,7 +64,7 @@
                     wire:model.live="typeFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.all.all-types') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($typeOptions as $type)
@@ -136,7 +136,7 @@
                     wire:model.live="peopleFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="with_people">

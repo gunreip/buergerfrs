@@ -40,7 +40,7 @@
                         {{-- Table Header Column Translation key --}}
                         <flux:table.column>
                             <flux:callout.heading>
-                                {{ __('Translation key') }}
+                                {{ __('translation-workbench.translation.translation_key') }}
                             </flux:callout.heading>
                         </flux:table.column>
                         {{-- Table Header Column Language --}}
@@ -73,7 +73,7 @@
                                         :text="$task['context']['full_name']"
                                         :length="60"
                                         side="center"
-                                        :heading="__('Translation key')"
+                                        :heading="__('translation-workbench.translation.translation_key')"
                                     />
                                 </flux:table.cell>
                                 {{-- Table Body Row Column Language --}}
@@ -116,6 +116,7 @@
 
             @include('translation-workbench::livewire.translation-workbench.shared.reason-select', [
                 'reasonField' => 'reviewBatchReason',
+                'reasonToast' => true,
                 'reasonLabel' => __('Reason for review decision'),
                 'reasonInputLocale' => $reviewBatchReasonLocale,
                 'reasonLocaleField' => 'reviewBatchReasonLocale',
@@ -124,14 +125,13 @@
                     'The decision applies to all listed revisions and their linked findings and is recorded with your user and reason. It does not write language files or source code.'),
             ])
 
-            <flux:error name="reviewBatch" />
-
             <div class="flex flex-wrap justify-end gap-3">
                 <flux:button.group>
                     <flux:button
                         size="sm"
                         color="red"
                         variant="filled"
+                        square
                         wire:click="decideReviewBatch(false)"
                         wire:loading.attr="disabled"
                     >
@@ -152,6 +152,7 @@
                         size="sm"
                         color="green"
                         variant="filled"
+                        square
                         wire:click="decideReviewBatch(true)"
                         wire:loading.attr="disabled"
                     >

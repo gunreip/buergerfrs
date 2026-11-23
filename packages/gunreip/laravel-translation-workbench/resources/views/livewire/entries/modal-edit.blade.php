@@ -31,7 +31,7 @@
                             color="{{ $editFinding->translation_key ? 'green' : 'red' }}"
                             size="sm"
                         >
-                            {{ $editFinding->translation_key ? __('ui.translation.translation-key') : __('Missing key') }}
+                            {{ $editFinding->translation_key ? __('translation-workbench.translation.translation_key') : __('Missing key') }}
                         </flux:badge>
 
                         <flux:badge
@@ -213,7 +213,7 @@
             {{-- Card Translation Key --}}
             <flux:card>
                 <x-ui.headers.card
-                    :title="__('ui.translation.translation-key')"
+                    :title="__('translation-workbench.translation.translation_key')"
                     :description="$editFinding->translation_key ?: __('No translation key set.')"
                 >
                     <div class="flex flex-wrap items-center justify-end gap-2">

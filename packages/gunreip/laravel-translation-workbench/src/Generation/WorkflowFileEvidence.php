@@ -5,6 +5,8 @@ namespace Gunreip\TranslationWorkbench\Generation;
 /** Verify imported evidence against the current entry, not the historical whole-file hash. */
 final class WorkflowFileEvidence
 {
+    private array $parsedFiles = [];
+
     public function languages(array $evidence, string $root): array
     {
         $result = [];
@@ -16,7 +18,12 @@ final class WorkflowFileEvidence
             try {
                 $bytes = file_get_contents($path);
                 if ($bytes === false) continue;
-                $tree = (new BaselineValueReader)->treeFromBytes($bytes);
+                // Always reread the bytes; reuse only parsing for identical content.
+                $hash = hash('sha256', $bytes);
+                if (($this->parsedFiles[$path]['hash'] ?? null) !== $hash) {
+                    $this->parsedFiles[$path] = ['hash' => $hash, 'tree' => (new BaselineValueReader)->treeFromBytes($bytes)];
+                }
+                $tree = $this->parsedFiles[$path]['tree'];
                 $segments = explode('.', $row['full_name']);
                 if (array_shift($segments) !== pathinfo($path, PATHINFO_FILENAME)) continue;
                 $value = $tree;

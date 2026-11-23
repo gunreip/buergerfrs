@@ -5,9 +5,11 @@
             <flux:tooltip toggleable>
                 <flux:badge
                     as="button"
-                    color="sky"
                     size="sm"
-                    label="{{ __('Shared candidate') }}{{ ($showCandidateCount ?? true) ? ' · '.($candidateDisplayCount ?? $summary['candidates']) : '' }}"
+                    color="sky"
+                    icon="search-exclamation-point"
+                    icon-variant="outline"
+                    label="{{ __('Shared candidate') }}{{ $showCandidateCount ?? true ? ' · ' . ($candidateDisplayCount ?? $summary['candidates']) : '' }}"
                 />
                 <flux:tooltip.content class="max-w-[24rem] space-y-2 hyphens-auto text-justify">
                     <p>
@@ -23,8 +25,10 @@
             <flux:tooltip toggleable>
                 <flux:badge
                     as="button"
-                    color="green"
                     size="sm"
+                    color="green"
+                    icon="search-check"
+                    icon-variant="outline"
                     label="{{ __('Shared key') }} · {{ $summary['shared'] }}"
                 />
                 <flux:tooltip.content class="max-w-[24rem] space-y-2 hyphens-auto text-justify">

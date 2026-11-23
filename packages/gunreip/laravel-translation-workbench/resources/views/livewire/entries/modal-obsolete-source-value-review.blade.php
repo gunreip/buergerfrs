@@ -46,7 +46,7 @@
                     <flux:callout.text>
                         <div class="grid gap-2 text-sm">
                             <div class="flex items-center justify-between gap-3">
-                                <span class="text-zinc-500 dark:text-zinc-400">{{ __('ui.source.source') }}</span>
+                                <span class="text-zinc-500 dark:text-zinc-400">{{ __('translation-workbench.source.source') }}</span>
                                 <flux:badge size="sm">{{ $obsoleteReview['source_locale'] }}
                                     <x-ui.locale.flag
                                         class="ml-1"
@@ -74,7 +74,7 @@
                     color="{{ $obsoleteLangValue ? 'amber' : 'red' }}"
                     icon="{{ $obsoleteLangValue ? 'key-round' : 'circle-alert' }}"
                 >
-                    <flux:callout.heading>{{ __('ui.translation.translation-key') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.translation.translation_key') }}</flux:callout.heading>
                     <flux:callout.text>
                         <div class="wrap-anywhere font-mono text-xs">
                             {{ $obsoleteReview['translation_key'] }}
@@ -153,7 +153,7 @@
                         <div
                             class="mt-2 space-y-2 rounded-md border border-zinc-200 bg-white p-3 text-xs dark:border-zinc-700 dark:bg-zinc-900">
                             <div class="grid gap-1 lg:grid-cols-[12rem_minmax(0,1fr)]">
-                                <span class="text-zinc-500 dark:text-zinc-400">{{ __('ui.translation.translation-key') }}</span>
+                                <span class="text-zinc-500 dark:text-zinc-400">{{ __('translation-workbench.translation.translation_key') }}</span>
                                 <span class="wrap-anywhere font-mono">{{ $obsoleteReview['translation_key'] }}</span>
                             </div>
 

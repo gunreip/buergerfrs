@@ -144,12 +144,12 @@
                     {{-- Column Actions --}}
                     <flux:table.column align="center">
                         <x-ui.tooltip.trigger
-                            :title="__('ui.table.headers.actions')"
+                            :title="__('translation-workbench.action.actions')"
                             :text="__(
                                 'Actions available for the fallback report, useful for tracking and reference.',
                             )"
                         >
-                            {{ __('ui.table.headers.actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
                 </flux:table.columns>
@@ -182,7 +182,7 @@
                                         color="amber"
                                         variant="subtle"
                                     >
-                                        {{ __('admin.translation_list.filter.open') }}
+                                        {{ __('translation-workbench.buttons.open') }}
                                     </flux:badge>
                                 @endif
                             </flux:table.cell>

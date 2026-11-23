@@ -57,7 +57,7 @@
         </flux:callout>
 
         <div class="grid grid-cols-1 gap-3 xl:grid-cols-4">
-            @foreach ([['title' => __('Keyed findings scanned'), 'count' => $summary['keyed_findings_scanned'] ?? 0, 'color' => 'sky', 'icon' => 'scan-search'], ['title' => __('Open suspicious'), 'count' => $suspicious, 'color' => $suspicious > 0 ? 'red' : 'green', 'icon' => $suspicious > 0 ? 'octagon-alert' : 'circle-check'], ['title' => __('Reviewed'), 'count' => $summary['reviewed'] ?? 0, 'color' => ($summary['reviewed'] ?? 0) > 0 ? 'green' : 'zinc', 'icon' => 'clipboard-check'], ['title' => __('Since'), 'count' => $summary['since_at'] ?? __('All'), 'color' => 'zinc', 'icon' => 'calendar-clock']] as $callout)
+            @foreach ([['title' => __('Keyed findings scanned'), 'count' => $summary['keyed_findings_scanned'] ?? 0, 'color' => 'sky', 'icon' => 'scan-search'], ['title' => __('Open suspicious'), 'count' => $suspicious, 'color' => $suspicious > 0 ? 'red' : 'green', 'icon' => $suspicious > 0 ? 'octagon-alert' : 'circle-check'], ['title' => __('Reviewed'), 'count' => $summary['reviewed'] ?? 0, 'color' => ($summary['reviewed'] ?? 0) > 0 ? 'green' : 'zinc', 'icon' => 'clipboard-check'], ['title' => __('Since'), 'count' => $summary['since_at'] ?? __('translation-workbench.all.all'), 'color' => 'zinc', 'icon' => 'calendar-clock']] as $callout)
                 {{-- Callout Summary Item --}}
                 <flux:callout
                     color="{{ $callout['color'] }}"
@@ -131,11 +131,11 @@
                         <flux:table.column class="w-12 text-center">#</flux:table.column>
                         <flux:table.column class="w-36">{{ __('ui.state.state') }}</flux:table.column>
                         <flux:table.column class="w-44">{{ __('ui.table.headers.decision') }}</flux:table.column>
-                        <flux:table.column class="w-[24rem]">{{ __('Source') }}</flux:table.column>
-                        <flux:table.column class="w-[18rem]">{{ __('Translation key') }}</flux:table.column>
-                        <flux:table.column class="w-[18rem]">{{ __('Suggested key') }}</flux:table.column>
+                        <flux:table.column class="w-[24rem]">{{ __('translation-workbench.source.source') }}</flux:table.column>
+                        <flux:table.column class="w-[18rem]">{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
+                        <flux:table.column class="w-[18rem]">{{ __('translation-workbench.key.suggested_key') }}</flux:table.column>
                         <flux:table.column class="w-[18rem]">{{ __('Context') }}</flux:table.column>
-                        <flux:table.column class="w-32 text-right">{{ __('ui.table.headers.actions') }}</flux:table.column>
+                        <flux:table.column class="w-32 text-right">{{ __('translation-workbench.action.actions') }}</flux:table.column>
                     </flux:table.columns>
                     <flux:table.rows>
                         @forelse ($results as $row)
@@ -180,7 +180,7 @@
                                             size="sm"
                                             color="{{ !empty($row['source_lang_value_exists']) ? 'green' : 'red' }}"
                                         >
-                                            {{ __('Source') }} {{ $row['source_locale'] ?? 'en' }}:
+                                            {{ __('translation-workbench.source.source') }} {{ $row['source_locale'] ?? 'en' }}:
                                             {{ !empty($row['source_lang_value_exists']) ? __('available') : __('missing') }}
                                         </flux:badge>
                                     </div>
@@ -191,7 +191,7 @@
                                             size="sm"
                                             color="{{ $decisionColor }}"
                                         >
-                                            {{ $reviewDecision !== '' ? $decisionLabel : __('Open') }}
+                                            {{ $reviewDecision !== '' ? $decisionLabel : __('translation-workbench.buttons.open') }}
                                         </flux:badge>
 
                                         @if (!empty($row['reviewed_at']))
@@ -355,7 +355,7 @@
                                             icon="clipboard-check"
                                             wire:click="openSuspiciousKeyReviewModal('{{ $row['source_signature'] }}')"
                                         >
-                                            {{ $reviewDecision !== '' ? __('Review again') : __('ui.button.review.review') }}
+                                            {{ $reviewDecision !== '' ? __('Review again') : __('translation-workbench.tabs.review') }}
                                         </flux:button>
                                     @endif
                                 </flux:table.cell>

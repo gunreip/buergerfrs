@@ -60,7 +60,7 @@
                     wire:model.live="categoryFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($roleCategories as $category)
@@ -96,7 +96,7 @@
                     wire:model.live="assignableFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="yes">
@@ -134,7 +134,7 @@
                     wire:model.live="systemFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="yes">

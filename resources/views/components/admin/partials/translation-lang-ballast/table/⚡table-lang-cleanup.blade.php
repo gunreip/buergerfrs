@@ -54,7 +54,7 @@
 
         {{-- Table Header  --}}
         <flux:table.column>
-            {{ __('admin.translation_list.modal.source') }}
+            {{ __('translation-workbench.source.source') }}
         </flux:table.column>
 
         {{-- Table Header  --}}
@@ -67,7 +67,7 @@
             class="w-24 whitespace-nowrap"
             align="center"
         >
-            {{ __('ui.table.headers.actions') }}
+            {{ __('translation-workbench.action.actions') }}
         </flux:table.column>
     </flux:table.columns>
 
@@ -102,7 +102,7 @@
                     'approved' => __('ui.labels.approved'),
                     'reviewed' => __('admin.translation_list.modal_edit.reviewed'),
                     'ignored' => __('Ignored'),
-                    default => __('ui.open'),
+                    default => __('translation-workbench.buttons.open'),
                 };
             @endphp
 
@@ -241,7 +241,7 @@
                             <div>
                                 <div
                                     class="text-[0.7rem] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                                    {{ __('admin.translation_list.table.suggested_key') }}
+                                    {{ __('translation-workbench.key.suggested_key') }}
                                 </div>
 
                                 <code class="wrap-anywhere block text-xs">
@@ -368,7 +368,7 @@
                                 color="sky"
                                 wire:click="setDecisionStatus('{{ $candidateHash }}', 'reviewed')"
                             >
-                                {{ __('ui.button.review.review') }}
+                                {{ __('translation-workbench.tabs.review') }}
                             </flux:button>
 
                             <flux:button

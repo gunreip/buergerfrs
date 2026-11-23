@@ -15,7 +15,7 @@
                 icon="asterisk"
                 icon-class="text-sky-400"
             >
-                {{ __('ui.states.all') }}
+                {{ __('translation-workbench.all.all') }}
             </x-ui.input.select-option>
             <x-ui.input.select-option
                 value="yes"

@@ -11,13 +11,13 @@
     $decisionCards = [
         [
             'key' => 'all',
-            'label' => __('ui.states.all'),
+            'label' => __('translation-workbench.all.all'),
             'count' => (int) data_get($summary, 'decisions.total_entries', 0),
             'color' => 'zinc',
         ],
         [
             'key' => 'open',
-            'label' => __('ui.open'),
+            'label' => __('translation-workbench.buttons.open'),
             'count' => (int) data_get($summary, 'decision_open_entries', 0),
             'color' => 'amber',
         ],
@@ -199,7 +199,7 @@
                     wire:model.live="namespaceFilter"
                 >
                     <flux:select.option value="all">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($namespaceOptions as $namespaceOption)
@@ -228,7 +228,7 @@
                     wire:model.live="groupFilter"
                 >
                     <flux:select.option value="all">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($groupOptions as $groupOption)
@@ -256,7 +256,7 @@
                     wire:model.live="localeFilter"
                 >
                     <flux:select.option value="all">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($localeOptions as $localeOption)

@@ -42,7 +42,7 @@
                 wire:model.live="typeFilter"
             >
                 <flux:select.option value="">
-                    {{ __('ui.states.all') }}
+                    {{ __('translation-workbench.all.all') }}
                 </flux:select.option>
 
                 <flux:select.option value="ll">ll</flux:select.option>
@@ -64,7 +64,7 @@
                 wire:model.live="statusFilter"
             >
                 <flux:select.option value="">
-                    {{ __('ui.states.all') }}
+                    {{ __('translation-workbench.all.all') }}
                 </flux:select.option>
 
                 <flux:select.option value="resolved">

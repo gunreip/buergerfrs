@@ -51,10 +51,10 @@
         >
             <flux:callout.text>
                 <x-translation-workbench::ui.common.details>
-                    <x-translation-workbench::ui.common.details.item :label="__('Translation key')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.translation_key')">
                         <x-translation-workbench::ui.common.text-preview
                             :text="$assignmentSelection['name'] ?? ''"
-                            :heading="__('Translation key')"
+                            :heading="__('translation-workbench.translation.translation_key')"
                             :mono="true"
                         />
                     </x-translation-workbench::ui.common.details.item>

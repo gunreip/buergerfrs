@@ -309,7 +309,7 @@
 
                     <span class="inline-flex min-w-0 flex-1 items-center justify-center gap-1">
                         <span>
-                            {{ __('ui.table.headers.actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                         </span>
                         <x-ui.tooltip.simple
                             class="inline-flex"
@@ -433,7 +433,7 @@
                     <flux:table.cell>
                         <div class="space-y-1">
                             <flux:badge size="sm">
-                                {{ __('Findings') }}: {{ number_format($row['finding_active_count']) }}
+                                {{ __('translation-workbench.tabs.findings') }}: {{ number_format($row['finding_active_count']) }}
                             </flux:badge>
                             <flux:badge size="sm">
                                 {{ __('Locales') }}: {{ number_format($row['lang_file_locale_count']) }}

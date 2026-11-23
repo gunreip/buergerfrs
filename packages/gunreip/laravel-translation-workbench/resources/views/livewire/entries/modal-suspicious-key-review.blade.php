@@ -62,7 +62,7 @@
                     color="amber"
                     icon="key-round"
                 >
-                    <flux:callout.heading>{{ __('ui.translation.translation-key') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.translation.translation_key') }}</flux:callout.heading>
                     <flux:callout.text>
                         <div class="wrap-anywhere font-mono text-xs leading-relaxed">
                             {{ $row['translation_key'] }}
@@ -99,7 +99,7 @@
                     color="sky"
                     icon="map-pin"
                 >
-                    <flux:callout.heading>{{ __('ui.source.source') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.source.source') }}</flux:callout.heading>
                     <flux:callout.text>
                         <div class="space-y-2">
                             <div class="wrap-anywhere font-mono text-xs leading-relaxed">

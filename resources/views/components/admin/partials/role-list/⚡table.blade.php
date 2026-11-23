@@ -106,12 +106,12 @@
 
                     <flux:table.column align="center">
                         <x-ui.tooltip.trigger
-                            :title="__('ui.table.headers.actions')"
+                            :title="__('translation-workbench.action.actions')"
                             :text="__(
                                 'Actions that can be performed on the role, useful for management and administration.',
                             )"
                         >
-                            {{ __('ui.table.headers.actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
                 </flux:table.columns>

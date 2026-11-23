@@ -390,7 +390,7 @@ final class OverviewStructure
                         'children' => [],
                     ],
                     'source' => [
-                        'id' => 'literature.overview.strang-rekey.tabs.source', 'text' => __('ui.source.source'),
+                        'id' => 'literature.overview.strang-rekey.tabs.source', 'text' => __('translation-workbench.source.source'),
                         'children' => [],
                     ],
                     'target' => [

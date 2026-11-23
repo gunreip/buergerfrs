@@ -109,7 +109,7 @@
                                 <flux:select.option :value="$owner['id']">#{{ $owner['id'] }} · {{ $owner['suggested_key'] }}</flux:select.option>
                             @endforeach
                         </flux:select>
-                        <flux:input class="mt-3" wire:model="ownershipSeparateTarget" :label="__('New translation key')" />
+                        <flux:input class="mt-3" wire:model="ownershipSeparateTarget" :label="__('translation-workbench.translation.new_translation_key')" />
                         <flux:error name="ownershipSeparateKeyId" /><flux:error name="ownershipSeparateTarget" /><flux:error name="translationKeyValue" />
                         <flux:button type="button" class="mt-3" variant="outline" wire:click="previewOwnershipSeparation" wire:loading.attr="disabled">{{ __('Preview separation') }}</flux:button>
                         @if ($ownershipSeparationPlan)

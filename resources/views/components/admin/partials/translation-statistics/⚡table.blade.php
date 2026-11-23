@@ -249,7 +249,7 @@
                                                 variant="subtle"
                                                 color="lime"
                                             >
-                                                {{ __('ui.state.active') }}
+                                                {{ __('translation-workbench.active.active') }}
                                             </flux:badge>
                                         @endif
                                         {{-- Source Badge --}}
@@ -259,7 +259,7 @@
                                                 variant="subtle"
                                                 color="sky"
                                             >
-                                                {{ __('admin.translation_list.modal.source') }}
+                                                {{ __('translation-workbench.source.source') }}
                                             </flux:badge>
                                         @endif
                                         {{-- Current Badge --}}

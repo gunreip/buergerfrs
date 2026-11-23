@@ -3,6 +3,7 @@
 namespace Gunreip\TranslationWorkbench\Generation;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOption;
+use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -38,6 +39,7 @@ class GenerationPublisher
                 }
                 $files = [];
                 $targets = [];
+                $existingValues = [];
                 foreach ($contexts as $context) {
                     $c = $context['context'];
                     [$path, $nested] = $this->destination($c);
@@ -51,6 +53,15 @@ class GenerationPublisher
                         $files[$path] = ['before' => $before === null ? null : hash('sha256', $before),
                             'original' => $before, 'tree' => $before === null ? [] : (new BaselineValueReader)->treeFromBytes($before, allowOptionKeys: true)];
                     }
+                    $existing = $files[$path]['tree'];
+                    foreach (explode('.', $nested) as $segment) {
+                        $existing = is_array($existing) && array_key_exists($segment, $existing) ? $existing[$segment] : null;
+                    }
+                    if (is_string($existing) && $existing === $c['value']) {
+                        $existingValues[] = ['path' => $path, 'key_id' => $c['key_id'], 'key' => $c['full_name'],
+                            'locale' => $c['locale'], 'revision' => $c['revision_id'], 'value' => $existing,
+                            'origin' => 'preexisting_file', 'origin_note' => 'Original origin is not established by this confirmation.'];
+                    }
                     $this->put($files[$path]['tree'], explode('.', $nested), $c['value']);
                 }
                 ksort($files);
@@ -62,17 +73,17 @@ class GenerationPublisher
                     $file = ['original' => $file['original'], 'before' => $file['before'], 'after' => hash('sha256', $bytes), 'bytes' => $bytes];
                 }
                 unset($file);
-                if (! array_filter($files, fn ($f) => $f['before'] !== $f['after'])) {
-                    throw new RuntimeException('No file changes');
-                }
                 $directory = $this->directory;
-                $plan = json_encode(compact('directory', 'run', 'revisions', 'actor', 'reason', 'reasonLocale', 'contexts', 'files'), JSON_THROW_ON_ERROR);
+                $plan = json_encode(compact('directory', 'run', 'revisions', 'actor', 'reason', 'reasonLocale', 'contexts', 'files', 'existingValues'), JSON_THROW_ON_ERROR);
                 $hash = hash('sha256', $plan);
                 $this->q("INSERT INTO translation_workbench_publication_runs VALUES (?, ?, ?, 'prepared', NULL)", [$run, $plan, $hash]);
                 foreach ($files as $path => $file) {
                     $this->q('SELECT pg_advisory_xact_lock(hashtextextended(?,0))', ['publication-file:'.$this->directory.'/'.$path]);
                     if ($reserved = $this->q('SELECT run_id FROM translation_workbench_file_reservations WHERE path=?', [$path])->fetchColumn()) {
                         throw new PublicationFileReserved($reserved, $path);
+                    }
+                    if ($this->hash($path) !== $file['before']) {
+                        throw new RuntimeException('External file change: '.$path);
                     }
                     $this->q('INSERT INTO translation_workbench_publication_files VALUES (?,?,?,?)', [$run, $path, $file['before'], $file['after']]);
                     $this->q('INSERT INTO translation_workbench_file_reservations VALUES (?,?)', [$path, $run]);
@@ -81,6 +92,35 @@ class GenerationPublisher
                 return ['run' => $run, 'fingerprint' => $hash];
             });
         });
+    }
+
+    public function sortLanguageFile(string $path, int $actor): array
+    {
+        $this->actor($actor, 'Sort language file');
+        if (!preg_match('~^(?!vendor/)[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*/([A-Za-z0-9_-]+)\.php$~D', $path, $parts)
+            || !in_array($parts[1], config('translation-workbench.allowed_first_translation_key_segments', []), true)) {
+            throw new RuntimeException('Only allowed PHP language files can be sorted.');
+        }
+
+        return (new BaselineOperation($this->db))->run((string) Str::uuid(), 'language_file_sorted', [$this->directory, $path, $actor],
+            function () use ($path, $actor) {
+                $this->q('SELECT pg_advisory_xact_lock(hashtextextended(?,0))', ['publication-file:'.$this->directory.'/'.$path]);
+                if ($reserved = $this->q('SELECT run_id FROM translation_workbench_file_reservations WHERE path=?', [$path])->fetchColumn()) {
+                    throw new PublicationFileReserved($reserved, $path);
+                }
+                $before = $this->bytes($path);
+                if ($before === null) {
+                    throw new RuntimeException('The language file no longer exists.');
+                }
+                $after = (new TranslationFileEditor)->sort($before);
+                $changed = $after !== $before;
+                if ($changed) {
+                    $this->write($path, $after, hash('sha256', $before));
+                }
+
+                return ['directory' => $this->directory, 'path' => $path, 'actor' => $actor,
+                    'sha256' => hash('sha256', $after), 'changed' => $changed];
+            });
     }
 
     public function publish(string $run, string $expected, ?callable $fault = null): array
@@ -318,7 +358,7 @@ class GenerationPublisher
         $json = json_encode($snapshot, JSON_THROW_ON_ERROR);
         $this->q('INSERT INTO translation_workbench_publication_outcomes(run_id,kind,snapshot,actor,reason) VALUES (?,?,?,?,?)', [$run, $kind, $json, $actor, $reason]);
         // Preparation is event-free; terminal work has one unique index within that run operation.
-        $this->q('INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES (?,?,?,?,?)', [$run, $kind === 'completed' ? 'revisions_published' : 'publication_closed_without_writing', $actor, $reason, json_encode($snapshot + ['reason_locale' => $reasonLocale], JSON_THROW_ON_ERROR)]);
+        $this->q('INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES (?,?,?,?,?)', [$run, $kind === 'completed' ? 'revisions_published' : 'publication_closed_without_writing', $actor, $reason, json_encode($snapshot + ['reason_locale' => $reasonLocale, 'existing_values_confirmed' => $kind === 'completed' ? ($this->plan($run)['existingValues'] ?? []) : []], JSON_THROW_ON_ERROR)]);
         $this->q('DELETE FROM translation_workbench_file_reservations WHERE run_id=?', [$run]);
         $this->q('UPDATE translation_workbench_publication_runs SET state=?,error=NULL WHERE id=?', [$kind === 'completed' ? 'complete' : 'closed', $run]);
     }
@@ -394,7 +434,7 @@ class GenerationPublisher
         return $bytes === null ? null : hash('sha256', $bytes);
     }
 
-    private function write(string $path, string $bytes): void
+    private function write(string $path, string $bytes, ?string $beforeHash = null): void
     {
         $target = $this->path($path);
         if (! is_dir(dirname($target))) {
@@ -408,6 +448,9 @@ class GenerationPublisher
                 throw new RuntimeException('Cannot write the temporary language file. Check permissions and available disk space: '.$target);
             }
             ReplacementFileAccess::permissions($temp, $target);
+            if ($beforeHash !== null && $this->hash($path) !== $beforeHash) {
+                throw new RuntimeException('External file change: '.$path);
+            }
             if (! @rename($temp, $target)) {
                 throw new RuntimeException('Cannot replace the language file. Check directory permissions, file locks and filesystem restrictions: '.$target);
             }

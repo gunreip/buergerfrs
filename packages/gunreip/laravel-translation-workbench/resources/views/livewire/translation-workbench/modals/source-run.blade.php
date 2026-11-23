@@ -3,7 +3,10 @@
     name="generation-source-run"
     wire:model="sourceRunOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading :target="($sourceRun['batch'] ?? false) ? 'closeSource, open, openSourceRun' : 'applySource, closeSource, open, openSourceRun'" />
+    <x-translation-workbench::ui.common.modal-loading
+        target="applySource, acknowledgeSourceBatch, closeSource, open, openSourceRun"
+        :delay="false"
+    />
     @if ($sourceRun['batch'] ?? false)
         @include('translation-workbench::livewire.translation-workbench.shared.source-batch-run')
     @elseif ($sourceRun)
@@ -19,7 +22,7 @@
             <flux:callout
                 color="sky"
                 icon="file-search-corner"
-                heading="{{ __('Source') }}"
+                heading="{{ __('translation-workbench.source.source') }}"
             >
                 <x-translation-workbench::ui.common.details>
                     <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.literal.source_file')">
@@ -51,7 +54,7 @@
                     @php
                         [$replacementStatus, $replacementExplanation] = match ($sourceRun['state']) {
                             'pending' => [__('Prepared'), __('Awaiting confirmation or resumption')],
-                            'complete' => [__('Completed'), __('Source replacement and database update finished')],
+                            'complete' => [__('translation-workbench.tabs.completed'), __('Source replacement and database update finished')],
                             'closed' => [__('Closed'), __('This operation can no longer be applied')],
                             default => [__($sourceRun['state']), null],
                         };
@@ -142,7 +145,7 @@
                                 {{-- Table Header Column Translation key --}}
                                 <flux:table.column>
                                     <flux:callout.heading>
-                                        {{ __('Translation key') }}
+                                        {{ __('translation-workbench.translation.translation_key') }}
                                     </flux:callout.heading>
                                 </flux:table.column>
                             </flux:table.columns>

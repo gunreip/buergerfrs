@@ -20,6 +20,13 @@ trait HasWorkflowReasons
     abstract protected function workflowReasonFields(): array;
     abstract protected function savedWorkflowReasons(string $field, string $kind): array;
 
+    protected function workflowReasonLocale(string $field, string $kind, string $search): string
+    {
+        return 'en';
+    }
+
+    protected function rememberWorkflowReasonLocale(string $kind): void {}
+
     private function workflowReasonKind(string $field): string
     {
         $fields = $this->workflowReasonFields();
@@ -71,17 +78,11 @@ trait HasWorkflowReasons
     public function openWorkflowReason(string $field, string $search = ''): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        $this->workflowReasonKind($field);
+        $kind = $this->workflowReasonKind($field);
         $this->workflowReasonField = $field;
         $this->newWorkflowReason = trim($search);
         if ($this->workflowReasonHasLanguage()) {
-            $this->newWorkflowReasonLocale = $this->selectedReasonLocale($this->workflowReasonKind($field), $search)
-                ?? match ($field) {
-                    'reviewBatchReason' => $this->reviewBatchReasonLocale,
-                    'reviewReason' => $this->reviewReasonLocale,
-                    'publicationReason' => $this->publicationReasonLocale,
-                    default => $this->reasonTargetLocale(),
-                };
+            $this->newWorkflowReasonLocale = $this->workflowReasonLocale($field, $kind, $search);
         }
         $this->resetValidation('newWorkflowReason');
         $this->workflowReasonOpen = true;
@@ -95,7 +96,7 @@ trait HasWorkflowReasons
         $this->newWorkflowReason = trim($this->newWorkflowReason);
         $this->validate(['newWorkflowReason' => 'required|string|min:3|max:2000']);
         if ($this->workflowReasonHasLanguage()) {
-            $this->rememberReasonLocale($kind, $this->newWorkflowReason, 'newWorkflowReasonLocale');
+            $this->rememberWorkflowReasonLocale($kind);
         }
         $this->createdWorkflowReasons[$kind] = array_values(array_unique([
             ...($this->createdWorkflowReasons[$kind] ?? []), $this->newWorkflowReason,

@@ -151,8 +151,10 @@
 
             @php
                 $scanState = $scanWorkflow['state'] ?? 'idle';
-                $counts = $scanWorkflow['counts'] ?? $scanWorkflow['preview']['counts'] ?? null;
-                $saveAction = in_array($scanState, ['preview_ready', 'changed'], true) ? 'confirmScan' : 'startScanAndSave';
+                $counts = $scanWorkflow['counts'] ?? ($scanWorkflow['preview']['counts'] ?? null);
+                $saveAction = in_array($scanState, ['preview_ready', 'changed'], true)
+                    ? 'confirmScan'
+                    : 'startScanAndSave';
                 $scanRunning = in_array($scanState, ['queued_preview', 'scanning', 'queued_apply', 'applying'], true);
             @endphp
 
@@ -183,7 +185,7 @@
                     color="teal"
                 >
                     <div class="mt-3 grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-                        @foreach (array_chunk(['confirmed' => __('Confirmed findings'), 'created' => __('New findings'), 'moved' => __('Moved findings'), 'removed' => __('Removed findings'), 'review_files' => __('Files requiring review'), 'outside_scope_files' => __('Files outside scan scope'), 'suggested_keys_initialized' => __('Missing SuggestedKeys to initialize'), 'usage_decisions' => __('Usage decisions considered')], 4, true) as $resultBlock)
+                        @foreach (array_chunk(['confirmed' => __('Confirmed findings'), 'created' => __('translation-workbench.findings.new_findings'), 'moved' => __('translation-workbench.findings.moved_findings'), 'removed' => __('Removed findings'), 'review_files' => __('translation-workbench.files.files_requiring_review'), 'outside_scope_files' => __('Files outside scan scope'), 'suggested_keys_initialized' => __('Missing SuggestedKeys to initialize'), 'usage_decisions' => __('translation-workbench.usage.usage_decisions_considered')], 4, true) as $resultBlock)
                             <x-translation-workbench::ui.common.details
                                 class="min-w-0"
                                 label-width="18rem"
@@ -220,10 +222,10 @@
                     class="[&>.flex-1]:min-w-0"
                     icon="file-search-corner"
                     color="amber"
-                    :heading="__('Position preview for files requiring review')"
+                    :heading="__('Scan position preview')"
                 >
                     <flux:callout.text>
-                        {{ __('Saving the scan applies unique moves when their destinations are available. Ambiguous findings and moves that depend on them remain open for review.') }}
+                        {{ __('Saving the scan applies unique moves and archives surplus findings. Competing matches for free positions remain open for review.') }}
                     </flux:callout.text>
                     <flux:field class="mx-3 w-full min-w-0">
                         <flux:label>
@@ -310,6 +312,16 @@
                                                     ]
                                                 )
                                             </flux:callout.text>
+                                            @if (($observation['reason'] ?? null) === 'ambiguous')
+                                                <flux:button
+                                                    class="mt-1"
+                                                    size="xs"
+                                                    variant="ghost"
+                                                    wire:click="openScanPositionComparison({{ $id }})"
+                                                >
+                                                    {{ __('Compare occurrences') }}
+                                                </flux:button>
+                                            @endif
                                         </flux:table.cell>
                                     </flux:table.row>
                                 @endforeach
@@ -324,14 +336,16 @@
 
             @if ($scanState === 'complete')
                 <flux:callout
-                    inline
                     class="justify-stretch hyphens-auto"
+                    inline
                     color="green"
                     icon="database-plus"
                     :heading="__('Scan saved')"
                     :text="__('The overview and scan results have been refreshed. Review unresolved cases in Scan results before continuing source replacement.')"
                 >
-                    <x-slot:actions class="@md:self-center">
+                    <x-slot:actions
+                        class="@md:self-center"
+                    >
                         <flux:button.group>
                             <flux:button
                                 size="sm"
@@ -364,7 +378,9 @@
 
             <flux:error name="scanWorkflow" />
 
-            @if (!in_array($scanState, ['queued_preview', 'scanning', 'queued_apply', 'applying', 'complete'], true) && $testToken === '')
+            @if (
+                !in_array($scanState, ['queued_preview', 'scanning', 'queued_apply', 'applying', 'complete'], true) &&
+                    $testToken === '')
                 <div class="flex justify-end gap-2">
                     <flux:button.group>
                         <flux:button
@@ -396,7 +412,7 @@
                             wire:click="{{ $saveAction }}"
                             wire:loading.attr="disabled"
                         >
-                            <flux:icon.database-plus size="5" />
+                            <flux:icon.database-plus size="4" />
                         </flux:button>
                         <flux:button
                             variant="filled"

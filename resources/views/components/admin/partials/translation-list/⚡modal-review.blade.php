@@ -95,7 +95,7 @@
                 >
                     {{-- Source --}}
                     <flux:callout.heading>
-                        {{ __('admin.translation_list.modal.source') }}
+                        {{ __('translation-workbench.source.source') }}
                     </flux:callout.heading>
 
                     {{-- Source-Path information --}}
@@ -234,7 +234,7 @@
 
                     {{-- Key --}}
                     <x-ui.text.copyable-field
-                        :title="__('admin.translation_list.modal_edit.translation_key')"
+                        :title="__('translation-workbench.translation.translation_key')"
                         :value="$selectedTranslationKey->key"
                         :mono="true"
                         :showHiddenButton="true"
@@ -368,7 +368,7 @@
 
                     {{-- Suggested key --}}
                     <x-ui.text.copyable-field
-                        :title="__('admin.translation_list.table.suggested_key')"
+                        :title="__('translation-workbench.key.suggested_key')"
                         :value="$selectedTranslationKey->suggested_key"
                         :mono="true"
                         :sync-resize-group="'translation-review-key-fields-' . $selectedTranslationKey->id"

@@ -2,6 +2,9 @@
     @case('unchanged')
         {{ __('Unchanged') }}
         @break
+    @case('surplus')
+        {{ __('Surplus finding — archive when saving the scan') }}
+        @break
     @case('reformatted')
         {{ __('Call reformatted at the same position') }}
         @break

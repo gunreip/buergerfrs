@@ -76,7 +76,7 @@
                     </flux:table>
                     <flux:pagination :paginator="$sources" />
                     <flux:table container:class="mt-3 overflow-auto">
-                        <flux:table.columns><flux:table.column>{{ __('Locale') }}</flux:table.column><flux:table.column>{{ __('Language file') }}</flux:table.column><flux:table.column>{{ __('Published value') }}</flux:table.column></flux:table.columns>
+                        <flux:table.columns><flux:table.column>{{ __('Locale') }}</flux:table.column><flux:table.column>{{ __('translation-workbench.language.language_file') }}</flux:table.column><flux:table.column>{{ __('Published value') }}</flux:table.column></flux:table.columns>
                         <flux:table.rows>@forelse ($detail['values'] as $locale=>$value)<flux:table.row>
                             <flux:table.cell><span class="inline-flex items-center gap-2"><x-ui.locale.flag :locale="$locale" />{{ $locale }}</span></flux:table.cell><flux:table.cell><code>{{ $value['path'] }}</code></flux:table.cell><flux:table.cell class="whitespace-pre-wrap break-words">{{ $value['value'] }}</flux:table.cell>
                         </flux:table.row>@empty<flux:table.row><flux:table.cell colspan="3">{{ __('No exact published values in the checked files.') }}</flux:table.cell></flux:table.row>@endforelse</flux:table.rows>

@@ -206,7 +206,7 @@ return [
     'pages' => [
         'settings' => [
             'two_factor_setup_modal' => [
-                'or_enter_the_code_manually' => 'oder geben Sie den Code manuell ein',
+                'or_enter_the_code_manually' => 'oder, geben Sie den Code manuell ein',
                 'two_factor_authentication_is_now_enabled_scan_the_qr_code_or_enter_the_setup_key_in_y' => 'Die Zwei-Faktor-Authentifizierung ist nun aktiviert. Scannen Sie den QR-Code oder geben Sie den Einrichtungsschlüssel in Ihrer Authentifizierungs-App ein.',
             ],
         ],

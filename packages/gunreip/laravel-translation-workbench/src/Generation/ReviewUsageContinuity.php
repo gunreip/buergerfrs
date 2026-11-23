@@ -50,7 +50,8 @@ final class ReviewUsageContinuity
             JOIN translation_workbench_findings f ON f.id=retired.finding
             JOIN translation_workbench_key_findings l ON l.id=retired.link
             WHERE f.status='obsolete' AND f.retired_at=l.valid_to
-                AND f.retired_reason='Absent from completed scan inventory'
+                AND f.retired_reason IN ('Absent from completed scan inventory',
+                    'Surplus capture: all matching source occurrences already covered')
                 AND EXISTS (SELECT 1 FROM translation_workbench_operations scan
                     WHERE scan.kind='complete_rescan' AND scan.result->'removed' @> jsonb_build_array(f.id))
         )=jsonb_array_length(review_usages)

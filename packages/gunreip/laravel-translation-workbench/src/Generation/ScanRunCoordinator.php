@@ -60,10 +60,15 @@ class ScanRunCoordinator
     public function store(string $id, array $record): void
     {
         if (isset($record['preview']['request'])) {
-            foreach ($record['preview']['request']['plan']['files'] ?? [] as $path => $file) {
-                if (empty($file['position_preview']) || $file['state'] !== 'review') continue;
+            $plan = $record['preview']['request']['plan'] ?? [];
+            foreach ($plan['files'] ?? [] as $path => $file) {
+                if (empty($file['position_preview'])) continue;
                 $record['preview']['position_files'][] = $path;
-                Cache::put($this->key($id).':positions:'.hash('sha256', $path), $file['position_preview'], 7200);
+                Cache::put($this->positionKey($id, $path), [
+                    'source_hash' => $plan['inventory']['hashes'][$path] ?? null,
+                    'positions' => $file['position_preview'],
+                    'actionable' => CompleteRescanPlan::actionablePositions($file),
+                ], 7200);
             }
             $payload = gzencode(json_encode($record['preview']['request'], JSON_THROW_ON_ERROR));
             if ($payload === false) throw new RuntimeException('Could not encode the scan plan.');
@@ -81,7 +86,36 @@ class ScanRunCoordinator
     {
         $record = $this->owned($id, $actor);
         if (!in_array($path, $record['preview']['position_files'] ?? [], true)) return [];
-        return Cache::get($this->key($id).':positions:'.hash('sha256', $path), []);
+        $entry = Cache::get($this->positionKey($id, $path), []);
+
+        return $entry['positions'] ?? $entry;
+    }
+
+    public function plannedPositions(string $id, int $actor, array $sourceHashes): array
+    {
+        $record = $this->owned($id, $actor);
+        if (!in_array($record['state'], ['preview_ready', 'changed'], true)) return [];
+
+        $keys = [];
+        foreach ($record['preview']['position_files'] ?? [] as $path) {
+            if (isset($sourceHashes[$path])) $keys[$path] = $this->positionKey($id, $path);
+        }
+        $stored = $keys === [] ? [] : Cache::many(array_values($keys));
+        $planned = [];
+        foreach ($keys as $path => $key) {
+            $entry = $stored[$key] ?? [];
+            if (($entry['source_hash'] ?? null) === $sourceHashes[$path]) {
+                $ambiguous = array_filter($entry['positions'] ?? [], fn ($position) => ($position['reason'] ?? null) === 'ambiguous');
+                $planned[$path] = ($entry['actionable'] ?? []) + $ambiguous;
+            }
+        }
+
+        return $planned;
+    }
+
+    private function positionKey(string $id, string $path): string
+    {
+        return $this->key($id).':positions:'.hash('sha256', $path);
     }
 
     public function previewForWorker(string $id, array $record): array

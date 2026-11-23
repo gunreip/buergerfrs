@@ -54,3 +54,26 @@ it('preserves multiline strings and literal escape sequences during formatting',
     expect((new BaselineValueReader)->treeFromBytes($bytes, true))->toBe($tree)
         ->and($editor->render($bytes, $tree))->toBe($bytes);
 });
+
+it('sorts nested text maps while keeping the order of options and their comments', function () {
+    $source = <<<'PHP'
+<?php
+return [
+    'second' => [
+        // Comment belongs to zulu.
+        'zulu' => 'Z',
+        'alpha' => 'A',
+    ],
+    'first' => [
+        'options' => ['last' => 'Last shown first', 2 => 'Two', 1 => 'One'],
+    ],
+];
+PHP;
+    $editor = new TranslationFileEditor;
+    $sorted = $editor->sort($source);
+    expect((new BaselineValueReader)->treeFromBytes($sorted, true))->toBe([
+        'first' => ['options' => ['last' => 'Last shown first', 2 => 'Two', 1 => 'One']],
+        'second' => ['alpha' => 'A', 'zulu' => 'Z'],
+    ])->and($sorted)->toContain("// Comment belongs to zulu.\n        'zulu'")
+        ->and($editor->sort($sorted))->toBe($sorted);
+});

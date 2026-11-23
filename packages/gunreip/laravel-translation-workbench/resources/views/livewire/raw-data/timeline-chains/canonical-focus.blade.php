@@ -76,7 +76,7 @@
                             size="sm"
                             color="sky"
                         >
-                            {{ __('Findings') }}: {{ number_format((int) $mainRow['finding_count']) }}
+                            {{ __('translation-workbench.tabs.findings') }}: {{ number_format((int) $mainRow['finding_count']) }}
                         </flux:badge>
                         <flux:badge
                             size="sm"
@@ -204,7 +204,7 @@
                                 color="{{ $activeCount > 0 ? 'green' : 'zinc' }}"
                             >
                                 {{ $locale }}:
-                                {{ __('Active') }} {{ number_format($activeCount) }}
+                                {{ __('translation-workbench.active.active') }} {{ number_format($activeCount) }}
                                 @if ($obsoleteCount > 0)
                                     · {{ __('Obsolete') }} {{ number_format($obsoleteCount) }}
                                 @endif

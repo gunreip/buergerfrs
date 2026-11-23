@@ -2,7 +2,7 @@
     $transferBalance = app(\Gunreip\TranslationWorkbench\Support\BaselineTransferBalance::class)->inspect($baselineRehearsal);
     $balanceStatuses = [
         'preserved' => ['sky', __('Evidence preserved')],
-        'open' => ['amber', __('Open')],
+        'open' => ['amber', __('translation-workbench.buttons.open')],
         'excluded' => ['zinc', __('Excluded from scope')],
         'evidence_only' => ['zinc', __('Evidence only')],
     ];

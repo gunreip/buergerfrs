@@ -106,12 +106,12 @@
                         >
                             <flux:table.column class="w-24">{{ __('Locale') }}</flux:table.column>
                             <flux:table.column class="w-36">{{ __('Namespace') }}</flux:table.column>
-                            <flux:table.column>{{ __('ui.translation.translation-key') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                             <flux:table.column>{{ __('Lang key') }}</flux:table.column>
                             <flux:table.column>{{ __('Blocking key') }}</flux:table.column>
                             <flux:table.column>{{ __('Usage') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.table.header.reason') }}</flux:table.column>
-                            <flux:table.column align="end">{{ __('Actions') }}</flux:table.column>
+                            <flux:table.column align="end">{{ __('translation-workbench.action.actions') }}</flux:table.column>
                         </flux:table.columns>
                         <flux:table.rows>
                             @foreach ($conflicts as $conflict)
@@ -276,7 +276,7 @@
                             </flux:table.column>
                             {{-- Table Header Row Column Translation Key --}}
                             <flux:table.column>
-                                {{ __('ui.translation.translation-key') }}
+                                {{ __('translation-workbench.translation.translation_key') }}
                             </flux:table.column>
                             {{-- Table Header Row Column Lang Key --}}
                             <flux:table.column>
@@ -402,7 +402,7 @@
                                     <flux:icon.search-code />
                                 </span>
                             </flux:table.column>
-                            <flux:table.column>{{ __('ui.translation.translation-key') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                             <flux:table.column
                                 class="w-12"
                                 align="center"
@@ -502,9 +502,9 @@
                                 class="w-12"
                                 align="center"
                             >
-                                <span class="ml-2">{{ __('ui.table.headers.actions') }}</span>
+                                <span class="ml-2">{{ __('translation-workbench.action.actions') }}</span>
                             </flux:table.column>
-                            <flux:table.column>{{ __('ui.translation.translation-key') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                         </flux:table.columns>
                         <flux:table.rows>
                             @forelse ($extraKeys as $key)
@@ -622,7 +622,7 @@
                     sticky
                 >
                     <flux:table.column>
-                        {{ __('ui.translation.translation-key') }}
+                        {{ __('translation-workbench.translation.translation_key') }}
                     </flux:table.column>
                     <flux:table.column>
                         {{ __('Namespace') }}
@@ -631,7 +631,7 @@
                         {{ __('Group') }}
                     </flux:table.column>
                     <flux:table.column>
-                        {{ __('Source') }}
+                        {{ __('translation-workbench.source.source') }}
                     </flux:table.column>
                     <flux:table.column>
                         {{ __('Target') }}
@@ -643,7 +643,7 @@
                         {{ __('Context') }}
                     </flux:table.column>
                     <flux:table.column align="center">
-                        {{ __('Actions') }}
+                        {{ __('translation-workbench.action.actions') }}
                     </flux:table.column>
                 </flux:table.columns>
 

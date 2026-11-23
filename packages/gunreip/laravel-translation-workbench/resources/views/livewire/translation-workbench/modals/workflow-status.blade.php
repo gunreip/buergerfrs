@@ -49,7 +49,7 @@
                             : __('Not assigned')"
                     />
 
-                    <x-translation-workbench::ui.common.details.item :label="__('Source')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.source.source')">
                         <x-translation-workbench::ui.common.path-preview
                             :path="$workflowStatus['finding']['path']"
                             :line="$workflowStatus['finding']['source_line']"
@@ -60,7 +60,7 @@
                         />
                     </x-translation-workbench::ui.common.details.item>
 
-                    <x-translation-workbench::ui.common.details.item :label="__('Translation key')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.translation_key')">
                         @if ($workflowStatus['finding']['full_name'])
                             <x-translation-workbench::ui.common.text-preview
                                 :mono="true"

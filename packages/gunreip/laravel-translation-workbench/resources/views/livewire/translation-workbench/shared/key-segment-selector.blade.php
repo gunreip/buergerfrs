@@ -17,23 +17,34 @@
         clear="none"
         filter="manual"
         :placeholder="__('Choose a translation key')"
-        x-data="{ optionsLoading: false, optionsRequest: 0 }"
-        x-on:open="
-            optionsLoading = true;
-            const request = ++optionsRequest;
-            const input = $el.querySelector('[data-translation-key-input]');
-            input.value = $wire.assignmentKey;
-            try {
-                await $wire.$set('assignmentKeySearch', input.value);
-                await $nextTick();
-            } finally {
-                if (request === optionsRequest) {
-                    optionsLoading = false;
-                    if ($el.hasAttribute('data-open')) {
-                        input.focus();
-                        input.setSelectionRange(input.value.length, input.value.length);
+        x-data="{
+            optionsLoading: false,
+            optionsRequest: 0,
+            async loadOptions(search) {
+                const request = ++this.optionsRequest;
+                this.optionsLoading = true;
+                const input = this.$root.querySelector('[data-translation-key-input]');
+                input.setAttribute('data-loading', '');
+                try {
+                    const html = await this.$wire.searchAssignmentKeyOptions(search);
+                    if (request === this.optionsRequest) {
+                        this.$root.querySelector('[data-translation-key-options]').innerHTML = html;
+                    }
+                } finally {
+                    if (request === this.optionsRequest) {
+                        this.optionsLoading = false;
+                        input.removeAttribute('data-loading');
                     }
                 }
+            }
+        }"
+        x-on:open="
+            const input = $el.querySelector('[data-translation-key-input]');
+            input.value = $wire.assignmentKey;
+            await loadOptions(input.value);
+            if ($el.hasAttribute('data-open')) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
             }
         "
     >
@@ -52,7 +63,7 @@
         <x-slot name="search">
             <flux:select.search
                 data-translation-key-input
-                wire:model.live.debounce.200ms="assignmentKeySearch"
+                x-on:input.debounce.200ms="loadOptions($event.target.value)"
                 autocapitalize="off"
                 :spellcheck="false"
             />
@@ -72,16 +83,8 @@
         >
             {{ __('Create a translation key') }}
         </flux:select.option.create>
-        @if ($optionPrefix === '')
-            @foreach ($segmentOptions as $value)
-                <flux:select.option :value="$value">{{ $value }}</flux:select.option>
-            @endforeach
-        @elseif ($segmentOptions)
-            <flux:select.group :label="$optionPrefix" wire:key="assignment-key-group-{{ $optionPrefix }}">
-                @foreach ($segmentOptions as $value)
-                    <flux:select.option :value="$value">{{ substr($value, strlen($optionPrefix)) }}</flux:select.option>
-                @endforeach
-            </flux:select.group>
-        @endif
+        <div wire:ignore data-translation-key-options>
+            @include('translation-workbench::livewire.translation-workbench.shared.key-segment-options')
+        </div>
     </flux:select>
 </flux:input.group>

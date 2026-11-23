@@ -26,7 +26,7 @@
                                 size="sm"
                                 color="sky"
                             >
-                                {{ __('ui.source.source') }}
+                                {{ __('translation-workbench.source.source') }}
                             </flux:badge>
                         @endif
                     </div>

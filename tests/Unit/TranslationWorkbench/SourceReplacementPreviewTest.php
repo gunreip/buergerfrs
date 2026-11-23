@@ -87,3 +87,14 @@ it('rejects symlink sources and archived findings', function () {
     $this->context['finding']['status'] = 'obsolete';
     expect(fn () => (new SourceReplacementPreview)->inspect($this->context, 'en', $this->root, $this->root.'/lang'))->toThrow(RuntimeException::class, 'active finding');
 });
+
+it('invalidates reused source context when the same occurrence is commented out', function () {
+    $previewer = new SourceReplacementPreview;
+    $call = $this->context['finding']['raw_expression'];
+    file_put_contents($this->root.'/example.blade.php', '{{ '.$call.' }}');
+    expect($previewer->inspect($this->context, 'en', $this->root, $this->root.'/lang')['ready'])->toBeTrue();
+    file_put_contents($this->root.'/example.blade.php', '{{-- '.$call.' --}}');
+    $this->context['finding']['source_column'] = 6;
+    expect(fn () => $previewer->inspect($this->context, 'en', $this->root, $this->root.'/lang'))
+        ->toThrow(RuntimeException::class, 'not a confirmed active translation call');
+});

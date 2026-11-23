@@ -151,7 +151,7 @@
                             wire:model.live="logNameFilter"
                         >
                             <flux:select.option value="all">
-                                {{ __('ui.states.all') }}
+                                {{ __('translation-workbench.all.all') }}
                             </flux:select.option>
 
                             @foreach ($logNameOptions as $logNameOption)
@@ -192,7 +192,7 @@
                             wire:model.live="eventFilter"
                         >
                             <flux:select.option value="all">
-                                {{ __('ui.states.all') }}
+                                {{ __('translation-workbench.all.all') }}
                             </flux:select.option>
 
                             @foreach ($eventOptions as $eventOption)
@@ -233,7 +233,7 @@
                             wire:model.live="subjectTypeFilter"
                         >
                             <flux:select.option value="all">
-                                {{ __('ui.states.all') }}
+                                {{ __('translation-workbench.all.all') }}
                             </flux:select.option>
 
                             @foreach ($subjectTypeOptions as $subjectTypeOption)
@@ -274,7 +274,7 @@
                             wire:model.live="causerTypeFilter"
                         >
                             <flux:select.option value="all">
-                                {{ __('ui.states.all') }}
+                                {{ __('translation-workbench.all.all') }}
                             </flux:select.option>
 
                             @foreach ($causerTypeOptions as $causerTypeOption)

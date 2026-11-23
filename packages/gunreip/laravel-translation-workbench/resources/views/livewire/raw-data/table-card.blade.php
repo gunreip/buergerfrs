@@ -417,7 +417,7 @@
 
                                     <x-ui.tooltip.simple
                                         class="{{ $presentation['content_class'] ?? 'wrap-anywhere text-wrap font-mono text-xs' }} text-zinc-700 dark:text-zinc-300"
-                                        :title="__('ui.source.source-path')"
+                                        :title="__('translation-workbench.source.source_path')"
                                         :text="$prettyDisplayValue"
                                     >
                                         <x-translation-workbench::text.highlight
@@ -499,7 +499,7 @@
                                                 </div>
                                                 <div class="grid grid-cols-3 gap-x-3 gap-y-1 text-xs">
                                                     <div class="font-semibold text-zinc-400">
-                                                        {{ __('ui.translation.translation-key') }}</div>
+                                                        {{ __('translation-workbench.translation.translation_key') }}</div>
                                                     <div class="col-span-2 break-all font-mono text-zinc-100">
                                                         <x-translation-workbench::text.highlight
                                                             :value="$keyFindingKeyContext['translation_key'] ?:
@@ -508,7 +508,7 @@
                                                         />
                                                     </div>
                                                     <div class="font-semibold text-zinc-400">
-                                                        {{ __('ui.key.suggested-key') }}</div>
+                                                        {{ __('translation-workbench.key.suggested_key') }}</div>
                                                     <div class="col-span-2 break-all font-mono text-zinc-100">
                                                         <x-translation-workbench::text.highlight
                                                             :value="$keyFindingKeyContext['suggested_key'] ?: 'NULL'"
@@ -574,7 +574,7 @@
                                                         />
                                                     </div>
                                                     <div class="font-semibold text-zinc-400">
-                                                        {{ __('ui.key.suggested-key') }}</div>
+                                                        {{ __('translation-workbench.key.suggested_key') }}</div>
                                                     <div class="col-span-2 break-all font-mono text-zinc-100">
                                                         <x-translation-workbench::text.highlight
                                                             :value="$keyFindingFindingContext['suggested_key'] ?:

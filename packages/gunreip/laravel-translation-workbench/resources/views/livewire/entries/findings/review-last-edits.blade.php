@@ -20,9 +20,9 @@
         <flux:table.columns>
             <flux:table.column>
                 <span class="inline-flex items-center gap-1">
-                    <span>{{ __('ui.translation.translation-key') }}</span>
+                    <span>{{ __('translation-workbench.translation.translation_key') }}</span>
                     <x-ui.tooltip.simple
-                        :header="__('ui.translation.translation-key')"
+                        :header="__('translation-workbench.translation.translation_key')"
                         :text="__(
                             'Reviewed translation key whose source and target language values are shown in this row.',
                         )"
@@ -68,7 +68,7 @@
                 {{ __('Edited') }}
             </flux:table.column>
             <flux:table.column align="center">
-                {{ __('ui.table.headers.actions') }}
+                {{ __('translation-workbench.action.actions') }}
             </flux:table.column>
         </flux:table.columns>
 

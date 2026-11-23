@@ -45,7 +45,7 @@
                     class="hover:cursor-pointer"
                     variant="outline"
                     size="sm"
-                    wire:click="openCurrentScan"
+                    wire:click="{{ ($scanAction['reusable'] ?? false) ? 'openCurrentScan' : 'openNewSourceScan' }}"
                 >
                     {{ $scanAction['reusable'] ?? false ? __('translation-workbench.buttons.open_last_scan') : __('translation-workbench.buttons.run_new_scan') }}
                 </flux:button>
@@ -54,7 +54,8 @@
     @endif
     @if ($scanRequirement['required'])
         <flux:callout
-            class="mt-3 space-y-2"
+            class="mt-3"
+            inline
             color="amber"
             icon="radar"
             heading="{{ __('translation-workbench.buttons.new_scan_required') }}"
@@ -63,25 +64,17 @@
             <flux:callout.text>
                 {{ __('translation-workbench.literal.use_run_scan_to_preview_changes_and_then_save_the_checked_scan_results_source_replace') }}
             </flux:callout.text>
-            <div class="flex items-center justify-end gap-2">
-                <flux:tooltip>
-                    <flux:button.group>
-                        <flux:button
-                            variant="filled"
-                            square
-                            color="amber"
-                            size="sm"
-                        >
-                            <flux:icon.information-circle class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            variant="filled"
-                            color="amber"
-                            size="sm"
-                        >
-                            {{ __('Affected findings') }}
-                        </flux:button>
-                    </flux:button.group>
+            <x-slot name="actions" class="shrink-0">
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                <flux:tooltip toggleable>
+                    <flux:button
+                        variant="filled"
+                        icon="information-circle"
+                        color="amber"
+                        size="sm"
+                    >
+                        {{ __('Affected findings') }}
+                    </flux:button>
                     <x-translation-workbench::ui.common.tooltip-content-tabular
                         max-width="32rem"
                         :heading="__('Affected findings — first five')"
@@ -127,7 +120,8 @@
                         )"
                     />
                 </flux:tooltip>
-            </div>
+                </div>
+            </x-slot>
         </flux:callout>
     @endif
 

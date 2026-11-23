@@ -4,9 +4,9 @@
     icon="sparkles"
 >
     <flux:callout.heading>
-        {{ __('ui.source.source') }}
+        {{ __('translation-workbench.source.source') }}
         <x-ui.tooltip.simple
-            :header="__('ui.source.source')"
+            :header="__('translation-workbench.source.source')"
             :text="__(
                 'Active key records sharing the saved Current key and their actively linked findings. Key ID and finding ID identify each assignment. Several findings may point to the same file. Unsaved key edits do not change this list; reopen the editor to refresh it.',
             )"
@@ -37,7 +37,7 @@
                                 </span>
                                 {{ __('Key') }} #{{ $owner['key_id'] }}
                                 <span>
-                                    ({{ count($owner['findings']) }} {{ __('Findings') }})
+                                    ({{ count($owner['findings']) }} {{ __('translation-workbench.tabs.findings') }})
                                 </span>
                             </flux:callout.heading>
 
@@ -77,7 +77,7 @@
                                             wire:click="sortTranslationKeySources({{ $owner['key_id'] }}, 'path')"
                                         >
                                             <flux:callout.heading>
-                                                {{ __('Source') }}
+                                                {{ __('translation-workbench.source.source') }}
                                             </flux:callout.heading>
                                         </flux:table.column>
                                         {{-- State --}}
@@ -89,7 +89,7 @@
                                         {{-- Open --}}
                                         <flux:table.column class="w-12">
                                             <flux:callout.heading class="pr-3">
-                                                {{ __('Open') }}
+                                                {{ __('translation-workbench.buttons.open') }}
                                             </flux:callout.heading>
                                         </flux:table.column>
                                     </flux:table.columns>

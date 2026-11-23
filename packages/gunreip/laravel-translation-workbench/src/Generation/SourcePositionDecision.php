@@ -109,12 +109,16 @@ final class SourcePositionDecision
         $evidence = $this->evidence($row);
         $occupied = $this->occupiedPositions($row, $evidence['positions']);
         $retained = self::duplicateFinding($row, $evidence['state'], array_merge([], ...array_values($occupied)));
-        return ['fingerprint' => hash('sha256', json_encode([$row, $evidence, $retained], JSON_THROW_ON_ERROR)),
+        $group = (new SourcePositionGroup($this->db, $this->root))->inspect($row, $evidence, $occupied);
+        $allCallsCovered = $evidence['state'] === 'ambiguous_matches' && ($group['fully_covered'] ?? false);
+        $coverage = $allCallsCovered ? [array_column($group['current'], 'confirmed')] : [];
+        return ['fingerprint' => hash('sha256', json_encode([$row, $evidence, $retained, ...$coverage], JSON_THROW_ON_ERROR)),
             'retained' => $retained,
             'evidence' => $evidence,
             'occupied' => $occupied,
             'can_move' => in_array($evidence['state'], ['possible_move', 'ambiguous_matches', 'changed_matches'], true),
-            'can_remove' => $this->canRemove($evidence)];
+            'can_remove' => $allCallsCovered || $this->canRemove($evidence),
+            'group' => $group];
     }
 
     public function apply(string $operation, int $finding, ?int $key, string $expected, string $decision, int $actor, string $reason, string $target = ''): array

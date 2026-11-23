@@ -77,7 +77,7 @@ final class BaselineTransferBalance
                     $row(__('Pending capture cases'), $pending, 'open'),
                     $row(__('Excluded source occurrences'), $excluded, 'excluded'),
                 ]],
-                ['title' => __('Key assignment within captured findings'), 'unit' => __('Findings'), 'total' => $captured, 'rows' => [
+                ['title' => __('Key assignment within captured findings'), 'unit' => __('translation-workbench.tabs.findings'), 'total' => $captured, 'rows' => [
                     $row(__('Findings linked to evidenced valid keys'), $links, 'preserved'),
                     $row(__('Findings blocked by key structure'), $blocked, 'open'),
                     $row(__('Other captured findings without a key link'), $captured - $links - $blocked, 'open'),

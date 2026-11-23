@@ -1,3 +1,25 @@
+@php
+    /**
+     * @var array{
+     *     actor: int,
+     *     reason: string,
+     *     state: string,
+     *     preview: array{key_id: int, items: list<array<string, mixed>>},
+     *     files: list<array{
+     *         run: string,
+     *         path: string,
+     *         state: string,
+     *         file_state: string,
+     *         error?: string,
+     *         impacts: list<array{
+     *             finding: int, kind: string, key: string,
+     *             before_line: int, before_column: int, after_line: int, after_column: int
+     *         }>
+     *     }>
+     * } $sourceRun
+     */
+@endphp
+
 <div
     class="relative space-y-4"
     x-data="{
@@ -15,13 +37,6 @@
         }
     }"
 >
-    <x-ui.loading.lazy-indicator
-        role="status"
-        style="display: none"
-        x-show="applying"
-        :overlay="true"
-        :text="__('Applying selected source replacements…')"
-    />
     <flux:heading
         class="flex items-center gap-2"
         size="xl"
@@ -72,7 +87,7 @@
                 {{-- Table Header Column Actions --}}
                 <flux:table.column align="center">
                     <flux:callout.heading>
-                        {{ __('Actions') }}
+                        {{ __('translation-workbench.action.actions') }}
                     </flux:callout.heading>
                 </flux:table.column>
             </flux:table.columns>
@@ -140,24 +155,6 @@
                         <flux:table.row>
                             {{-- Table Body Row Column Details --}}
                             <flux:table.cell colspan="3">
-                                {{-- <flux:callout.text class="ml-2 items-center tabular-nums">
-                                    #{{ $impact['finding'] }} ·
-                                    {{ __($impact['kind']) }}
-                                    ·
-                                    {{ $impact['before_line'] }}:{{ $impact['before_column'] }}
-                                    <flux:icon.arrow-right class="mx-2 inline size-4" />
-                                    {{ $impact['after_line'] }}:{{ $impact['after_column'] }} · {{ $impact['key'] }}
-                                </flux:callout.text> --}}
-                                {{-- IST --}}
-                                {{-- <flux:callout.text class="grid grid-cols-8 items-center gap-x-2 whitespace-nowrap">
-                                    <span>#{{ $impact['finding'] }}</span>
-                                    <span class="col-span-2">{{ __($impact['kind']) }}</span>
-                                    <span>{{ $impact['before_line'] }}:{{ $impact['before_column'] }}</span>
-                                    <flux:icon.arrow-right class="mx-2 inline size-4" />
-                                    <span class="col-span-2">{{ $impact['key'] }}</span>
-                                    <span>{{ $impact['after_line'] }}:{{ $impact['after_column'] }}</span>
-                                </flux:callout.text> --}}
-
                                 <flux:callout.text
                                     class="ml-2 mr-3 grid grid-cols-[minmax(0,12ch)_minmax(0,1fr)_minmax(0,8ch)_minmax(0,2rem)_minmax(0,1fr)_minmax(0,8ch)] items-center gap-x-2 whitespace-nowrap"
                                 >
@@ -269,10 +266,29 @@
         >
             <x-slot:actions>
                 @if ((int) $sourceRun['actor'] === (int) auth()->id())
-                    <flux:button size="sm" variant="filled" color="green" icon="check"
-                        wire:click="acknowledgeSourceBatch" wire:loading.attr="disabled" wire:target="acknowledgeSourceBatch">
-                        {{ __('Confirm') }}
-                    </flux:button>
+                    <flux:button.group>
+                        <flux:button
+                            size="sm"
+                            variant="filled"
+                            color="green"
+                            square
+                            wire:click="acknowledgeSourceBatch"
+                            wire:loading.attr="disabled"
+                            wire:target="acknowledgeSourceBatch"
+                        >
+                            <flux:icon.check class="size-5" />
+                        </flux:button>
+                        <flux:button
+                            size="sm"
+                            variant="filled"
+                            color="green"
+                            wire:click="acknowledgeSourceBatch"
+                            wire:loading.attr="disabled"
+                            wire:target="acknowledgeSourceBatch"
+                        >
+                            {{ __('ui.button.confirm.confirm') }}
+                        </flux:button>
+                    </flux:button.group>
                 @endif
             </x-slot:actions>
         </flux:callout>
@@ -284,9 +300,9 @@
         <flux:callout
             color="amber"
             icon="archive-box"
-            :heading="$completedFiles > 0
-                ? __('Source replacements partially completed')
-                : __('Source replacements closed without completion')"
+            :heading="$completedFiles > 0 ?
+                __('Source replacements partially completed') :
+                __('Source replacements closed without completion')"
             :text="__('Completed files: :completed · Closed file operations: :closed', [
                 'completed' => $completedFiles,
                 'closed' => $fileCounts['closed'] ?? 0,

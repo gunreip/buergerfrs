@@ -1,5 +1,3 @@
-<flux:error name="scan" />
-
 {{-- Scan Results --}}
 <flux:callout
     class="relative"
@@ -102,10 +100,10 @@
                                                 <flux:table.column>
                                                     <flux:tooltip>
                                                         <flux:callout.heading class="ml-2">
-                                                            {{ __('Completed') }}
+                                                            {{ __('translation-workbench.tabs.completed') }}
                                                         </flux:callout.heading>
                                                         <x-translation-workbench::ui.common.tooltip-content
-                                                            :heading="__('Completed')"
+                                                            :heading="__('translation-workbench.tabs.completed')"
                                                             :text="__(
                                                                 'Date and time when this scan result was saved. The counts describe that scan, not the current state of all findings.',
                                                             )"
@@ -172,10 +170,10 @@
                                                 <flux:table.column>
                                                     <flux:tooltip>
                                                         <flux:callout.heading>
-                                                            {{ __('Files requiring review') }}
+                                                            {{ __('translation-workbench.files.files_requiring_review') }}
                                                         </flux:callout.heading>
                                                         <x-translation-workbench::ui.common.tooltip-content
-                                                            :heading="__('Files requiring review')"
+                                                            :heading="__('translation-workbench.files.files_requiring_review')"
                                                             :text="__(
                                                                 'Files whose scan results could not be reconciled safely. Existing findings were preserved for review instead of automatically replaced or archived. This counts files, not findings.',
                                                             )"
@@ -186,10 +184,10 @@
                                                 <flux:table.column>
                                                     <flux:tooltip>
                                                         <flux:callout.heading>
-                                                            {{ __('Usage decisions considered') }}
+                                                            {{ __('translation-workbench.usage.usage_decisions_considered') }}
                                                         </flux:callout.heading>
                                                         <x-translation-workbench::ui.common.tooltip-content
-                                                            :heading="__('Usage decisions considered')"
+                                                            :heading="__('translation-workbench.usage.usage_decisions_considered')"
                                                             :text="__(
                                                                 'Previously saved source usage decisions applied during this scan. Select the count to inspect the affected source locations and decisions.',
                                                             )"
@@ -200,10 +198,10 @@
                                                 <flux:table.column>
                                                     <flux:tooltip>
                                                         <flux:callout.heading>
-                                                            {{ __('Open') }}
+                                                            {{ __('translation-workbench.buttons.open') }}
                                                         </flux:callout.heading>
                                                         <x-translation-workbench::ui.common.tooltip-content
-                                                            :heading="__('Open')"
+                                                            :heading="__('translation-workbench.buttons.open')"
                                                             :text="__(
                                                                 'Open the saved scan results to inspect captured, moved or archived findings, files requiring review, and considered usage decisions.',
                                                             )"
@@ -280,7 +278,7 @@
                                                                     color="sky"
                                                                     wire:click="openScan('{{ $scan['id'] }}')"
                                                                 >
-                                                                    {{ __('Open') }}
+                                                                    {{ __('translation-workbench.buttons.open') }}
                                                                 </flux:button>
                                                             </flux:button.group>
                                                         </flux:table.cell>

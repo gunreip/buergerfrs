@@ -9,8 +9,9 @@
         $proposedKeyValid =
             mb_strlen($proposedKey) <= 255 &&
             \Gunreip\TranslationWorkbench\Generation\TranslationKeySegments::configured()->allows($proposedKey);
-        $canCopyLastSegment = filled($context['finding']['suggested_key'] ?? null)
-            && \Gunreip\TranslationWorkbench\Generation\TranslationKeyInput::canAppendSegment($proposedKey);
+        $canCopyLastSegment =
+            filled($context['finding']['suggested_key'] ?? null) &&
+            \Gunreip\TranslationWorkbench\Generation\TranslationKeyInput::canAppendSegment($proposedKey);
     @endphp
     <form
         class="space-y-4"
@@ -58,18 +59,17 @@
                 <flux:button.group>
                     <flux:button
                         type="button"
-                        size="sm"
-                        {{-- icon="clipboard-document" --}}
+                        size="xs"
+                        square
                         wire:click="appendSuggestedKeySegment"
                         wire:loading.attr="disabled"
                         :disabled="!$canCopyLastSegment"
                     >
-                        <flux:icon.copy class="size-5" />
+                        <flux:icon.copy class="size-4" />
                     </flux:button>
                     <flux:button
                         type="button"
-                        size="sm"
-                        {{-- icon="clipboard-document" --}}
+                        size="xs"
                         wire:click="appendSuggestedKeySegment"
                         wire:loading.attr="disabled"
                         :disabled="!$canCopyLastSegment"
@@ -100,6 +100,8 @@
                     <flux:badge
                         class="shrink-0"
                         size="sm"
+                        icon="key"
+                        icon-variant="outline"
                         :color="$proposedKeyValid ? 'green' : 'amber'"
                     >
                         {{ $proposedKeyValid ? __('Valid translation key') : __('Invalid translation key') }}
@@ -133,6 +135,7 @@
                     size="sm"
                     color="green"
                     variant="primary"
+                    square
                     :aria-label="__('Use translation key')"
                     :disabled="!$proposedKeyValid"
                     wire:loading.attr="disabled"

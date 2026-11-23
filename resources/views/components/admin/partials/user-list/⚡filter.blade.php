@@ -66,7 +66,7 @@
                                 class="text-zinc-400"
                                 variant="mini"
                             />
-                            {{ __('ui.states.all') }}
+                            {{ __('translation-workbench.all.all') }}
                         </div>
                     </flux:select.option>
 

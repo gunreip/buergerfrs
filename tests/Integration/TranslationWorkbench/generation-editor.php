@@ -9,7 +9,9 @@ use Symfony\Component\Process\Process;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
-new Application($root);
+$app = new Application($root);
+$app->instance('translator', new Illuminate\Translation\Translator(new Illuminate\Translation\ArrayLoader, 'en'));
+$app->instance('config', new Illuminate\Config\Repository(['translation-workbench' => ['allowed_first_translation_key_segments' => ['ui']]]));
 $bin = '/usr/lib/postgresql/18/bin';
 $dir = sys_get_temp_dir().'/tw-editor-'.bin2hex(random_bytes(8));
 mkdir($dir, 0700);
@@ -55,7 +57,7 @@ try {
     $one = $create(1);
     $two = $create(2);
     $raw = $q('SELECT raw_expression,raw_literal,suggested_key,provenance FROM translation_workbench_findings WHERE id=?', [$one])->fetch(PDO::FETCH_ASSOC);
-    $editor = new GenerationEditor($db);
+    $editor = new GenerationEditor($db, $dir, $dir.'/lang');
     $first = $editor->assign($one, 0, null, 7, 'Create first key', 'ui.button.example');
     $key = $first['key'];
     $link = $first['link'];
@@ -63,6 +65,13 @@ try {
     $reject(fn () => $editor->sourcePreview($one, $key, 999999, 'en'), 'assignment changed');
     $editor->assign($two, $key, null, 7, 'Shared translation');
     $check($editor->assignmentReasons() === ['Shared translation', 'Create first key'], 'Assignment reasons include saved assignments in recent-first order');
+    $translationPage = $editor->translationTasks('', 9999, 10, 'findings', 'desc');
+    $check($translationPage->total() === 1 && $translationPage->currentPage() === 1, 'Translation pagination did not count shared keys or clamp the page');
+    $check((int) $translationPage->items()[0]['findings_count'] === 2, 'Translation pagination lost shared finding count');
+    $check(!array_key_exists('filtered_total', $translationPage->items()[0]), 'Internal pagination count leaked into translation rows');
+    $check($editor->translationTasks('no-such-key', 9999)->total() === 0, 'Empty translation search retained a total');
+    $check($editor->translationTasks('', 1, keyId: (string) $key)->total() === 1, 'Translation key filter changed');
+
     $check($editor->inspect($one, 'en')['usageCount'] === 2, 'Findings were not independently linked');
     // Sorting is performed before pagination and never changes stored records.
     $db->beginTransaction();
@@ -95,11 +104,19 @@ try {
     $editor->assign($one, $key, $link, 7, 'Same assignment');
     $check($q('SELECT count(*) FROM translation_workbench_events')->fetchColumn() == $before, 'Repeated assignment added an event');
     $reject(fn () => $editor->assign($one, $key, null, 7, 'Stale dialog'), 'assignment changed');
-    $reject(fn () => $editor->assign($one, 99999, $link, 7, 'Missing key'), 'Unknown key');
+    $reject(fn () => $editor->assign($one, 99999, $link, 7, 'Missing key'), 'Choose a configured first key segment');
     $reject(fn () => $editor->assign($one, 0, $link, 7, 'Duplicate key', 'ui.button.example'), 'already exists');
     $reject(fn () => $editor->assign($one, 0, $link, 7, 'Bad hierarchy', 'ui.button.example.extra'), 'conflicts');
     $reject(fn () => $editor->assign($one, 0, $link, 7, 'Too short', 'ui.type'), 'at least two');
     $check($q('SELECT count(*) FROM translation_workbench_keys')->fetchColumn() == 1, 'Rejected creation leaked a key');
+    mkdir($dir.'/lang');
+    mkdir($dir.'/lang/en');
+    mkdir($dir.'/lang/de');
+    file_put_contents($dir.'/lang/en/ui.php', "<?php return ['button' => ['example' => 'Existing source']];");
+    file_put_contents($dir.'/lang/de/ui.php', "<?php return ['button' => ['example' => 'Vorhanden']];");
+    $existingContext = $editor->inspect($one, 'de');
+    $check($existingContext['fileValue']['value'] === 'Vorhanden' && $existingContext['revision'] === null, 'File evidence was lost or treated as a saved revision');
+    $check($existingContext['sourceText'] === 'Existing source', 'Existing source value was not loaded');
     $rev = $editor->save($one, $key, $link, 'en', '0', null, 7, 'First draft')['revision'];
     $check($editor->inspect($one, 'en')['revision']['value'] === '0', 'Zero was lost');
     $check($editor->inspect($two, 'en')['revision']['value'] === '0', 'Shared key revision is not shared');
@@ -131,8 +148,6 @@ try {
     $check($editor->inspect($one, 'en')['review']['approved'], 'Intentional empty value cannot be approved');
     $check($q('SELECT count(*) FROM translation_workbench_value_revisions')->fetchColumn() == 2, 'Wrong revision count');
     // The actual publication engine writes only inside this isolated test directory.
-    mkdir($dir.'/lang');
-    mkdir($dir.'/lang/en');
     $path = $dir.'/lang/en/ui.php';
     $original = "<?php\n// Keep translator notes\nreturn ['button' => ['example' => 'Before', 'other' => 'Untouched']];\n";
     file_put_contents($path, $original);
@@ -141,16 +156,54 @@ try {
     $approvedEmpty = $editor->inspect($one, 'en')['review'];
     $reject(fn () => $publisher->prepare((string) Str::uuid(), [$empty], 7, 'Stale preview', [str_repeat('0', 64)]), 'Review changed');
     $plan = $publisher->prepare((string) Str::uuid(), [$empty], 7, 'Publish empty value', [$approvedEmpty['fingerprint']]);
+    $reject(fn () => $publisher->sortLanguageFile('en/ui.php', 7), 'File reserved by publication');
     $preview = $publisher->inspect($plan['run']);
     $check($preview['changes'][0]['before'] === 'Before' && $preview['changes'][0]['after'] === '', 'Preview lost old or empty value');
     $check(file_get_contents($path) === $original, 'Prepare wrote file');
     $check(count($publisher->recent()) === 1, 'Prepared run not recoverable');
     $publisher->publish($plan['run'], $plan['fingerprint']);
-    $check(file_get_contents($path) === str_replace("'Before'", "''", $original), 'Unrelated formatting or values changed');
+    $tree = (new Gunreip\TranslationWorkbench\Generation\BaselineValueReader)->treeFromBytes(file_get_contents($path), true);
+    $check($tree === ['button' => ['example' => '', 'other' => 'Untouched']], 'Unrelated values changed');
     clearstatcache(true, $path);
     $check((fileperms($path) & 0777) === 0640, 'Original permissions changed');
     $check($publisher->inspect($plan['run'])['state'] === 'complete', 'Missing completed receipt');
+    $languageProgress = fn () => array_column($editor->languageProgress(['en', 'de-AT']), null, 'locale');
+    $progress = $languageProgress();
+    $check((int) $progress['en']['keys'] === 1 && (int) $progress['en']['published'] === 1
+        && (int) $progress['en']['open_revisions'] === 0 && (int) $progress['de-AT']['unpublished'] === 1,
+        'Language progress must count a shared key once and include a configured variant with no revision');
+    $unpublished = $editor->languageProgressPage('de-AT', 'unpublished', 999);
+    $check($unpublished->total() === (int) $progress['de-AT']['unpublished'] && $unpublished->currentPage() === 1
+        && $unpublished->items()[0]['full_name'] === 'ui.button.example'
+        && $unpublished->items()[0]['current_revision_id'] === null,
+        'Language details must match the unpublished count and select the last valid page');
+    // Existing file values can be confirmed without rewriting the file.
+    $unchanged = $publisher->prepare((string) Str::uuid(), [$empty], 7, 'Confirm existing value');
+    $stable = file_get_contents($path);
+    $publisher->publish($unchanged['run'], $unchanged['fingerprint'], function ($stage) {
+        if ($stage === 'after_write') throw new RuntimeException('Unchanged file was rewritten');
+    });
+    $check(file_get_contents($path) === $stable, 'Confirmation changed existing value');
+    $event = json_decode($q("SELECT details FROM translation_workbench_events WHERE operation_id=? AND event_type='revisions_published'", [$unchanged['run']])->fetchColumn(), true);
+    $check((int) $event['existing_values_confirmed'][0]['revision'] === (int) $empty, 'Missing revision-specific confirmation evidence');
+    $publisher->publish($unchanged['run'], $unchanged['fingerprint']);
+    $check((int) $q('SELECT count(*) FROM translation_workbench_events WHERE operation_id=?', [$unchanged['run']])->fetchColumn() === 1, 'Repeated confirmation duplicated receipt');
+    $race = $publisher->prepare((string) Str::uuid(), [$empty], 7, 'Confirm before external change');
+    file_put_contents($path, $stable.'// External change');
+    $reject(fn () => $publisher->publish($race['run'], $race['fingerprint']), 'External file change');
+    $closure = $publisher->closurePreview($race['run']);
+    $publisher->close($race['run'], $closure['fingerprint'], 7, 'Keep external change');
+    file_put_contents($path, $stable);
     $next = $editor->save($one, $key, $link, 'en', 'Next', $empty, 7, 'Next draft')['revision'];
+    $progress = $languageProgress();
+    $check((int) $progress['en']['published'] === 1 && (int) $progress['en']['open_revisions'] === 1,
+        'A newer draft must not suppress the earlier publication in language progress');
+    $openRevisions = $editor->languageProgressPage('en', 'open_revisions', 1);
+    $check($openRevisions->total() === (int) $progress['en']['open_revisions']
+        && (int) $openRevisions->items()[0]['current_revision_id'] === (int) $next
+        && (int) $openRevisions->items()[0]['published_revision'] === (int) $empty
+        && $editor->languageProgressPage('en', 'unpublished', 1)->isEmpty(),
+        'Open revision details must show both the working and published revision when they coexist');
     $editor->review($next, $editor->inspect($one, 'en')['review']['fingerprint'], true, 7, 'Approve next');
     $pending = $publisher->prepare((string) Str::uuid(), [$next], 7, 'Publish next');
     file_put_contents($path, $original.'// External edit');
@@ -187,6 +240,35 @@ try {
     $check($editor->page('%', '', 'all', 1)->total() === 0, 'Search wildcards not escaped');
     $check($q('SELECT count(*) FROM public.translation_workbench_findings')->fetchColumn() == 1, 'Touched legacy table');
     $check(count($editor->inspect($two, 'en')['history']) >= 3, 'Working history not visible');
+    $bulk = [];
+    for ($line = 200; $line < 305; $line++) {
+        $bulk[] = $create($line);
+    }
+    $eligible = $editor->selectableSharedFindingIds($two, $key);
+    $check(array_values(array_intersect($eligible, $bulk)) === $bulk && !in_array($one, $eligible, true)
+        && !in_array($two, $eligible, true), 'Cross-page selection must cover active matching findings and exclude the archived and already assigned entries');
+    $plan = $editor->previewSharedAssignment($two, $bulk);
+    $check(count($plan['findings']) === count($bulk), 'Review must accept eligible selections larger than the page size');
+    $check($editor->sharedAssignmentReason($two) === 'Shared translation', 'The reference assignment reason must be shown when there is no shared batch');
+    $editor->assignShared($plan, 7, 'Assign matching findings across all pages');
+    $check(array_intersect($editor->selectableSharedFindingIds($two, $key), $bulk) === [], 'The reviewed batch must assign every selected finding');
+    $check($editor->sharedAssignmentReason($two) === 'Assign matching findings across all pages',
+        'Reopening the reference must show the saved shared reason even when its assignment was unchanged');
+    file_put_contents($dir.'/lang/de/ui.php', "<?php return ['z' => 'Z', 'a' => 'A'];");
+    $reject(fn () => $publisher->sortLanguageFile('de/legacy.php', 7), 'Only allowed PHP language files');
+    $sort = $publisher->sortLanguageFile('de/ui.php', 7);
+    $sortedBytes = file_get_contents($dir.'/lang/de/ui.php');
+    $check($sort['changed'] && str_contains($sortedBytes, "'a' => 'A',\n    'z' => 'Z'")
+        && $sort['sha256'] === hash('sha256', $sortedBytes), 'Sorting must write only the selected allowed language file');
+    $check(!$publisher->sortLanguageFile('de/ui.php', 7)['changed']
+        && file_get_contents($dir.'/lang/de/ui.php') === $sortedBytes, 'Sorting an already sorted file must keep its bytes');
+    $app->instance('cache', new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore));
+    $inventory = new Gunreip\TranslationWorkbench\Generation\TranslationFileInventory;
+    $sortedFiles = array_column($inventory->inspect($dir.'/lang', $db), null, 'relative');
+    $check($sortedFiles['de/ui.php']['sorted_at'] !== null, 'Inventory must show the verified sort timestamp');
+    file_put_contents($dir.'/lang/de/ui.php', $sortedBytes."\n");
+    $sortedFiles = array_column($inventory->inspect($dir.'/lang', $db), null, 'relative');
+    $check($sortedFiles['de/ui.php']['sorted_at'] === null, 'A later file change must invalidate the sorted badge');
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {
     if ($started) {

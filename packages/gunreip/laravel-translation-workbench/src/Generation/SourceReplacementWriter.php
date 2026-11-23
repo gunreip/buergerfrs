@@ -134,6 +134,13 @@ class SourceReplacementWriter
                 }
                 $composed = (new SourceReplacementFilePlan)->build($path, $before, $rows, $previews, $this->scanner);
                 if (file_get_contents($absolute) !== $before) throw new RuntimeException('Source changed during the group preview.');
+                foreach ($composed['nested_calls'] as $inner => $parents) {
+                    $items[$inner]['nested_parents'] = array_column($parents, 'outer_finding');
+                    foreach ($parents as $parent) {
+                        $outer = $parent['outer_finding'];
+                        if (isset($items[$outer])) $items[$outer]['nested_members'][] = $inner;
+                    }
+                }
                 $plans[$path] = ['path' => $path, 'rows' => $rows, 'before' => $before, ...$composed,
                     'preview' => $previews[0], 'previews' => $previews, 'review' => $group[0]['review'], 'reviews' => array_column($group, 'review')];
             } catch (RuntimeException $error) {
@@ -141,6 +148,7 @@ class SourceReplacementWriter
                     $id = $entry['preview']['finding'];
                     $items[$id]['ready'] = false;
                     $items[$id]['blocker'] = $error->getMessage();
+                    if ($error instanceof NestedSourceReplacement) $items[$id]['nested_replacement'] = $error->details();
                     if ($error instanceof SourceScanRequired) $items[$id]['scan_required'] = $error->details();
                     if (!empty($pending)) $items[$id]['pending_run'] = $pending;
                 }
@@ -409,7 +417,8 @@ class SourceReplacementWriter
         $impacts = array_map(function ($transition) use ($originals) {
             $original = $originals[$transition['predecessor']];
 
-            return ['finding' => (int) $original['id'], 'kind' => ($transition['movement'] ?? false) ? 'Position changed' : 'Source argument replaced',
+            return ['finding' => (int) $original['id'], 'kind' => !empty($transition['nested_update'])
+                ? 'Enclosing call updated' : (($transition['movement'] ?? false) ? 'Position changed' : 'Source argument replaced'),
                 'key_id' => $original['key_id'], 'key' => $original['full_name'],
                 'before_line' => (int) $original['source_line'], 'before_column' => (int) $original['source_column'],
                 'after_line' => $transition['capture']['source_line'], 'after_column' => $transition['capture']['source_column']];

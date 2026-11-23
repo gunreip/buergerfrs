@@ -50,7 +50,7 @@
     'nodeLeftText' => null,
     'nodeLeftConnectorLength' => '2rem',
     'nodeLeftColorBadge' => null,
-    'nodeRightText' => __('ui.states.all'),
+    'nodeRightText' => __('translation-workbench.all.all'),
     'nodeRightConnectorLength' => '2rem',
     'nodeRightColorBadge' => null,
     'contextNodeLeftText' => __('Label Left'),

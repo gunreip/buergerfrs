@@ -17,7 +17,7 @@
                 value="all"
                 icon="waypoints"
             >
-                {{ __('ui.states.all') }}
+                {{ __('translation-workbench.all.all') }}
             </x-ui.input.select-option>
             @foreach ($dynamicSourceOptions['statuses'] ?? [] as $option)
                 <x-ui.input.select-option

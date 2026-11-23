@@ -4,6 +4,7 @@ return [
     'modals' => [
         'source' => [
             'source-evidence' => 'Source evidence',
+            'source' => 'Source',
         ],
         'label' => [
             'set-input-select-language' => 'Set input / select language',
@@ -59,6 +60,8 @@ return [
                 'alredy-current' => 'Already current',
             ],
         ],
+        'translation_key' => 'Translation key',
+        'new_translation_key' => 'New translation key',
     ],
     'buttons' => [
         'run_new_scan' => 'Run new scan',
@@ -68,6 +71,7 @@ return [
             'the_last_scan_has_reached_the_configured_age_limit' => 'The last scan has reached the configured age limit.',
         ],
         'new_scan_required' => 'New scan required',
+        'open' => 'Open',
     ],
     'edits' => [
         'edit_translations' => 'Edit translations',
@@ -87,11 +91,79 @@ return [
         'active_findings_linked_to_keys_with_a_completed_publication_each_source_occurrence_is' => 'Active findings linked to keys with a completed publication. Each source occurrence is listed separately. Publication alone does not mean that source replacement is ready.',
         'this_source_occurrence_is_no_longer_active' => 'This source occurrence is no longer active.',
         'the_displayed_page_is_checked_against_the_current_source_when_loaded_positions_are_ca' => 'The displayed page is checked against the current source when loaded. Positions are captured scan positions, not automatically corrected locations. In Compare source you can explicitly confirm a move or removal with a reason. Source replacement preview checks one selected occurrence again. Preparing records a plan; only the subsequent confirmation writes the source file.',
+        'source_replacement_preview' => 'Source replacement preview',
+        'user_entered_content_is_displayed_unchanged' => 'User-entered content is displayed unchanged.',
     ],
     'header' => [
         'source_replacement' => 'Source replacement',
     ],
     'badge' => [
         'workflow_closed' => 'Workflow closed',
+    ],
+    'tabs' => [
+        'findings' => 'Findings',
+        'in_progress' => 'In progress',
+        'translations' => 'Translations',
+        'review' => 'Review',
+        'publication' => 'Publication',
+        'published' => 'Published',
+        'source_replacement' => 'Source replacement',
+        'source_issues' => 'Source issues',
+        'completed' => 'Completed',
+        'translation_files' => 'Translation files',
+        'source_usage_decisions' => 'Source usage decisions',
+    ],
+    'action' => [
+        'actions' => 'Actions',
+    ],
+    'key' => [
+        'suggested_key' => 'Suggested key',
+    ],
+    'source' => [
+        'source' => 'Source',
+        'source_path' => 'Source path',
+    ],
+    'language' => [
+        'language_file' => 'Language file',
+    ],
+    'publication' => [
+        'publication_closure_reason_is_invalid' => 'Publication closure reason is invalid',
+        'publication_closure_could_not_be_checked' => 'Publication closure could not be checked',
+    ],
+    'literal-blade-value' => [
+        'run_run_language_files_written_and_file_hashes_verified' => 'Run: :run. Language files written and file hashes verified.',
+    ],
+    'findings' => [
+        'new_findings' => 'New findings',
+        'moved_findings' => 'Moved findings',
+        'archived_findings' => 'Archived findings',
+    ],
+    'category' => [
+        'scan_results_for_category_category' => 'Scan results for category »:category«',
+    ],
+    'confirmed' => [
+        'unchanged_confirmed_findings' => 'Unchanged confirmed findings',
+    ],
+    'files' => [
+        'files_requiring_review' => 'Files requiring review',
+    ],
+    'usage' => [
+        'usage_decisions_considered' => 'Usage decisions considered',
+    ],
+    'missing' => [
+        'missing_immutable_information' => 'Missing immutable information',
+    ],
+    'all' => [
+        'all_results' => 'All results',
+        'all' => 'All',
+    ],
+    'scan' => [
+        'scan_results' => 'Scan results',
+    ],
+    'active' => [
+        'active' => 'Active',
+    ],
+    'create' => [
+        'create_a_translation_key_reason' => 'Create a translation key reason',
     ],
 ];

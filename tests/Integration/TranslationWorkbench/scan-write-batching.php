@@ -145,3 +145,190 @@ $check(\Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity::contextMa
 $again = $rescan->apply((string) Str::uuid(), $rescan->prepare($formatScope), actor: 7);
 $check($again['confirmed'] === 2 && !$again['moved'] && !$again['created'] && !$again['removed']
     && $q('SELECT status FROM translation_workbench_findings WHERE id=?', [$sibling])->fetchColumn() === 'active', 'Second scan must confirm the successor and the untouched sibling');
+
+// Use a recorded ancestor when a Blade refactor removes an echo but retains a heading and a placeholder.
+$historyScope = ['historical-context.blade.php'];
+$historyPath = $dir.'/'.$historyScope[0];
+$input = <<<'BLADE'
+<x-input
+    wire:model="search"
+    :placeholder="__('Search term')"
+/>
+BLADE;
+$before = <<<'BLADE'
+<flux:label>
+    {{ __('Search term') }}
+</flux:label>
+<x-old-label
+    :heading="__('Search term')"
+    data-context="publication-search"
+/>
+
+BLADE;
+$before .= "\n".$input;
+file_put_contents($historyPath, $before);
+$runProcess(['git', '-C', $dir, 'init', '--quiet']);
+$runProcess(['git', '-C', $dir, 'add', '--', $historyScope[0]]);
+$runProcess(['git', '-C', $dir, '-c', 'user.name=Tester', '-c', 'user.email=test@example.test', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Record original source']);
+$initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
+[$echoOrigin, $headingOrigin, $placeholderOrigin] = $q('SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? ORDER BY source_line', [$initial['scan']])->fetchAll(PDO::FETCH_COLUMN);
+
+// The intermediate file was scanned, but its bytes were never committed.
+file_put_contents($historyPath, str_repeat("\n", 13).$before);
+$intermediate = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
+$successors = array_column($intermediate['moved'], 'successor', 'predecessor');
+$check(count($successors) === 3 && !$intermediate['created'], 'Intermediate scan must retain all three capture chains');
+$q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$successors[$headingOrigin], $batchKey]);
+
+$refactored = implode("\n", array_pad([
+    '<x-new-label', '        :heading="__(\'Search term\')"', '        data-context="publication-search"', '/>',
+], 21, ''))."\n".$input;
+file_put_contents($historyPath, str_replace('publication-search', 'other-search', $refactored));
+$unresolved = $rescan->prepare($historyScope)['plan']['files'][$historyScope[0]];
+$check($unresolved['state'] === 'review' && !$unresolved['moved'] && !$unresolved['created']
+    && $unresolved['position_preview'][$successors[$headingOrigin]]['reason'] === 'ambiguous', 'The same attribute without its historical surroundings must remain ambiguous');
+$comparison = (new \Gunreip\TranslationWorkbench\Generation\GenerationEditor($db, $dir))
+    ->sourceReplacementComparison($successors[$headingOrigin], $batchKey)['decision']['group'];
+$heading = array_column($comparison['stored'], null, 'id')[$successors[$headingOrigin]];
+$check($heading['snippet_finding'] === $headingOrigin && str_contains($heading['snippet'], 'publication-search'),
+    'Comparison must show the verified ancestor when the most recent captured file was not committed');
+
+file_put_contents($historyPath, $refactored);
+$ownerOverride = getenv('GIT_TEST_ASSUME_DIFFERENT_OWNER');
+putenv('GIT_TEST_ASSUME_DIFFERENT_OWNER=1');
+try {
+    $history = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
+} finally {
+    putenv($ownerOverride === false ? 'GIT_TEST_ASSUME_DIFFERENT_OWNER' : 'GIT_TEST_ASSUME_DIFFERENT_OWNER='.$ownerOverride);
+}
+$move = $history['moved'][0] ?? [];
+$check(count($history['moved']) === 1 && !$history['created'] && $history['confirmed'] === 1 && !$history['review_files']
+    && $history['removed'] === [$successors[$echoOrigin]] && $move['predecessor'] === $successors[$headingOrigin]
+    && $move['evidence']['method'] === 'historical_blade_attribute' && $move['evidence']['capture_finding'] === $headingOrigin
+    && $move['evidence']['capture_hash'] === hash('sha256', $before), 'Verified source context must move the heading and retire the removed echo: '.json_encode($history));
+$check($q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$move['successor']])->fetchColumn() === $batchKey
+    && $q('SELECT status FROM translation_workbench_findings WHERE id=?', [$successors[$placeholderOrigin]])->fetchColumn() === 'active', 'Heading and placeholder must retain their separate identities');
+$repeated = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
+$check($repeated['confirmed'] === 2 && !$repeated['created'] && !$repeated['moved'] && !$repeated['removed'] && !$repeated['review_files'], 'Unchanged rescan must only confirm the two remaining usages');
+
+// This file is never committed. Both calls move, and the placeholder keeps its field binding.
+$pairedScope = ['paired-context.blade.php'];
+$pairedPath = $dir.'/'.$pairedScope[0];
+file_put_contents($pairedPath, "<h2>\n    {{ __('Search term') }}\n</h2>\n\n".$input);
+$paired = $rescan->apply((string) Str::uuid(), $rescan->prepare($pairedScope), actor: 7);
+[$oldLabel, $oldPlaceholder] = $q('SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? ORDER BY source_line',
+    [$paired['scan']])->fetchAll(PDO::FETCH_COLUMN);
+$attribute = $q("SELECT provenance->'capture'->'source_context'->'blade_attribute' FROM translation_workbench_findings WHERE id=?",
+    [$oldPlaceholder])->fetchColumn();
+$check(json_decode($attribute, true) == ['name' => ':placeholder', 'model' => 'search'], 'The scan must save the Blade attribute and field binding');
+foreach ([$oldLabel, $oldPlaceholder] as $id) {
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$id, $batchKey]);
+}
+$review = $scanEditor->inspect($oldLabel, 'en');
+$revision = (int) $review['revision']['id'];
+$scanEditor->review($revision, $review['review']['fingerprint'], true, 7, 'Approve the scan fixture');
+$publisher = new \Gunreip\TranslationWorkbench\Generation\GenerationPublisher($db, $dir.'/lang');
+$publication = (string) Str::uuid();
+$publicationPlan = $publisher->prepare($publication, [$revision], 7, 'Publish the scan fixture');
+$publisher->publish($publication, $publicationPlan['fingerprint']);
+$updated = "<x-new-label\n    :heading=\"__('Search term')\"\n/>\n\n\n".$input;
+file_put_contents($pairedPath, str_replace('wire:model="search"', 'wire:model="anotherField"', $updated));
+$uncertain = $rescan->prepare($pairedScope)['plan']['files'][$pairedScope[0]];
+$check($uncertain['position_preview'][$oldLabel]['reason'] === 'ambiguous' && !$uncertain['moved'] && !$uncertain['created'],
+    'Two matching counts without a proven pair must stay open');
+
+file_put_contents($pairedPath, str_replace('wire:model=', 'wire:model.live.debounce.300ms=', $updated));
+$comparison = (new \Gunreip\TranslationWorkbench\Generation\GenerationEditor($db, $dir))
+    ->sourceReplacementComparison($oldLabel, null);
+$check(count($comparison['decision']['planned_moves'] ?? []) === 2
+    && $comparison['decision']['planned_moves'][$oldLabel] === ['from' => '2:8', 'to' => '2:15']
+    && $comparison['decision']['planned_moves'][$oldPlaceholder] === ['from' => '7:19', 'to' => '8:19'],
+    'Source comparison must show both moves before the scan is saved');
+foreach ([$oldLabel, $oldPlaceholder] as $id) {
+    $row = $scanEditor->sourceReplacementPage('', 1, findingId: (string) $id, keyId: (string) $batchKey)->items()[0] ?? null;
+    $check($row !== null && $row['check_state'] === 'scan_required' && !isset($row['planned_position']),
+        'Opening the source replacement table must defer reconciliation to the scan preview');
+}
+$matched = $rescan->apply((string) Str::uuid(), $rescan->prepare($pairedScope), actor: 7);
+$pairedMoves = array_column($matched['moved'], 'evidence', 'predecessor');
+$check(count($pairedMoves) === 2 && !$matched['created'] && !$matched['removed']
+    && $pairedMoves[$oldPlaceholder]['method'] === 'blade_attribute'
+    && $pairedMoves[$oldLabel]['method'] === 'blade_attribute_remaining_occurrence'
+    && $pairedMoves[$oldLabel]['matched_findings'] === [$oldPlaceholder], 'One verified placeholder must resolve both moves in the same scan');
+$repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($pairedScope), actor: 7);
+$check($repeat['confirmed'] === 2 && !$repeat['created'] && !$repeat['moved'], 'The unchanged scan must only confirm the two successors');
+
+$tooltipScope = ['added-tooltip.blade.php'];
+$tooltipPath = $dir.'/'.$tooltipScope[0];
+file_put_contents($tooltipPath, "<flux:heading>{{ __('Column label') }}</flux:heading>");
+$initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($tooltipScope), actor: 7);
+[$oldEcho] = $initial['created'];
+$q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$oldEcho, $batchKey]);
+file_put_contents($tooltipPath, <<<'BLADE'
+<flux:tooltip>
+    <flux:callout.heading>{{ __('Column label') }}</flux:callout.heading>
+    <x-tooltip
+        :heading="__('Column label')"
+    />
+</flux:tooltip>
+BLADE);
+$comparison = $scanEditor->sourceReplacementComparison($oldEcho, $batchKey)['decision'];
+$check($comparison['planned_moves'][$oldEcho]['to'] === '2:30'
+    && $comparison['planned_new'] === ['4:19' => true]
+    && array_column($comparison['group']['current'], 'occupants') === [[], []],
+    'The comparison must show two free positions and distinguish the relocated echo from the new attribute');
+$moveAndCreate = $rescan->apply((string) Str::uuid(), $rescan->prepare($tooltipScope), actor: 7);
+$check(array_column($moveAndCreate['moved'], 'predecessor') === [$oldEcho] && count($moveAndCreate['created']) === 1
+    && !$moveAndCreate['removed'], 'One scan must save the move and the one genuinely new finding');
+$repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($tooltipScope), actor: 7);
+$check($repeat['confirmed'] === 2 && !$repeat['created'] && !$repeat['moved'], 'The unchanged scan must confirm the echo and new attribute');
+
+$tableScope = ['table-tooltip.blade.php'];
+$tablePath = $dir.'/'.$tableScope[0];
+$tableBefore = <<<'BLADE'
+<flux:callout.heading>{{ __('Work label') }}</flux:callout.heading>
+<x-preview
+    :heading="__('Work label')"
+/>
+{{ __('Work status') }}
+BLADE;
+file_put_contents($tablePath, $tableBefore);
+$initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($tableScope), actor: 7);
+[$tableEcho, $previewHeading] = $q("SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? AND raw_literal='Work label' ORDER BY source_line",
+    [$initial['scan']])->fetchAll(PDO::FETCH_COLUMN);
+foreach ([$tableEcho, $previewHeading] as $id) {
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$id, $batchKey]);
+}
+$tableAfter = <<<'BLADE'
+<flux:tooltip>
+    <flux:callout.heading>{{ __('Work label') }}</flux:callout.heading>
+<x-tooltip
+    :heading="__('Work label')"
+/>
+{{ __('Tooltip help') }}
+</flux:tooltip>
+<x-preview
+    :heading="__('Work label')"
+/>
+{{ __('Work status') }}
+BLADE;
+file_put_contents($tablePath, $tableAfter."\n{{ __('Work status') }}");
+$unresolved = $rescan->prepare($tableScope)['plan']['files'][$tableScope[0]];
+$check($unresolved['position_preview'][$previewHeading]['reason'] === 'ambiguous'
+    && !in_array($previewHeading, array_column($unresolved['moved'], 'predecessor'), true),
+    'A repeated neighboring expression must not identify a historical attribute');
+
+file_put_contents($tablePath, $tableAfter);
+$comparison = $scanEditor->sourceReplacementComparison($tableEcho, $batchKey)['decision'];
+$check($comparison['planned_moves'][$tableEcho]['to'] === '2:30'
+    && $comparison['planned_moves'][$previewHeading]['to'] === '9:15'
+    && $comparison['planned_new'] === ['4:15' => true],
+    'The added heading must leave the existing table header and preview heading mapped to their own positions');
+$check(array_column($comparison['group']['stored'], 'raw_expression') === array_fill(0, 2, "__('Work label')"),
+    'The recorded expression must be available separately on both findings');
+$saved = $rescan->apply((string) Str::uuid(), $rescan->prepare($tableScope), actor: 7);
+$check(count($saved['created']) === 2
+    && array_values(array_intersect(array_column($saved['moved'], 'predecessor'), [$tableEcho, $previewHeading])) === [$tableEcho, $previewHeading],
+    'Both historical usages must be moved once alongside the new tooltip and help calls');
+$repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($tableScope), actor: 7);
+$check($repeat['confirmed'] === 5 && !$repeat['created'] && !$repeat['moved'], 'The unchanged file must only confirm its usages');

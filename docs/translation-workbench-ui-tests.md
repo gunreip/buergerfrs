@@ -82,3 +82,45 @@ the separate Livewire scope preserves its actions, filters and modal state.
 Tab order is Findings → Translations → Review → Publication → Published → Source usage.
 Rendering conditions remain unchanged: Findings stays mounted; other tab content renders
 when selected. Moving these views does not alter query, editing or publication behavior.
+
+## Automated hardcopies
+
+From the project directory:
+
+```bash
+npx playwright test tests/Browser/workbench-hardcopies.spec.ts
+```
+
+The test discovers the current Workbench tabs from the tab bar. It also opens
+editor, assignment, review, publication, source comparison/replacement, reason,
+workflow and translation-file detail dialogs. Publication and replacement
+result states are produced in the isolated testcase environment. The scan
+workflow and existing scan details are opened read-only before enabling that
+environment; the test does not start or save a working-data scan.
+
+Screenshots are published after a successful run to the same directory:
+`storage/app/private/playwright/hardcopies/index.html`. Existing images with the
+same names are replaced. `coverage.json` lists the captured views and any
+scan-dependent views for which the current dataset provides no example.
+A failed run leaves the previous gallery intact; its diagnostic screenshots
+remain in the Playwright results directory.
+
+When authentication expires, renew the dedicated local browser session:
+
+```bash
+npx playwright codegen --ignore-https-errors --save-storage=storage/app/private/playwright/auth.json https://buergerfrs.test/admin/translation-workbench
+```
+
+Log in, leave testcase mode off, and close the browser. Do not commit or share
+this authentication file. Do not use the same browser session interactively
+while the screenshot test is running.
+
+The gallery is grouped by tab/workflow area, with navigation and cross-links
+for shared dialogs. New, unmapped screenshots remain visible under “Weitere
+Ansichten”. To rebuild only the gallery layout using existing screenshots:
+
+```bash
+node tests/Browser/support/hardcopy-gallery.mjs
+```
+
+The same renderer is used automatically at the end of each screenshot run.

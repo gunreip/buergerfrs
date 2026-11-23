@@ -62,7 +62,7 @@
                     wire:model.live="guardFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($guardOptions as $guard)
@@ -98,7 +98,7 @@
                     wire:model.live="categoryFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($categoryOptions as $category)
@@ -134,7 +134,7 @@
                     wire:model.live="roleFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     @foreach ($roleOptions as $role)
@@ -183,7 +183,7 @@
                     wire:model.live="assignmentFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="assigned">
@@ -223,7 +223,7 @@
                     wire:model.live="systemFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="yes">

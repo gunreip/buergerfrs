@@ -9,6 +9,8 @@ use App\Support\Locale\LocaleCode;
 /** The existing source, main target and active variant selection shared by UI and scalar edits. */
 class TranslationWorkbenchEditorLocales
 {
+    public const SOURCE = 'en';
+
     public function resolve(): array
     {
         $configuredLocale = LocaleCode::normalize((string) (app(AppGeneralSettings::class)->locale ?? app()->getLocale()));
@@ -30,7 +32,7 @@ class TranslationWorkbenchEditorLocales
             ->all();
 
         return [
-            'source' => 'en',
+            'source' => self::SOURCE,
             'active' => $activeLocale,
             'sub' => $activeSubLocales,
         ];

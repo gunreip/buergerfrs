@@ -1,4 +1,4 @@
-<flux:callout color="green" icon="check-check" :heading="__('Completed')">
+<flux:callout color="green" icon="check-check" :heading="__('translation-workbench.tabs.completed')">
     @include('translation-workbench::livewire.translation-workbench.tabs.source-replacement.filters')
 
     <livewire:translation-workbench.source-replacement-table

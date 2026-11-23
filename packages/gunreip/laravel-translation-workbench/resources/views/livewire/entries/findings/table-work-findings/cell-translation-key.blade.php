@@ -22,7 +22,7 @@
                     size="sm"
                     color="{{ $hasTranslationKey ? 'green' : 'amber' }}"
                 >
-                    {{ $hasTranslationKey ? __('ui.translation.translation-key') : __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing') }}
+                    {{ $hasTranslationKey ? __('translation-workbench.translation.translation_key') : __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing') }}
                 </flux:badge>
 
                 @if ($wasBulkEqualized)
@@ -45,7 +45,7 @@
             @if ($hasTranslationKey)
                 <div class="space-y-0.5">
                     <div class="text-[11px] font-semibold uppercase text-zinc-500">
-                        {{ __('ui.translation.translation-key') }}
+                        {{ __('translation-workbench.translation.translation_key') }}
                     </div>
                     <div class="wrap-anywhere text-wrap font-mono text-xs">
                         <x-translation-workbench::text.highlight

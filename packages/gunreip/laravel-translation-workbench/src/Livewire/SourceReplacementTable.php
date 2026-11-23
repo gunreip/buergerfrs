@@ -4,12 +4,15 @@ namespace Gunreip\TranslationWorkbench\Livewire;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
+use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Reactive;
 use Livewire\Component;
 use Livewire\WithPagination;
+use RuntimeException;
 
 class SourceReplacementTable extends Component
 {
@@ -92,6 +95,46 @@ class SourceReplacementTable extends Component
         $this->resetPage($this->completed ? 'completedPage' : 'sourceReplacementPage');
     }
 
+    private function showPlannedPositions(LengthAwarePaginator $tasks): void
+    {
+        $run = (string) session('workbench.scan_workflow', '');
+        if ($this->completed || $run === '') {
+            return;
+        }
+        $candidates = $tasks->getCollection()->where('check_state', 'scan_required');
+        $sourceHashes = $candidates->pluck('source_check_sha256', 'path')->filter()->all();
+        if ($sourceHashes === []) {
+            return;
+        }
+        try {
+            $planned = app(ScanRunCoordinator::class)->plannedPositions($run, (int) auth()->id(), $sourceHashes);
+        } catch (RuntimeException) {
+            return;
+        }
+        $tasks->getCollection()->transform(function (array $task) use ($planned, $sourceHashes): array {
+            $position = $planned[$task['path']][$task['id']] ?? null;
+            if ($task['check_state'] !== 'scan_required' || !$position
+                || ($task['source_check_sha256'] ?? null) !== $sourceHashes[$task['path']]
+                || $position['from'] !== $task['source_line'].':'.$task['source_column']) {
+                return $task;
+            }
+            if ($position['state'] === 'review') {
+                $task['check_state'] = 'ambiguous_matches';
+                $task['check_detail'] = 'Several findings or positions match this expression.';
+
+                return $task;
+            }
+            $task['position_candidates'] = [];
+            $task['check_state'] = $position['state'] === 'surplus' ? 'scan_surplus' : 'scan_move';
+            $task['planned_position'] = $position['to'] ?? null;
+            $task['check_detail'] = $position['state'] === 'surplus'
+                ? 'Every current occurrence already has a matching active finding.'
+                : 'Saving the scan applies the move and keeps the existing translation key assignment.';
+
+            return $task;
+        });
+    }
+
     public function render()
     {
         $filters = [$this->search, $this->perPage, $this->caseSensitive, $this->wholeWord, $this->findingId, $this->keyId];
@@ -100,10 +143,13 @@ class SourceReplacementTable extends Component
         }
         $this->previousFilters = $filters;
 
+        $tasks = app(GenerationEditor::class)->sourceReplacementPage(
+            $this->search, (int) $this->getPage($this->completed ? 'completedPage' : 'sourceReplacementPage'), $this->perPage, $this->sortColumn, $this->sortDirection, $this->caseSensitive, $this->wholeWord, $this->findingId, $this->keyId, $this->completed, app(TranslationWorkbenchEditorLocales::class)->resolve()['active'], $this->includeAwaitingScan
+        );
+        $this->showPlannedPositions($tasks);
+
         return view($this->completed ? 'translation-workbench::livewire.translation-workbench.tabs.completed.table' : 'translation-workbench::livewire.translation-workbench.tabs.source-replacement.table', [
-            'sourceReplacementTasks' => app(GenerationEditor::class)->sourceReplacementPage(
-                $this->search, (int) $this->getPage($this->completed ? 'completedPage' : 'sourceReplacementPage'), $this->perPage, $this->sortColumn, $this->sortDirection, $this->caseSensitive, $this->wholeWord, $this->findingId, $this->keyId, $this->completed, app(TranslationWorkbenchEditorLocales::class)->resolve()['active'], $this->includeAwaitingScan
-            ),
+            'sourceReplacementTasks' => $tasks,
         ]);
     }
 }

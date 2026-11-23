@@ -10,7 +10,7 @@
             class="tabular-nums"
             icon="database-search"
         >
-            {{ __('Findings') }}:
+            {{ __('translation-workbench.tabs.findings') }}:
             <flux:callout.text>
                 {{ number_format($sourceReplacementTasks->total()) }}
             </flux:callout.text>
@@ -104,10 +104,10 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Translation key') }}
+                        {{ __('translation-workbench.translation.translation_key') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Translation key')"
+                        :heading="__('translation-workbench.translation.translation_key')"
                         :text="__('The assigned key that the translation call should use at this occurrence.')"
                     />
                 </flux:tooltip>
@@ -196,10 +196,10 @@
             <flux:table.column align="center">
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Actions') }}
+                        {{ __('translation-workbench.action.actions') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Actions')"
+                        :heading="__('translation-workbench.action.actions')"
                         :text="__(
                             'View the workflow status. Select the key group to compare a finding with the current source or preview its replacement.',
                         )"
@@ -322,28 +322,59 @@
                                 :mono="true"
                                 :length="80"
                             />
+                            <x-translation-workbench::ui.common.nested-call-badges
+                                :parents="$task['nested_parents'] ?? []"
+                                :members="$task['nested_members'] ?? []"
+                            />
                         </flux:callout.text>
                     </flux:table.cell>
                     {{-- Table Row Column Current Check --}}
                     <flux:table.cell>
+                        @php
+                            $nextStep = match ($task['check_detail']) {
+                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVISION_REQUIRED => __('Save source-language draft'),
+                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVIEW_REQUIRED => __('Approve source-language revision'),
+                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::PUBLICATION_REQUIRED => __('Publish source-language revision'),
+                                default => null,
+                            };
+                        @endphp
                         <div class="flex flex-col items-start gap-1">
                             <flux:tooltip>
                                 <flux:badge
-                                    :color="match($task['check_state']) {
-                                        'ready' => 'green', 'already_set' => 'sky',
+                                    :color="$nextStep ? 'sky' : match($task['check_state']) {
+                                        'ready' => 'green', 'already_set', 'scan_move', 'scan_surplus' => 'sky',
                                         default => 'amber'
                                     }"
                                     size="sm"
                                 >
-                                    {{ match ($task['check_state']) {'ready' => __('Ready at check time'),'already_set' => __('Assigned key already in source'),'possible_move' => __('Possible move'),'source_unavailable' => __('Source unavailable'),'source_changed' => __('Changed during check'),'expression_missing' => __('Expression not found'),'ambiguous_matches' => __('Ambiguous matches'),default => __('Needs attention')} }}
+                                    {{ $nextStep ?? match ($task['check_state']) {
+                                        'ready' => __('Source occurrence matches'),
+                                        'already_set' => __('Assigned key already in source'),
+                                        'scan_move' => __('Move detected — save scan'),
+                                        'scan_surplus' => __('Surplus finding — archive when saving the scan'),
+                                        'scan_required' => __('translation-workbench.buttons.run_new_scan'),
+                                        'possible_move' => __('Possible move'),
+                                        'source_unavailable' => __('Source unavailable'),
+                                        'source_changed' => __('Changed during check'),
+                                        'expression_missing' => __('Expression not found'),
+                                        'ambiguous_matches' => __('Ambiguous matches'),
+                                        default => __('Needs attention'),
+                                    } }}
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Current source check')"
                                     :text="__($task['check_detail'])"
                                 >
                                     <div class="space-y-2 tabular-nums">
+                                        @if ($task['check_state'] === 'ready')
+                                            <p>{{ __('This check confirms this source occurrence only. The replacement preview also checks other findings in the same file and whether the selected changes can be applied safely.') }}</p>
+                                        @endif
                                         <p>{{ __('Captured position') }}:
                                             {{ $task['source_line'] }}:{{ $task['source_column'] }}</p>
+                                        @if (!empty($task['planned_position']))
+                                            <p>{{ __('New position after saving the scan') }}:
+                                                {{ $task['planned_position'] }}</p>
+                                        @endif
                                         @foreach ($task['position_candidates'] ?? [] as $position)
                                             <p>{{ __('Text match — not yet assigned') }}:
                                                 {{ $position['line'] }}:{{ $position['column'] }}</p>
@@ -351,25 +382,6 @@
                                     </div>
                                 </x-translation-workbench::ui.common.tooltip-content>
                             </flux:tooltip>
-                            @if ($task['check_state'] === 'blocked')
-                                @php
-                                    $nextStep = match ($task['check_detail']) {
-                                        \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVISION_REQUIRED
-                                            => __('Save source-language draft'),
-                                        \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVIEW_REQUIRED
-                                            => __('Approve source-language revision'),
-                                        \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::PUBLICATION_REQUIRED
-                                            => __('Publish source-language revision'),
-                                        default => null,
-                                    };
-                                @endphp
-                                @if ($nextStep)
-                                    <flux:badge
-                                        size="sm"
-                                        color="sky"
-                                    >{{ $nextStep }}</flux:badge>
-                                @endif
-                            @endif
                             @if ($task['needs_scan'] ?? false)
                                 <flux:badge
                                     size="sm"
@@ -472,11 +484,11 @@
                                         x-bind:disabled="!selected ||
                                             {{ in_array($task['check_state'], ['ready', 'blocked', 'already_set'], true) ? 'false' : 'true' }}"
                                     >
-                                        {{ __('Source replacement preview') }}
+                                        {{ __('translation-workbench.literal.source_replacement_preview') }}
                                     </flux:button>
                                 </flux:button.group>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Source replacement preview')"
+                                    :heading="__('translation-workbench.literal.source_replacement_preview')"
                                     :text="__(
                                         'Select the key group and resolve changed or missing occurrences first. The preview checks this exact finding again and shows the current and proposed call. Opening it does not change any files.',
                                     )"

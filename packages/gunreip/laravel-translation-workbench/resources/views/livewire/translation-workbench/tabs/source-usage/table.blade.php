@@ -14,10 +14,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading class="ml-2">
-                    {{ __('Source') }}
+                    {{ __('translation-workbench.source.source') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Source')"
+                    :heading="__('translation-workbench.source.source')"
                     :text="__('The source file and line number of the case.')"
                 />
             </flux:tooltip>
@@ -138,11 +138,11 @@
                                 variant="outline"
                                 wire:click="open('{{ $id }}')"
                             >
-                                {{ __('Review') }}
+                                {{ __('translation-workbench.tabs.review') }}
                             </flux:button>
                         </flux:button.group>
                         <x-translation-workbench::ui.common.tooltip-content
-                            :heading="__('Review')"
+                            :heading="__('translation-workbench.tabs.review')"
                             :text="__('Open this case for review.')"
                         />
                     </flux:tooltip>

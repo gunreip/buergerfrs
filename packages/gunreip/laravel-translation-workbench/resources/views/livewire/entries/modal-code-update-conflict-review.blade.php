@@ -52,7 +52,7 @@
                     color="sky"
                     icon="map-pin"
                 >
-                    <flux:callout.heading>{{ __('ui.source.source') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.source.source') }}</flux:callout.heading>
                     <flux:callout.text>
                         <div class="wrap-anywhere font-mono text-xs">
                             {{ $finding->source_path }}@if ($finding->source_line)

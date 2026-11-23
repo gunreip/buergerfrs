@@ -38,7 +38,7 @@
                 stroke-width="1"
             >
                 <flux:callout.heading>
-                    {{ __('admin.translation_list.modal_edit.translation_key') }}
+                    {{ __('translation-workbench.translation.translation_key') }}
                 </flux:callout.heading>
 
                 <flux:text class="wrap-anywhere mt-2 font-mono text-sm">

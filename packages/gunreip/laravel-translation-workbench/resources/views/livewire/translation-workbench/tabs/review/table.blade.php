@@ -96,7 +96,7 @@
                 <flux:tooltip>
                     <flux:callout.heading>
                         <div class="flex items-center justify-end gap-3">
-                            {{ __('Actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                             <flux:button.group>
                                 <flux:button
                                     class="hover:cursor-pointer"
@@ -124,7 +124,7 @@
                         </div>
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Actions')"
+                        :heading="__('translation-workbench.action.actions')"
                         :text="__(
                             'Open the workflow overview or review an individual revision. Select revisions to review them together. The header checkbox selects or clears this page; selections on other pages are retained. Approval does not publish language files.',
                         )"
@@ -133,16 +133,16 @@
 
             </flux:table.column>
         </flux:table.columns>
-        {{-- Table Rows --}}
+        {{-- Table Body Rows --}}
         <flux:table.rows>
             @forelse ($reviewTasks as $task)
                 @php
                     $isSelected = isset($selectedRevisionIds[$task['revision']]);
                     $canReviewIndividually = $selectedCount <= 1 || !$isSelected;
                 @endphp
-                {{-- Table Row --}}
+                {{-- Table Body Row --}}
                 <flux:table.row :key="'review-task-'.$task['submission']">
-                    {{-- Column Key --}}
+                    {{-- Table Body Column Key --}}
                     <flux:table.cell class="whitespace-normal">
                         <flux:callout.text class="ml-2">
                             <code>#{{ $task['key_id'] }} ·
@@ -154,19 +154,20 @@
                                 /></code>
                         </flux:callout.text>
                     </flux:table.cell>
-                    {{-- Column Language --}}
+                    {{-- Table Body Column Language --}}
                     <flux:table.cell>
                         <flux:callout.text>
                             {{ $task['locale'] }} · #{{ $task['revision'] }}
                         </flux:callout.text>
                     </flux:table.cell>
-                    {{-- Column Submitted --}}
+                    {{-- Table Body Column Submitted --}}
                     <flux:table.cell>
                         <flux:callout.text>
                             <x-ui.date-time.date-time :value="$task['occurred_at']" />
                             · #{{ $task['actor_id'] }}
                         </flux:callout.text>
                     </flux:table.cell>
+                    {{-- Table Body Column Status --}}
                     <flux:table.cell>
                         @if (($task['active_findings_count'] ?? 0) > 1)
                             <flux:tooltip
@@ -175,13 +176,15 @@
                                     ['count' => $task['active_findings_count']])"
                             >
                                 <flux:badge
-                                    color="sky"
                                     size="sm"
+                                    color="sky"
+                                    icon="key"
+                                    icon-variant="outline"
                                 >{{ __('Shared key') }}</flux:badge>
                             </flux:tooltip>
                         @endif
                     </flux:table.cell>
-                    {{-- Column Select --}}
+                    {{-- Table Body Column Select --}}
                     <flux:table.cell align="center">
                         <flux:checkbox
                             class="hover:cursor-pointer"
@@ -190,7 +193,7 @@
                             :aria-label="__('Select revision #:revision', ['revision' => $task['revision']])"
                         />
                     </flux:table.cell>
-                    {{-- Column Actions --}}
+                    {{-- Table Body Column Actions --}}
                     <flux:table.cell>
                         <div class="flex items-center gap-3">
                             <flux:button
@@ -231,9 +234,9 @@
                     </flux:table.cell>
                 </flux:table.row>
             @empty
-                {{-- Table Rows Empty --}}
+                {{-- Table Body Rows Empty --}}
                 <flux:table.row>
-                    {{-- Column Empty --}}
+                    {{-- Table Body Row Column Empty --}}
                     <flux:table.cell colspan="6">
                         <flux:callout.text class="ml-2">
                             {{ __('No revisions waiting for review.') }}

@@ -30,13 +30,13 @@
                     {{ __('ID') }}
                 </flux:table.column>
                 <flux:table.column>
-                    {{ __('ui.translation.translation-key') }}
+                    {{ __('translation-workbench.translation.translation_key') }}
                 </flux:table.column>
                 <flux:table.column>
                     {{ __('Type') }}
                 </flux:table.column>
                 <flux:table.column>
-                    {{ __('Findings') }}
+                    {{ __('translation-workbench.tabs.findings') }}
                 </flux:table.column>
                 <flux:table.column>
                     {{ __('Relations') }}
@@ -100,13 +100,13 @@
                                     size="sm"
                                     color="sky"
                                 >
-                                    {{ __('All') }}: {{ number_format((int) $row['finding_count']) }}
+                                    {{ __('translation-workbench.all.all') }}: {{ number_format((int) $row['finding_count']) }}
                                 </flux:badge>
                                 <flux:badge
                                     size="sm"
                                     color="green"
                                 >
-                                    {{ __('Active') }}: {{ number_format((int) $row['active_finding_count']) }}
+                                    {{ __('translation-workbench.active.active') }}: {{ number_format((int) $row['active_finding_count']) }}
                                 </flux:badge>
                                 @if ((int) $row['obsolete_finding_count'] > 0)
                                     <flux:badge

@@ -97,6 +97,12 @@ SOURCE, "__('Fake')", 'excluded_string', 'fixture.php');
     $assertContext("@if(__('Condition')) yes @endif", "__('Condition')", 'confirmed_call');
     $assertContext("@unknown(__('Custom'))", "__('Custom')", 'unresolved');
     $assertContext("<flux:heading :text=\"__('Bound')\" />", "__('Bound')", 'confirmed_call');
+    $tag = "<x-input :placeholder=\"__('Label')\" wire:model.live='filters.search' />";
+    $attribute = $context->check('fixture.blade.php', $tag, strpos($tag, '__('))['blade_attribute'];
+    $check($attribute === ['name' => ':placeholder', 'model' => 'filters.search'], 'Read the field binding even when it follows the translated attribute');
+    $tag = "<x-input wire:model=\"{{ \$field }}\" :placeholder=\"__('Label')\" />";
+    $attribute = $context->check('fixture.blade.php', $tag, strpos($tag, '__('))['blade_attribute'];
+    $check($attribute === ['name' => ':placeholder', 'model' => null], 'Dynamic field bindings must not become stable matching evidence');
     $assertContext("<flux:heading text=\"__('Plain')\" />", "__('Plain')", 'unresolved');
     $assertContext(<<<'SOURCE'
 <x-card :data="['sample' => &quot;__('Encoded example')&quot;]" />

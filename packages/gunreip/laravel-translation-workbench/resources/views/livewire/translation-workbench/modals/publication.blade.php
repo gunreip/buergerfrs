@@ -44,12 +44,12 @@
             }"
         >
             <x-ui.loading.lazy-indicator
+                data-workbench-modal-loading
                 role="status"
                 style="display: none"
                 x-show="publishing"
                 :overlay="true"
                 :text="__('translation-workbench.modals.publishing_language_files')"
-                data-workbench-modal-loading
             />
             <flux:heading
                 class="flex items-center justify-between gap-2"
@@ -252,6 +252,20 @@
                                     : ($matchesInitial
                                         ? __('File still matches the initial version.')
                                         : __('File changed outside this publication. Recheck before continuing.'));
+                                if (
+                                    $change['before'] !== null &&
+                                    $change['before'] === $change['after'] &&
+                                    $matchesResult
+                                ) {
+                                    $statusText =
+                                        $publication['state'] === 'complete'
+                                            ? __(
+                                                'Already present in file. Agreement with the approved revision has been confirmed and recorded.',
+                                            )
+                                            : __(
+                                                'Already present in file. Confirm to record agreement with the approved revision; unchanged files will not be rewritten. This confirmation does not establish the original origin of the value.',
+                                            );
+                                }
                                 $statusIcon = $matchesResult
                                     ? 'check-circle'
                                     : ($matchesInitial
@@ -353,7 +367,7 @@
                                             :mono="true"
                                             :text="$change['key']"
                                             :length="36"
-                                            :heading="__('Translation key')"
+                                            :heading="__('translation-workbench.translation.translation_key')"
                                         />
                                     </div>
                                     {{-- </div> --}}
@@ -363,15 +377,17 @@
                                     @if ($change['before'] === null)
                                         <flux:tooltip toggleable>
                                             <flux:badge
-                                                as="button"
                                                 type="button"
+                                                as="button"
                                                 color="sky"
                                                 icon="plus"
                                                 label="{{ __('New entry') }}"
                                             />
                                             <x-translation-workbench::ui.common.tooltip-content
                                                 :heading="__('New entry')"
-                                                :text="__('When this publication was prepared, the language file had no entry for this translation key.')"
+                                                :text="__(
+                                                    'When this publication was prepared, the language file had no entry for this translation key.',
+                                                )"
                                             />
                                         </flux:tooltip>
                                     @elseif ($change['before'] === '')
@@ -428,8 +444,13 @@
 
             @if (in_array($publication['state'], ['prepared', 'writing', 'interrupted'], true))
                 @if (!empty($publication['blocker']))
-                    <flux:callout color="amber" icon="exclamation-triangle" :heading="$publication['blocker']['heading']">
-                        <flux:callout.text>{{ __('Review closure below to release the reserved language files.') }}</flux:callout.text>
+                    <flux:callout
+                        color="amber"
+                        icon="exclamation-triangle"
+                        :heading="$publication['blocker']['heading']"
+                    >
+                        <flux:callout.text>{{ __('Review closure below to release the reserved language files.') }}
+                        </flux:callout.text>
                     </flux:callout>
                 @else
                     <flux:callout.text>
@@ -439,17 +460,18 @@
                 <div class="flex flex-wrap justify-end gap-3">
                     <flux:button.group>
                         <flux:button
-                            variant="filled"
-                            color="sky"
                             size="sm"
+                            color="sky"
+                            variant="filled"
+                            square
                             wire:click="previewClosure"
                         >
-                            <flux:icon.pen-off class="size-6" />
+                            <flux:icon.pen-off class="size-5" />
                         </flux:button>
                         <flux:button
-                            variant="filled"
-                            color="sky"
                             size="sm"
+                            color="sky"
+                            variant="filled"
                             wire:click="previewClosure"
                         >
                             {{ __('Review closure without further writes') }}
@@ -458,18 +480,19 @@
                     @if (empty($publication['blocker']) && (int) $publication['actor'] === (int) auth()->id())
                         <flux:button.group>
                             <flux:button
-                                variant="filled"
-                                color="green"
                                 size="sm"
+                                color="green"
+                                variant="filled"
+                                square
                                 x-on:click="confirmPublication()"
                                 x-bind:disabled="publishing"
                             >
                                 <flux:icon.circle-dashed-check class="size-5" />
                             </flux:button>
                             <flux:button
-                                variant="filled"
-                                color="green"
                                 size="sm"
+                                color="green"
+                                variant="filled"
                                 x-on:click="confirmPublication()"
                                 x-bind:disabled="publishing"
                             >
@@ -496,17 +519,18 @@
                         )
                         <flux:button.group>
                             <flux:button
-                                variant="filled"
-                                color="green"
                                 size="sm"
+                                color="green"
+                                variant="filled"
+                                square
                                 wire:click="closePublication"
                             >
                                 <flux:icon.check-check class="size-5" />
                             </flux:button>
                             <flux:button
-                                variant="filled"
-                                color="green"
                                 size="sm"
+                                color="green"
+                                variant="filled"
                                 wire:click="closePublication"
                             >
                                 {{ __('Confirm closure') }}

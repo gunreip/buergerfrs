@@ -64,7 +64,11 @@
                 class="{{ $textClass }}"
                 inline
             >
-                {{ $text }}
+                @if ($slot->isNotEmpty())
+                    {{ $slot }}
+                @else
+                    {{ $text }}
+                @endif
             </flux:text>
         </div>
     </div>

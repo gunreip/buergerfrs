@@ -3,9 +3,7 @@
     name="workbench-publication-task"
     wire:model="publicationTaskOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading
-        target="preparePublicationTask, openWorkflowReason"
-    />
+    <x-translation-workbench::ui.common.modal-loading target="preparePublicationTask, openWorkflowReason" />
     @if ($publicationTask)
         <div class="space-y-4">
             <flux:heading
@@ -44,7 +42,9 @@
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Revision')"
-                                    :text="__('Database ID of the saved, approved translation revision selected for publication. This identifies a specific text version, not the finding or translation key.')"
+                                    :text="__(
+                                        'Database ID of the saved, approved translation revision selected for publication. This identifies a specific text version, not the finding or translation key.',
+                                    )"
                                 />
                             </flux:tooltip>
                         </flux:table.column>
@@ -52,11 +52,13 @@
                         <flux:table.column>
                             <flux:tooltip>
                                 <flux:callout.heading>
-                                    {{ __('Translation key') }}
+                                    {{ __('translation-workbench.translation.translation_key') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Translation key')"
-                                    :text="__('The assigned translation key under which this revision will be published. Its first segment is the translationGroup and determines the language file, for example ui.button.save uses ui.php.')"
+                                    :heading="__('translation-workbench.translation.translation_key')"
+                                    :text="__(
+                                        'The assigned translation key under which this revision will be published. Its first segment is the translationGroup and determines the language file, for example ui.button.save uses ui.php.',
+                                    )"
                                 />
                             </flux:tooltip>
                         </flux:table.column>
@@ -68,7 +70,9 @@
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Language')"
-                                    :text="__('The language or regional variant of this saved revision. Its locale determines the target directory within lang; each row publishes only this language.')"
+                                    :text="__(
+                                        'The language or regional variant of this saved revision. Its locale determines the target directory within lang; each row publishes only this language.',
+                                    )"
                                 />
                             </flux:tooltip>
                         </flux:table.column>
@@ -80,7 +84,9 @@
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Saved text')"
-                                    :text="__('The saved, approved text that will be written under this translation key for the displayed language. Preparing publication creates a preview; files are written only after confirmation.')"
+                                    :text="__(
+                                        'The saved, approved text that will be written under this translation key for the displayed language. Preparing publication creates a preview; files are written only after confirmation.',
+                                    )"
                                 />
                             </flux:tooltip>
                         </flux:table.column>
@@ -103,7 +109,7 @@
                                         :text="$task['context']['full_name']"
                                         :length="60"
                                         side="center"
-                                        :heading="__('Translation key')"
+                                        :heading="__('translation-workbench.translation.translation_key')"
                                     />
                                 </flux:table.cell>
                                 {{-- Table Body Row Column Language --}}
@@ -143,13 +149,13 @@
                 'reasonSearchId' => 'publication-task-reason-' . $this->getId(),
             ])
 
-
             <div class="flex justify-end gap-3">
                 <flux:button.group>
                     <flux:button
-                        variant="filled"
-                        color="sky"
                         size="sm"
+                        color="sky"
+                        variant="filled"
+                        square
                         wire:click="preparePublicationTask"
                     >
                         <flux:icon.bell-check class="size-5" />

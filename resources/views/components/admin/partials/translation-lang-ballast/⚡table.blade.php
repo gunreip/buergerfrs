@@ -32,7 +32,7 @@
 
     $decisionStatusMeta = [
         'open' => [
-            'label' => __('ui.open'),
+            'label' => __('translation-workbench.buttons.open'),
             'color' => 'amber',
         ],
         'reviewed' => [

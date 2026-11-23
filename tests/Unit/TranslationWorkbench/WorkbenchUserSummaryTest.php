@@ -18,7 +18,7 @@ it('reads only public account details and current roles for the requested actor'
     Auth::shouldReceive('getProvider')->once()->andReturn($provider);
 
     expect((new WorkbenchUserSummary)->find(9))->toBe([
-        'id' => 9, 'name' => 'Preparing Person', 'email' => 'preparer@example.test', 'roles' => ['Admin'],
+        'id' => 9, 'name' => 'Preparing Person', 'avatar_url' => null, 'email' => 'preparer@example.test', 'roles' => ['Admin'],
     ]);
 });
 

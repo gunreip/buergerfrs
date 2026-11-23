@@ -2,7 +2,7 @@
 
 <flux:field class="{{ $fieldClass ?? '' }}">
     <flux:label>
-        {{ __('ui.translation.translation-key') }}
+        {{ __('translation-workbench.translation.translation_key') }}
     </flux:label>
     <flux:input.group>
         <flux:input.group.prefix>

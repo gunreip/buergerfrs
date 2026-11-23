@@ -10,7 +10,7 @@
                 <flux:table.column>{{ __('Version / Finding') }}</flux:table.column>
                 <flux:table.column>{{ __('Source position') }}</flux:table.column>
                 <flux:table.column>{{ __('Key assignments') }}</flux:table.column>
-                <flux:table.column>{{ __('Open') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.buttons.open') }}</flux:table.column>
             </flux:table.columns>
             <flux:table.rows>
                 @foreach ($findingLineage as $version)

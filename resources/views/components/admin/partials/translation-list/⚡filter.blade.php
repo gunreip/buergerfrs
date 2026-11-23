@@ -156,7 +156,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
             ];
             $dynamicTooltips = [
                 'none' => [
-                    'title' => __('ui.all.all-entries'),
+                    'title' => __('translation-workbench.all.all'),
                     'text' => __(
                         'Show all current translation entries without a dynamic focus filter.',
                     ),
@@ -246,7 +246,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
                             :color="$isWorkflowAllActive ? ($workflowTooltips['all']['color'] ?? null) : null"
                             wire:click="showAllRelevantTranslations"
                         >
-                            {{ __('ui.states.all') }}
+                            {{ __('translation-workbench.all.all') }}
                             <span class="ml-1 opacity-70">
                                 {{ $workflowRelevantTotal ?? 0 }}
                             </span>
@@ -268,7 +268,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
                             :color="$isWorkflowOpenActive ? ($workflowTooltips['open']['color'] ?? null) : null"
                             wire:click="setWorkflowStatus('open')"
                         >
-                            {{ __('ui.open') }}
+                            {{ __('translation-workbench.buttons.open') }}
                             <span class="ml-1 opacity-70">
                                 {{ $workflowOpenTotal ?? 0 }}
                             </span>
@@ -335,7 +335,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
                             :color="$isWorkflowCompletedActive ? ($workflowTooltips['completed']['color'] ?? null) : null"
                             wire:click="showCompletedTranslations"
                         >
-                            {{ __('admin.translation_list.filter.completed') }}
+                            {{ __('translation-workbench.tabs.completed') }}
                             <span class="ml-1 opacity-70">
                                 {{ $workflowCompletedTotal ?? 0 }}
                             </span>
@@ -422,7 +422,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
                         @php
                             $count = $dynamicFilterCounts[$option] ?? 0;
                             $label = match ($option) {
-                                'none' => __('ui.all.all-entries'),
+                                'none' => __('translation-workbench.all.all'),
                                 'all' => __('ui.all.all-dynamic'),
                                 'candidate' => __('Candidates'),
                                 'multi' => __('Dynamic multi'),
@@ -467,7 +467,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
                             $count =
                                 $option === 'all' ? $activeTypeTotal ?? 0 : $activeClassificationCounts[$option] ?? 0;
                             $label = match ($option) {
-                                'all' => __('ui.all.all-types'),
+                                'all' => __('translation-workbench.all.all'),
                                 'backfill_by_translation' => __('admin.translation_list.meta.backfill'),
                                 default => str($option)->headline(),
                             };

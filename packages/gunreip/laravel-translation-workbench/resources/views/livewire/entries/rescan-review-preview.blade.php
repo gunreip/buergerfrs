@@ -140,7 +140,7 @@
                                                                                 <flux:table.column>
                                                                                     {{ __('Default value') }}
                                                                                 </flux:table.column>
-                                                                                <flux:table.column>{{ __('Source') }}
+                                                                                <flux:table.column>{{ __('translation-workbench.source.source') }}
                                                                                 </flux:table.column>
                                                                             </flux:table.columns>
                                                                             <flux:table.rows>

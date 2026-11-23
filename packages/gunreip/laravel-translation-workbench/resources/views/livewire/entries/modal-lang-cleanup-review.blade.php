@@ -53,7 +53,7 @@
                     color="amber"
                     icon="key-round"
                 >
-                    <flux:callout.heading>{{ __('ui.translation.translation-key') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.translation.translation_key') }}</flux:callout.heading>
                     <flux:callout.text>
                         <div class="wrap-anywhere font-mono text-xs">
                             {{ $cleanupReview['translation_key'] }}
@@ -100,7 +100,7 @@
                                 size="sm"
                                 color="{{ (int) $inventory->finding_active_count > 0 ? 'red' : 'green' }}"
                             >
-                                {{ __('Active') }}: {{ number_format((int) $inventory->finding_active_count) }}
+                                {{ __('translation-workbench.active.active') }}: {{ number_format((int) $inventory->finding_active_count) }}
                             </flux:badge>
                             <flux:badge
                                 size="sm"
@@ -159,7 +159,7 @@
                     <flux:callout.heading>{{ __('Affected lang values') }}</flux:callout.heading>
                     <flux:callout.text>
                         <div class="flex flex-wrap gap-1">
-                            <flux:badge size="sm">{{ __('Active') }}:
+                            <flux:badge size="sm">{{ __('translation-workbench.active.active') }}:
                                 {{ number_format($langValues->where('status', 'active')->count()) }}</flux:badge>
                             <flux:badge size="sm">{{ __('Obsolete') }}:
                                 {{ number_format($langValues->where('status', 'obsolete')->count()) }}</flux:badge>
@@ -200,7 +200,7 @@
                                                     <flux:badge
                                                         size="sm"
                                                         color="sky"
-                                                    >{{ __('Source') }}</flux:badge>
+                                                    >{{ __('translation-workbench.source.source') }}</flux:badge>
                                                 @elseif ($langValue->locale === $targetLocale)
                                                     <flux:badge
                                                         size="sm"

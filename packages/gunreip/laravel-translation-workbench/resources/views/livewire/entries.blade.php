@@ -82,7 +82,7 @@
                 </flux:tab>
                 {{-- Tab Source --}}
                 <flux:tab name="source">
-                    {{ __('ui.source.source') }}
+                    {{ __('translation-workbench.source.source') }}
                 </flux:tab>
                 {{-- Tab Lang Files --}}
                 <flux:tab name="lang-files">

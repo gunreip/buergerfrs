@@ -104,10 +104,10 @@
         <flux:table.column align="center">
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Actions') }}
+                    {{ __('translation-workbench.action.actions') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Actions')"
+                    :heading="__('translation-workbench.action.actions')"
                     :text="__(
                         'View workflow progress, inspect the publication result, or edit translations through an active finding.',
                     )"

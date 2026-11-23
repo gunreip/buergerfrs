@@ -31,7 +31,7 @@
             ->toString(),
     };
 
-    $stateBefore = $isUsageEvent ? __('ui.state.active') : $historyEvent->old_status;
+    $stateBefore = $isUsageEvent ? __('translation-workbench.active.active') : $historyEvent->old_status;
     $stateAfter = $isUsageEvent ? __('ui.stale.marked-stale') : $historyEvent->new_status;
 
     $affectedUsages = $isUsageEvent

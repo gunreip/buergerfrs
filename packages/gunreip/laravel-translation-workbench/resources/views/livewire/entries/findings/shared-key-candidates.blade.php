@@ -38,7 +38,7 @@
                 {{ __('ui.state.state') }}
             </flux:table.column>
             <flux:table.column class="w-32">
-                {{ __('ui.table.headers.actions') }}
+                {{ __('translation-workbench.action.actions') }}
             </flux:table.column>
         </flux:table.columns>
 
@@ -99,7 +99,7 @@
                                     size="sm"
                                     variant="subtle"
                                 >
-                                    {{ __('ui.translation.translation-key') }}
+                                    {{ __('translation-workbench.translation.translation_key') }}
                                 </flux:badge>
                                 <div class="text-zinc-700 dark:text-zinc-200">{{ $row['current_translation_key'] }}</div>
                             @else
@@ -162,7 +162,7 @@
                                 size="sm"
                                 variant="subtle"
                             >
-                                {{ __('Findings') }}: {{ $row['matched_finding_count'] }}
+                                {{ __('translation-workbench.tabs.findings') }}: {{ $row['matched_finding_count'] }}
                             </flux:badge>
                         </div>
                     </flux:table.cell>

@@ -81,7 +81,7 @@
                     {{-- Table Body Row Column Current status / key --}}
                     <flux:table.cell class="whitespace-normal break-all">
                         <flux:callout.text>
-                            {{ $preserved['status'] === 'obsolete' ? __('Archived') : __('Active') }} ·
+                            {{ $preserved['status'] === 'obsolete' ? __('Archived') : __('translation-workbench.active.active') }} ·
                             {{ $preserved['full_name'] ?? __('No active key assignment') }}
                         </flux:callout.text>
                     </flux:table.cell>

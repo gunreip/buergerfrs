@@ -17,7 +17,7 @@
                 value="all"
                 icon="database"
             >
-                {{ __('ui.states.all') }}
+                {{ __('translation-workbench.all.all') }}
             </x-ui.input.select-option>
             @foreach ($dynamicSourceOptions['origins'] ?? [] as $option)
                 <x-ui.input.select-option

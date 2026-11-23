@@ -12,7 +12,7 @@
                 <flux:callout.text>{{ __('Affected locale values') }}: {{ $openValues['values'] }}</flux:callout.text>
                 <flux:table container:class="max-h-96 overflow-auto">
                     <flux:table.columns>
-                        <flux:table.column>{{ __('Translation key') }}</flux:table.column>
+                        <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                         <flux:table.column>{{ __('Locales') }}</flux:table.column>
                         <flux:table.column>{{ __('Open question') }}</flux:table.column>
                         <flux:table.column>{{ __('Preview') }}</flux:table.column>

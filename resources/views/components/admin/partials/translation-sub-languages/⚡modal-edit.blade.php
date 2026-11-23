@@ -44,7 +44,7 @@
             <flux:callout
                 icon="key"
                 color="sky"
-                :heading="__('admin.translation_list.modal_edit.translation_key')"
+                :heading="__('translation-workbench.translation.translation_key')"
                 :text="$editingTranslationKeyName ? : '—'"
             />
 

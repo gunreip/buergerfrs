@@ -23,7 +23,7 @@
         wire:click="sortFindingsBy('source')"
     >
         <span class="inline-flex items-center gap-1">
-            <span>{{ __('ui.source.source') }}</span>
+            <span>{{ __('translation-workbench.source.source') }}</span>
             <x-ui.tooltip.simple
                 :header="__('Source location')"
                 :text="__('Source file and line where the scanner found this translation-capable code occurrence.')"
@@ -126,9 +126,9 @@
     <flux:table.column>
         <div class="flex w-32 flex-col items-center gap-1">
             <span class="inline-flex items-center gap-1">
-                <span>{{ __('ui.table.headers.actions') }}</span>
+                <span>{{ __('translation-workbench.action.actions') }}</span>
                 <x-ui.tooltip.simple
-                    :header="__('ui.table.headers.actions')"
+                    :header="__('translation-workbench.action.actions')"
                     :text="__(
                         'Open review, edit translation values when prerequisites are complete, inspect the timeline, or bulk-review matching literals.',
                     )"

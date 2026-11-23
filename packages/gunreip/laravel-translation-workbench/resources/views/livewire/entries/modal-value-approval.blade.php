@@ -82,7 +82,7 @@
             @forelse ($valuePublicationRuns ?? [] as $index => $run)
                 <div class="mt-3 space-y-2 rounded border border-zinc-300 p-3 dark:border-zinc-700">
                     <flux:text class="break-all font-mono">{{ $run['id'] }} · {{ $run['created_at'] }}</flux:text>
-                    <flux:badge :color="$run['state'] === 'complete' ? 'green' : 'amber'">{{ match ($run['state']) { 'complete' => __('Completed'), 'closed' => __('Closed without further writing'), default => __('Unfinished publication') } }}</flux:badge>
+                    <flux:badge :color="$run['state'] === 'complete' ? 'green' : 'amber'">{{ match ($run['state']) { 'complete' => __('translation-workbench.tabs.completed'), 'closed' => __('Closed without further writing'), default => __('Unfinished publication') } }}</flux:badge>
                     <flux:text>{{ $run['recorded'] ? __('Database completion recorded') : ($run['state'] === 'closed' ? __('Closure recorded; publication was not completed') : __('Database completion pending')) }}</flux:text>
                     @if ($run['closure_reason'] ?? null)
                         <flux:text class="whitespace-pre-wrap break-words">{{ __('Closure reason') }}: {{ $run['closure_reason'] }}</flux:text>

@@ -24,7 +24,7 @@
         @php
             [$workflowLabel, $workflowColor, $workflowDescription] = match ($workflowState['state']) {
                 'published' => [
-                    __('Published'),
+                    __('translation-workbench.tabs.published'),
                     'green',
                     __(
                         'The current revision has current approval and a completed publication record. This is not a live file check.',

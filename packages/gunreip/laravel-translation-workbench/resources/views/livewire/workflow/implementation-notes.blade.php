@@ -138,7 +138,7 @@
             'target-ui' => 'workflow.target-ui.review',
             'plan' => __('The UI supports the intended work, review and confirmation steps.'),
             'actual' => __('Adapt the Workbench screens and dialogs to the workflow. Existing controls are not workflow constraints. Connect an explicit new-generation database target, permissions, confirmation state and understandable conflict handling before enabling writes.'),
-            'status' => __('Open'),
+            'status' => __('translation-workbench.buttons.open'),
             'evidence' => 'workbench-implementation-status-2026-10-20.md',
         ],
     ];

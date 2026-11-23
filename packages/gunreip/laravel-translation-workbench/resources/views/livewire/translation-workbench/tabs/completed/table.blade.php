@@ -47,9 +47,9 @@
                 wire:click="sortBy('key')"
             >
                 <flux:tooltip>
-                    <flux:callout.heading>{{ __('Translation key') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.translation.translation_key') }}</flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Translation key')"
+                        :heading="__('translation-workbench.translation.translation_key')"
                         :text="__('The published key confirmed at this source occurrence by a scan.')"
                     />
                 </flux:tooltip>
@@ -62,9 +62,9 @@
                 wire:click="sortBy('source')"
             >
                 <flux:tooltip>
-                    <flux:callout.heading>{{ __('Source') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.source.source') }}</flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Source')"
+                        :heading="__('translation-workbench.source.source')"
                         :text="__('Path, line and column of the confirmed occurrence in the source file.')"
                     />
                 </flux:tooltip>
@@ -72,9 +72,9 @@
             {{-- Table Header Column Actions --}}
             <flux:table.column align="center">
                 <flux:tooltip>
-                    <flux:callout.heading class="mr-3">{{ __('Actions') }}</flux:callout.heading>
+                    <flux:callout.heading class="mr-3">{{ __('translation-workbench.action.actions') }}</flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Actions')"
+                        :heading="__('translation-workbench.action.actions')"
                         :text="__('Open the workflow status for this completed finding.')"
                     />
                 </flux:tooltip>

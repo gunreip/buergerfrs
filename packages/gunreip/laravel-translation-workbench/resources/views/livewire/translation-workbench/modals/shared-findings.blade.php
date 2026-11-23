@@ -4,7 +4,8 @@
     wire:model="sharedOpen"
 >
     <x-translation-workbench::ui.common.modal-loading
-        target="sortSharedFindings, sharedPerPage, gotoPage, nextPage, previousPage, setPage, reviewSharedAssignment, sharedSelection, openAssignmentReason"
+        target="sortSharedFindings, sharedPerPage, gotoPage, nextPage, previousPage, setPage, toggleAllSharedSelection, reviewSharedAssignment, sharedSelection, sharedReason, openAssignmentReason"
+        :delay="false"
     />
     @if ($sharedOpen && $sharedRows)
         <div class="relative space-y-4">
@@ -90,13 +91,23 @@
                     <flux:callout.heading icon="share-2">
                         {{ __('Shared / UI candidates') }}
                     </flux:callout.heading>
-                    <div class="ms-auto">
+                    <div class="ms-auto flex flex-wrap items-center gap-4">
+                        {{-- @if ($sharedRows->hasPages())
+                            @php
+                                $allPagesChecked = $allSharedCount > 0 && $allSharedSelected === $allSharedCount;
+                                $allPagesMixed = $allSharedSelected > 0 && !$allPagesChecked;
+                            @endphp
+                            <flux:checkbox
+                                wire:key="shared-all-pages-{{ $sharedFinding }}-{{ $allSharedSelected }}-{{ $allSharedCount }}"
+                                wire:change="toggleAllSharedSelection"
+                                :checked="$allPagesChecked"
+                                :disabled="$allSharedCount === 0"
+                                x-init="if (@js($allPagesMixed)) { $el.indeterminate = true; $el.setAttribute('aria-checked', 'mixed') }"
+                                :label="__('All pages (:count)', ['count' => $allSharedCount])"
+                            />
+                        @endif --}}
                         <flux:input.group>
-                            <flux:input.group.prefix>
-                                <flux:callout.text>
-                                    {{ __('Per page') }}
-                                </flux:callout.text>
-                            </flux:input.group.prefix>
+                            <x-translation-workbench::ui.common.per-page-prefix />
                             <flux:select
                                 class="w-32"
                                 size="sm"
@@ -153,7 +164,7 @@
                                 wire:click="sortSharedFindings('source')"
                             >
                                 <flux:callout.text>
-                                    {{ __('Source') }}
+                                    {{ __('translation-workbench.source.source') }}
                                 </flux:callout.text>
                             </flux:table.column>
                             {{-- Table Header Column Suggested Key --}}
@@ -164,7 +175,7 @@
                                 wire:click="sortSharedFindings('suggested_key')"
                             >
                                 <flux:callout.text>
-                                    {{ __('Suggested key') }}
+                                    {{ __('translation-workbench.key.suggested_key') }}
                                 </flux:callout.text>
                             </flux:table.column>
                             {{-- Table Header Column Select --}}
@@ -174,6 +185,38 @@
                                     :aria-label="__('Select or clear all eligible findings on this page')"
                                     :tooltip="__('Select or clear all eligible findings on this page. Selections on other pages are kept.')"
                                 />
+                                <flux:label>
+                                    <flux:callout.heading class="mx-1">
+                                        {{ __('(:count)', ['count' => count($selectableSharedIds)]) }}
+                                    </flux:callout.heading>
+                                </flux:label>
+                                @if ($sharedRows->hasPages())
+                                    @php
+                                        $allPagesChecked =
+                                            $allSharedCount > 0 && $allSharedSelected === $allSharedCount;
+                                        $allPagesMixed = $allSharedSelected > 0 && !$allPagesChecked;
+                                    @endphp
+                                    <flux:checkbox.group class="inline-flex items-center align-middle">
+                                        <flux:checkbox
+                                            wire:key="shared-all-pages-{{ $sharedFinding }}-{{ $allSharedSelected }}-{{ $allSharedCount }}"
+                                            wire:change="toggleAllSharedSelection"
+                                            :checked="$allPagesChecked"
+                                            :disabled="$allSharedCount === 0"
+                                            :aria-label="__('All pages (:count)', ['count' => $allSharedCount])"
+                                            :data-mixed="$allPagesMixed ? 'true' : 'false'"
+                                            x-init="if ($el.dataset.mixed === 'true') {
+                                                $el.indeterminate = true;
+                                                $el.setAttribute('aria-checked', 'mixed')
+                                            }"
+                                        />
+                                        <flux:label>
+                                            <flux:callout.heading class="ml-1">
+                                                {{ __('(:count)', ['count' => $allSharedCount]) }}
+                                            </flux:callout.heading>
+                                        </flux:label>
+                                    </flux:checkbox.group>
+                                @endif
+
                             </flux:table.column>
                             {{-- Table Header Column Translation Key / Assignment --}}
                             <flux:table.column
@@ -207,7 +250,7 @@
                                     {{-- Table Body Column Source --}}
                                     <flux:table.cell class="max-w-md whitespace-normal break-all">
                                         <x-translation-workbench::ui.common.path-preview
-                                            :heading="__('Source')"
+                                            :heading="__('translation-workbench.source.source')"
                                             :path="$match['path']"
                                             :line="$match['source_line']"
                                             :column="$match['source_column']"
@@ -219,7 +262,7 @@
                                     <flux:table.cell class="max-w-sm whitespace-normal break-all">
                                         <x-translation-workbench::ui.common.text-preview
                                             :mono="true"
-                                            :heading="__('Suggested key')"
+                                            :heading="__('translation-workbench.key.suggested_key')"
                                             :text="$match['suggested_key'] ?? '—'"
                                             :length="60"
                                             side="center"
@@ -379,9 +422,10 @@
                                     <flux:select.search x-model="reasonSearch" />
                                 </x-slot>
                                 <flux:select.option.create x-on:click="$wire.openAssignmentReason(reasonSearch, true)">
-                                    {{ __('Create a translation key reason') }}
+                                    {{ __('translation-workbench.create.create_a_translation_key_reason') }}
                                 </flux:select.option.create>
-                                @foreach ($assignmentReasonOptions as $reasonOption)
+                                @foreach (array_unique([...$assignmentReasonOptions, $sharedReason]) as $reasonOption)
+                                    @continue($reasonOption === '')
                                     <flux:select.option :value="$reasonOption">{{ $reasonOption }}
                                     </flux:select.option>
                                 @endforeach
@@ -394,7 +438,7 @@
                                 variant="filled"
                                 color="green"
                                 wire:click="reviewSharedAssignment"
-                                :disabled="$sharedSelection === [] || count($sharedSelection) > 100 || mb_strlen(trim(
+                                :disabled="$sharedSelection === [] || mb_strlen(trim(
                                         $sharedReason)) <
                                     3 || mb_strlen(trim($sharedReason)) > 2000"
                                 wire:loading.attr="disabled"
@@ -405,7 +449,7 @@
                                 variant="filled"
                                 color="green"
                                 wire:click="reviewSharedAssignment"
-                                :disabled="$sharedSelection === [] || count($sharedSelection) > 100 || mb_strlen(trim(
+                                :disabled="$sharedSelection === [] || mb_strlen(trim(
                                         $sharedReason)) <
                                     3 || mb_strlen(trim($sharedReason)) > 2000"
                                 wire:loading.attr="disabled"

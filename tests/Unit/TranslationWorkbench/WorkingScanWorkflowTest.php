@@ -132,6 +132,37 @@ it('keeps the scan plan out of status reads and confirmation writes', function (
     expect(fn () => $coordinator->previewForWorker($id, $record))->toThrow(RuntimeException::class, 'expired');
 });
 
+it('includes automatic surplus archival from ready files in the scan position preview', function () {
+    config(['cache.default' => 'array']);
+    $coordinator = new ScanRunCoordinator;
+    $id = (string) Str::uuid();
+    $positions = [17 => ['from' => '20:4', 'state' => 'surplus']];
+    $coordinator->store($id, ['actor' => 7, 'state' => 'preview_ready', 'preview' => [
+        'request' => ['plan' => ['files' => ['example.blade.php' => ['state' => 'ready', 'position_preview' => $positions]]]],
+    ]]);
+
+    expect($coordinator->status($id, 7)['preview']['position_files'])->toBe(['example.blade.php'])
+        ->and($coordinator->positionPreview($id, 7, 'example.blade.php'))->toBe($positions);
+});
+
+it('serves still-matching resolved and ambiguous scan positions to the replacement table', function () {
+    config(['cache.default' => 'array']);
+    $coordinator = new ScanRunCoordinator;
+    $id = (string) Str::uuid();
+    $move = ['from' => '4:8', 'to' => '6:8', 'state' => 'unique_move'];
+    $coordinator->store($id, ['actor' => 7, 'state' => 'preview_ready', 'preview' => ['request' => ['plan' => [
+        'inventory' => ['hashes' => ['example.blade.php' => 'snapshot-hash']],
+        'files' => ['example.blade.php' => [
+            'state' => 'review', 'moved' => [['predecessor' => 17]],
+            'position_preview' => [17 => $move, 18 => ['from' => '9:8', 'state' => 'review', 'reason' => 'ambiguous']],
+        ]],
+    ]]]]);
+
+    expect($coordinator->plannedPositions($id, 7, ['example.blade.php' => 'snapshot-hash']))
+        ->toBe(['example.blade.php' => [17 => $move, 18 => ['from' => '9:8', 'state' => 'review', 'reason' => 'ambiguous']]])
+        ->and($coordinator->plannedPositions($id, 7, ['example.blade.php' => 'changed-hash']))->toBe([]);
+});
+
 it('previews individual positions while preserving a file with an unresolved dynamic call', function () {
     $directory = storage_path('framework/testing/scan-position-'.uniqid());
     Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
@@ -225,6 +256,40 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
         $old[1]['captured_context'] = 'blade_echo';
         $file = $planner->build($scanner, [$path], $old)['files'][$path];
         expect($file['moved'])->toBe([])->and($file['preserved'])->toBe([1, 2]);
+    } finally {
+        Illuminate\Support\Facades\File::deleteDirectory($directory);
+    }
+});
+
+it('matches placeholders to their fields when identical calls swap positions', function () {
+    $directory = storage_path('framework/testing/scan-bindings-'.uniqid());
+    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    try {
+        config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
+        $path = substr($directory, strlen(base_path()) + 1).'/fields.blade.php';
+        $call = "__('Same label')";
+        $input = fn ($model) => '<x-input wire:model="'.$model.'" :placeholder="'.$call.'" />';
+        $first = $input('first');
+        $second = $input('other');
+        $column = strpos($first, $call) + 1;
+        $old = [];
+        foreach (['first', 'other'] as $index => $model) {
+            $old[] = ['id' => $index + 1, 'path' => $path, 'source_line' => $index + 1, 'source_column' => $column,
+                'raw_expression' => $call, 'captured_context' => 'blade_bound_attribute',
+                'blade_attribute' => ['name' => ':placeholder', 'model' => $model]];
+        }
+        $scanner = app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
+        $planner = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+        file_put_contents(base_path($path), $second."\n".$first);
+        $file = $planner->build($scanner, [$path], $old, historicalCaptures: fn () => throw new LogicException('Git evidence was not needed'))['files'][$path];
+        expect($file['confirmed'])->toBe([])->and($file['created'])->toBe([])
+            ->and($file['position_preview'][1]['to'])->toBe('2:'.$column)
+            ->and($file['position_preview'][2]['to'])->toBe('1:'.$column);
+
+        file_put_contents(base_path($path), "\n\n".$first."\n".$first);
+        $file = $planner->build($scanner, [$path], $old)['files'][$path];
+        expect($file['moved'])->toBe([])->and($file['created'])->toBe([])
+            ->and($file['position_preview'][1]['reason'])->toBe('ambiguous');
     } finally {
         Illuminate\Support\Facades\File::deleteDirectory($directory);
     }

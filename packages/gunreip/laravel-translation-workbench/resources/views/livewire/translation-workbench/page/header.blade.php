@@ -2,22 +2,23 @@
     :title="__('Translation Workbench')"
     :description="__('Findings, key assignments and translation drafts.')"
 >
+    @php($scanMethod = ($scanAction['reusable'] ?? false) ? 'openCurrentScan' : 'openNewSourceScan')
     <flux:tooltip>
         <flux:button.group>
             <flux:button
                 size="sm"
                 square
-                wire:click="openCurrentScan"
+                wire:click="{{ $scanMethod }}"
                 wire:loading.attr="disabled"
-                wire:target="openCurrentScan"
+                wire:target="{{ $scanMethod }}"
             >
                 <flux:icon.arrow-path class="size-6" />
             </flux:button>
             <flux:button
                 size="sm"
-                wire:click="openCurrentScan"
+                wire:click="{{ $scanMethod }}"
                 wire:loading.attr="disabled"
-                wire:target="openCurrentScan"
+                wire:target="{{ $scanMethod }}"
             >
                 {{ $scanAction['reusable'] ?? false ? __('translation-workbench.buttons.open_last_scan') : __('translation-workbench.buttons.run_new_scan') }}
             </flux:button>

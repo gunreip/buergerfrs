@@ -10,7 +10,7 @@
     <flux:table container:class="mt-3 max-h-64 overflow-auto">
         <flux:table.columns>
             <flux:table.column>{{ __('Finding') }}</flux:table.column>
-            <flux:table.column>{{ __('Source') }}</flux:table.column>
+            <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
             <flux:table.column>{{ __('Status') }}</flux:table.column>
         </flux:table.columns>
         <flux:table.rows>

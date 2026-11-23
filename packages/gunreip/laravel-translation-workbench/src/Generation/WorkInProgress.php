@@ -160,16 +160,20 @@ final class WorkInProgress
             ), progress AS (
                 SELECT key_id,min(stage) AS stage,string_agg(DISTINCT locale,', ' ORDER BY locale) AS locales
                 FROM language_states GROUP BY key_id
+            ), open_source_runs AS MATERIALIZED (
+                SELECT DISTINCT ON (o.result->'preview'->>'key_id')
+                    o.result->'preview'->>'key_id' AS key_id,
+                    COALESCE(o.result->>'batch',o.id::text) AS run
+                FROM translation_workbench_operations o
+                WHERE o.kind='source_replacement_prepared'
+                    AND NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=(o.result->>'finish')::uuid)
+                ORDER BY o.result->'preview'->>'key_id',o.completed_at DESC
             ), tasks AS (
                 SELECT w.*,n.namespace,n.full_name,COALESCE(u.finding_count,0) AS finding_count,
                     COALESCE(u.finding_id,(SELECT l.finding_id FROM translation_workbench_key_findings l WHERE l.key_id=w.key_id ORDER BY l.id DESC LIMIT 1)) AS finding_id,
                     COALESCE(u.source_pending,0) AS source_pending,COALESCE(u.scan_pending,0) AS scan_pending,
                     p.locales,
-                    (SELECT COALESCE(o.result->>'batch',o.id::text) FROM translation_workbench_operations o
-                        WHERE o.kind='source_replacement_prepared'
-                        AND o.result->'preview'->>'key_id'=w.key_id::text
-                        AND NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=(o.result->>'finish')::uuid)
-                        ORDER BY o.completed_at DESC LIMIT 1) AS open_source,
+                    (SELECT run FROM open_source_runs WHERE key_id=w.key_id::text) AS open_source,
                     (SELECT run.id FROM translation_workbench_publication_runs run
                         WHERE run.state IN ('prepared','writing','interrupted')
                         AND EXISTS (SELECT 1 FROM jsonb_array_elements(run.plan::jsonb->'contexts') c

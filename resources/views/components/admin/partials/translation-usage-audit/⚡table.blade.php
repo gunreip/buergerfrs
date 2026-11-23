@@ -216,10 +216,10 @@
                     >
                         <x-ui.tooltip.trigger
                             class="ml-3"
-                            :title="__('ui.table.headers.actions')"
+                            :title="__('translation-workbench.action.actions')"
                             :text="__('Available actions for the translation key')"
                         >
-                            {{ __('ui.table.headers.actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
                 </flux:table.columns>
@@ -404,7 +404,7 @@
                                             <div class="min-w-0">
                                                 <div
                                                     class="text-[0.7rem] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                                                    {{ __('admin.translation_list.table.suggested_key') }}
+                                                    {{ __('translation-workbench.key.suggested_key') }}
                                                 </div>
 
                                                 <code class="wrap-anywhere block text-xs">
@@ -517,7 +517,7 @@
                                         size="sm"
                                         wire:click="openUsageAuditModal('{{ $itemAuditType }}', '{{ $normalizedValueHash }}')"
                                     >
-                                        {{ __('ui.button.review.review') }}
+                                        {{ __('translation-workbench.tabs.review') }}
                                     </x-ui.button.review>
 
                                     <x-ui.button.edit

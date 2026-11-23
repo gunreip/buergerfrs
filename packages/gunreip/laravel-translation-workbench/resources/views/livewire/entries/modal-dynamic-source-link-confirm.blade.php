@@ -79,7 +79,7 @@
                                         size="sm"
                                         color="sky"
                                     >
-                                        {{ __('ui.source.source') }} #{{ $runtimeSource['id'] }}
+                                        {{ __('translation-workbench.source.source') }} #{{ $runtimeSource['id'] }}
                                     </flux:badge>
 
                                     @if ($runtimeSource['key_id'])
@@ -116,7 +116,7 @@
                             size="sm"
                             variant="subtle"
                         >
-                            {{ __('ui.source.source') }} #{{ $linkPreviewRelatedSource['id'] ?? '—' }}
+                            {{ __('translation-workbench.source.source') }} #{{ $linkPreviewRelatedSource['id'] ?? '—' }}
                         </flux:badge>
                     </div>
 

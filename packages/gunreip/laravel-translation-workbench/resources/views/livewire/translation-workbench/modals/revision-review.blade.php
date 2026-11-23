@@ -30,13 +30,13 @@
                         :label="__('Key ID')"
                         :item="'#' . $context['finding']['key_id']"
                     />
-                    <x-translation-workbench::ui.common.details.item :label="__('Translation key')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.translation_key')">
                         <x-translation-workbench::ui.common.text-preview
                             :mono="true"
                             :text="$context['finding']['full_name']"
                             :length="60"
                             side="center"
-                            :heading="__('Translation key')"
+                            :heading="__('translation-workbench.translation.translation_key')"
                         />
                     </x-translation-workbench::ui.common.details.item>
                     <x-translation-workbench::ui.common.details.item

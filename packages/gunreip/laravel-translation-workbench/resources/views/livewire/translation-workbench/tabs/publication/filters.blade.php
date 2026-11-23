@@ -23,7 +23,7 @@
     <x-slot name="search">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Translation key')"
+                :heading="__('translation-workbench.translation.translation_key')"
                 :text="__('Find publication tasks by translation key name. Enter a complete key or part of its name to narrow the list.')"
             />
             <flux:input.group>
@@ -32,7 +32,7 @@
                 </flux:input.group.prefix>
                 <x-translation-workbench::ui.common.search-input
                     wire:model.live.debounce.300ms="publicationSearch"
-                    :placeholder="__('Translation key')"
+                    :placeholder="__('translation-workbench.translation.translation_key')"
                     :case-sensitive="$textSearchOptions['publicationSearch']['case'] ?? false"
                     :whole-word="$textSearchOptions['publicationSearch']['word'] ?? false"
                     case-action="toggleTextSearchOption('publicationSearch', 'case')"

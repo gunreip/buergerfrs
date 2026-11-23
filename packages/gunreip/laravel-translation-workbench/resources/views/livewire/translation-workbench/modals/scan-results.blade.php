@@ -15,7 +15,7 @@
                     size="xl"
                 >
                     <flux:icon.radar class="size-6 shrink-0 items-center" />
-                    {{ $captureRows ? __('Captured source occurrences') : ($preservedRows ? __('Preserved findings') : ($scanCategory === 'missing_immutable' ? __('Missing immutable information') : __('Scan results'))) }}
+                    {{ $captureRows ? __('Captured source occurrences') : ($preservedRows ? __('Preserved findings') : ($scanCategory === 'missing_immutable' ? __('translation-workbench.missing.missing_immutable_information') : __('translation-workbench.scan.scan_results'))) }}
                 </flux:heading>
                 @if ($captureRows)
                     <flux:tooltip toggleable>

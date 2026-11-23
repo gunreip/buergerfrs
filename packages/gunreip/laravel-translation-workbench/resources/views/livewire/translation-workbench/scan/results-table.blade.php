@@ -19,36 +19,36 @@
                     variant="listbox"
                     wire:model.live="scanCategory"
                 >
-                    <flux:select.group :label="__('Findings')">
+                    <flux:select.group :label="__('translation-workbench.tabs.findings')">
                         <flux:select.option
                             value="missing_immutable"
                             icon="clipboard-document-list"
                         >
-                            {{ __('Missing immutable information') }} (<x-ui.number :value="$scanCategoryCounts['missing_immutable'] ?? 0" />)
+                            {{ __('translation-workbench.missing.missing_immutable_information') }} (<x-ui.number :value="$scanCategoryCounts['missing_immutable'] ?? 0" />)
                         </flux:select.option>
                         <flux:select.option
                             value="created"
                             icon="search-check"
                         >
-                            {{ __('New findings') }} (<x-ui.number :value="$scanCategoryCounts['created'] ?? 0" />)
+                            {{ __('translation-workbench.findings.new_findings') }} (<x-ui.number :value="$scanCategoryCounts['created'] ?? 0" />)
                         </flux:select.option>
                         <flux:select.option
                             value="confirmed"
                             icon="check"
                         >
-                            {{ __('Unchanged confirmed findings') }} (<x-ui.number :value="$scanCategoryCounts['confirmed'] ?? 0" />)
+                            {{ __('translation-workbench.confirmed.unchanged_confirmed_findings') }} (<x-ui.number :value="$scanCategoryCounts['confirmed'] ?? 0" />)
                         </flux:select.option>
                         <flux:select.option
                             value="moved"
                             icon="separator-horizontal"
                         >
-                            {{ __('Moved findings') }} (<x-ui.number :value="$scanCategoryCounts['moved'] ?? 0" />)
+                            {{ __('translation-workbench.findings.moved_findings') }} (<x-ui.number :value="$scanCategoryCounts['moved'] ?? 0" />)
                         </flux:select.option>
                         <flux:select.option
                             value="removed"
                             icon="eraser"
                         >
-                            {{ __('Archived findings') }} (<x-ui.number :value="$scanCategoryCounts['removed'] ?? 0" />)
+                            {{ __('translation-workbench.findings.archived_findings') }} (<x-ui.number :value="$scanCategoryCounts['removed'] ?? 0" />)
                         </flux:select.option>
                     </flux:select.group>
                     <flux:select.group :label="__('Files and usage decisions')">
@@ -56,13 +56,13 @@
                             value="review_files"
                             icon="eye"
                         >
-                            {{ __('Files requiring review') }} (<x-ui.number :value="$scanCategoryCounts['review_files'] ?? 0" />)
+                            {{ __('translation-workbench.files.files_requiring_review') }} (<x-ui.number :value="$scanCategoryCounts['review_files'] ?? 0" />)
                         </flux:select.option>
                         <flux:select.option
                             value="usage_decisions"
                             icon="package-question-mark"
                         >
-                            {{ __('Usage decisions considered') }} (<x-ui.number :value="$scanCategoryCounts['usage_decisions'] ?? 0" />)
+                            {{ __('translation-workbench.usage.usage_decisions_considered') }} (<x-ui.number :value="$scanCategoryCounts['usage_decisions'] ?? 0" />)
                         </flux:select.option>
                     </flux:select.group>
                 </flux:select>
@@ -84,7 +84,7 @@
                     clearable
                     copyable
                     :placeholder="in_array($scanCategory, ['review_files', 'usage_decisions'], true) ?
-                        __('Source path') : __('Finding ID, source path or translation key')"
+                        __('translation-workbench.source.source_path') : __('Finding ID, source path or translation key')"
                 />
             </flux:input.group>
         </flux:field>
@@ -143,16 +143,16 @@
 >
     <div class="mb-1 flex flex-wrap items-start justify-between gap-3">
         <flux:callout.heading>
-            {{ __('Scan results for category »:category«', [
+            {{ __('translation-workbench.category.scan_results_for_category_category', [
                 'category' => match ($scanCategory) {
-                    'created' => __('New findings'),
-                    'confirmed' => __('Unchanged confirmed findings'),
-                    'moved' => __('Moved findings'),
-                    'removed' => __('Archived findings'),
-                    'review_files' => __('Files requiring review'),
-                    'usage_decisions' => __('Usage decisions considered'),
-                    'missing_immutable' => __('Missing immutable information'),
-                    default => __('All results'),
+                    'created' => __('translation-workbench.findings.new_findings'),
+                    'confirmed' => __('translation-workbench.confirmed.unchanged_confirmed_findings'),
+                    'moved' => __('translation-workbench.findings.moved_findings'),
+                    'removed' => __('translation-workbench.findings.archived_findings'),
+                    'review_files' => __('translation-workbench.files.files_requiring_review'),
+                    'usage_decisions' => __('translation-workbench.usage.usage_decisions_considered'),
+                    'missing_immutable' => __('translation-workbench.missing.missing_immutable_information'),
+                    default => __('translation-workbench.all.all_results'),
                 },
             ]) }}
         </flux:callout.heading>
@@ -193,7 +193,7 @@
             {{-- Table Header Column Source --}}
             <flux:table.column class="w-full">
                 <flux:callout.heading class="ml-2">
-                    {{ __('Source') }}
+                    {{ __('translation-workbench.source.source') }}
                 </flux:callout.heading>
             </flux:table.column>
             @if ($showScanSharedStatus)

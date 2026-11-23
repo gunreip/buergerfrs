@@ -155,7 +155,10 @@
                             />
                         </flux:table.cell>
                         {{-- Table Body Row Column Status --}}
-                        <flux:table.cell class="flex items-center gap-1">
+                        <flux:table.cell class="flex flex-wrap items-center gap-1">
+                            @php
+                                $nested = $item['nested_replacement'] ?? null;
+                            @endphp
                             <flux:tooltip>
                                 <flux:badge
                                     tabindex="0"
@@ -163,10 +166,14 @@
                                     :color="$item['already_set'] ? 'sky' : ($item['ready'] ? 'green' : (!empty($item[
                                         'scan_required']) ? 'amber' : 'red'))"
                                 >
-                                    {{ $item['already_set'] ? __('No change required') : ($item['ready'] ? __('Ready') : (!empty($item['scan_required']) ? __('translation-workbench.buttons.new_scan_required') : __('Blocked'))) }}
+                                    @if ($nested)
+                                        {{ (int) $item['finding'] === $nested['inner_finding'] ? __('Nested call member') : __('File blocked by nested call') }}
+                                    @else
+                                        {{ $item['already_set'] ? __('No change required') : ($item['ready'] ? __('Ready') : (!empty($item['scan_required']) ? __('translation-workbench.buttons.new_scan_required') : __('Blocked'))) }}
+                                    @endif
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    class="whitespace-normal [overflow-wrap:anywhere]"
+                                    class="wrap-anywhere whitespace-normal"
                                     :heading="__('Source check')"
                                     :text="__($item['blocker'] ?? 'This finding is ready for source replacement.')"
                                 >
@@ -176,13 +183,39 @@
                                             $storedPosition = $blocking['line'] . ':' . $blocking['column'];
                                         @endphp
                                         <p>{{ __('Stored call') }}: <code>{{ $blocking['expression'] }}</code></p>
-                                        <p>{{ __('translation-workbench.literal.source_file') }}: {{ $blocking['path'] }}:{{ $storedPosition }}</p>
+                                        <p>{{ __('translation-workbench.literal.source_file') }}:
+                                            {{ $blocking['path'] }}:{{ $storedPosition }}</p>
                                         @if ($blocking['to'] && $blocking['to'] !== $storedPosition)
                                             <p>{{ __('Possible position') }}: {{ $blocking['to'] }}</p>
                                         @endif
                                     @endif
                                 </x-translation-workbench::ui.common.tooltip-content>
                             </flux:tooltip>
+                            <x-translation-workbench::ui.common.nested-call-badges
+                                :parents="$item['nested_parents'] ?? []"
+                                :members="$item['nested_members'] ?? []"
+                            />
+                            @if (!empty($item['nested_parents']))
+                                <flux:callout.text class="basis-full whitespace-normal">
+                                    {{ __('The replacement also updates the recorded expressions of enclosing findings :ids.', [
+                                        'ids' => '#'.implode(', #', $item['nested_parents']),
+                                    ]) }}
+                                </flux:callout.text>
+                            @endif
+                            @if ($nested)
+                                <flux:callout.text class="basis-full whitespace-normal">
+                                    {{ __('Finding #:inner is inside finding #:outer at :position.', [
+                                        'inner' => $nested['inner_finding'],
+                                        'outer' => $nested['outer_finding'],
+                                        'position' => $nested['outer_line'].':'.$nested['outer_column'],
+                                    ]) }}
+                                    <x-translation-workbench::ui.common.vsc-link
+                                        :path="$item['path']"
+                                        :line="$nested['outer_line']"
+                                        :column="$nested['outer_column']"
+                                    />
+                                </flux:callout.text>
+                            @endif
                             @if (isset($item['blocking_finding']))
                                 <x-translation-workbench::ui.common.vsc-link
                                     :path="$item['blocking_finding']['path']"
@@ -194,7 +227,7 @@
                                     icon="scale"
                                     wire:click="openSourceIssue({{ $item['blocking_finding']['finding'] }})"
                                 >
-                                    {{ __('Compare finding #:id', ['id' => $item['blocking_finding']['finding']]) }}
+                                    {{ __('Compare blocking finding #:id', ['id' => $item['blocking_finding']['finding']]) }}
                                 </flux:button>
                             @elseif (isset($item['scan_position']) && !$item['ready'] && !$item['already_set'])
                                 <flux:button
@@ -230,6 +263,12 @@
     heading="{{ $sourcePreview['ready'] ? __('Ready') : ($sourcePreview['blocked'] ? __('Blocked') : __('Pending')) }}"
     text="{{ $sourcePreview['ready'] ? __('All required replacements can be prepared together. One shared reason applies to this group.') : ($sourcePreview['blocked'] ? __('Resolve the blocked findings or open file operations first. No partial selection will be prepared.') : __('All selected calls already use their assigned key. No replacement is required.')) }}"
 />
+@if (collect($sourcePreview['items'])->contains(fn ($item) => isset($item['nested_replacement'])))
+    <flux:callout color="amber" icon="information-circle"
+        :heading="__('Nested translation call')"
+        :text="__('Move the inner translation call outside the enclosing call while preserving its behavior, then save a new scan before retrying the replacement.')"
+    />
+@endif
 {{-- <flux:callout.text>
         {{ $sourcePreview['ready'] ? __('All required replacements can be prepared together. One shared reason applies to this group.') : ($sourcePreview['blocked'] ? __('Resolve the blocked findings or open file operations first. No partial selection will be prepared.') : __('All selected calls already use their assigned key. No replacement is required.')) }}
     </flux:callout.text>

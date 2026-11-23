@@ -14,7 +14,7 @@
                     size="xl"
                 >
                     <flux:icon.replace-all class="size-8 shrink-0" />
-                    {{ __('Source replacement preview') }}
+                    {{ __('translation-workbench.literal.source_replacement_preview') }}
                     <flux:icon.dot class="size-8" />
                     @if ($sourcePreview['batch'] ?? false)
                         {{ __('Key #:key', ['key' => $sourcePreview['key_id']]) }}
@@ -60,7 +60,7 @@
                     class="min-w-0 [&>div]:min-w-0"
                     color="sky"
                     icon="circle-dashed-check"
-                    heading="{{ __('Source replacement preview') }}"
+                    heading="{{ __('translation-workbench.literal.source_replacement_preview') }}"
                     text="{{ __('This preview shows the exact source occurrence that will be replaced. The proposed replacement is based on the published, approved source-language value and the assigned translation key.') }}"
                 >
                     <x-translation-workbench::ui.common.details>
@@ -120,7 +120,7 @@
                     <flux:accordion.item>
                         <flux:accordion.heading>
                             <flux:callout.heading>
-                                {{ __('Translation files') }}
+                                {{ __('translation-workbench.tabs.translation_files') }}
                             </flux:callout.heading>
                         </flux:accordion.heading>
                         <flux:accordion.content>
@@ -228,7 +228,7 @@
                                                             }"
                                                         >
                                                             {{ match ($file['state']) {
-                                                                'published' => __('Published'),
+                                                                'published' => __('translation-workbench.tabs.published'),
                                                                 'published_previous' => __('Earlier revision published'),
                                                                 'present' => __('Present in file'),
                                                                 'changed' => __('Differs from publication'),
@@ -283,6 +283,7 @@
                                 size="sm"
                                 color="green"
                                 variant="filled"
+                                square
                                 wire:click="prepareSource"
                             >
                                 <flux:icon.tool-case class="size-5" />

@@ -43,7 +43,7 @@
             </flux:table.column>
             {{-- Table Column Translation Key --}}
             <flux:table.column>
-                {{ __('ui.translation.translation-key') }}
+                {{ __('translation-workbench.translation.translation_key') }}
             </flux:table.column>
             {{-- Table Column Outcome --}}
             <flux:table.column>

@@ -17,7 +17,7 @@
                 value="all"
                 icon="badge-check"
             >
-                {{ __('ui.states.all') }}
+                {{ __('translation-workbench.all.all') }}
             </x-ui.input.select-option>
             @foreach ($dynamicSourceCandidateOptions['confidences'] ?? [] as $option)
                 <x-ui.input.select-option

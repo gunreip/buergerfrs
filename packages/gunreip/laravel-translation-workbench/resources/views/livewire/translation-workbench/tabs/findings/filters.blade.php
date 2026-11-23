@@ -9,7 +9,7 @@
             />
             <flux:input.group>
                 <flux:input.group.prefix>
-                    <flux:icon.search />
+                    <flux:icon.search square />
                 </flux:input.group.prefix>
                 <flux:input
                     clearable
@@ -56,6 +56,9 @@
                         'Open shows active findings with work remaining for the active target language. Active also includes completed findings.',
                     ),
                     __(
+                        'Shared candidates shows each active finding whose literal also occurs in another active finding and whose key is not already shared.',
+                    ),
+                    __(
                         'Archived shows retired findings. All shows individual findings and includes retired findings when the Archived toggle is on.',
                     ),
                     __(
@@ -74,17 +77,22 @@
                     <flux:select.option
                         value="open"
                         icon="list-check"
-                        label="{{ __('Open') }}"
+                        label="{{ __('translation-workbench.buttons.open') }}"
                     />
                     <flux:select.option
                         value="active"
                         icon="activity"
-                        label="{{ __('Active') }}"
+                        label="{{ __('translation-workbench.active.active') }}"
                     />
                     <flux:select.option
                         value="active_compact"
                         icon="list"
                         label="{{ __('Active compact') }}"
+                    />
+                    <flux:select.option
+                        value="shared_candidates"
+                        icon="users"
+                        label="{{ __('Shared candidates') }}"
                     />
                     <flux:select.option
                         value="obsolete"
@@ -99,7 +107,7 @@
                     <flux:select.option
                         value="all"
                         icon="graph-hub"
-                        label="{{ __('All') }}"
+                        label="{{ __('translation-workbench.all.all') }}"
                     />
                 </flux:select>
             </flux:input.group>

@@ -43,7 +43,7 @@
                     {{-- Table Header Column Actions --}}
                     <flux:table.column>
                         <flux:callout.heading>
-                            {{ __('Actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                         </flux:callout.heading>
                     </flux:table.column>
                 </flux:table.columns>

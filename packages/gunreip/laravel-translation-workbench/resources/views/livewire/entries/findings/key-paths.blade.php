@@ -70,7 +70,7 @@
                     size="sm"
                     color="{{ $namespaceFilter !== 'all' ? 'cyan' : 'zinc' }}"
                 >
-                    {{ __('Namespace') }}: {{ $namespaceFilter === 'all' ? __('All') : $namespaceFilter }}
+                    {{ __('Namespace') }}: {{ $namespaceFilter === 'all' ? __('translation-workbench.all.all') : $namespaceFilter }}
                 </flux:badge>
                 <flux:badge
                     size="sm"

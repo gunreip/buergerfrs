@@ -38,6 +38,10 @@ final class TranslationFileOverview
                 }
                 if (@hash_file('sha256', $absolute) !== hash('sha256', $bytes)) throw new RuntimeException('The language file changed during inspection. Reopen the preview.');
                 $hasFileValue = is_string($value);
+                if ($hasFileValue) {
+                    $row['value'] = $value;
+                    $row['sha256'] = hash('sha256', $bytes);
+                }
                 $matching = array_values(array_filter($receipts, fn ($entry) => is_string($value) && $entry['value'] === $value));
                 if (! is_string($value)) {
                     $row['state'] = 'key_missing';

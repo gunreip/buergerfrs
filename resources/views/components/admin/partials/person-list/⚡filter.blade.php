@@ -62,7 +62,7 @@
                     wire:model.live="userFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="with_user">
@@ -100,7 +100,7 @@
                     wire:model.live="clientFilter"
                 >
                     <flux:select.option value="">
-                        {{ __('ui.states.all') }}
+                        {{ __('translation-workbench.all.all') }}
                     </flux:select.option>
 
                     <flux:select.option value="with_client">

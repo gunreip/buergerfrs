@@ -2892,7 +2892,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         if ($category === 'review' || str_contains($eventType, 'review')) {
-            return ['label' => __('ui.button.review.review'), 'icon' => 'badge-check'];
+            return ['label' => __('translation-workbench.tabs.review'), 'icon' => 'badge-check'];
         }
 
         return ['label' => __('System'), 'icon' => 'activity'];
@@ -5871,7 +5871,7 @@ class TranslationWorkbenchEntries extends Component
                 'key' => $this->nullableString($selectedFinding->existing_key),
             ],
             'suggested' => [
-                'label' => __('Suggested key'),
+                'label' => __('translation-workbench.key.suggested_key'),
                 'key' => $this->nullableString($selectedFinding->suggested_key),
             ],
         ];

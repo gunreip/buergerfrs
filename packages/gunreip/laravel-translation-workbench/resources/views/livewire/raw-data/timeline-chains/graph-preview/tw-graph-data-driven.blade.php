@@ -1499,7 +1499,7 @@
                         <th class="px-3 py-2 font-medium">{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.outcome') }}</th>
                         <th class="px-3 py-2 font-medium">{{ __('Shared') }}</th>
                         <th class="px-3 py-2 font-medium">{{ __('Seen') }}</th>
-                        <th class="px-3 py-2 font-medium">{{ __('ui.source.source') }}</th>
+                        <th class="px-3 py-2 font-medium">{{ __('translation-workbench.source.source') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200/70 dark:divide-zinc-700/70">
@@ -1631,7 +1631,7 @@
                 <flux:callout.text>
                     <dl class="space-y-1 text-xs">
                         <div>
-                            <dt class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Suggested key') }}</dt>
+                            <dt class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('translation-workbench.key.suggested_key') }}</dt>
                             <dd class="wrap-anywhere font-mono text-zinc-900 dark:text-zinc-100">
                                 {{ $twGraphDataDrivenInspectFinding->get('suggested_key') ?: __('n/a') }}</dd>
                         </div>
@@ -1657,7 +1657,7 @@
                                 {{ $twGraphDataDrivenInspectFinding->get('raw_expression') ?: __('n/a') }}</dd>
                         </div>
                         <div>
-                            <dt class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('ui.source.source') }}</dt>
+                            <dt class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('translation-workbench.source.source') }}</dt>
                             <dd class="wrap-anywhere font-mono text-zinc-900 dark:text-zinc-100">
                                 {{ $twGraphDataDrivenInspectFinding->get('source_path') ?: __('n/a') }}
                                 @if ($twGraphDataDrivenInspectFinding->get('source_line'))
