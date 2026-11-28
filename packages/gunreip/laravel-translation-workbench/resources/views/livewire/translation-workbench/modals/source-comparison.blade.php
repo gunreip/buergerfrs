@@ -41,7 +41,7 @@
                     size="xl"
                 >
                     <flux:icon.scale class="size-8 shrink-0" />
-                    {{ __('Source comparison') }}
+                    {{ __('translation-workbench.source.source_comparison') }}
                     ·
                     #{{ $finding['id'] }}
                 </flux:heading>
@@ -94,7 +94,7 @@
                                 />
                             </x-translation-workbench::ui.common.details.item>
                         @endif
-                        <x-translation-workbench::ui.common.details.item :label="__('Captured position')">
+                        <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.position.captured_position')">
                             <x-translation-workbench::ui.common.source-position-link
                                 :path="$finding['path']"
                                 :line="$finding['source_line']"
@@ -111,7 +111,7 @@
                                 <x-ui.date-time.ago :value="$finding['captured_at']" />
                             @endif
                         </x-translation-workbench::ui.common.details.item>
-                        <x-translation-workbench::ui.common.details.item :label="__('Captured expression')">
+                        <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.expression.captured_expression')">
                             <x-translation-workbench::ui.common.text-preview
                                 :text="$finding['raw_expression']"
                                 :mono="true"
@@ -578,7 +578,7 @@
                         <flux:callout
                             color="red"
                             icon="exclamation-triangle"
-                            :heading="__('Decision not saved')"
+                            :heading="__('translation-workbench.decision.decision_not_saved')"
                             :text="$sourcePositionFailure"
                         />
                     @endif

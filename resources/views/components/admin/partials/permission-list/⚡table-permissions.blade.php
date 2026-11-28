@@ -29,10 +29,10 @@
                         wire:click="sortBy('name')"
                     >
                         <x-ui.tooltip.trigger
-                            :title="__('ui.labels.name')"
+                            :title="__('translation-workbench.name.name')"
                             :text="__('admin.permission_list.table_permissions.name_of_the_permission_useful_for_identification_and_reference')"
                         >
-                            {{ __('ui.labels.name') }}
+                            {{ __('translation-workbench.name.name') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
 

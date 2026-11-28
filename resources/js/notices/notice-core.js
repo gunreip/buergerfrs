@@ -37,7 +37,12 @@ export function renderNotice(notice) {
 window.addEventListener('toast-show', (event) => {
     const scope = event.detail?.dataset?.replaceNoticeScope;
     if (scope) clearNotices(scope);
+    const id = event.detail?.dataset?.replaceNoticeId;
+    if (id) removeNotice(id);
 }, true);
+window.addEventListener('buergerfrs:remove-notice', (event) => {
+    if (event.detail?.id) removeNotice(event.detail.id);
+});
 window.addEventListener('buergerfrs:clear-notices', (event) => {
     if (event.detail?.scope) clearNotices(event.detail.scope);
 });
@@ -46,11 +51,22 @@ document.addEventListener('livewire:navigating', () => clearNotices());
 // A visible popover outside a modal dialog is still inert. Keep the Flux host
 // inside the active dialog so real pointer/keyboard actions reach its buttons.
 const toastHomes = new Map();
+
+function finishFadingToasts(host) {
+    // Moving the host can cancel Flux's exit transition before transitionend.
+    for (const toast of host.querySelectorAll(':scope > [data-flux-toast-dialog]')) {
+        if (toast.firstElementChild?.style.opacity === '0') toast.destroyToast?.();
+    }
+}
+
 function placeToastHosts() {
     const dialogs = [...document.querySelectorAll('dialog[open]')].filter(dialog => dialog.matches(':modal'));
     const dialog = dialogs.at(-1);
     for (const [host, home] of toastHomes) {
-        if (!host.isConnected && home.isConnected) home.after(host);
+        if (!host.isConnected && home.isConnected) {
+            finishFadingToasts(host);
+            home.after(host);
+        }
     }
     for (const host of document.querySelectorAll('ui-toast-group')) {
         if (!toastHomes.has(host)) {
@@ -61,15 +77,15 @@ function placeToastHosts() {
         const home = toastHomes.get(host);
         const parent = dialog ?? home.parentNode;
         if (!parent) continue;
-        const wasOpen = host.matches(':popover-open');
         if (host.parentNode !== parent) {
+            finishFadingToasts(host);
             if (dialog) dialog.append(host);
             else home.after(host);
         }
         // A Livewire DOM update can detach the host, which dismisses its native
         // popover before this observer runs. Restore the top layer for live
         // Flux toasts as well, rather than leaving them positioned in the dialog.
-        if ((wasOpen || host.toasts?.length > 0) && !host.matches(':popover-open')) host.showPopover();
+        if (host.toasts?.length > 0 && !host.matches(':popover-open')) host.showPopover();
     }
     for (const [host, home] of toastHomes) {
         if (!host.isConnected) { home.remove(); toastHomes.delete(host); }
@@ -81,5 +97,10 @@ new MutationObserver(records => {
         || [...record.removedNodes].some(node => node instanceof Element && (node.matches('dialog, ui-toast-group') || node.querySelector('dialog, ui-toast-group'))))) placeToastHosts();
 }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
 document.addEventListener('livewire:navigating', () => {
-    for (const [host, home] of toastHomes) if (home.isConnected) home.after(host);
+    for (const [host, home] of toastHomes) {
+        if (home.isConnected && host.previousSibling !== home) {
+            finishFadingToasts(host);
+            home.after(host);
+        }
+    }
 });

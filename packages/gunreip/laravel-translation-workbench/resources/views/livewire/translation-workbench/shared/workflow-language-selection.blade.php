@@ -55,10 +55,10 @@
                 <flux:table.column>
                     <flux:tooltip>
                         <flux:callout.heading>
-                            {{ __('Language') }}
+                            {{ __('admin.translation_list.meta.language') }}
                         </flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
-                            :heading="__('Language')"
+                            :heading="__('admin.translation_list.meta.language')"
                             :text="__('The language of the translation.')"
                         />
                     </flux:tooltip>
@@ -79,10 +79,10 @@
                 <flux:table.column>
                     <flux:tooltip>
                         <flux:callout.heading>
-                            {{ __('Status') }}
+                            {{ __('ui.state.status') }}
                         </flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
-                            :heading="__('Status')"
+                            :heading="__('ui.state.status')"
                             :text="__('The status of the translation.')"
                         />
                     </flux:tooltip>

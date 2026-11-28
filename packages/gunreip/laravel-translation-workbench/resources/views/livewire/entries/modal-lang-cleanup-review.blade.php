@@ -180,7 +180,7 @@
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column>{{ __('Locale') }}</flux:table.column>
-                                <flux:table.column>{{ __('Status') }}</flux:table.column>
+                                <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
                                 <flux:table.column>{{ __('Value') }}</flux:table.column>
                                 <flux:table.column>{{ __('Updated') }}</flux:table.column>
                             </flux:table.columns>
@@ -263,7 +263,7 @@
                     variant="ghost"
                     wire:click="closeLangCleanupReview"
                 >
-                    {{ __('ui.button.cancel.cancel') }}
+                    {{ __('translation-workbench.cancel.cancel') }}
                 </flux:button>
 
                 <flux:button

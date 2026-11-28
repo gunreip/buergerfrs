@@ -62,7 +62,7 @@
         wire:click="sortFindingsBy('literal')"
     >
         <span class="inline-flex items-center gap-1">
-            <span>{{ __('ui.literal.literal') }}</span>
+            <span>{{ __('translation-workbench.literal.literal') }}</span>
             <x-ui.tooltip.simple
                 :header="__('Scanned literal')"
                 :text="__(

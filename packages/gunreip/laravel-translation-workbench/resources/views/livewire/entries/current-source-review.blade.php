@@ -41,7 +41,7 @@
             </div>
             <div wire:loading.delay role="status"><flux:icon.loading class="size-4" />{{ __('Loading scan evidence') }}</div>
             <flux:table>
-                <flux:table.columns><flux:table.column>{{ __('Key / Source text') }}</flux:table.column><flux:table.column>{{ __('Result') }}</flux:table.column><flux:table.column>{{ __('Occurrences') }}</flux:table.column><flux:table.column>{{ __('Published locales') }}</flux:table.column><flux:table.column>{{ __('Details') }}</flux:table.column></flux:table.columns>
+                <flux:table.columns><flux:table.column>{{ __('Key / Source text') }}</flux:table.column><flux:table.column>{{ __('Result') }}</flux:table.column><flux:table.column>{{ __('Occurrences') }}</flux:table.column><flux:table.column>{{ __('Published locales') }}</flux:table.column><flux:table.column>{{ __('translation-workbench.details.details') }}</flux:table.column></flux:table.columns>
                 <flux:table.rows>
                     @forelse ($groups as $group)
                         <flux:table.row wire:key="current-scan-{{ $group['id'] }}">

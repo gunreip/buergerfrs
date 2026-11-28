@@ -120,14 +120,20 @@ final class CompleteRescanPlan
             'states' => array_count_values(array_column($files, 'state'))];
     }
 
-    /** Compare a single quoted argument without changing any bytes inside the literal. */
-    private function staticCallTokens(string $expression): array
+    private function callTokens(string $expression): array
     {
         $tokens = [];
         foreach (token_get_all('<?php '.$expression) as $token) {
             if (is_array($token) && in_array($token[0], [T_OPEN_TAG, T_WHITESPACE], true)) continue;
             $tokens[] = is_array($token) ? [$token[0], $token[1]] : $token;
         }
+        return $tokens;
+    }
+
+    /** Compare a single quoted argument without changing any bytes inside the literal. */
+    private function staticCallTokens(string $expression): array
+    {
+        $tokens = $this->callTokens($expression);
         if (array_slice($tokens, -2) === [',', ')']) {
             array_splice($tokens, -2, 1);
         }
@@ -169,10 +175,55 @@ final class CompleteRescanPlan
         return $pairs;
     }
 
+    private function repeatedAdjacentCallPairs(array $ids, array $positions, array $old, array $rows): array
+    {
+        if (count($ids) < 2 || count($ids) !== count($positions)) return [];
+        $capture = $old[$ids[0]];
+        $expression = $capture['raw_expression'];
+        if (empty($capture['capture_hash']) || $capture['previous_expression'] === $expression
+            || $capture['next_expression'] === $expression) return [];
+
+        usort($ids, fn ($a, $b) => [$old[$a]['source_line'], $old[$a]['source_column']] <=> [$old[$b]['source_line'], $old[$b]['source_column']]);
+        usort($positions, fn ($a, $b) => [$rows[$a]['source_line'], $rows[$a]['source_column']] <=> [$rows[$b]['source_line'], $rows[$b]['source_column']]);
+        $columns = [];
+        foreach ($ids as $index => $id) {
+            $finding = $old[$id];
+            $row = $rows[$positions[$index]];
+            $column = (int) $finding['source_column'];
+            if (($finding['capture_hash'] ?? null) !== $capture['capture_hash']
+                || ($finding['captured_context'] ?? null) !== 'blade_echo'
+                || $row['source_context']['context'] !== 'blade_echo'
+                || $column !== $row['source_column'] || isset($columns[$column])) {
+                return [];
+            }
+            $columns[$column] = true;
+        }
+
+        return array_combine($ids, $positions);
+    }
+
     private function bladeContextPairs(array $ids, array $positions, array $old, array $rows, array $blocked, array $neighbours): array
     {
         if ($ids !== [] && count($ids) < count($positions)) {
             return $this->bladeContextPairsWithAdditions($ids, $positions, $old, $rows, $blocked, $neighbours);
+        }
+        if (count($ids) > count($positions) && count($positions) === 1) {
+            $position = $positions[0];
+            $context = $rows[$position]['source_context']['context'];
+            $bladeContexts = ['blade_echo', 'blade_bound_attribute'];
+            $storedContexts = array_map(fn ($id) => $old[$id]['captured_context'] ?? '', $ids);
+            if (isset($blocked[$position]) || !in_array($context, $bladeContexts, true)
+                || array_diff($storedContexts, $bladeContexts) !== []) {
+                return [];
+            }
+            $owners = array_keys($storedContexts, $context, true);
+            $targets = array_filter($rows, fn ($row) =>
+                $row['raw_expression'] === $rows[$position]['raw_expression'] && $row['source_context']['context'] === $context);
+            if (count($owners) !== 1 || count($targets) !== 1) {
+                return [];
+            }
+
+            return [[$ids[$owners[0]], $position, ['method' => 'blade_context', 'context' => $context, 'to' => $position]]];
         }
         if (count($ids) < 2 || count($ids) !== count($positions)) return [];
         $targets = [];
@@ -234,16 +285,18 @@ final class CompleteRescanPlan
     {
         $stored = [];
         foreach ($old as $finding) {
-            if ($finding['raw_expression'] === $expression && isset($finding['blade_attribute']['name'], $finding['blade_attribute']['model'])) {
-                $attribute = $finding['blade_attribute'];
-                $stored[serialize([$attribute['name'], $attribute['model']])][] = $finding['id'];
+            $identity = $this->bladeAttributeIdentity($finding['blade_attribute'] ?? []);
+            if ($finding['raw_expression'] === $expression && $identity !== null) {
+                $stored[serialize($identity)][] = $finding['id'];
             }
         }
-        $current = [];
+        $current = $arrayKeys = [];
         foreach ($rows as $row) {
-            $attribute = $row['source_context']['blade_attribute'] ?? null;
-            if ($row['raw_expression'] === $expression && isset($attribute['name'], $attribute['model'])) {
-                $current[serialize([$attribute['name'], $attribute['model']])][] = $row['source_line'].':'.$row['source_column'];
+            $identity = $this->bladeAttributeIdentity($row['source_context']['blade_attribute'] ?? []);
+            if ($row['raw_expression'] === $expression && $identity !== null) {
+                $position = $row['source_line'].':'.$row['source_column'];
+                $current[serialize($identity)][] = $position;
+                $arrayKeys[$position] = $row['source_context']['blade_attribute']['array_key'] ?? null;
             }
         }
 
@@ -254,19 +307,131 @@ final class CompleteRescanPlan
                 || !in_array($targets[0], $positions, true) || isset($blocked[$targets[0]])) {
                 continue;
             }
-            $pairs[] = [$findings[0], $targets[0], ['method' => 'blade_attribute', 'to' => $targets[0]]];
+            $evidence = ['method' => 'blade_attribute', 'to' => $targets[0]];
+            if (isset($arrayKeys[$targets[0]])) {
+                $evidence['array_key'] = $arrayKeys[$targets[0]];
+            }
+            $pairs[] = [$findings[0], $targets[0], $evidence];
         }
 
         return $pairs;
+    }
+
+    private function bladeAttributeIdentity(array $attribute): ?array
+    {
+        if (isset($attribute['name'], $attribute['component'], $attribute['array_key'])) {
+            return [$attribute['name'], $attribute['model'] ?? null, $attribute['component'], $attribute['array_key']];
+        }
+
+        return isset($attribute['name'], $attribute['model']) ? [$attribute['name'], $attribute['model']] : null;
     }
 
     private function compatibleBladeAttributes(array $finding, array $row): bool
     {
         $old = $finding['blade_attribute'] ?? null;
         $new = $row['source_context']['blade_attribute'] ?? null;
+        if (isset($old['component'], $old['array_key'], $new['component'], $new['array_key'])
+            && ($old['component'] !== $new['component'] || $old['array_key'] !== $new['array_key'])) {
+            return false;
+        }
 
         return !isset($old['name'], $new['name'])
             || ($old['name'] === $new['name'] && (!isset($old['model'], $new['model']) || $old['model'] === $new['model']));
+    }
+
+    private function keyedBladeAttributeChange(array $finding, array $row): ?array
+    {
+        $old = $finding['blade_attribute'] ?? null;
+        $new = $row['source_context']['blade_attribute'] ?? null;
+        if (!($finding['source_uses_assigned_key'] ?? false)
+            || $row['reason'] !== 'key_with_exact_lang_evidence'
+            || $row['found_translation_key'] !== $finding['raw_source_code_literal']
+            || !isset($old['name'], $new['name'])
+            || $old['name'] === $new['name']
+            || isset($old['model']) || isset($new['model'])) {
+            return null;
+        }
+
+        return ['method' => 'keyed_blade_attribute_change', 'from_attribute' => $old['name'], 'to_attribute' => $new['name']];
+    }
+
+    private function surplusPositions(array $unmatched, array $observations, array $blocked, array $currentCounts, array $coveredCounts, array $moves = []): array
+    {
+        foreach ($moves as $move) {
+            if (!isset($move['evidence'])) continue;
+            $expression = $move['capture']['raw_expression'];
+            $coveredCounts[$expression] = ($coveredCounts[$expression] ?? 0) + 1;
+        }
+        $surplus = [];
+        foreach ($unmatched as $id => $finding) {
+            $expression = $finding['raw_expression'];
+            $from = $observations[$id]['from'];
+            if (isset($coveredCounts[$expression]) && $coveredCounts[$expression] === $currentCounts[$expression] && !isset($blocked[$from])) {
+                $surplus[$id] = ['from' => $from, 'state' => 'surplus'];
+            }
+        }
+
+        return $surplus;
+    }
+
+    private function reformattedCandidates(array $unmatched, array $rows): array
+    {
+        if ($unmatched === []) return [];
+        $byLiteral = [];
+        foreach ($rows as $position => $row) {
+            if ($row['raw_source_code_literal'] !== null) {
+                $byLiteral[$row['raw_source_code_literal']][$position] = $row;
+            }
+        }
+
+        $candidates = [];
+        foreach ($unmatched as $id => $finding) {
+            $literal = $finding['raw_source_code_literal'] ?? null;
+            $context = $finding['captured_context'] ?? null;
+            if ($literal === null || $context === null || !isset($byLiteral[$literal])) continue;
+            $tokens = $this->callTokens($finding['raw_expression']);
+            $matches = array_filter($byLiteral[$literal], fn ($row) => $tokens === $this->callTokens($row['raw_expression']));
+            $position = array_key_first($matches);
+            if ($position === null || in_array($finding['raw_expression'], array_column($matches, 'raw_expression'), true)) continue;
+            $row = $matches[$position];
+            $currentContext = $row['source_context']['context'];
+            $bladeContexts = ['blade_echo', 'blade_bound_attribute'];
+            // Moving a call between a Blade echo and an attribute can leave an older capture behind.
+            $compatibleContext = $context === $currentContext
+                || (in_array($context, $bladeContexts, true) && in_array($currentContext, $bladeContexts, true));
+            if (count($matches) > 1 || ($row['source_context']['state'] === 'confirmed_call'
+                && $compatibleContext && $this->compatibleBladeAttributes($finding, $row))) {
+                $candidates[$id] = array_keys($matches);
+            }
+        }
+
+        return $candidates;
+    }
+
+    private function reformattedSurplus(array $candidates, array $old, array $observations, array $confirmed, array $moves, array $rows, array $blocked): array
+    {
+        if ($candidates === []) return [];
+        $owners = [];
+        foreach ([...$confirmed, ...array_column($moves, 'predecessor')] as $id) {
+            $position = $observations[$id]['to'];
+            if ($observations[$id]['state'] !== 'review' && $old[$id]['raw_expression'] === $rows[$position]['raw_expression']) {
+                $owners[$position] = $old[$id];
+            }
+        }
+
+        $surplus = [];
+        foreach ($candidates as $id => $positions) {
+            if (count($positions) !== 1) continue;
+            [$position] = $positions;
+            $from = $observations[$id]['from'];
+            $key = $old[$id]['current_key_id'] ?? null;
+            if (isset($owners[$position]) && !isset($blocked[$from])
+                && ($key === null || $key === ($owners[$position]['current_key_id'] ?? null))) {
+                $surplus[$id] = ['from' => $from, 'state' => 'surplus'];
+            }
+        }
+
+        return $surplus;
     }
 
     private function compare(array $old, array $rows, array $issues, ?HistoricalRescanContext $history): array
@@ -332,6 +497,8 @@ final class CompleteRescanPlan
         foreach ($remaining as $position => $row) {
             $newExpressions[$row['raw_expression']][] = $position;
         }
+        $currentCounts = array_count_values(array_column($ordered, 'raw_expression'));
+        $oldCounts = array_count_values(array_column($old, 'raw_expression'));
         $ambiguous = false;
         $snapshot = null;
         foreach ($newExpressions as $expression => $positions) {
@@ -360,17 +527,27 @@ final class CompleteRescanPlan
                 }
                 foreach ($oldContexts as $signature => $candidates) {
                     $targets = $newContexts[$signature] ?? [];
-                    if (count($candidates) !== 1 || count($targets) !== 1) continue;
-                    $id = $candidates[0];
-                    $position = $targets[0];
-                    $f = $unmatched[$id];
-                    $pairs[] = [$id, $position, [
-                        'method' => 'adjacent_calls', 'capture_hash' => $f['capture_hash'],
-                        'from' => $observations[$id]['from'], 'to' => $position,
-                        'previous_finding' => $f['previous_id'], 'next_finding' => $f['next_id'],
-                        'previous_expression' => $f['previous_expression'], 'next_expression' => $f['next_expression'],
-                    ]];
+                    $unique = count($candidates) === 1 && count($targets) === 1;
+                    $matches = $unique ? [$candidates[0] => $targets[0]]
+                        : $this->repeatedAdjacentCallPairs($candidates, $targets, $unmatched, $remaining);
+                    foreach ($matches as $id => $position) {
+                        $f = $unmatched[$id];
+                        $pairs[] = [$id, $position, [
+                            'method' => $unique ? 'adjacent_calls' : 'adjacent_calls_and_column',
+                            'capture_hash' => $f['capture_hash'],
+                            'from' => $observations[$id]['from'], 'to' => $position,
+                            'previous_finding' => $f['previous_id'], 'next_finding' => $f['next_id'],
+                            'previous_expression' => $f['previous_expression'], 'next_expression' => $f['next_expression'],
+                        ]];
+                    }
                 }
+            }
+            // A uniquely captured assigned key can move between attributes without a wire:model binding.
+            if ($pairs === [] && count($ids) === 1 && count($positions) === 1
+                && $oldCounts[$expression] === 1 && $currentCounts[$expression] === 1
+                && !isset($blocked[$positions[0]])
+                && ($evidence = $this->keyedBladeAttributeChange($unmatched[$ids[0]], $remaining[$positions[0]])) !== null) {
+                $pairs[] = [$ids[0], $positions[0], $evidence + ['to' => $positions[0]]];
             }
             if (!$pairs && array_filter($ids, fn ($id) => !isset($unmatched[$id]['blade_attribute']['model']))) {
                 // Legacy captures can lack a window but still identify the exact file bytes.
@@ -389,7 +566,8 @@ final class CompleteRescanPlan
                 }
                 $pairs = $pairs ?: ($history?->pairs($expression, $ids, $positions, $ordered, $blocked) ?? []);
             }
-            $pairs = array_values(array_filter($pairs, fn ($pair) => $this->compatibleBladeAttributes($unmatched[$pair[0]], $remaining[$pair[1]])));
+            $pairs = array_values(array_filter($pairs, fn ($pair) => ($pair[2]['method'] ?? null) === 'keyed_blade_attribute_change'
+                || $this->compatibleBladeAttributes($unmatched[$pair[0]], $remaining[$pair[1]])));
             // Apply the same one-to-one rule to what is left after proven pairs.
             // Otherwise the next identical scan would discover this move one pass later.
             $leftIds = array_values(array_diff($ids, array_column($pairs, 0)));
@@ -424,17 +602,17 @@ final class CompleteRescanPlan
             }
         }
 
-        // Complete coverage of an expression leaves no open destination for its older captures.
-        $currentCounts = array_count_values(array_column($ordered, 'raw_expression'));
-        $surplus = [];
-        foreach ($unmatched as $id => $finding) {
-            $expression = $finding['raw_expression'];
-            if (isset($exactCounts[$expression]) && $exactCounts[$expression] === $currentCounts[$expression]
-                && !isset($blocked[$observations[$id]['from']])) {
-                $observations[$id] = ['from' => $observations[$id]['from'], 'state' => 'surplus'];
-                $surplus[$id] = $observations[$id];
-            }
+        // Exact coverage is available even before we know which proposed moves can be saved.
+        $surplus = $this->surplusPositions($unmatched, $observations, $blocked, $currentCounts, $exactCounts);
+        $oldById = array_column($old, null, 'id');
+        $reformatted = $this->reformattedCandidates($unmatched, $currentPositions);
+        $coveredReformatted = $this->reformattedSurplus($reformatted, $oldById, $observations, $confirmed, $moves, $currentPositions, $blocked);
+        foreach (array_diff_key($reformatted, $coveredReformatted) as $id => $positions) {
+            $ambiguous = true;
+            $observations[$id]['reason'] = 'ambiguous';
+            foreach ($positions as $position) $oldExpressions[$currentPositions[$position]['raw_expression']][] = $id;
         }
+        $observations = array_replace($observations, $surplus);
 
         if ($ambiguous) $issues[] = ['reason' => 'ambiguous_movement'];
         if ($issues) {
@@ -460,6 +638,9 @@ final class CompleteRescanPlan
                 }
             } while (count($moves) !== $previousCount);
 
+            $surplus = $this->surplusPositions($unmatched, $observations, $blocked, $currentCounts, $exactCounts, $moves);
+            $surplus += $this->reformattedSurplus($reformatted, $oldById, $observations, $confirmed, $moves, $currentPositions, $blocked);
+            $observations = array_replace($observations, $surplus);
             $created = [];
             foreach ($remaining as $position => $row) {
                 if (!isset($blocked[$position]) && !isset($held[$position])
@@ -468,12 +649,15 @@ final class CompleteRescanPlan
                 }
             }
             $preserved = array_values(array_filter(array_column($old, 'id'),
-                fn ($id) => isset($held[$observations[$id]['from']])));
+                fn ($id) => isset($held[$observations[$id]['from']]) && !isset($surplus[$id])));
             return ['state' => 'review', 'issues' => $issues, 'captures' => $rows,
                 'preserved' => $preserved, 'position_preview' => $observations,
                 'confirmed' => $confirmed, 'moved' => array_values($moves), 'created' => $created,
                 'removed' => array_keys($surplus)];
         }
+        $surplus = $this->surplusPositions($unmatched, $observations, $blocked, $currentCounts, $exactCounts, $moves);
+        $surplus += $coveredReformatted;
+        $observations = array_replace($observations, $surplus);
         $positionPreview = array_intersect_key($observations, array_fill_keys(array_column($moves, 'predecessor'), true) + $surplus);
         return ['state' => 'ready', 'confirmed' => $confirmed, 'moved' => $moves,
             'created' => array_values($remaining), 'removed' => array_keys($unmatched),

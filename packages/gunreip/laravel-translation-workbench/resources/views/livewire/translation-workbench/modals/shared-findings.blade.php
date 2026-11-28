@@ -4,8 +4,16 @@
     wire:model="sharedOpen"
 >
     <x-translation-workbench::ui.common.modal-loading
-        target="sortSharedFindings, sharedPerPage, gotoPage, nextPage, previousPage, setPage, toggleAllSharedSelection, reviewSharedAssignment, sharedSelection, sharedReason, openAssignmentReason"
         :delay="false"
+        :labels="[
+            'sortSharedFindings' => __('Sorting matching findings …'),
+            ...array_fill_keys(['sharedPerPage', 'gotoPage', 'nextPage', 'previousPage', 'setPage'], __('Loading matching findings …')),
+            ...array_fill_keys(['toggleAllSharedSelection', 'sharedSelection'], __('Updating finding selection …')),
+            'reviewSharedAssignment' => __('Preparing shared key assignment preview …'),
+            'assignSharedReferenceKey' => __('Loading finding …'),
+            'sharedReason' => __('Updating assignment reason …'),
+            'openAssignmentReason' => __('Loading assignment reasons …'),
+        ]"
     />
     @if ($sharedOpen && $sharedRows)
         <div class="relative space-y-4">
@@ -80,7 +88,17 @@
                 <flux:callout
                     color="amber"
                     :text="__('Assign a key to the active reference finding first.')"
-                />
+                >
+                    @if (($sharedReference['status'] ?? null) === 'active')
+                        <x-slot name="actions">
+                            <flux:button
+                                size="sm"
+                                icon="key"
+                                wire:click="assignSharedReferenceKey"
+                            >{{ __('Assign a translation key') }}</flux:button>
+                        </x-slot>
+                    @endif
+                </flux:callout>
             @endif
 
             <flux:error name="sharedAssignment" />
@@ -92,20 +110,6 @@
                         {{ __('Shared / UI candidates') }}
                     </flux:callout.heading>
                     <div class="ms-auto flex flex-wrap items-center gap-4">
-                        {{-- @if ($sharedRows->hasPages())
-                            @php
-                                $allPagesChecked = $allSharedCount > 0 && $allSharedSelected === $allSharedCount;
-                                $allPagesMixed = $allSharedSelected > 0 && !$allPagesChecked;
-                            @endphp
-                            <flux:checkbox
-                                wire:key="shared-all-pages-{{ $sharedFinding }}-{{ $allSharedSelected }}-{{ $allSharedCount }}"
-                                wire:change="toggleAllSharedSelection"
-                                :checked="$allPagesChecked"
-                                :disabled="$allSharedCount === 0"
-                                x-init="if (@js($allPagesMixed)) { $el.indeterminate = true; $el.setAttribute('aria-checked', 'mixed') }"
-                                :label="__('All pages (:count)', ['count' => $allSharedCount])"
-                            />
-                        @endif --}}
                         <flux:input.group>
                             <x-translation-workbench::ui.common.per-page-prefix />
                             <flux:select
@@ -114,7 +118,7 @@
                                 variant="listbox"
                                 options:class="min-w-48"
                                 wire:model.live="sharedPerPage"
-                                :aria-label="__('Per page')"
+                                :aria-label="__('translation-workbench.page.per_page')"
                             >
                                 @foreach ([10, 25, 50, 100] as $pageSize)
                                     <flux:select.option
@@ -153,7 +157,7 @@
                                 wire:click="sortSharedFindings('literal')"
                             >
                                 <flux:callout.text>
-                                    {{ __('Literal') }}
+                                    {{ __('translation-workbench.literal.literal') }}
                                 </flux:callout.text>
                             </flux:table.column>
                             {{-- Table Header Column Source --}}
@@ -187,7 +191,7 @@
                                 />
                                 <flux:label>
                                     <flux:callout.heading class="mx-1">
-                                        {{ __('(:count)', ['count' => count($selectableSharedIds)]) }}
+                                        {{ __('translation-workbench.blade-var-only.count_parentheses', ['count' => count($selectableSharedIds)]) }}
                                     </flux:callout.heading>
                                 </flux:label>
                                 @if ($sharedRows->hasPages())
@@ -211,7 +215,7 @@
                                         />
                                         <flux:label>
                                             <flux:callout.heading class="ml-1">
-                                                {{ __('(:count)', ['count' => $allSharedCount]) }}
+                                                {{ __('translation-workbench.blade-var-only.count_parentheses', ['count' => $allSharedCount]) }}
                                             </flux:callout.heading>
                                         </flux:label>
                                     </flux:checkbox.group>
@@ -338,7 +342,7 @@
                                             <flux:badge
                                                 color="amber"
                                                 size="sm"
-                                            >{{ __('Not assigned') }}</flux:badge>
+                                            >{{ __('translation-workbench.assigned.not_assigned') }}</flux:badge>
                                         @endif
                                     </flux:table.cell>
                                 </flux:table.row>
@@ -357,7 +361,7 @@
 
                 <flux:callout.heading class="flex items-center justify-end">
                     {{ __('Matching findings:') }} <flux:callout.text>
-                        {{ __(':count', ['count' => $sharedRows->total()]) }}</flux:callout.text>
+                        {{ __('translation-workbench.blade-var-only.count', ['count' => $sharedRows->total()]) }}</flux:callout.text>
                     @if (($sharedReference['status'] ?? null) === 'active' && !empty($sharedReference['key_id']))
                         <flux:icon.dot />{{ __('Already assigned:') }} <flux:callout.text>
                             {{ __(':count (#:id)', ['count' => $sharedCount, 'id' => $sharedFinding]) }}
@@ -366,7 +370,7 @@
                         <flux:icon.dot />{{ __('Current finding #:id', ['id' => $sharedFinding]) }}
                     @endif
                     <flux:icon.dot />{{ __('Selected for assignment:') }} <flux:callout.text>
-                        {{ __(':count', ['count' => count($sharedSelection)]) }}
+                        {{ __('translation-workbench.blade-var-only.count', ['count' => count($sharedSelection)]) }}
                     </flux:callout.text>
                 </flux:callout.heading>
             </flux:callout>
@@ -393,10 +397,10 @@
                                         color="green"
                                         size="sm"
                                     >
-                                        {{ __('Already assigned') }}
+                                        {{ __('translation-workbench.assigned.already_assigned') }}
                                     </flux:badge>
                                     <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('Already assigned')"
+                                        :heading="__('translation-workbench.assigned.already_assigned')"
                                         :text="__(
                                             'All listed findings already use this key. No new assignment reason is needed. Saved reasons can be inspected beside each assigned finding.',
                                         )"

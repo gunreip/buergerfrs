@@ -102,7 +102,7 @@
                             name="details"
                             icon="list-chevrons-down-up"
                         >
-                            {{ __('Details') }}
+                            {{ __('translation-workbench.details.details') }}
                         </flux:tab>
 
                         <flux:tab

@@ -140,9 +140,10 @@ it('refreshes the overview independently while retaining its native lazy-load bo
     $xpath = new DOMXPath($dom);
     $overlays = $xpath->query('//*[@data-tw-graph-overview]/*[@role="status"]');
     expect($overlays)->toHaveCount(1);
-    expect($overlays->item(0)->getAttribute('style'))->toContain('display: none');
-    expect($overlays->item(0)->hasAttribute('wire:loading.flex.delay'))->toBeTrue();
+    expect(explode(' ', $overlays->item(0)->getAttribute('class')))->toContain('hidden');
+    expect($overlays->item(0)->getAttribute('wire:loading.delay.class.remove'))->toBe('hidden');
     expect($overlays->item(0)->getAttribute('wire:target'))->toBe('$refresh');
+    expect($xpath->query('.//*[@data-lazy-indicator-card]', $overlays->item(0)))->toHaveCount(1);
     $component->call('$refresh')->assertSee('literature.overview.flow.tabs.async-await.retry-deadline', false);
     expect($graphRenders)->toBe(2);
     expect($parentRenders)->toBe(0);

@@ -14,10 +14,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading class="ml-2">
-                    {{ __('Key') }}
+                    {{ __('translation-workbench.key.key') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Key')"
+                    :heading="__('translation-workbench.key.key')"
                     :text="__(
                         'Database ID of the published translation key record. Select this header to sort by ID.',
                     )"
@@ -52,10 +52,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Language') }}
+                    {{ __('admin.translation_list.meta.language') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Language')"
+                    :heading="__('admin.translation_list.meta.language')"
                     :text="__(
                         'Language or regional variant of the published translation. Select this header to sort by locale.',
                     )"
@@ -154,7 +154,7 @@
                             />
                         </flux:button>
                         <x-translation-workbench::ui.common.tooltip-content-tabular :rows="[
-                            ['label' => __('Language'), 'value' => $task['locale']],
+                            ['label' => __('admin.translation_list.meta.language'), 'value' => $task['locale']],
                             ['label' => __('Published revision'), 'value' => '#' . $task['revision']],
                             ['label' => __('Published text'), 'value' => $task['value']],
                         ]" />

@@ -38,9 +38,9 @@
                             {{-- Table Header Column Status --}}
                             <flux:table.column>
                                 <flux:tooltip>
-                                    <flux:callout.heading>{{ __('Status') }}</flux:callout.heading>
+                                    <flux:callout.heading>{{ __('ui.state.status') }}</flux:callout.heading>
                                     <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('Status')"
+                                        :heading="__('ui.state.status')"
                                         :text="__(
                                             'The current state of the source replacement run. Open the run to inspect its result or continue an unfinished replacement.',
                                         )"

@@ -3,7 +3,13 @@
     name="workbench-publication-task"
     wire:model="publicationTaskOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading target="preparePublicationTask, openWorkflowReason" />
+    <x-translation-workbench::ui.common.modal-loading
+        :delay="false"
+        :labels="[
+            'preparePublicationTask' => __('Preparing publication preview …'),
+            'openWorkflowReason' => __('Loading workflow reasons …'),
+        ]"
+    />
     @if ($publicationTask)
         <div class="space-y-4">
             <flux:heading
@@ -22,7 +28,7 @@
             <flux:callout
                 color="green"
                 icon="book-plus"
-                :heading="__('Prepare publication · :count revisions', ['count' => count($publicationBatch ? : [
+                :heading="__('translation-workbench.publication.prepare_publication_count_revisions', ['count' => count($publicationBatch ? : [
                     $publicationTask
                 ])])"
             >
@@ -66,10 +72,10 @@
                         <flux:table.column>
                             <flux:tooltip>
                                 <flux:callout.heading>
-                                    {{ __('Language') }}
+                                    {{ __('admin.translation_list.meta.language') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Language')"
+                                    :heading="__('admin.translation_list.meta.language')"
                                     :text="__(
                                         'The language or regional variant of this saved revision. Its locale determines the target directory within lang; each row publishes only this language.',
                                     )"

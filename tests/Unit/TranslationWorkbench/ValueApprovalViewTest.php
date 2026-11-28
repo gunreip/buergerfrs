@@ -232,6 +232,10 @@ it('renders finding assignment confirmation in a Flux modal without a native con
     ]);
     expect($html)->toContain('data-flux-modal', 'Finding #42', 'Key #7', '&lt;script&gt;key&lt;/script&gt;', 'wire:click="confirmFindingKeyAssignment"', 'Cancel')
         ->not->toContain('wire:confirm', '<script>key</script>');
+    $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $overlay = $dom->querySelector('dialog > [data-workbench-modal-loading]');
+    expect($overlay->getAttribute('wire:target'))->toBe('confirmFindingKeyAssignment')
+        ->and(trim($overlay->querySelector('[data-flux-text]')->textContent))->toBe(__('Saving translation key assignment …'));
 });
 
 it('keeps the confirmation and timeline modal identities separate when rendered together', function () {

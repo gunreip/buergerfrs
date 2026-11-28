@@ -31,10 +31,22 @@ trait NotifiesFindingEditorErrors
             return;
         }
 
+        foreach (['assignmentKey', 'assignmentReason', 'reason'] as $field) {
+            if (! isset($errors[$field])) {
+                continue;
+            }
+
+            $heading = __('Check the field value');
+            if (isset($failedRules[$field]['Required'])) {
+                $heading = $field === 'assignmentKey' ? __('Required information is missing') : __('Required reason is missing');
+            }
+            $this->dispatchFindingEditorError($field, $heading, $errors[$field], __('Go to field'), noticeField: $field);
+            unset($errors[$field], $failedRules[$field]);
+        }
+
         $targets = [
-            'assignmentKey' => 'assignmentKey', 'assignmentReason' => 'assignmentReason',
             'assignment' => 'assignmentKey', 'sourceLanguageValue' => 'sourceLanguageValue',
-            'value' => 'value', 'locale' => 'value', 'reason' => 'reason',
+            'value' => 'value', 'locale' => 'value',
             'selectedSubLanguages' => 'selectedSubLanguages',
             'submission' => 'translationValues', 'review' => 'translationValues',
             'publication' => 'translationValues', 'sourcePreview' => 'sourcePreview',
@@ -66,18 +78,18 @@ trait NotifiesFindingEditorErrors
         $missing = collect($failedRules)->contains(fn ($rules) => count(array_intersect(
             array_keys($rules), ['Required', 'Present', 'RequiredIf', 'RequiredWith']
         )) > 0);
-        $onlyReasonMissing = count($errors) === 1
-            && in_array($firstField, ['reason', 'assignmentReason'], true)
-            && isset($failedRules[$firstField]['Required']);
-        $heading = $workflowMessage[0] ?? ($onlyReasonMissing
-            ? __('Required reason is missing')
-            : ($missing ? __('Required information is missing') : __('Check the field value')));
-        $actionLabel = $workflowMessage[1] ?? __('Go to field');
+        $heading = $workflowMessage[0] ?? ($missing ? __('Required information is missing') : __('Check the field value'));
+        $this->dispatchFindingEditorError($target, $heading, $messages, $workflowMessage[1] ?? __('Go to field'));
+    }
 
+    private function dispatchFindingEditorError(string $target, string $heading, array $messages, string $actionLabel, ?string $noticeField = null): void
+    {
         $scope = 'finding-editor:'.$this->getId();
+        $id = $scope.':'.($noticeField ?? 'summary');
+
         $this->dispatch('toast-show',
             slots: ['heading' => $heading, 'text' => implode("\n", array_unique($messages))],
-            dataset: ['variant' => 'danger', 'noticeScope' => $scope, 'replaceNoticeScope' => $scope],
+            dataset: ['variant' => 'danger', 'noticeScope' => $scope, 'noticeId' => $id, 'replaceNoticeId' => $id],
             duration: 0,
             action: [
                 'label' => $actionLabel,
@@ -85,5 +97,11 @@ trait NotifiesFindingEditorErrors
                 'params' => ['component' => $this->getId(), 'finding' => $this->selected, 'target' => $target],
             ],
         );
+    }
+
+    private function clearFindingEditorFieldError(string $field): void
+    {
+        $this->resetValidation($field);
+        $this->dispatch('buergerfrs:remove-notice', id: 'finding-editor:'.$this->getId().':'.$field);
     }
 }

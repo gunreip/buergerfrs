@@ -1,4 +1,4 @@
-<flux:heading size="lg">{{ __('Strang Branch') }}</flux:heading>
+<flux:heading size="lg">{{ __('translation-workbench.tw-graph.strang_branch') }}</flux:heading>
 <flux:text>{{ __('Each example contains its own handmade components, source code, props table and preview controls.') }}</flux:text>
 
 <flux:tab.group class="mt-4 min-w-0 max-w-full">

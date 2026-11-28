@@ -5,6 +5,11 @@
         wire:key="translation-workbench-key-assignment-confirm-modal"
         wire:model="keyAssignmentConfirmOpen"
     >
+        <x-translation-workbench::ui.common.modal-loading
+            target="confirmFindingKeyAssignment"
+            :delay="false"
+            :text="__('Saving translation key assignment …')"
+        />
         <div class="space-y-4">
             <flux:heading
                 class="flex items-center gap-2"
@@ -33,7 +38,7 @@
                         <flux:button
                             type="button"
                             variant="outline"
-                        >{{ __('Cancel') }}</flux:button>
+                        >{{ __('translation-workbench.cancel.cancel') }}</flux:button>
                     </flux:modal.close>
                     <flux:button
                         type="button"

@@ -489,7 +489,7 @@
                                 icon="scan-search"
                                 wire:click="openActivityLogModal({{ $id }})"
                             >
-                                {{ __('Details') }}
+                                {{ __('translation-workbench.details.details') }}
                             </flux:button>
                         </flux:table.cell>
                     </flux:table.row>

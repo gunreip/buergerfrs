@@ -236,6 +236,54 @@ it('uses two matching neighbours to free an occupied move and retains its eviden
     }
 });
 
+it('distinguishes displaced Blade echoes that share both neighbours by unique preserved columns', function () {
+    $directory = storage_path('framework/testing/scan-neighbour-columns-'.uniqid());
+    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    try {
+        config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
+        $path = substr($directory, strlen(base_path()) + 1).'/timeline.blade.php';
+        $expression = "__('Next step')";
+        $summary = "{{ __('Complete') ?: $expression ?: __('Pending') }}";
+        $lines = ["{{ $expression }}", '', '        '.$summary, '', "{{ $expression }}", '', '  '.$summary];
+        $fixed = [
+            ['id' => 1, 'source_line' => 1, 'source_column' => 4, 'path' => $path, 'raw_expression' => $expression],
+            ['id' => 2, 'source_line' => 5, 'source_column' => 4, 'path' => $path, 'raw_expression' => $expression],
+        ];
+        $old = $fixed;
+        foreach ([3 => 2, 4 => 6] as $id => $line) {
+            $old[] = ['id' => $id, 'source_line' => $line, 'source_column' => strpos($lines[$line], $expression) + 1,
+                'path' => $path, 'raw_expression' => $expression, 'captured_context' => 'blade_echo',
+                'capture_hash' => hash('sha256', 'shared original source'), 'previous_id' => $id + 10, 'next_id' => $id + 20,
+                'previous_expression' => "__('Complete')", 'next_expression' => "__('Pending')"];
+        }
+        $scanner = app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
+        $planner = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+        file_put_contents(base_path($path), implode("\n", $lines));
+        $file = $planner->build($scanner, [$path], $old)['files'][$path];
+        expect(array_column($file['moved'], 'predecessor'))->toBe([3, 4])
+            ->and(array_column(array_column($file['moved'], 'capture'), 'source_line'))->toBe([3, 7])
+            ->and(array_unique(array_column(array_column($file['moved'], 'evidence'), 'method')))->toBe(['adjacent_calls_and_column']);
+
+        $active = $fixed;
+        foreach ($file['moved'] as $move) {
+            $active[] = $move['capture'] + ['id' => $move['predecessor'] + 100, 'path' => $path];
+        }
+        foreach ($file['created'] as $index => $capture) {
+            $active[] = $capture + ['id' => $index + 200, 'path' => $path];
+        }
+        $again = $planner->build($scanner, [$path], $active)['files'][$path];
+        expect(array_intersect([1, 2, 103, 104], $again['confirmed']))->toBe([1, 2, 103, 104])
+            ->and($again['moved'])->toBe([])->and($again['created'])->toBe([]);
+
+        $lines[6] = $lines[2];
+        file_put_contents(base_path($path), implode("\n", $lines));
+        $ambiguous = $planner->build($scanner, [$path], $old)['files'][$path];
+        expect($ambiguous['moved'])->toBe([])->and($ambiguous['preserved'])->toBe([3, 4]);
+    } finally {
+        Illuminate\Support\Facades\File::deleteDirectory($directory);
+    }
+});
+
 it('pairs repeated moved calls by their distinct captured Blade contexts', function () {
     $directory = storage_path('framework/testing/scan-blade-context-'.uniqid());
     Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
@@ -256,6 +304,11 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
         $old[1]['captured_context'] = 'blade_echo';
         $file = $planner->build($scanner, [$path], $old)['files'][$path];
         expect($file['moved'])->toBe([])->and($file['preserved'])->toBe([1, 2]);
+
+        file_put_contents(base_path($path), "{{ __('Compare source') }}");
+        $file = $planner->build($scanner, [$path], $old)['files'][$path];
+        expect($file['moved'])->toBe([])->and($file['removed'])->toBe([])
+            ->and($file['created'])->toBe([])->and($file['preserved'])->toBe([1, 2]);
     } finally {
         Illuminate\Support\Facades\File::deleteDirectory($directory);
     }

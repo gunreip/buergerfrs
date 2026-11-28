@@ -6,7 +6,7 @@
     x-init="const clear = () => $dispatch('buergerfrs:clear-notices', { scope: 'finding-editor:' + $wire.$id });
     $watch('$wire.selected', clear);
     $watch('$wire.editorOpen', open => { if (!open) clear(); });
-    ['confirmOpen', 'sharedOpen', 'sourcePreviewOpen', 'reviewOpen', 'publicationOpen', 'changeReasonOpen', 'assignmentReasonOpen', 'translationKeyOpen', 'workflowReasonOpen']
+    ['confirmOpen', 'sharedOpen', 'sourcePreviewOpen', 'reviewOpen', 'publicationOpen', 'workflowReasonOpen']
     .forEach(property => $watch('$wire.' + property, open => { if (open) clear(); }));"
     x-on:workbench-editor-error-focus.window="
         if ($event.detail.component !== $wire.$id || $event.detail.finding !== $wire.selected || !$wire.editorOpen) return;
@@ -36,7 +36,26 @@
     "
 >
     <x-translation-workbench::ui.common.modal-loading
-        target="open, openWorkflowStatus, previewSource, confirmAssignment, openShared, copySourceToTarget, copyTargetLanguageToAllSelectedSubLanguages, copyPublished, openPublication, saveDraft, confirmReview, openPublicationSelection, submitForReview, selectedSubLanguages, openTranslationKey, openAssignmentReason, openChangeReason"
+        :immediate="['confirmAssignment', 'saveDraft']"
+        :labels="[
+            'open' => __('Loading finding …'),
+            'openWorkflowStatus' => __('Loading workflow status …'),
+            'previewSource' => __('Checking source replacement …'),
+            'confirmAssignment' => __('Checking translation key assignment …'),
+            'openShared' => __('Loading matching findings …'),
+            'copySourceToTarget' => __('Copying source text to target …'),
+            'copyTargetLanguageToAllSelectedSubLanguages' => __('Copying target text to selected variants …'),
+            'copyPublished' => __('Copying published translation …'),
+            'openPublication' => __('Loading publication preview …'),
+            'saveDraft' => __('Saving translation draft …'),
+            'confirmReview' => __('Saving review decision …'),
+            'openPublicationSelection' => __('Loading languages for publication …'),
+            'submitForReview' => __('Submitting drafts for review …'),
+            'selectedSubLanguages' => __('Loading language variants …'),
+            'openTranslationKey' => __('Loading translation key options …'),
+            'openAssignmentReason' => __('Loading assignment reasons …'),
+            'openChangeReason' => __('Loading reasons for translation changes …'),
+        ]"
     />
     @if ($editorOpen && $context)
         @php
@@ -53,7 +72,7 @@
                     size="xl"
                 >
                     <flux:icon.square-pen class="inline size-8" />
-                    {{ __('Edit finding') }} #{{ $selected }}
+                    {{ __('translation-workbench.finding.edit_finding') }} #{{ $selected }}
                 </flux:heading>
                 <flux:button.group>
                     <flux:button
@@ -266,7 +285,9 @@
                             <x-translation-workbench::ui.common.details.item
                                 class="tabular-nums"
                                 :label="__('Current key ID')"
-                                :item="$finding['key_id'] ? '#' . $finding['key_id'] : __('Not assigned')"
+                                :item="$finding['key_id']
+                                    ? '#' . $finding['key_id']
+                                    : __('translation-workbench.assigned.not_assigned')"
                             />
                             <x-translation-workbench::ui.common.details.item :label="__('Current key')">
                                 @if ($finding['key_id'])
@@ -307,7 +328,7 @@
                                     </div>
                                 @else
                                     <flux:callout.text>
-                                        {{ __('Not assigned') }}
+                                        {{ __('translation-workbench.assigned.not_assigned') }}
                                     </flux:callout.text>
                                 @endif
                             </x-translation-workbench::ui.common.details.item>
@@ -402,10 +423,10 @@
                                                     icon="key"
                                                     icon-variant="outline"
                                                 >
-                                                    {{ __('Already assigned') }}
+                                                    {{ __('translation-workbench.assigned.already_assigned') }}
                                                 </flux:badge>
                                                 <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('Already assigned')"
+                                                    :heading="__('translation-workbench.assigned.already_assigned')"
                                                     :text="__(
                                                         'This finding already uses the selected translation key. No new assignment or reason is needed. Choose a different key to enable the reason field and review the changed assignment.',
                                                     )"
@@ -419,13 +440,16 @@
                                         </flux:input.group.prefix>
                                         <flux:select
                                             data-editor-error-target="assignmentReason"
-                                            wire:model="assignmentReason"
+                                            wire:model.live="assignmentReason"
+                                            :invalid="$errors->has('assignmentReason')"
                                             :disabled="$assignmentUnchanged"
                                             x-data="{ reasonSearch: '' }"
                                             variant="listbox"
                                             searchable
                                             clearable
-                                            :placeholder="$assignmentUnchanged && $assignmentReason === '' ? __('No assignment reason recorded') : __('Choose a translation key reason')"
+                                            :placeholder="$assignmentUnchanged && $assignmentReason === '' ? __(
+                                                'No assignment reason recorded') : __(
+                                                'Choose a translation key reason')"
                                         >
                                             <x-slot name="search">
                                                 <flux:select.search x-model="reasonSearch" />
@@ -470,22 +494,29 @@
                                         </flux:button>
                                     </flux:button.group>
 
-                                    @if (($sharedSummaries[$selected]['candidates'] ?? 0) >= 2 || ($sharedSummaries[$selected]['shared'] ?? 0) >= 2)
+                                    @php
+                                        $sharedFindingCount = $sharedSummaries[$selected]['shared'] ?? 0;
+                                        $hasSharedKey = $sharedFindingCount >= 2;
+                                    @endphp
+                                    @if ($hasSharedKey || ($sharedSummaries[$selected]['candidates'] ?? 0) >= 2)
                                         <flux:button.group>
                                             <flux:button
                                                 size="sm"
                                                 variant="filled"
-                                                color="sky"
+                                                :color="$hasSharedKey ? 'green' : 'sky'"
                                                 icon="square-text"
                                                 wire:click="openShared({{ $selected }})"
                                             />
                                             <flux:button
                                                 size="sm"
                                                 variant="filled"
-                                                color="sky"
+                                                :color="$hasSharedKey ? 'green' : 'sky'"
                                                 wire:click="openShared({{ $selected }})"
                                             >
                                                 {{ __('View matching findings') }}
+                                                @if ($hasSharedKey)
+                                                    · {{ $sharedFindingCount }}
+                                                @endif
                                             </flux:button>
                                         </flux:button.group>
                                     @endif
@@ -565,7 +596,7 @@
                                                             size="xs"
                                                             circle
                                                         />
-                                                        {{ __('Source language') }} · en
+                                                        {{ __('Source language') }}
                                                     </flux:callout.text>
                                                 </flux:label>
                                                 <x-translation-workbench::ui.common.tooltip-content
@@ -641,11 +672,12 @@
                                                             size="xs"
                                                             circle
                                                         />
-                                                        {{ __('Active target language') }} · {{ $locale }}
+                                                        {{ __('Target language') }}
+                                                        {{-- {{ __('Target language') }} · {{ $locale }} --}}
                                                     </flux:callout.text>
                                                 </flux:label>
                                                 <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('Active target language')"
+                                                    :heading="__('Target language') . ' · ' . $locale"
                                                     :text="__(
                                                         'Translation targets follow the active language in Settings and its enabled sublanguages.',
                                                     )"
@@ -658,7 +690,22 @@
                                         </div>
                                         <div
                                             class="ms-auto flex shrink-0 items-center gap-2"
-                                            x-data
+                                            x-data="{
+                                                get equalLiteral() {
+                                                    const target = this.$wire.$get('value');
+                                                    return (target ?? '') !== '' && this.$wire.$get('sourceLanguageValue') === target;
+                                                },
+                                                get bladeVariableOnly() {
+                                                    if (!this.equalLiteral) return false;
+
+                                                    let literal = this.$wire.$get('sourceLanguageValue').trim();
+                                                    if (literal.startsWith('(') && literal.endsWith(')')) {
+                                                        literal = literal.slice(1, -1).trim();
+                                                    }
+
+                                                    return /^:[\p{L}_][\p{L}\p{N}_]*$/u.test(literal);
+                                                }
+                                            }"
                                         >
                                             <span
                                                 class="flex items-center"
@@ -686,7 +733,24 @@
                                             </span>
                                             <span
                                                 x-cloak
-                                                x-show="($wire.$get('value') ?? '') !== '' && $wire.$get('sourceLanguageValue') === $wire.$get('value')"
+                                                x-show="bladeVariableOnly"
+                                            >
+                                                <flux:tooltip
+                                                    :content="__('The source contains only a placeholder. Keep it unchanged in the translation.')"
+                                                >
+                                                    <flux:badge
+                                                        tabindex="0"
+                                                        color="green"
+                                                        size="sm"
+                                                        icon="check"
+                                                    >
+                                                        {{ __('Blade variable only') }}
+                                                    </flux:badge>
+                                                </flux:tooltip>
+                                            </span>
+                                            <span
+                                                x-cloak
+                                                x-show="equalLiteral && !bladeVariableOnly"
                                             >
                                                 <flux:tooltip
                                                     :content="__('Source and target text are identical. The target text may not have been translated yet; identical wording can also be intentional.')"
@@ -1025,8 +1089,8 @@
                                                         class="tabular-nums"
                                                         tabindex="0"
                                                         size="sm"
-                                                        color="zinc"
-                                                        icon="save"
+                                                        :color="isset($context['revision']['id']) ? 'green' : 'zinc'"
+                                                        :icon="isset($context['revision']['id']) ? 'save-check' : 'save-off'"
                                                         icon-variant="outline"
                                                     >
                                                         {{ isset($context['revision']['id'])
@@ -1049,7 +1113,8 @@
                                             </flux:button>
                                             <flux:select
                                                 data-editor-error-target="reason"
-                                                wire:model="reason"
+                                                wire:model.live="reason"
+                                                :invalid="$errors->has('reason')"
                                                 variant="listbox"
                                                 searchable
                                                 clearable

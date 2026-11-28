@@ -217,7 +217,7 @@
                     size="sm"
                     variant="subtle"
                 >
-                    <span class="mr-1">{{ __('Key') }}: {{ $reviewFinding->key_status }}</span>
+                    <span class="mr-1">{{ __('translation-workbench.key.key') }}: {{ $reviewFinding->key_status }}</span>
                     <x-ui.tooltip.simple
                         :header="__('Translation key status')"
                         :text="__(

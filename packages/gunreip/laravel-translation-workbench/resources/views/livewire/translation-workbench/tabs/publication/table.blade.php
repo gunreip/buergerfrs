@@ -17,7 +17,7 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading class="ml-2">
-                        {{ __('Key') }}
+                        {{ __('translation-workbench.key.key') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('Sort by Key')"
@@ -36,7 +36,7 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Language') }}
+                        {{ __('admin.translation_list.meta.language') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('Sort by Language')"
@@ -73,7 +73,7 @@
                     <flux:button
                         variant="filled"
                         square
-                        size="xs"
+                        size="sm"
                         wire:click="openPublicationTask"
                         :color="$selectedCount > 0 ? 'green' : null"
                         :disabled="$selectedCount === 0"
@@ -83,7 +83,7 @@
                     </flux:button>
                     <flux:button
                         variant="filled"
-                        size="xs"
+                        size="sm"
                         wire:click="openPublicationTask"
                         :color="$selectedCount > 0 ? 'green' : null"
                         :disabled="$selectedCount === 0"

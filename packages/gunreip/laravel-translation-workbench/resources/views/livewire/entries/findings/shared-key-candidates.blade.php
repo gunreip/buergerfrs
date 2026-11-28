@@ -23,7 +23,7 @@
                 {{ __('Finding') }}
             </flux:table.column>
             <flux:table.column>
-                {{ __('ui.literal.literal') }}
+                {{ __('translation-workbench.literal.literal') }}
             </flux:table.column>
             <flux:table.column>
                 {{ __('Finding key') }}

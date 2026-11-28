@@ -2,7 +2,7 @@
     <x-slot name="keyId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Status')"
+                :heading="__('ui.state.status')"
                 :text="[
                     __(
                         'Allowed shows files whose translation group is permitted by the configuration. Migration required shows groups that need to be reassigned.',
@@ -61,7 +61,7 @@
     <x-slot name="context">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Language')"
+                :heading="__('admin.translation_list.meta.language')"
                 :text="__(
                     'Show files for the selected language. The options include all languages found in the existing files, including regional variants.',
                 )"
@@ -104,7 +104,7 @@
                     variant="listbox"
                     options:class="min-w-48"
                     wire:model.live="fileFilters.perPage"
-                    :aria-label="__('Per page')"
+                    :aria-label="__('translation-workbench.page.per_page')"
                 >
                     @foreach ([10, 25, 50, 100] as $pageSize)
                         <flux:select.option

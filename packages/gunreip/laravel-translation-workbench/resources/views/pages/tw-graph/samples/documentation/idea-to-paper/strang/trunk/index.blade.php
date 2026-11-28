@@ -1,4 +1,4 @@
-<flux:heading size="lg">{{ __('Strang Trunk') }}</flux:heading>
+<flux:heading size="lg">{{ __('translation-workbench.tw-graph.strang_trunk') }}</flux:heading>
 <flux:text>{{ __('The trunk combines paths and segments into a complete graph strand. Each example is authored separately with its own source code, props table, and preview controls.') }}</flux:text>
 
 <flux:tab.group class="mt-4 min-w-0 max-w-full">

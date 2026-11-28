@@ -3,9 +3,13 @@
     name="workbench-run-scan"
     wire:model.live.self="scanWorkflowOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading
-        target="refreshScanStorage, showWorkflowScanResult, startScanPreview, startScanAndSave, confirmScan"
-    />
+    <x-translation-workbench::ui.common.modal-loading :labels="[
+        'refreshScanStorage' => __('Refreshing scan storage information …'),
+        'showWorkflowScanResult' => __('Loading scan results …'),
+        'startScanPreview' => __('Preparing scan preview …'),
+        'startScanAndSave' => __('translation-workbench.results.checking_and_saving_scan_results'),
+        'confirmScan' => __('translation-workbench.results.checking_and_saving_scan_results'),
+    ]" />
     @if ($scanWorkflowOpen)
         <div class="space-y-4">
             <flux:heading
@@ -238,7 +242,7 @@
                                 <flux:icon.file-search-corner class="size-5" />
                             </flux:input.group.prefix>
                             <flux:select
-                                class="truncate"
+                                class="overflow-auto truncate"
                                 variant="listbox"
                                 searchable
                                 wire:model.live="scanPositionPath"
@@ -269,7 +273,7 @@
                                 </flux:table.column>
                                 <flux:table.column>
                                     <flux:callout.heading>
-                                        {{ __('Captured position') }}
+                                        {{ __('translation-workbench.position.captured_position') }}
                                     </flux:callout.heading>
                                 </flux:table.column>
                                 <flux:table.column>
@@ -362,7 +366,7 @@
                                 color="emerald"
                                 wire:click="showWorkflowScanResult"
                             >
-                                {{ __('Show scan results') }}
+                                {{ __('translation-workbench.results.show_scan_results') }}
                             </flux:button>
                         </flux:button.group>
                     </x-slot:actions>

@@ -32,7 +32,7 @@
                         <x-translation-workbench::ui.common.path-preview :path="$workflowCase['source_path']" />
                     </x-translation-workbench::ui.common.details.item>
                     <x-translation-workbench::ui.common.details.item :label="__('Line')" :item="$workflowCase['source_line']" />
-                    <x-translation-workbench::ui.common.details.item :label="__('Captured expression')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.expression.captured_expression')">
                         <x-translation-workbench::ui.common.text-preview :text="$workflowCase['raw_expression']" :mono="true" />
                     </x-translation-workbench::ui.common.details.item>
                     @if ($workflowDecision)

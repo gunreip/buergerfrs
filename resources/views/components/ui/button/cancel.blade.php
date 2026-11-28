@@ -10,7 +10,7 @@
 {{-- cancel  → red/danger, x-mark, Cancel --}}
 
 @props([
-    'label' => __('ui.button.cancel.cancel'),
+    'label' => __('translation-workbench.cancel.cancel'),
     'icon' => true,
     'type' => 'button',
     'size' => null,

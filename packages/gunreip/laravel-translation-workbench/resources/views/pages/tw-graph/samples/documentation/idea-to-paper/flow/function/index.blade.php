@@ -74,32 +74,32 @@
             <flux:table.row>
                 <flux:table.cell>{{ __('Function call and return value') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Call a function, calculate a result and resume the caller.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Arguments and local variables') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Separate caller values, parameters and local intermediate results.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Function without return value') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Perform an action and return control without a result value.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Nested function calls') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Return from the inner function to the outer function, then to the original caller.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Multiple call sites') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Call the same function from different locations and return to the correct continuation.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Recursion with a base case') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Show separate call frames, the stopping condition and returns in reverse call order.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
         </flux:table.rows>
     </flux:table>

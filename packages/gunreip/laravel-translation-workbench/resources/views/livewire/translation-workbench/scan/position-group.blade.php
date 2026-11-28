@@ -27,7 +27,6 @@
                         class="flex flex-wrap items-center gap-2 tabular-nums"
                         label="{{ _('Line:Pos') }}"
                     >
-                        {{-- <div class="flex items-center justify-between"> --}}
                         {{ $record['source_line'] }}:{{ $record['source_column'] }}
                         @if ((int) $record['id'] === (int) $finding['id'])
                             <flux:badge
@@ -54,7 +53,6 @@
                                 </flux:button>
                             </flux:button.group>
                         @endif
-                        {{-- </div> --}}
                     </x-translation-workbench::ui.common.details.item>
 
                     @if ($record['key_id'] !== null)
@@ -83,7 +81,7 @@
                                     {{ __('Earlier finding #:id at :position', ['id' => $record['snippet_finding'], 'position' => $record['snippet_position']]) }}
                                 </flux:callout.text>
                             @endif
-                            <pre class="overflow-x-auto rounded bg-zinc-100 px-2 py-1 text-xs dark:bg-zinc-950">{{ $record['snippet'] }}</pre>
+                            <pre class="overflow-x-auto rounded bg-zinc-100 px-2 py-1 text-xs dark:bg-zinc-800">{{ $record['snippet'] }}</pre>
                         @else
                             @if (isset($contextLabels[$record['captured_context'] ?? '']))
                                 <flux:callout.text>

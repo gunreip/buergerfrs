@@ -138,72 +138,72 @@
             <flux:table.row>
                 <flux:table.cell>{{ __('Await one operation') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Suspend for one pending operation and continue with its result.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Sequential awaits') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Await dependent operations in their required order.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Concurrent operations') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Start independent operations and await their combined results.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Await with TRY/CATCH/FINALLY') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Handle a rejected operation and execute cleanup.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Await inside a loop') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Compare sequential iteration with deliberately concurrent work.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Cancellation') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Observe cancellation and return through the appropriate cleanup path.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Timeout') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Request cancellation when a time limit expires and clean up both timers.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Partial success') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Collect successful results and errors from independent operations.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('First completion / First success') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Distinguish the first settled operation from the first successful one.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Limited concurrency') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Limit the number of active operations and start more as slots become available.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Retry with delay') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Retry after a delay with an attempt limit and cancellation support.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Failure → Cancel remaining → Cleanup') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Cancel sibling tasks after a failure, await cleanup, then propagate the original error.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Async iteration / Stream') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Await incoming items and close the asynchronous source on early exit.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Retry with total deadline') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Share one deadline across every attempt and retry delay.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
         </flux:table.rows>
     </flux:table>

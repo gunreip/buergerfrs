@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/keys/segment-name.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Name') }}</flux:label>
+    <flux:label>{{ __('translation-workbench.name.name') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.tag />

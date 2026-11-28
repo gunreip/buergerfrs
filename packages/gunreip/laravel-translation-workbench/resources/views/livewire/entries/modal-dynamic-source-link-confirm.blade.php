@@ -87,7 +87,7 @@
                                             size="sm"
                                             color="cyan"
                                         >
-                                            {{ __('Key') }} #{{ $runtimeSource['key_id'] }}
+                                            {{ __('translation-workbench.key.key') }} #{{ $runtimeSource['key_id'] }}
                                         </flux:badge>
                                     @endif
 
@@ -131,7 +131,7 @@
                                     size="sm"
                                     color="cyan"
                                 >
-                                    {{ __('Key') }} #{{ $linkPreviewRelatedSource['key_id'] }}
+                                    {{ __('translation-workbench.key.key') }} #{{ $linkPreviewRelatedSource['key_id'] }}
                                 </flux:badge>
                             @endif
 
@@ -186,7 +186,7 @@
                     variant="ghost"
                     wire:click="closeDynamicSourceLinkConfirm"
                 >
-                    {{ $linkPreviewIsLinked ? __('Keep link') : __('ui.button.cancel.cancel') }}
+                    {{ $linkPreviewIsLinked ? __('Keep link') : __('translation-workbench.cancel.cancel') }}
                 </flux:button>
 
                 @if ($linkPreviewIsLinked)

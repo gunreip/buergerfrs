@@ -3,6 +3,8 @@
 namespace Gunreip\TranslationWorkbench\Generation;
 
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Gunreip\TranslationWorkbench\Support\CopiedSourceContext;
+use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
 
@@ -10,6 +12,8 @@ use RuntimeException;
 final class CompleteRescanWriter
 {
     private const WRITE_BATCH_SIZE = 500;
+
+    public const AUTOMATIC_CONFIRMATION = 'automatic_source_confirmation';
 
     public function __construct(private PDO $db, private TranslationWorkbenchScanner $scanner, private mixed $progress = null) {}
 
@@ -36,6 +40,135 @@ final class CompleteRescanWriter
         }
 
         return $plan['files'][$path];
+    }
+
+    public function automaticConfirmationStatus(string $workflow, array $hashes): array
+    {
+        if ($hashes === []) {
+            return ['files' => [], 'pending' => false, 'executed_at' => null];
+        }
+        $row = $this->q("SELECT result,completed_at FROM translation_workbench_operations
+            WHERE kind=? AND result->>'workflow'=? ORDER BY completed_at DESC,id DESC LIMIT 1",
+            [self::AUTOMATIC_CONFIRMATION, $workflow])->fetch(PDO::FETCH_ASSOC);
+        $previous = $row ? json_decode($row['result'], true, flags: JSON_THROW_ON_ERROR)['files'] : [];
+        $files = [];
+        foreach ($hashes as $path => $hash) {
+            $files[$path] = ($previous[$path]['hash'] ?? null) === $hash
+                ? $previous[$path]
+                : ['hash' => $hash, 'state' => 'pending'];
+        }
+
+        return [
+            'files' => $files,
+            'pending' => in_array('pending', array_column($files, 'state'), true),
+            'executed_at' => $row['completed_at'] ?? null,
+        ];
+    }
+
+    /** Confirm unchanged records in the written files, leaving any further reconciliation to the regular scan. */
+    public function confirmAutomaticSource(string $workflow, array $hashes, int $actor): void
+    {
+        $lock = self::AUTOMATIC_CONFIRMATION.':'.$workflow;
+        if ($hashes === [] || !$this->q('SELECT pg_try_advisory_lock(hashtextextended(?,0))', [$lock])->fetchColumn()) {
+            return;
+        }
+        try {
+            $this->saveAutomaticConfirmation($workflow, $hashes, $actor);
+        } finally {
+            $this->q('SELECT pg_advisory_unlock(hashtextextended(?,0))', [$lock]);
+        }
+    }
+
+    private function saveAutomaticConfirmation(string $workflow, array $hashes, int $actor): void
+    {
+        $previous = $this->automaticConfirmationStatus($workflow, $hashes);
+        if (!$previous['pending']) {
+            return;
+        }
+
+        $operation = (string) Str::uuid();
+        (new BaselineOperation($this->db))->run($operation, self::AUTOMATIC_CONFIRMATION, [$workflow, $hashes, $actor], function () use ($operation, $workflow, $hashes, $actor) {
+            $this->db->exec('LOCK TABLE translation_workbench_source_files, translation_workbench_findings,
+                translation_workbench_key_findings, translation_workbench_scan_runs,
+                translation_workbench_key_names, published_value_evidence, published_value_sources, translation_workbench_events IN SHARE ROW EXCLUSIVE MODE');
+            $files = $this->automaticConfirmationStatus($workflow, $hashes)['files'];
+            $lang = (new GenerationDatabase)->languageEvidence($this->db);
+            $source = new SourceReplacementPreview;
+            $confirmations = $confirmedHashes = [];
+
+            foreach ($files as $path => &$file) {
+                if ($file['state'] !== 'pending') {
+                    continue;
+                }
+                try {
+                    $absolute = $source->path(base_path(), $path);
+                    $ids = $this->confirmationPlanForFile($path, $absolute, $file['hash'], $lang);
+                    $confirmations[$path] = ['file' => $absolute, 'ids' => $ids];
+                } catch (RuntimeException|\ErrorException|\Illuminate\Contracts\Filesystem\FileNotFoundException $error) {
+                    $file += ['reason' => $error->getMessage()];
+                    $file['state'] = 'blocked';
+                }
+            }
+            unset($file);
+
+            foreach ($confirmations as $path => $confirmation) {
+                if (@hash_file('sha256', $confirmation['file']) !== $files[$path]['hash']) {
+                    $files[$path]['state'] = 'blocked';
+                    $files[$path]['reason'] = __('The file changed after source replacement. Run a regular scan.');
+                    unset($confirmations[$path]);
+                    continue;
+                }
+                $files[$path]['state'] = 'confirmed';
+                $files[$path]['count'] = count($confirmation['ids']);
+                $confirmedHashes[$path] = $files[$path]['hash'];
+            }
+
+            if ($confirmedHashes !== []) {
+                $snapshot = ['mode' => 'generation_rescan', 'scope' => self::AUTOMATIC_CONFIRMATION,
+                    'workflow' => $workflow, 'actor' => $actor,
+                    'inventory' => ['hashes' => $confirmedHashes, 'directories' => [], 'missing' => []]];
+                $this->q("INSERT INTO translation_workbench_scan_runs VALUES (?,'completed',?::jsonb,now())",
+                    [$operation, json_encode($snapshot, JSON_THROW_ON_ERROR)]);
+                foreach ($confirmations as $confirmation) {
+                    foreach (array_chunk($confirmation['ids'], self::WRITE_BATCH_SIZE) as $ids) {
+                        $this->insertConfirmations($operation, $ids);
+                    }
+                }
+            }
+            $summary = ['workflow' => $workflow, 'files' => $files];
+            $this->q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES (?, ?, ?, ?, ?::jsonb)",
+                [$operation, self::AUTOMATIC_CONFIRMATION, $actor, 'Checked the files written by automatic source replacement.', json_encode($summary, JSON_THROW_ON_ERROR)]);
+
+            return $summary;
+        });
+    }
+
+    private function confirmationPlanForFile(string $path, string $absolute, string $hash, array $lang): array
+    {
+        if (@hash_file('sha256', $absolute) !== $hash) {
+            throw new RuntimeException(__('The file changed after source replacement. Run a regular scan.'));
+        }
+        $findings = $this->findings($path);
+        $plan = $this->buildPlan([$path], $findings, $lang);
+        $file = $plan['files'][$path] ?? [];
+        if (!isset($plan['inventory']['hashes'][$path])) {
+            throw new RuntimeException(__('This file could not be scanned in the configured source scope.'));
+        }
+        if ($plan['inventory']['hashes'][$path] !== $hash) {
+            throw new RuntimeException(__('translation-workbench.source.the_file_changed_after_source_replacement_run_a_regular_scan'));
+        }
+        if (!empty($file['issues'][0])) {
+            $issue = $file['issues'][0];
+            throw new RuntimeException(__('translation-workbench.finding.the_finding_at_line_column_needs_review_reason', [
+                'line' => $issue['line'], 'column' => $issue['column'], 'reason' => Str::headline($issue['reason']),
+            ]));
+        }
+        if (($file['state'] ?? null) !== 'ready' || !empty($file['created']) || !empty($file['moved']) || !empty($file['removed'])
+            || empty($file['confirmed']) || count($file['confirmed']) !== count($findings)) {
+            throw new RuntimeException(__('translation-workbench.literal.the_scan_found_differences_beyond_position_confirmation_review_this_file_in_a_regular_scan'));
+        }
+
+        return $file['confirmed'];
     }
 
     public function apply(string $operation, array $request, ?callable $fault = null, ?int $actor = null): array
@@ -250,8 +383,11 @@ final class CompleteRescanWriter
         SELECT f.*,s.path,COALESCE(f.provenance->'capture'->>'source_window', f.provenance->>'source_window') AS source_window,COALESCE(f.provenance->'capture'->'source_context'->>'context',
             f.provenance->'source_context'->>'context') AS captured_context,
             COALESCE(f.provenance->'capture'->'source_context',f.provenance->'source_context')->'blade_attribute' AS blade_attribute,
-            n.previous_id,n.previous_expression,n.next_id,n.next_expression
+            n.previous_id,n.previous_expression,n.next_id,n.next_expression,l.key_id AS current_key_id,
+            COALESCE(k.namespace='' AND k.full_name=f.raw_source_code_literal, FALSE) AS source_uses_assigned_key
         FROM captures f JOIN translation_workbench_source_files s ON s.id=f.source_file_id
+        LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+        LEFT JOIN translation_workbench_key_names k ON k.key_id=l.key_id AND k.valid_to IS NULL
         LEFT JOIN neighbours n ON n.id=f.id WHERE f.status='active' ORDER BY f.id";
         $rows = ($path === null ? $this->db->query($sql) : $this->q($sql, [$path]))->fetchAll(PDO::FETCH_ASSOC);
 
@@ -270,6 +406,7 @@ final class CompleteRescanWriter
             FROM translation_workbench_operations WHERE kind='source_replacement_prepared'
             AND result->>'finish' IN (SELECT jsonb_array_elements_text(?::jsonb))");
         $snapshots->execute([json_encode(array_keys($missing), JSON_THROW_ON_ERROR)]);
+        $context = new CopiedSourceContext;
         foreach ($snapshots as $snapshot) {
             $hash = hash('sha256', $snapshot['bytes']);
             $lines = explode("\n", $snapshot['bytes']);
@@ -277,6 +414,21 @@ final class CompleteRescanWriter
                 $row = $rows[$index];
                 if ($row['capture_hash'] === $hash && $row['path'] === $snapshot['path']) {
                     $rows[$index]['source_window'] = CompleteRescanPlan::sourceWindow($lines, $row['source_line'], $row['source_column']);
+                    if ($row['captured_context'] === 'blade_bound_attribute' && !isset($row['blade_attribute']['array_key'])) {
+                        $line = $row['source_line'] - 1;
+                        $column = $row['source_column'] - 1;
+                        if ($line < 0 || $column < 0 || $column >= strlen($lines[$line] ?? '')) {
+                            continue;
+                        }
+                        $offset = array_sum(array_map('strlen', array_slice($lines, 0, $line))) + $line + $column;
+                        if (substr($snapshot['bytes'], $offset, strlen($row['raw_expression'])) !== $row['raw_expression']) {
+                            continue;
+                        }
+                        $attribute = $context->check($row['path'], $snapshot['bytes'], $offset)['blade_attribute'] ?? [];
+                        if (isset($attribute['array_key'])) {
+                            $rows[$index]['blade_attribute'] = $attribute;
+                        }
+                    }
                 }
             }
         }

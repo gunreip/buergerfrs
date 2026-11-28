@@ -20,7 +20,7 @@
         <div class="grid grid-cols-2 gap-4">
             <div>
                 <flux:text class="text-zinc-400">
-                    {{ __('ui.labels.name') }}
+                    {{ __('translation-workbench.name.name') }}
                 </flux:text>
 
                 <flux:heading size="md">

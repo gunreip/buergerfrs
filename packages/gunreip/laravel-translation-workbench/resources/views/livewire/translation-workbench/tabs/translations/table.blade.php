@@ -14,7 +14,7 @@
         >
             <flux:tooltip>
                 <flux:callout.heading class="ml-2">
-                    {{ __('Key') }}
+                    {{ __('translation-workbench.key.key') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('Translation key record ID')"
@@ -52,10 +52,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Active findings') }}
+                    {{ __('translation-workbench.active.active_findings') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Active findings')"
+                    :heading="__('translation-workbench.active.active_findings')"
                     :text="__(
                         'Number of active source findings currently linked to this translation key. Archived findings and inactive links are not counted.',
                     )"
@@ -218,7 +218,7 @@
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
                                 :heading="__('Workflow status')"
-                                :text="__('View the workflow status for this finding.')"
+                                :text="__('translation-workbench.workflow.view_the_workflow_status_for_this_finding')"
                             />
                         </flux:tooltip>
                         {{-- Button Edit Translations --}}

@@ -50,17 +50,17 @@
             <flux:table.row>
                 <flux:table.cell>{{ __('Pass and invoke a callback') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Pass a named function, invoke it with an argument and return its result to the caller.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Interchangeable callbacks') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Pass different callbacks to the same receiving function and compare the results.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Callback inside a loop') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Invoke one callback for each item and continue the loop after each return.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
         </flux:table.rows>
     </flux:table>

@@ -27,7 +27,7 @@
                             <flux:table.columns>
                                 <flux:table.column>{{ __('Category') }}</flux:table.column>
                                 <flux:table.column>{{ __('Count') }}</flux:table.column>
-                                <flux:table.column>{{ __('Status') }}</flux:table.column>
+                                <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
                             </flux:table.columns>
                             <flux:table.rows>
                                 @foreach ($section['rows'] as $row)

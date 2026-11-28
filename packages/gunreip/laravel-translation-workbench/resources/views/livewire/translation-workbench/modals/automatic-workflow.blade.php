@@ -1,0 +1,125 @@
+<flux:modal
+    class="w-full max-w-5xl"
+    name="workbench-automatic-workflow"
+    wire:model.self="automaticWorkflowOpen"
+>
+    <x-translation-workbench::ui.common.modal-loading :labels="[
+        'startAutomaticWorkflow' => __('Running automatic workflow …'),
+    ]" />
+    <div class="space-y-4">
+        <flux:heading
+            class="flex items-center gap-2"
+            size="xl"
+        >
+            <flux:icon.diagram-flow-vertical class="inline size-8" />
+            {{ __('Automatic workflow') }}
+        </flux:heading>
+        <flux:text>
+            {{ __('This will automatically submit, approve and publish the listed saved revisions. It will then check the source replacement for each key.') }}
+        </flux:text>
+
+        <flux:callout
+            class="max-h-120 overflow-auto"
+            color="sky"
+            icon="list"
+        >
+            <flux:callout.heading class="flex flex-wrap items-center gap-2">
+                {{ __('Automatic workflow') }}
+                <flux:badge
+                    color="sky"
+                    size="sm"
+                >
+                    <span class="inline-flex items-center gap-1">
+                        <span>{{ __('Findings') . ':' }}</span>
+                        <x-ui.number :value="array_sum(array_column($automaticWorkflowSelection, 'finding_count'))" />
+                    </span>
+                </flux:badge>
+            </flux:callout.heading>
+            <flux:callout.text>{{ __('The automatic workflow will process the selected items.') }}</flux:callout.text>
+            <x-translation-workbench::ui.common.details
+                class="max-h-64 overflow-auto"
+                label-width="5rem"
+                row-gap="0.75rem"
+            >
+                @foreach ($automaticWorkflowSelection as $item)
+                    <x-translation-workbench::ui.common.details.item
+                        :label="'#' . $item['key']"
+                        wire:key="automatic-selection-{{ $item['key'] }}"
+                    >
+                        @if ($item['name'] !== '')
+                            <x-translation-workbench::ui.common.text-preview
+                                :text="$item['name']"
+                                :length="80"
+                                :mono="true"
+                            />
+                        @endif
+                        @if ($item['error'])
+                            <flux:text color="amber">{{ $item['error'] }}</flux:text>
+                        @elseif ($item['languages'])
+                            <div class="mt-1 space-y-2">
+                                @foreach ($item['languages'] as $locale => $revision)
+                                    <div class="flex items-center gap-2">
+                                        <flux:flag
+                                            circle
+                                            size="xs"
+                                            :country="$translationFlagCountries[$locale] ?? null"
+                                        />
+                                        <flux:callout.text class="flex items-center gap-1">
+                                            <span>{{ $locale }}</span>
+                                            <span class="tabular-nums">#{{ $revision }}</span>
+                                        </flux:callout.text>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </x-translation-workbench::ui.common.details.item>
+                @endforeach
+            </x-translation-workbench::ui.common.details>
+        </flux:callout>
+
+        <flux:callout
+            color="green"
+            icon="check"
+            heading="{{ __('Source code replacement') }}"
+        >
+            <flux:checkbox
+                wire:model="automaticWorkflowApplySource"
+                :label="__('Also replace source code')"
+                :description="__('Allow changes to all active findings linked to the selected keys. The workflow then scans the files it changed to confirm the new positions.')"
+            />
+            <flux:callout.text>
+                {{ __('The source code will also be replaced for the selected items.') }}
+            </flux:callout.text>
+
+            <flux:error name="automaticWorkflow" />
+        </flux:callout>
+
+        <div class="flex flex-wrap justify-end gap-2">
+            <flux:modal.close>
+                <flux:button
+                    variant="ghost"
+                    icon="x"
+                >
+                    {{ __('Cancel') }}
+                </flux:button>
+            </flux:modal.close>
+            <flux:button.group>
+                <flux:button
+                    variant="primary"
+                    square
+                    wire:click="startAutomaticWorkflow"
+                    :disabled="!collect($automaticWorkflowSelection)->contains(fn ($item) => !$item['error'])"
+                >
+                    <flux:icon.pencil-sparkles class="size-6" />
+                </flux:button>
+                <flux:button
+                    variant="primary"
+                    wire:click="startAutomaticWorkflow"
+                    :disabled="!collect($automaticWorkflowSelection)->contains(fn ($item) => !$item['error'])"
+                >
+                    {{ __('Start automatic workflow') }}
+                </flux:button>
+            </flux:button.group>
+        </div>
+    </div>
+</flux:modal>

@@ -7,7 +7,7 @@
                 <x-ui.headers.card
                     class="font-mono"
                     title="{{ $person->person_number ?: __('No person number') }}"
-                    description="{{ __('admin.user_list.table.id') }}: {{ $person->id }} - {{ __('ui.labels.name') }}: {{ $person->displayName() }}"
+                    description="{{ __('admin.user_list.table.id') }}: {{ $person->id }} - {{ __('translation-workbench.name.name') }}: {{ $person->displayName() }}"
                     size="xl"
                 >
                 </x-ui.headers.card>

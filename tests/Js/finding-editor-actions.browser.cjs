@@ -1,10 +1,32 @@
 // Tests actual editor focus handler and submit bindings with isolated Alpine state and Flux markup.
 // No application requests or database writes. Run after npm run build.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');const fs=require('fs');const {execFileSync}=require('child_process');const assert=require('assert/strict');const root=require('path').resolve(__dirname, '../..');
-const markup=execFileSync('php',['-r',`require 'vendor/autoload.php'; $app=require 'bootstrap/app.php'; $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); echo Illuminate\\Support\\Facades\\Blade::render('<flux:modal name="editor"><flux:select data-editor-error-target="reason" variant="listbox" searchable><flux:select.option value="test">Test reason</flux:select.option></flux:select>@include("translation-workbench::livewire.translation-workbench.shared.submit-drafts")</flux:modal><flux:toast.group><flux:toast /></flux:toast.group>', ['selected'=>11,'context'=>['sourceRevision'=>1,'sourceText'=>'Save','revision'=>['id'=>2,'value'=>'Speichern']]]);`],{cwd:root,encoding:'utf8'});
+const markup = execFileSync('php', ['-r', `
+    require 'vendor/autoload.php';
+    $app=require 'bootstrap/app.php';
+    $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
+    echo Illuminate\\Support\\Facades\\Blade::render(<<<'BLADE'
+<flux:modal name="editor">
+    <flux:select data-editor-error-target="reason" variant="listbox" searchable>
+        <flux:select.option value="test">Test reason</flux:select.option>
+    </flux:select>
+    @include("translation-workbench::livewire.translation-workbench.shared.submit-drafts")
+    <div id="source-placeholders">
+        @include("translation-workbench::livewire.translation-workbench.shared.translation-placeholders", ["field" => "sourceLanguageValue"])
+    </div>
+    <div id="target-placeholders">
+        @include("translation-workbench::livewire.translation-workbench.shared.translation-placeholders", ["field" => "value"])
+    </div>
+</flux:modal>
+<flux:toast.group><flux:toast /></flux:toast.group>
+BLADE, ['selected'=>11,'context'=>['sourceRevision'=>1,'sourceText'=>'Save','revision'=>['id'=>2,'value'=>'Speichern']]]);
+`], {cwd: root, encoding: 'utf8'});
 const view=fs.readFileSync(root+'/packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/modals/finding-editor.blade.php','utf8');const handler=view.match(/x-on:workbench-editor-error-focus.window="([\s\S]*?)"/)[1].replaceAll('$wire','state');
 const state={$id:'fixture',selected:11,editorOpen:true,confirmOpen:false,locale:'de',loadedLocale:'de',sourceLanguageValue:'Save',value:'Speichern',selectedSubLanguages:[],subLanguageRevisions:{},subLanguageSavedValues:{},subLanguageValues:{}};
-const html=markup.replace('<ui-modal ',`<ui-modal x-data='${JSON.stringify({state})}' x-on:workbench-editor-error-focus.window="${handler}" `).replaceAll('$wire.', 'state.');
+const html=markup.replace('<ui-modal ',`<ui-modal x-data='${JSON.stringify({state})}' x-on:workbench-editor-error-focus.window="${handler}" `)
+    .replaceAll('this.$wire.$get(', '((field) => state[field])(')
+    .replaceAll('this.$wire.sourceLanguageValue', 'state.sourceLanguageValue')
+    .replaceAll('$wire.', 'state.');
 (async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();page.setDefaultTimeout(5000);const errors=[];page.on('pageerror',e=>errors.push(e.message));const css=JSON.parse(fs.readFileSync(root+'/public/build/manifest.json'))['resources/css/app.css'].file;
 await page.route('https://actions.test/**',r=>{const p=new URL(r.request().url()).pathname;const paths={'/flux.js':'vendor/livewire/flux-pro/dist/flux.js','/livewire.js':'vendor/livewire/livewire/dist/livewire.js','/core.js':'resources/js/notices/notice-core.js','/app.css':'public/build/'+css};if(paths[p])return r.fulfill({contentType:p.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(root+'/'+paths[p],'utf8')});return r.fulfill({contentType:'text/html',body:`<html><head><link rel="stylesheet" href="/app.css"></head><body>${html}<script type="module" src="/core.js"></script><script src="/flux.js"></script><script src="/livewire.js" data-csrf="fixture" data-update-uri="/update"></script></body></html>`});});await page.goto('https://actions.test/');
 await page.waitForFunction(()=>window.Alpine);await page.evaluate(()=>document.querySelector('dialog').showModal());
@@ -21,4 +43,45 @@ await change({subLanguageRevisions:{'de-AT':3},subLanguageValues:{'de-AT':'Speic
 await change({subLanguageValues:{'de-AT':'Changed'}});assert.equal(await enabled(),false);
 await page.evaluate(()=>document.dispatchEvent(new CustomEvent('toast-show',{detail:{duration:0,slots:{text:'Reason required'},action:{label:'Go to field',event:'workbench-editor-error-focus',params:{component:'fixture',finding:11,target:'reason'}}}})));
 await page.locator('[data-flux-toast-action-button]').click();await page.waitForFunction(()=>document.activeElement.closest('[data-flux-select-search]'));assert.equal(await page.locator('dialog').evaluate(e=>e.open),true);assert.deepEqual(errors,[]);console.log('PASS: real select opens and focuses search; main/variant edits disable submission');
+
+const assignmentScope = 'finding-editor:fixture';
+const showAssignmentError = (field, text) => page.evaluate(({scope, field, text}) => {
+    const id = scope + ':' + field;
+    document.dispatchEvent(new CustomEvent('toast-show', {detail: {
+        duration: 0,
+        slots: {text},
+        dataset: {variant: 'danger', noticeScope: scope, noticeId: id, replaceNoticeId: id},
+    }}));
+}, {scope: assignmentScope, field, text});
+const keyToast = page.locator(`[data-notice-id="${assignmentScope}:assignmentKey"]`);
+const reasonToast = page.locator(`[data-notice-id="${assignmentScope}:assignmentReason"]`);
+await showAssignmentError('assignmentKey', 'Choose a translation key');
+await showAssignmentError('assignmentReason', 'Choose a reason');
+await keyToast.waitFor();
+await reasonToast.waitFor();
+await showAssignmentError('assignmentReason', 'Select a reason to continue');
+assert.equal(await reasonToast.count(), 1);
+assert.match(await reasonToast.textContent(), /Select a reason to continue/);
+await page.locator('dialog').evaluate((dialog, id) => {
+    dialog.dispatchEvent(new CustomEvent('buergerfrs:remove-notice', {bubbles: true, detail: {id}}));
+}, assignmentScope + ':assignmentKey');
+await keyToast.waitFor({state: 'detached'});
+await reasonToast.waitFor();
+assert.deepEqual(errors, []);
+console.log('PASS: replacing and clearing assignment notices preserves the other field notice');
+
+await change({
+    sourceLanguageValue: 'See Path::name at :line::column (:reason).',
+    value: 'Bei :line (:reason).',
+});
+const badges = (scope, title) => page.locator('#' + scope + '-placeholders')
+    .locator('[title="' + title + '"] [x-text="name"]').allTextContents();
+assert.deepEqual(await badges('source', 'Source placeholder'), [':line', ':column', ':reason']);
+assert.deepEqual(await badges('target', 'Matching placeholder'), [':line', ':reason']);
+assert.deepEqual(await badges('target', 'Missing source placeholder'), [':column']);
+await change({value: 'Bei :line::column (:reason).'});
+assert.deepEqual(await badges('target', 'Matching placeholder'), [':line', ':column', ':reason']);
+assert.deepEqual(await badges('target', 'Missing source placeholder'), []);
+assert.deepEqual(errors, []);
+console.log('PASS: adjacent placeholders render individually and missing badges clear after editing');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

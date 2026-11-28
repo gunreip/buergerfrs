@@ -3,7 +3,13 @@
     name="workbench-create-translation-key"
     wire:model="translationKeyOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading target="createTranslationKey" />
+    <x-translation-workbench::ui.common.modal-loading
+        :delay="false"
+        :labels="[
+            'appendSuggestedKeySegment' => __('Copying last key segment …'),
+            'createTranslationKey' => __('Checking translation key …'),
+        ]"
+    />
     @php
         $proposedKey = trim($newTranslationKey);
         $proposedKeyValid =
@@ -44,7 +50,7 @@
                         :value="!empty($context['finding']['key_id']) ?
                             (($context['finding']['namespace'] ?? '') !== '' ? $context['finding']['namespace'].
                                 '::' : '').$context['finding']['full_name'] :
-                            __('Not assigned')"
+                            __('translation-workbench.assigned.not_assigned')"
                     />
                 </flux:input.group>
             </flux:field>
@@ -60,9 +66,13 @@
                     <flux:button
                         type="button"
                         size="xs"
+                        variant="filled"
+                        color="sky"
                         square
+                        :aria-label="__('translation-workbench.segment.copy_last_segment')"
                         wire:click="appendSuggestedKeySegment"
                         wire:loading.attr="disabled"
+                        wire:target="appendSuggestedKeySegment"
                         :disabled="!$canCopyLastSegment"
                     >
                         <flux:icon.copy class="size-4" />
@@ -70,11 +80,14 @@
                     <flux:button
                         type="button"
                         size="xs"
+                        variant="filled"
+                        color="sky"
                         wire:click="appendSuggestedKeySegment"
                         wire:loading.attr="disabled"
+                        wire:target="appendSuggestedKeySegment"
                         :disabled="!$canCopyLastSegment"
                     >
-                        {{ __('Copy last segment') }}
+                        {{ __('translation-workbench.segment.copy_last_segment') }}
                     </flux:button>
                 </flux:button.group>
             </div>
@@ -87,14 +100,14 @@
 
         <flux:callout
             icon="language"
-            heading="{{ __('Assign a translation key') }}"
+            heading="{{ __('translation-workbench.translation.assign_a_translation_key') }}"
             color="green"
         >
             <flux:field>
                 <div class="flex items-center justify-between gap-3">
                     <flux:label>
                         <flux:callout.text>
-                            {{ __('At least three dot-separated segments, for example ui.button.save.') }}
+                            {{ __('translation-workbench.translation.at_least_three_dot_separated_segments_for_example_ui_button_save') }}
                         </flux:callout.text>
                     </flux:label>
                     <flux:badge
@@ -104,7 +117,7 @@
                         icon-variant="outline"
                         :color="$proposedKeyValid ? 'green' : 'amber'"
                     >
-                        {{ $proposedKeyValid ? __('Valid translation key') : __('Invalid translation key') }}
+                        {{ $proposedKeyValid ? __('translation-workbench.translation.valid_translation_key') : __('translation-workbench.translation.invalid_translation_key') }}
                     </flux:badge>
                 </div>
                 <flux:input.group>
@@ -136,7 +149,7 @@
                     color="green"
                     variant="primary"
                     square
-                    :aria-label="__('Use translation key')"
+                    :aria-label="__('translation-workbench.translation.use_translation_key')"
                     :disabled="!$proposedKeyValid"
                     wire:loading.attr="disabled"
                     wire:target="newTranslationKey,createTranslationKey"
@@ -152,7 +165,7 @@
                     wire:loading.attr="disabled"
                     wire:target="newTranslationKey,createTranslationKey"
                 >
-                    {{ __('Use translation key') }}
+                    {{ __('translation-workbench.translation.use_translation_key') }}
                 </flux:button>
             </flux:button.group>
         </div>

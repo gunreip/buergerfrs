@@ -28,11 +28,76 @@
 
     @include('translation-workbench::livewire.translation-workbench.tabs.translation-files.filters')
 
-    <flux:error name="translationFileSort" />
-
     @include('translation-workbench::livewire.translation-workbench.tabs.translation-files.table')
 
 </flux:callout>
+
+<flux:modal
+    class="w-full max-w-lg"
+    name="translation-file-sort"
+    wire:model="translationFileSortOpen"
+>
+    @if ($translationFileSortOpen)
+        <div class="space-y-4">
+            <flux:heading
+                class="flex flex-wrap items-center gap-2"
+                size="xl"
+            ><flux:icon.arrow-down-a-z class="size-6 shrink-0" />
+                {{ __('translation-workbench.sort.sort_language_file') }}
+            </flux:heading>
+            <flux:text>
+                {{ __('Sort the keys in this language file alphabetically? Option groups keep their order.') }}
+            </flux:text>
+            <flux:callout
+                color="sky"
+                icon="document-text"
+            >
+                <flux:callout.heading class="flex flex-wrap items-center gap-2">
+                    {{ __('Sort translation language file') }}
+                    @if ($translationFileFlags[$translationFileData['sortLocale']] ?? null)
+                        <flux:flag
+                            :country="$translationFileFlags[$translationFileData['sortLocale']]"
+                            size="xs"
+                            circle
+                        />
+                    @endif
+                </flux:callout.heading>
+                <flux:callout.text class="break-all font-mono">
+                    lang/{{ $translationFileToSort }}
+                </flux:callout.text>
+            </flux:callout>
+
+            <flux:error name="translationFileSort" />
+
+            <div class="flex flex-wrap justify-end gap-2">
+                <x-ui.button.cancel
+                    wire:click="cancelTranslationFileSort"
+                    wire:loading.attr="disabled"
+                    wire:target="sortTranslationFile"
+                />
+                <flux:button.group>
+                    <flux:button
+                        variant="primary"
+                        square
+                        wire:click="sortTranslationFile"
+                        wire:loading.attr="disabled"
+                        wire:target="sortTranslationFile"
+                    >
+                        <flux:icon.arrow-down-a-z class="size-6" />
+                    </flux:button>
+                    <flux:button
+                        variant="primary"
+                        wire:click="sortTranslationFile"
+                        wire:loading.attr="disabled"
+                        wire:target="sortTranslationFile"
+                    >
+                        {{ __('translation-workbench.sort.sort_language_file') }}
+                    </flux:button>
+                </flux:button.group>
+            </div>
+        </div>
+    @endif
+</flux:modal>
 
 <flux:modal
     class="w-full max-w-7xl"
@@ -104,7 +169,7 @@
                                 variant="listbox"
                                 options:class="min-w-48"
                                 wire:model.live="translationFileKeysPerPage"
-                                :aria-label="__('Per page')"
+                                :aria-label="__('translation-workbench.page.per_page')"
                             >
                                 @foreach ([10, 25, 50, 100] as $pageSize)
                                     <flux:select.option
@@ -124,7 +189,13 @@
                         sticky
                     >
                         {{-- Table Header Row Colum Translation Key --}}
-                        <flux:table.column>
+                        <flux:table.column
+                            sortable
+                            :sorted="$translationFileKeysSort === 'key'"
+                            :direction="$translationFileKeysDirection"
+                            :aria-sort="$translationFileKeysSort === 'key' ? ($translationFileKeysDirection === 'asc' ? 'ascending' : 'descending') : null"
+                            wire:click="sortTranslationFileKeys('key')"
+                        >
                             <flux:tooltip>
                                 <span>
                                     <flux:callout.heading class="ml-2">
@@ -140,33 +211,45 @@
                             </flux:tooltip>
                         </flux:table.column>
                         {{-- Table Header Row Column Translation --}}
-                        <flux:table.column>
+                        <flux:table.column
+                            sortable
+                            :sorted="$translationFileKeysSort === 'value'"
+                            :direction="$translationFileKeysDirection"
+                            :aria-sort="$translationFileKeysSort === 'value' ? ($translationFileKeysDirection === 'asc' ? 'ascending' : 'descending') : null"
+                            wire:click="sortTranslationFileKeys('value')"
+                        >
                             <flux:tooltip>
                                 <span>
                                     <flux:callout.heading>
-                                        {{ __('Translation') }}
+                                        {{ __('translation-workbench.translation.translation') }}
                                     </flux:callout.heading>
                                 </span>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Translation')"
+                                    :heading="__('translation-workbench.translation.translation')"
                                     :text="__(
-                                        'The translation text currently stored in this language file for the displayed key.',
+                                        'translation-workbench.translation.the_translation_text_currently_stored_in_this_language_file_for_the_displayed_key',
                                     )"
                                 />
                             </flux:tooltip>
                         </flux:table.column>
                         {{-- Table Header Row Column Active Findings --}}
-                        <flux:table.column>
+                        <flux:table.column
+                            sortable
+                            :sorted="$translationFileKeysSort === 'findings'"
+                            :direction="$translationFileKeysDirection"
+                            :aria-sort="$translationFileKeysSort === 'findings' ? ($translationFileKeysDirection === 'asc' ? 'ascending' : 'descending') : null"
+                            wire:click="sortTranslationFileKeys('findings')"
+                        >
                             <flux:tooltip>
                                 <span>
                                     <flux:callout.heading>
-                                        {{ __('Active findings') }}
+                                        {{ __('translation-workbench.active.active_findings') }}
                                     </flux:callout.heading>
                                 </span>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Active findings')"
+                                    :heading="__('translation-workbench.active.active_findings')"
                                     :text="__(
-                                        'Number of active captured source occurrences or active finding assignments for this key. Zero means no active findings are recorded; archived findings may still exist. Counts reflect the current workbench data, not a new source scan.',
+                                        'translation-workbench.source.number_of_active_captured_source_occurrences_or_active_finding_assignments_for_this_k',
                                     )"
                                 />
                             </flux:tooltip>
@@ -182,7 +265,7 @@
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('translation-workbench.action.actions')"
                                     :text="__(
-                                        'Open active findings for this key. If only archived findings exist, Archived findings opens the archive filter. The buttons are disabled when neither active nor archived findings exist.',
+                                        'translation-workbench.findings.open_active_findings_for_this_key_if_only_archived_findings_exist_archived_findings_o',
                                     )"
                                 />
                             </flux:tooltip>
@@ -243,7 +326,7 @@
                                                 :disabled="$entry['findings'] === 0 && !$showArchivedFindings"
                                                 wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }}, {{ $showArchivedFindings ? 'true' : 'false' }})"
                                             >
-                                                {{ $showArchivedFindings ? __('translation-workbench.findings.archived_findings') : __('View findings') }}
+                                                {{ $showArchivedFindings ? __('translation-workbench.findings.archived_findings') : __('translation-workbench.findings.view_findings') }}
                                             </flux:button>
                                         </flux:button.group>
                                     </flux:modal.close>
@@ -254,7 +337,7 @@
                             <flux:table.row>
                                 {{-- Table Body Row Empty State --}}
                                 <flux:table.cell colspan="4">
-                                    {{ $fileDetail['error'] ?? __('No matching translation keys.') }}</flux:table.cell>
+                                    {{ $fileDetail['error'] ?? __('translation-workbench.translation.no_matching_translation_keys') }}</flux:table.cell>
                             </flux:table.row>
                         @endforelse
                     </flux:table.rows>

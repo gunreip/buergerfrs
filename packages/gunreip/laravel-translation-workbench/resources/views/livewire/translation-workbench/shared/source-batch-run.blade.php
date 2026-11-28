@@ -48,7 +48,7 @@
     <flux:callout
         color="sky"
         icon="key"
-        :heading="__('Key #:key · :count findings',
+        :heading="__('translation-workbench.findings.key_count_findings',
             [
                 'key' => $sourceRun['preview']['key_id'],
                 'count' => count($sourceRun['preview']['items'])
@@ -81,7 +81,7 @@
                 {{-- Table Header Column Status --}}
                 <flux:table.column>
                     <flux:callout.heading>
-                        {{ __('Status') }}
+                        {{ __('ui.state.status') }}
                     </flux:callout.heading>
                 </flux:table.column>
                 {{-- Table Header Column Actions --}}
@@ -162,7 +162,7 @@
                                     <span>{{ __($impact['kind']) }}</span>
                                     <span>{{ $impact['before_line'] }}:{{ $impact['before_column'] }}</span>
                                     <flux:icon.arrow-right class="mx-2 inline size-4" />
-                                    <span class="font-mono">{{ $impact['key'] }}</span>
+                                    <span class="overflow-auto font-mono">{{ $impact['key'] }}</span>
                                     <span>{{ $impact['after_line'] }}:{{ $impact['after_column'] }}</span>
                                 </flux:callout.text>
                             </flux:table.cell>
@@ -226,7 +226,7 @@
                             'translation-workbench::livewire.translation-workbench.shared.reason-select',
                             [
                                 'reasonField' => 'sourceCloseReason',
-                                'reasonLabel' => __('Reason for closure'),
+                                'reasonLabel' => __('translation-workbench.closure.reason_for_closure'),
                             ]
                         )
                         <div class="mt-4 flex items-center justify-end">
@@ -248,7 +248,7 @@
                                     wire:click="closeSource"
                                     wire:loading.attr="disabled"
                                 >
-                                    {{ __('Confirm closure') }}
+                                    {{ __('translation-workbench.closure.confirm_closure') }}
                                 </flux:button>
                             </flux:button.group>
                         </div>

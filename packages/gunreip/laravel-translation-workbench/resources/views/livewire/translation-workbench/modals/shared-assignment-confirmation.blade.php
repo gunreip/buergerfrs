@@ -4,7 +4,8 @@
     wire:model="sharedConfirmOpen"
 >
     <x-translation-workbench::ui.common.modal-loading
-        target="assignSharedFindings"
+        :delay="false"
+        :labels="['assignSharedFindings' => __('Saving shared key assignment …')]"
     />
     @if ($sharedAssignmentPlan !== [])
         <div class="space-y-4">
@@ -33,7 +34,7 @@
             />
             <flux:callout
                 color="green"
-                heading="{{ __('Selected findings') }}"
+                heading="{{ __('translation-workbench.findings.selected_findings') }}"
                 icon="key"
             >
                 {{-- Table --}}
@@ -178,7 +179,7 @@
                         wire:loading.attr="disabled"
                         wire:target="assignSharedFindings"
                     >
-                        {{ __('Confirm assignment') }}
+                        {{ __('translation-workbench.assignment.confirm_assignment') }}
                     </flux:button>
                 </flux:button.group>
             </div>

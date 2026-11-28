@@ -8,7 +8,7 @@
     <flux:badge
         size="sm"
         color="amber"
-    >{{ __('Not assigned') }}</flux:badge>
+    >{{ __('translation-workbench.assigned.not_assigned') }}</flux:badge>
 @elseif ($workflowStates === [])
     <flux:badge
         size="sm"
@@ -50,7 +50,7 @@
                     ),
                 ],
             };
-            $workflowDetails = [['label' => __('Status'), 'value' => $workflowDescription]];
+            $workflowDetails = [['label' => __('ui.state.status'), 'value' => $workflowDescription]];
             foreach ($workflowGroup as $languageState) {
                 $details = __('Revision') . ' #' . $languageState['revision'];
                 if ($languageState['published_revision'] !== null) {

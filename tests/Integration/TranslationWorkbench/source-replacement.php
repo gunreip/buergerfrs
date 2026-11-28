@@ -660,6 +660,160 @@ try {
         ['key_id' => $moveKey, 'usages' => [$survivorUsage, ['finding' => $extraId, 'link' => $surplusLink]]],
         ['key_id' => $moveKey, 'usages' => [$survivorUsage]]), 'Receipted surplus archival must preserve approval for surviving usages');
 
+    $scope = ['removed-blade-label.blade.php'];
+    $path = $dir.'/'.$scope[0];
+    $call = "__('Per page')";
+    $select = '<x-select :aria-label="'.$call.'" />';
+    $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES (?) RETURNING id', $scope)->fetchColumn();
+    // Legacy captures had the Blade role but no attribute metadata or source window.
+    $legacyIds = [];
+    foreach ([[1, 4, 'blade_echo'], [2, strpos($select, $call) + 1, 'blade_bound_attribute']] as [$line, $column, $context]) {
+        $legacyIds[] = $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,provenance)
+            VALUES (?,?,?,?,?,'Per page','Per page',?::jsonb) RETURNING id",
+            [$file, $scan, $line, $column, $call, json_encode(['source_context' => ['context' => $context]], JSON_THROW_ON_ERROR)])->fetchColumn();
+    }
+    [$echoId, $attributeId] = $legacyIds;
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?), (?,?)',
+        [$echoId, $moveKey, $attributeId, $moveKey]);
+
+    file_put_contents($path, "\n\n".$select."\n{{ __(\$dynamic) }}");
+    $request = $rescan->prepare($scope);
+    $planned = $request['plan']['files'][$scope[0]];
+    $check($planned['state'] === 'review' && $planned['created'] === [] && $planned['removed'] === [$echoId]
+        && $planned['position_preview'][$echoId]['state'] === 'surplus'
+        && array_column($planned['moved'], 'predecessor') === [$attributeId]
+        && $planned['moved'][0]['evidence']['method'] === 'blade_context',
+        'A moved bound attribute must keep its assignment and free the removed echo despite independent source issues');
+    $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $successor = $q("SELECT f.predecessor_id,l.key_id FROM translation_workbench_findings f
+        JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+        WHERE f.captured_scan_id=? AND f.status='active'", [$result['scan']])->fetchAll(PDO::FETCH_ASSOC);
+    $check($result['removed'] === [$echoId] && $result['created'] === []
+        && $successor === [['predecessor_id' => $attributeId, 'key_id' => $moveKey]],
+        'The removed label must be archived while the moved attribute retains its key');
+    $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope), actor: 7);
+    $check($repeat['confirmed'] === 1 && !$repeat['created'] && !$repeat['moved'] && !$repeat['removed'],
+        'An unchanged repeat must only confirm the surviving occurrence');
+
+    $scope = ['reformatted-duplicate.blade.php'];
+    $path = $dir.'/'.$scope[0];
+    $literal = 'Key #:key · :count findings';
+    $original = "__('$literal', ['key' => \$key, 'count' => count(\$items)])";
+    $formatted = "__('$literal',\n    ['key' => \$key, 'count' => count(\$items)]\n)";
+    $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES (?) RETURNING id', $scope)->fetchColumn();
+    $ids = [];
+    foreach ([1 => $original, 2 => $formatted] as $line => $expression) {
+        $ids[] = $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,provenance)
+            VALUES (?,?,?,22,?,?,?,'{\"source_context\":{\"context\":\"blade_bound_attribute\"}}') RETURNING id",
+            [$file, $scan, $line, $expression, $literal, $literal])->fetchColumn();
+    }
+    [$duplicate, $retained] = $ids;
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$duplicate, $moveKey]);
+    file_put_contents($path, "@php\n/** Annotation in the old capture's position */\n@endphp\n<x-example :heading=\"$formatted\" />\n{{ __(\$dynamic) }}");
+    $planned = $rescan->prepare($scope)['plan']['files'][$scope[0]];
+    $check($planned['removed'] === [] && in_array($duplicate, $planned['preserved'], true),
+        'Automatic deduplication must not drop a key assignment that the survivor lacks');
+
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$retained, $moveKey]);
+    $request = $rescan->prepare($scope);
+    $planned = $request['plan']['files'][$scope[0]];
+    $check($planned['removed'] === [$duplicate] && $planned['created'] === []
+        && $planned['position_preview'][$duplicate]['state'] === 'surplus'
+        && array_column($planned['moved'], 'predecessor') === [$retained],
+        'Whitespace-only duplicates must be archived even when the surviving call moved and the file has unrelated issues');
+    $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $check($result['removed'] === [$duplicate] && (int) $q("SELECT count(*) FROM translation_workbench_findings f
+        JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+        WHERE f.source_file_id=? AND f.status='active' AND f.predecessor_id=? AND l.key_id=?", [$file, $retained, $moveKey])->fetchColumn() === 1,
+        'Archiving the old capture must close only its active assignment and carry the shared key to the live occurrence');
+    $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope), actor: 7);
+    $check($repeat['confirmed'] === 1 && !$repeat['created'] && !$repeat['moved'] && !$repeat['removed'],
+        'A second unchanged scan must not recreate a formatting duplicate');
+
+    $scope = ['reformatted-echo-to-attribute.blade.php'];
+    $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES (?) RETURNING id', $scope)->fetchColumn();
+    $attribute = '<x-example :heading="'.$formatted.'" />';
+    $ids = [];
+    foreach ([[1, 4, $original, 'blade_echo'], [2, strpos($attribute, $formatted) + 1, $formatted, 'blade_bound_attribute']] as [$line, $column, $expression, $context]) {
+        $ids[] = $q('INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,provenance)
+            VALUES (?,?,?,?,?,?,?,?::jsonb) RETURNING id',
+            [$file, $scan, $line, $column, $expression, $literal, $literal,
+                json_encode(['source_context' => ['context' => $context]], JSON_THROW_ON_ERROR)])->fetchColumn();
+    }
+    [$duplicate, $retained] = $ids;
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?), (?,?)', [$duplicate, $moveKey, $retained, $moveKey]);
+    file_put_contents($dir.'/'.$scope[0], "\n".$attribute."\n{{ __(\$dynamic) }}");
+    $request = $rescan->prepare($scope);
+    $planned = $request['plan']['files'][$scope[0]];
+    $check($planned['removed'] === [$duplicate] && $planned['confirmed'] === [$retained] && !$planned['moved'] && !$planned['created'],
+        'An old Blade echo can be retired when its fully equivalent reformatted call is already confirmed as a bound attribute');
+    $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $check($q('SELECT finding_id FROM translation_workbench_key_findings WHERE finding_id IN (?,?) AND valid_to IS NULL', $ids)->fetchAll(PDO::FETCH_COLUMN) === [$retained],
+        'Only the confirmed attribute keeps the active assignment after archival');
+    $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope), actor: 7);
+    $check($repeat['confirmed'] === 1 && !$repeat['created'] && !$repeat['moved'] && !$repeat['removed'],
+        'A second unchanged scan must keep the confirmed attribute as the sole finding');
+
+    $scope = ['moved-assigned-key-attribute.blade.php'];
+    $path = $dir.'/'.$scope[0];
+    $keyName = $q('SELECT full_name FROM translation_workbench_key_names WHERE key_id=? AND valid_to IS NULL', [$moveKey])->fetchColumn();
+    $expression = "__('$keyName')";
+    $before = '<x-notice :text="'.$expression.'" />';
+    $after = '<x-notice :labels="[\'show\' => '.$expression.']" />';
+    $languageEvidence = [$keyName => ['value' => 'Save', 'provenance' => []]];
+    $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES (?) RETURNING id', $scope)->fetchColumn();
+    $id = $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,provenance)
+        VALUES (?,?,1,?,?,?,'{\"source_context\":{\"context\":\"blade_bound_attribute\",\"blade_attribute\":{\"name\":\":text\",\"model\":null}}}') RETURNING id",
+        [$file, $scan, strpos($before, $expression) + 1, $expression, $keyName])->fetchColumn();
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$id, $moveKey]);
+
+    file_put_contents($path, "\n".$after."\n".$after);
+    $plan = $rescan->prepare($scope, $languageEvidence)['plan']['files'][$scope[0]];
+    $check(!$plan['moved'] && !$plan['created'] && $plan['preserved'] === [$id],
+        'Two current occurrences must remain ambiguous even if both use the assigned key');
+    file_put_contents($path, "\n".$after);
+    $request = $rescan->prepare($scope, $languageEvidence);
+    $plan = $request['plan']['files'][$scope[0]];
+    $check(!$plan['created'] && array_column($plan['moved'], 'predecessor') === [$id]
+        && $plan['moved'][0]['evidence']['method'] === 'keyed_blade_attribute_change',
+        'A unique unchanged call using its assigned key can move into another Blade attribute');
+    $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $check($q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$result['moved'][0]['successor']])->fetchColumn() === $moveKey,
+        'The moved call keeps its key assignment');
+    $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7);
+    $check($repeat['confirmed'] === 1 && !$repeat['created'] && !$repeat['moved'] && !$repeat['removed'],
+        'The unchanged repeat confirms the moved call without creating another finding');
+
+    $scope = ['reordered-blade-labels.blade.php'];
+    $path = $dir.'/'.$scope[0];
+    $label = "__('Repeated label')";
+    $first = "'first' => ".$label;
+    $second = "'other' => ".$label;
+    $labels = fn ($left, $right) => '<x-example :labels="['."\n    ".$left.",\n    ".$right.",\n".']" />';
+    file_put_contents($path, $labels($first, $second));
+    $initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope), actor: 7);
+    [$firstId, $secondId] = $q('SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? ORDER BY source_line',
+        [$initial['scan']])->fetchAll(PDO::FETCH_COLUMN);
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?), (?,?)',
+        [$firstId, $moveKey, $secondId, $moveKey]);
+
+    file_put_contents($path, "\n\n".$labels($first, $first));
+    $plan = $rescan->prepare($scope)['plan']['files'][$scope[0]];
+    $check($plan['moved'] === [] && $plan['removed'] === [] && $plan['preserved'] === [$firstId, $secondId],
+        'Duplicate array keys cannot prove continuity for two identical translation calls');
+
+    file_put_contents($path, $labels($second, $first));
+    $request = $rescan->prepare($scope);
+    $plan = $request['plan']['files'][$scope[0]];
+    $check($plan['confirmed'] === [] && $plan['removed'] === [] && $plan['created'] === []
+        && $plan['position_preview'][$firstId]['to'] === '3:16' && $plan['position_preview'][$secondId]['to'] === '2:16',
+        'Swapped array entries must follow their keys even if exact calls still occupy both recorded coordinates');
+    $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $check(count($result['moved']) === 2 && $q('SELECT count(*) FROM translation_workbench_key_findings l
+        JOIN translation_workbench_findings f ON f.id=l.finding_id WHERE l.valid_to IS NULL AND l.key_id=? AND f.captured_scan_id=?',
+        [$moveKey, $result['scan']])->fetchColumn() === 2,
+        'Saving moves matched by array key must carry both assignments to their successors');
+
     [$removedId] = $make('decision-removed.php');
     unlink($dir.'/decision-removed.php');
     $plan = $decisions->prepare($removedId, $moveKey);

@@ -48,7 +48,7 @@
                                     {{-- Table Header Status --}}
                                     <flux:table.column>
                                         <flux:callout.heading>
-                                            {{ __('Status') }}
+                                            {{ __('ui.state.status') }}
                                         </flux:callout.heading>
                                     </flux:table.column>
                                 </flux:table.columns>

@@ -119,7 +119,7 @@
                 class="col-span-2 hyphens-auto"
                 color="rose"
                 icon="key-round"
-                heading="{{ __('admin.translation_list.table.key') }}"
+                heading="{{ __('translation-workbench.key.key') }}"
                 text="{{ __('admin.translation_list.meta.regular_audit_keys_without_special_origin_classification') }}"
             >
                 <flux:callout.text class="text-2xl! font-semibold tabular-nums">

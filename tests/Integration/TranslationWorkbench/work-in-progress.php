@@ -1,9 +1,13 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
+use Gunreip\TranslationWorkbench\Generation\CompleteRescanWriter;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\RevisionReviewContext;
+use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Generation\WorkInProgress;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
@@ -206,6 +210,132 @@ try {
     $check(array_intersect(array_column($pageOne->items(), 'key_id'), array_column($pageTwo->items(), 'key_id')) === [], 'Pages must not repeat work items');
     $check($work->page('de', 7, '%', 1)->total() === 0, 'Search wildcards must be literal');
     $check($q('SELECT count(*) FROM public.translation_workbench_findings')->fetchColumn() == 1, 'Legacy table untouched');
+
+    $app->instance('translator', new \Illuminate\Translation\Translator(new \Illuminate\Translation\ArrayLoader, 'en'));
+    $app->instance('files', new \Illuminate\Filesystem\Filesystem);
+    \Illuminate\Support\Facades\Facade::setFacadeApplication($app);
+    $app->setBasePath($dir);
+    $app->useLangPath($dir.'/lang');
+    $scanner = $app->make(TranslationWorkbenchScanner::class);
+    $source = new SourceReplacementWriter($db, $dir, $dir.'/lang', $scanner);
+    $scanWriter = new CompleteRescanWriter($db, $scanner);
+    $automatic = new AutomaticWorkflow($db, $lists, $publisher, $source, $scanWriter);
+    $automaticDraft = static function (string $leaf, string $literal, string $target) use ($q, $dir, $scan, $lists): array {
+        $path = $leaf.'.php';
+        $bytes = "<?php\n__('".$literal."');\n";
+        file_put_contents($dir.'/'.$path, $bytes);
+        $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES(?) RETURNING id', [$path])->fetchColumn();
+        $id = (int) $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
+            VALUES(?,?,2,1,?,?,?,?,'{}') RETURNING id", [$file, $scan, "__('".$literal."')", $literal, $literal, 'ui.button.'.$leaf])->fetchColumn();
+        $assignment = $lists->assign($id, 0, null, 7, 'Assign automation fixture', 'ui.button.'.$leaf);
+        $drafts = $lists->saveDrafts($id, $assignment['key'], $assignment['link'], [
+            'en' => ['value' => $literal, 'revision' => null],
+            'de' => ['value' => $target, 'revision' => null],
+        ], 7, 'Save automation fixture');
+
+        return $assignment + ['finding' => $id, 'path' => $path, 'bytes' => $bytes, 'drafts' => $drafts];
+    };
+    $stale = $automaticDraft('auto_stale', 'Stale', 'Veraltet');
+    $previewOnly = $automaticDraft('auto_preview', 'Preview', 'Vorschau');
+    $apply = $automaticDraft('auto_apply', 'Apply', 'Anwenden');
+    $otherApply = $automaticDraft('auto_other', 'Other', 'Andere');
+    $runId = (string) Str::uuid();
+    $selection = $automatic->selection([$stale['key'], $previewOnly['key']], 'de', []);
+    $check(array_column($selection, 'finding_count') === [1, 1], 'Automatic selection must expose the existing active finding counts');
+    $automatic->start($runId, $selection, 7, false);
+    $lists->save($stale['finding'], $stale['key'], $stale['link'], 'de', 'Überholt', $stale['drafts']['de']['revision'], 7, 'Edit after selection');
+    $previewRun = $automatic->run($runId, 7);
+    $result = $previewRun['outcomes'];
+    $check($previewRun['source_scan']['files'] === [], 'Preview-only automation must not run a targeted scan');
+    $check($result[$stale['key']]['state'] === 'blocked' && $result[$stale['key']]['stage'] === 'review', 'An edited draft must block only its own entry');
+    $check(($result[$previewOnly['key']]['preview'] ?? false) === true, 'A valid automatic entry must reach the replacement preview: '.json_encode($result));
+    $check(file_get_contents($dir.'/'.$previewOnly['path']) === $previewOnly['bytes'], 'Preview mode must leave the source unchanged');
+    $check(str_contains(file_get_contents($dir.'/lang/de/ui.php'), 'Vorschau'), 'The automatic run must publish the saved draft');
+    $reasons = $q("SELECT reason FROM translation_workbench_events WHERE actor_id=7 AND reason LIKE ? AND event_type IN ('revision_submitted','revision_approved','revisions_published')", ['%'.$runId.'%'])->fetchAll(PDO::FETCH_COLUMN);
+    $check(count($reasons) === 5, 'Automatic reasons must be recorded for both submissions, approvals and the publication');
+    $automatic->run($runId, 7);
+    $check((int) $q("SELECT count(*) FROM translation_workbench_events WHERE details->>'run'=? AND details->>'key'=?",
+        [$runId, (string) $previewOnly['key']])->fetchColumn() === 1, 'Retry must skip completed entries');
+
+    $runId = (string) Str::uuid();
+    $selection = $automatic->selection([$apply['key'], $otherApply['key']], 'de', []);
+    $automatic->start($runId, $selection, 7, true);
+    file_put_contents($dir.'/'.$apply['path'], str_replace('Apply', 'Changed', $apply['bytes']));
+    $firstAttempt = $automatic->run($runId, 7);
+    $result = $firstAttempt['outcomes'][$apply['key']];
+    $check($result['state'] === 'blocked' && $result['stage'] === 'source', 'A changed source file must block replacement after publication: '.json_encode($result));
+    $check(array_keys($firstAttempt['source_scan']['files']) === [$otherApply['path']]
+        && $firstAttempt['source_scan']['files'][$otherApply['path']]['state'] === 'confirmed',
+        'A blocked replacement must not prevent confirmation of a file written by another item');
+    file_put_contents($dir.'/'.$apply['path'], $apply['bytes']);
+    $targetFile = $dir.'/lang/de/ui.php';
+    $targetBytes = file_get_contents($targetFile);
+    file_put_contents($targetFile, str_replace('Anwenden', 'Extern geändert', $targetBytes));
+    $result = $automatic->run($runId, 7)['outcomes'][$apply['key']];
+    $check($result['state'] === 'blocked' && $result['stage'] === 'publication'
+        && file_get_contents($dir.'/'.$apply['path']) === $apply['bytes'], 'An externally changed language file must block source writing');
+    file_put_contents($targetFile, $targetBytes);
+    $result = $automatic->run($runId, 7)['outcomes'][$apply['key']];
+    $check($result['state'] === 'complete' && str_contains(file_get_contents($dir.'/'.$apply['path']), "__('ui.button.auto_apply')"),
+        'Retry must continue at source replacement after the conflict is removed: '.json_encode($result));
+    $statusAfterScan = $automatic->status($runId, 7);
+    $scanFiles = $statusAfterScan['source_scan']['files'];
+    $check(array_keys($scanFiles) === [$apply['path'], $otherApply['path']]
+        && array_column($scanFiles, 'state') === ['confirmed', 'confirmed'],
+        'Automatic replacement must confirm only its written files: '.json_encode($scanFiles));
+    $check($work->find($apply['key'], 'de')['step'] === 'complete', 'The scoped scan must complete the work item');
+    $check((int) $q("SELECT count(*) FROM translation_workbench_events WHERE event_type='revisions_published' AND reason LIKE ?",
+        ['%'.$runId.'%'])->fetchColumn() === 2, 'Retry must not repeat completed publication');
+    $check($statusAfterScan['outcomes'][$apply['key']]['source_replaced'] === true, 'The result must identify completed source writes');
+    $scoped = $q("SELECT o.id,o.completed_at,s.scope_snapshot FROM translation_workbench_operations o
+        JOIN translation_workbench_scan_runs s ON s.id=o.id
+        WHERE o.kind='automatic_source_confirmation' AND o.result->>'workflow'=? ORDER BY o.completed_at DESC LIMIT 1", [$runId])->fetch(PDO::FETCH_ASSOC);
+    $check($statusAfterScan['last_executed_at'] === $scoped['completed_at'], 'The displayed execution time must include the scoped scan');
+    $scope = json_decode($scoped['scope_snapshot'], true, flags: JSON_THROW_ON_ERROR);
+    $check(array_keys($scope['inventory']['hashes']) === [$apply['path']] && $scope['workflow'] === $runId,
+        'The saved inventory must identify the exact scope and the originating automation');
+    $automatic->run($runId, 7);
+    $check((int) $q("SELECT count(*) FROM translation_workbench_operations
+        WHERE kind='automatic_source_confirmation' AND result->>'workflow'=?", [$runId])->fetchColumn() === 2,
+        'Resuming an already confirmed scope must not add a duplicate scan');
+    $scanStatuses = fn () => $lists->sourceScanStatusForKeys([$apply['key'], $previewOnly['key']]);
+    $check($scanStatuses() === [$apply['key'] => 'confirmed', $previewOnly['key'] => 'needs_review'],
+        'The automatic scan confirms the source write, but the preview has not replaced anything');
+    $bytes = file_get_contents($dir.'/'.$apply['path']);
+    file_put_contents($dir.'/'.$apply['path'], "\n", FILE_APPEND);
+    $check($scanStatuses()[$apply['key']] === 'awaiting_scan', 'Evidence for older source bytes must not keep the key confirmed');
+    $changedRun = (string) Str::uuid();
+    $scanWriter->confirmAutomaticSource($changedRun, [$apply['path'] => hash('sha256', $bytes)], 7);
+    $changed = $scanWriter->automaticConfirmationStatus($changedRun, [$apply['path'] => hash('sha256', $bytes)]);
+    $check($changed['files'][$apply['path']]['state'] === 'blocked' && $scanStatuses()[$apply['key']] === 'awaiting_scan',
+        'A subsequent file edit must be reported and must not be confirmed automatically');
+    $appliedFinding = $lists->workflowFindingForKey($apply['key']);
+    $newScan = (string) Str::uuid();
+    $hash = hash_file('sha256', $dir.'/'.$apply['path']);
+    $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$newScan, json_encode([
+        'mode' => 'generation_rescan', 'inventory' => ['hashes' => [$apply['path'] => $hash]],
+    ])]);
+    $check($scanStatuses()[$apply['key']] === 'awaiting_scan', 'A saved scan that did not confirm this finding must not update the result');
+    $q('INSERT INTO translation_workbench_scan_findings VALUES(?,?)', [$newScan, $appliedFinding]);
+    $check($scanStatuses()[$apply['key']] === 'confirmed', 'Saved matching evidence must replace the scan reminder');
+    $check($automatic->status($runId, 7)['last_executed_at'] === $statusAfterScan['last_executed_at'],
+        'A later scan must not change the timestamp of the automatic workflow');
+    file_put_contents($dir.'/'.$apply['path'], "\n", FILE_APPEND);
+    $check($scanStatuses()[$apply['key']] === 'awaiting_scan', 'Evidence for older source bytes must not keep the key confirmed');
+    $bytes = file_get_contents($dir.'/'.$apply['path']);
+    file_put_contents($dir.'/'.$apply['path'], str_replace("<?php\n", "<?php\n\n", $bytes));
+    $check($scanStatuses()[$apply['key']] === 'source_changed', 'A moved occurrence must be distinguished from unconfirmed bytes');
+
+    $manualReason = 'Replace the captured literal with its approved translation key.';
+    $manualFindings = [$previewOnly['finding']];
+    $manualPreview = $source->previewBatch($previewOnly['key'], $manualFindings);
+    $source->prepareBatch($previewOnly['key'], $manualFindings, $manualPreview['fingerprint'], 7, $manualReason);
+    $check($lists->workflowReasons('source') === [$manualReason],
+        'The manual reason list must exclude automatic source batches while retaining manual batches');
+    $check((int) $q("SELECT count(*) FROM translation_workbench_events
+        WHERE event_type='source_rewrite_reconciled' AND reason LIKE ?", ['%'.$runId.'%'])->fetchColumn() === 2,
+        'Both automatic source reasons must remain in the audit history');
+
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {
     if ($started) {

@@ -122,7 +122,8 @@ final class WorkInProgress
                         CASE WHEN n.namespace='' THEN n.full_name ELSE n.namespace||'::'||n.full_name END) AS source_set,
                     EXISTS (SELECT 1 FROM translation_workbench_scan_findings sf
                         JOIN translation_workbench_scan_runs sr ON sr.id=sf.scan_run_id AND sr.status='completed'
-                        JOIN translation_workbench_operations op ON op.id=sr.id AND op.kind='complete_rescan'
+                        JOIN translation_workbench_operations op ON op.id=sr.id
+                            AND op.kind IN ('complete_rescan','automatic_source_confirmation')
                         WHERE sf.finding_id=f.id) AS scanned
                 FROM translation_workbench_key_findings l
                 JOIN last_work w ON w.key_id=l.key_id

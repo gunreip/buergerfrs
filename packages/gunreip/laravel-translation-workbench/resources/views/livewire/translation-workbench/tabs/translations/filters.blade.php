@@ -51,7 +51,7 @@
                     variant="listbox"
                     options:class="min-w-48"
                     wire:model.live="translationPerPage"
-                    :aria-label="__('Per page')"
+                    :aria-label="__('translation-workbench.page.per_page')"
                 >
                     @foreach ([10, 25, 50, 100] as $pageSize)
                         <flux:select.option

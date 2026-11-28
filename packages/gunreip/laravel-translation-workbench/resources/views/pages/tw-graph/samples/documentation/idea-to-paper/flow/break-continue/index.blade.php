@@ -108,27 +108,27 @@
             <flux:table.row>
                 <flux:table.cell>{{ __('BREAK in WHILE') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Conditional early exit joins the normal loop exit.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('CONTINUE in WHILE') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Skip remaining actions and return to the condition.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('CONTINUE in FOR') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Execute the update before rechecking the condition.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Nested loops') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Show the innermost loop as the target.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('TRY / FINALLY with BREAK or CONTINUE') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Execute FINALLY before transferring control.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
         </flux:table.rows>
     </flux:table>

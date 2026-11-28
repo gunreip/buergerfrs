@@ -48,10 +48,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Status') }}
+                    {{ __('ui.state.status') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Status')"
+                    :heading="__('ui.state.status')"
                     :text="__('Status of the case')"
                 />
             </flux:tooltip>

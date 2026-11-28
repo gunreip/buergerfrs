@@ -78,6 +78,19 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
 
             return new SourceReplacementWriter($connection, base_path(), lang_path(), $app->make(TranslationWorkbenchScanner::class));
         });
+        $this->app->scoped(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class, function ($app) {
+            $database = $app->make(GenerationDatabase::class);
+            $connection = $database->connection();
+            $database->verify($connection);
+
+            return new \Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow(
+                $connection,
+                $app->make(GenerationEditor::class),
+                $app->make(GenerationPublisher::class),
+                $app->make(SourceReplacementWriter::class),
+                new \Gunreip\TranslationWorkbench\Generation\CompleteRescanWriter($connection, $app->make(TranslationWorkbenchScanner::class)),
+            );
+        });
         $this->mergeConfigFrom(
             __DIR__.'/../config/translation-workbench.php',
             'translation-workbench',

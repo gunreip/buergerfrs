@@ -10,7 +10,8 @@
 <div
     x-data="{
         names(text) {
-            return [...new Set((text ?? '').match(/(?<![:\p{L}\p{N}_]):[\p{L}_][\p{L}\p{N}_]*/gu) ?? [])];
+            const sequences = (text ?? '').match(/(?<![:\p{L}\p{N}_]):[\p{L}_][\p{L}\p{N}_]*(?:::[\p{L}_][\p{L}\p{N}_]*)*/gu) ?? [];
+            return [...new Set(sequences.flatMap(sequence => sequence.slice(1).split('::').map(name => ':' + name)))];
         },
         get groups() {
             const source = this.names(this.$wire.sourceLanguageValue);

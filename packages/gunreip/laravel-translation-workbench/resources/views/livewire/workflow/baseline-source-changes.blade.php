@@ -37,7 +37,7 @@
                                         <flux:table>
                                             <flux:table.columns>
                                                 <flux:table.column>{{ __('translation-workbench.literal.source_file') }}</flux:table.column>
-                                                <flux:table.column>{{ __('Status') }}</flux:table.column>
+                                                <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
                                                 <flux:table.column>{{ __('Inspect') }}</flux:table.column>
                                             </flux:table.columns>
                                             <flux:table.rows>

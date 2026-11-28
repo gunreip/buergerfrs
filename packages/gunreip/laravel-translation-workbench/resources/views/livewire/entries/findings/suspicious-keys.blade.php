@@ -173,7 +173,7 @@
                                                 size="sm"
                                                 color="{{ ($row['key_review_status'] ?? '') === 'reviewed' ? 'green' : 'amber' }}"
                                             >
-                                                {{ __('Key') }}: {{ $row['key_review_status'] }}
+                                                {{ __('translation-workbench.key.key') }}: {{ $row['key_review_status'] }}
                                             </flux:badge>
                                         @endif
                                         <flux:badge

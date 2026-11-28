@@ -18,7 +18,7 @@
                 <div>
                     <flux:text class="text-zinc-400">
                         {{-- i18n-native: __('ui.labels.name') --}}
-                        {{ __('ui.labels.name') }}
+                        {{ __('translation-workbench.name.name') }}
                     </flux:text>
                     <div class="mt-1 font-semibold text-zinc-100">
                         {{ $editingRoleName }}

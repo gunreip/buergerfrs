@@ -32,7 +32,7 @@
                             <flux:table.column>{{ __('translation-workbench.literal.source_file') }}</flux:table.column>
                             <flux:table.column>{{ __('Questions') }}</flux:table.column>
                             <flux:table.column>{{ __('Preserved findings') }}</flux:table.column>
-                            <flux:table.column>{{ __('Details') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.details.details') }}</flux:table.column>
                         </flux:table.columns>
                         <flux:table.rows>
                             @forelse ($rescanFiles as $file)

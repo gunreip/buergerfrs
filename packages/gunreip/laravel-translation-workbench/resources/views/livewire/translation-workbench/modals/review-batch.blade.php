@@ -3,7 +3,13 @@
     name="workbench-review-batch"
     wire:model="reviewBatchOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading target="decideReviewBatch, openWorkflowReason" />
+    <x-translation-workbench::ui.common.modal-loading
+        :delay="false"
+        :labels="[
+            'decideReviewBatch' => __('Saving decision for selected revisions …'),
+            'openWorkflowReason' => __('Loading workflow reasons …'),
+        ]"
+    />
     @if ($reviewBatch)
         <div class="space-y-4">
             <div class="-mt-1 flex items-start justify-between gap-3 pe-6">
@@ -46,7 +52,7 @@
                         {{-- Table Header Column Language --}}
                         <flux:table.column>
                             <flux:callout.heading>
-                                {{ __('Language') }}
+                                {{ __('admin.translation_list.meta.language') }}
                             </flux:callout.heading>
                         </flux:table.column>
                         {{-- Table Header Column Saved text --}}
@@ -93,7 +99,7 @@
                                             />
                                         </flux:button>
                                         <x-translation-workbench::ui.common.tooltip-content
-                                            :heading="__('Language')"
+                                            :heading="__('admin.translation_list.meta.language')"
                                             :text="$task['context']['locale']"
                                         />
                                     </flux:tooltip>

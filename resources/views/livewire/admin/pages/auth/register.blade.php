@@ -10,7 +10,7 @@
             <!-- Name -->
             <flux:input
                 name="name"
-                :label="__('ui.labels.name')"
+                :label="__('translation-workbench.name.name')"
                 :value="old('name')"
                 type="text"
                 required

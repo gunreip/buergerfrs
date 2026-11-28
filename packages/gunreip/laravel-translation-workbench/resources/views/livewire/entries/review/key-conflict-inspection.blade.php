@@ -8,7 +8,7 @@
             <flux:callout.text>
                 {{ __('Key #:key · Review #:review', ['key' => $pendingSeparation['key_id'], 'review' => $pendingSeparation['review_id']]) }}
             </flux:callout.text>
-            <flux:callout.text class="break-all font-mono">{{ $pendingSeparation['source_key'] ?? __('Literal') }} →
+            <flux:callout.text class="break-all font-mono">{{ $pendingSeparation['source_key'] ?? __('translation-workbench.literal.literal') }} →
                 {{ $pendingSeparation['target_key'] }}</flux:callout.text>
             <flux:callout.text>
                 {{ __('The scanner retains this assignment while the old expression remains in the source. Enter and review the new translations before publication and the targeted code update.') }}
@@ -140,7 +140,7 @@
                                         ->where('link_status', 'active')->where('status', 'active')->unique('id');
                                 @endphp
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <flux:badge size="sm">{{ __('Key') }} #{{ $relatedOwner['id'] }}</flux:badge>
+                                    <flux:badge size="sm">{{ __('translation-workbench.key.key') }} #{{ $relatedOwner['id'] }}</flux:badge>
                                     @forelse ($relatedFindings as $relatedFinding)
                                         @if ((int) $relatedFinding['id'] === (int) ($translationKeyFindingId ?? 0))
                                             <flux:badge size="sm" color="sky">Finding #{{ $relatedFinding['id'] }} · {{ __('Opened finding') }}</flux:badge>
@@ -189,12 +189,12 @@
                         </flux:table.column>
                         <flux:table.column>
                             <flux:callout.heading>
-                                {{ __('Status') }}
+                                {{ __('ui.state.status') }}
                             </flux:callout.heading>
                         </flux:table.column>
                         <flux:table.column>
                             <flux:callout.heading>
-                                {{ __('Review status') }}
+                                {{ __('translation-workbench.review.review_status') }}
                             </flux:callout.heading>
                         </flux:table.column>
                         <flux:table.column>

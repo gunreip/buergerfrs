@@ -74,7 +74,7 @@ class TabStatusDot extends Component
         return match ($status ?? $this->status()) {
             'error' => __('view.components.ui.form.tab_status_dot.validation_errors'),
             'missing-required' => __('view.components.ui.form.tab_status_dot.missing_required_fields'),
-            'complete' => __('view.components.ui.form.tab_status_dot.complete'),
+            'complete' => __('translation-workbench.complete.complete'),
             'partial' => __('view.components.ui.form.tab_status_dot.partially_filled'),
             default => __('view.components.ui.form.tab_status_dot.empty'),
         };

@@ -48,7 +48,7 @@
             {{-- Table of Scanner Runs Files Found --}}
             <flux:table.column align="end">{{ __('Files found') }}</flux:table.column>
             {{-- Table of Scanner Runs Paths --}}
-            <flux:table.column align="end">{{ __('Paths') }}</flux:table.column>
+            <flux:table.column align="end">{{ __('translation-workbench.tw-graph.paths') }}</flux:table.column>
             {{-- Table of Scanner Runs Patterns --}}
             <flux:table.column align="end">{{ __('Patterns') }}</flux:table.column>
             {{-- Table of Scanner Runs Size --}}

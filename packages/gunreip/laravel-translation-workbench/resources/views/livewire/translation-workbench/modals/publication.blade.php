@@ -3,19 +3,27 @@
     name="generation-publication-confirmation"
     wire:model="publicationOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading target="previewClosure, closePublication" />
+    <x-translation-workbench::ui.common.modal-loading
+        :delay="false"
+        :labels="[
+            'publish' => __('translation-workbench.modals.publishing_language_files'),
+            'previewClosure' => __('Preparing publication closure preview …'),
+            'closePublication' => __('Closing publication …'),
+            'openWorkflowReason' => __('Loading workflow reasons …'),
+        ]"
+    />
     @if ($publication)
         @php
             [$publicationStatusLabel, $publicationStatusColor] = match ($publication['state']) {
                 'prepared' => [__('Prepared'), 'sky'],
                 'writing' => [__('Publishing'), 'blue'],
                 'interrupted' => [__('Interrupted'), 'red'],
-                'complete' => [__('Complete'), 'green'],
+                'complete' => [__('translation-workbench.complete.complete'), 'green'],
                 'closed' => [__('Closed'), 'amber'],
                 default => [__('Unknown status'), 'zinc'],
             };
             $publicationStatusDetails = [
-                ['label' => __('Status'), 'value' => $publicationStatusLabel],
+                ['label' => __('ui.state.status'), 'value' => $publicationStatusLabel],
                 ['label' => __('Publication run ID'), 'value' => $publication['run']],
             ];
             if ($publication['error']) {
@@ -23,7 +31,8 @@
             }
         @endphp
         <div
-            class="relative space-y-4"
+            class="space-y-4"
+            x-bind:inert="publishing"
             x-data="{
                 publishing: false,
                 async confirmPublication() {
@@ -43,14 +52,6 @@
                 }
             }"
         >
-            <x-ui.loading.lazy-indicator
-                data-workbench-modal-loading
-                role="status"
-                style="display: none"
-                x-show="publishing"
-                :overlay="true"
-                :text="__('translation-workbench.modals.publishing_language_files')"
-            />
             <flux:heading
                 class="flex items-center justify-between gap-2"
                 size="xl"
@@ -113,14 +114,14 @@
                         :heading="__('Current user information')"
                         :rows="[
                             ['label' => __('User ID'), 'value' => '#' . $publication['actor']],
-                            ['label' => __('Name'), 'value' => $publicationActor['name'] ?? __('Unavailable')],
-                            ['label' => __('Email'), 'value' => $publicationActor['email'] ?? __('Unavailable')],
+                            ['label' => __('translation-workbench.name.name'), 'value' => $publicationActor['name'] ?? __('translation-workbench.unavailable.unavailable')],
+                            ['label' => __('Email'), 'value' => $publicationActor['email'] ?? __('translation-workbench.unavailable.unavailable')],
                             [
                                 'label' => __('Current roles'),
                                 'value' => $publicationActor
                                     ? (implode(', ', $publicationActor['roles']) ?:
                                     __('No roles assigned'))
-                                    : __('Unavailable'),
+                                    : __('translation-workbench.unavailable.unavailable'),
                             ],
                         ]"
                     />
@@ -144,7 +145,7 @@
                         <flux:table.column>
                             <flux:tooltip>
                                 <flux:callout.heading class="ml-2">
-                                    {{ __('Key') }}
+                                    {{ __('translation-workbench.key.key') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Translation key ID')"
@@ -158,10 +159,10 @@
                         <flux:table.column>
                             <flux:tooltip>
                                 <flux:callout.heading>
-                                    {{ __('Language') }}
+                                    {{ __('admin.translation_list.meta.language') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Language')"
+                                    :heading="__('admin.translation_list.meta.language')"
                                     :text="__(
                                         'Display of the language code for the language and/or language variants translation revision being published. This is the locale code of the language file being written.',
                                     )"
@@ -214,10 +215,10 @@
                         <flux:table.column>
                             <flux:tooltip>
                                 <flux:callout.heading>
-                                    {{ __('Translation') }}
+                                    {{ __('translation-workbench.translation.translation') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Translation')"
+                                    :heading="__('translation-workbench.translation.translation')"
                                     :text="__(
                                         'Approved translation revision selected for this publication. This is the planned value; the column alone does not confirm that it has already been written.',
                                     )"
@@ -228,10 +229,10 @@
                         <flux:table.column align="center">
                             <flux:tooltip>
                                 <flux:callout.heading class="mr-2">
-                                    {{ __('Status') }}
+                                    {{ __('ui.state.status') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Status')"
+                                    :heading="__('ui.state.status')"
                                     :text="__(
                                         'Compares the entire current language file with this publication plan. Green: matches the planned result. Sky: still matches the initial version. Red: differs from both versions. Select the status icon for details.',
                                     )"
@@ -410,7 +411,7 @@
                                         <x-translation-workbench::ui.common.text-preview
                                             :text="$change['after']"
                                             :length="45"
-                                            :heading="__('Translation')"
+                                            :heading="__('translation-workbench.translation.translation')"
                                         />
                                     @endif
                                 </flux:table.cell>
@@ -515,7 +516,7 @@
                         </flux:callout.text>
                         @include(
                             'translation-workbench::livewire.translation-workbench.shared.reason-select',
-                            ['reasonField' => 'closureReason', 'reasonLabel' => __('Reason for closure')]
+                            ['reasonField' => 'closureReason', 'reasonLabel' => __('translation-workbench.closure.reason_for_closure')]
                         )
                         <flux:button.group>
                             <flux:button
@@ -533,7 +534,7 @@
                                 variant="filled"
                                 wire:click="closePublication"
                             >
-                                {{ __('Confirm closure') }}
+                                {{ __('translation-workbench.closure.confirm_closure') }}
                             </flux:button>
                         </flux:button.group>
                     </flux:callout>

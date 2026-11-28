@@ -41,7 +41,7 @@
                         side="right"
                         color="zinc"
                         :label="[
-                            'text' => [__('Flow')],
+                            'text' => [__('translation-workbench.tw-graph.flow')],
                             'width' => 'halfLong',
                             'align' => 'left',
                             'tooltip' => __('Control structures, their sub-tabs and saved examples.'),

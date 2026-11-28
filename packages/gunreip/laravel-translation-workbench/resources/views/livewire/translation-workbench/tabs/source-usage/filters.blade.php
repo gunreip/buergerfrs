@@ -24,7 +24,7 @@
     <x-slot name="context">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Review status')"
+                :heading="__('translation-workbench.review.review_status')"
                 :text="__('Open decisions shows cases awaiting a source usage decision. All cases including decisions also shows cases with a saved decision.')"
             />
             <flux:input.group>
@@ -62,7 +62,7 @@
                     variant="listbox"
                     options:class="min-w-48"
                     wire:model.live="perPage"
-                    :aria-label="__('Per page')"
+                    :aria-label="__('translation-workbench.page.per_page')"
                 >
                     @foreach ([10, 25, 50, 100] as $pageSize)
                         <flux:select.option

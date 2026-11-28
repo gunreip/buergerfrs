@@ -76,10 +76,10 @@
                         wire:click="sortBy('key')"
                     >
                         <x-ui.tooltip.trigger
-                            :title="__('admin.translation_list.table.key')"
+                            :title="__('translation-workbench.key.key')"
                             :text="__('Key of the fallback report, useful for tracking and reference.')"
                         >
-                            {{ __('admin.translation_list.table.key') }}
+                            {{ __('translation-workbench.key.key') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
 

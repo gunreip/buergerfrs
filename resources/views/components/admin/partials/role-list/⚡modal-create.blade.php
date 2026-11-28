@@ -26,7 +26,7 @@
             <flux:input
                 type="text"
                 {{-- i18n-native: __('ui.labels.name') --}}
-                label="{{ __('ui.labels.name') }}"
+                label="{{ __('translation-workbench.name.name') }}"
                 wire:model.live="creatingRoleName"
                 {{-- i18n-native: __('admin.roles.modals.create.name_placeholder') --}}
                 placeholder="{{ __('admin.roles.modals.create.name_placeholder') }}"

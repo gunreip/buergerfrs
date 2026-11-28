@@ -41,10 +41,10 @@
                         wire:click="sortBy('name')"
                     >
                         <x-ui.tooltip.trigger
-                            :title="__('ui.labels.name')"
+                            :title="__('translation-workbench.name.name')"
                             :text="__('Name of the country, useful for identification and reference.')"
                         >
-                            {{ __('ui.labels.name') }}
+                            {{ __('translation-workbench.name.name') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
 

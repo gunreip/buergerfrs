@@ -45,7 +45,7 @@
     <x-slot name="context">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Language')"
+                :heading="__('admin.translation_list.meta.language')"
                 :text="__('Show approved revisions waiting for publication in the selected language. A regional variant is a separate language entry. Choose All languages to remove this filter.')"
             />
             <flux:input.group>
@@ -86,7 +86,7 @@
                     variant="listbox"
                     options:class="min-w-48"
                     wire:model.live="publicationPerPage"
-                    :aria-label="__('Per page')"
+                    :aria-label="__('translation-workbench.page.per_page')"
                 >
                     @foreach ([10, 25, 50, 100] as $pageSize)
                         <flux:select.option

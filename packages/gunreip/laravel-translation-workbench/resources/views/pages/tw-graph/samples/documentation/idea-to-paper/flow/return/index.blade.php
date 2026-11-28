@@ -72,32 +72,32 @@
             <flux:table.row>
                 <flux:table.cell>{{ __('Guard clause') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Early fallback return and normal final return.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Multiple guards') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Independent early exits before the main action.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('RETURN from a loop') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Exit the function from inside WHILE or FOREACH.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('RETURN from nested control flow') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Exit all enclosing control structures within the current function.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('RETURN with FINALLY') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Evaluate the return value, execute cleanup, then return to the caller.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('RETURN without a value') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('End a procedure or void function; explain language differences.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
         </flux:table.rows>
     </flux:table>

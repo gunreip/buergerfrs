@@ -106,52 +106,52 @@
             <flux:table.row>
                 <flux:table.cell>{{ __('THROW to matching CATCH') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Skip the remaining TRY body, handle the exception, then continue.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Propagation to outer CATCH') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('An inner scope has no matching handler; an outer CATCH handles the exception.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('RETHROW after logging') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('The handler logs and rethrows the exception to its caller.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('FINALLY during propagation') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Cleanup runs before the exception reaches the outer handler.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('THROW in FINALLY replaces RETURN') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('A cleanup exception cancels the pending return before it reaches the caller.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('THROW in FINALLY replaces an exception') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Compare the original error with the cleanup error and preserve its cause where supported.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('RETURN inside FINALLY') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Language-specific replacement of a pending return or exception; not supported in every language.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('Unhandled exception') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('FINALLY runs, then the exception leaves the shown call without a matching CATCH or normal continuation.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('THROW inside FOREACH') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('An invalid item leaves the whole iteration and reaches an outer CATCH; remaining items are skipped.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
             <flux:table.row>
                 <flux:table.cell>{{ __('CATCH inside FOREACH') }}</flux:table.cell>
                 <flux:table.cell class="whitespace-normal">{{ __('Handle an invalid item inside its iteration and continue processing the remaining items.') }}</flux:table.cell>
-                <flux:table.cell><flux:badge color="green">{{ __('Complete') }}</flux:badge></flux:table.cell>
+                <flux:table.cell><flux:badge color="green">{{ __('translation-workbench.complete.complete') }}</flux:badge></flux:table.cell>
             </flux:table.row>
         </flux:table.rows>
     </flux:table>

@@ -1197,9 +1197,22 @@ class GenerationEditor
     public function workflowReasons(string $kind): array
     {
         if ($kind === 'source') {
-            return $this->query("SELECT result->>'reason' AS reason FROM translation_workbench_operations
-                WHERE kind='source_replacement_prepared' AND length(trim(result->>'reason')) BETWEEN 3 AND 2000
-                GROUP BY result->>'reason' ORDER BY max(completed_at) DESC LIMIT 100")->fetchAll(PDO::FETCH_COLUMN);
+            return $this->query(<<<'SQL'
+                SELECT prepared.result->>'reason' AS reason
+                FROM translation_workbench_operations prepared
+                WHERE prepared.kind='source_replacement_prepared'
+                    AND length(trim(prepared.result->>'reason')) BETWEEN 3 AND 2000
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM translation_workbench_operations workflow
+                        CROSS JOIN LATERAL jsonb_array_elements(workflow.result->'selection') AS item
+                        WHERE workflow.kind='automatic_workflow_started'
+                            AND workflow.result->>'applySource'='true'
+                            AND item->>'source'=prepared.result->>'batch'
+                    )
+                GROUP BY prepared.result->>'reason'
+                ORDER BY max(prepared.completed_at) DESC LIMIT 100
+                SQL)->fetchAll(PDO::FETCH_COLUMN);
         }
         if ($kind === 'publication') {
             return $this->query("SELECT plan::jsonb->>'reason' AS reason FROM translation_workbench_publication_runs p
@@ -1551,6 +1564,38 @@ class GenerationEditor
         return compact('verified', 'confirmed', 'finished');
     }
 
+    /** Current scan evidence for keys displayed in an automatic workflow result. */
+    public function sourceScanStatusForKeys(array $keys): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+
+        $marks = implode(',', array_fill(0, count($keys), '?'));
+        $rows = $this->query(self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND l.key_id IN ($marks)", $keys)
+            ->fetchAll(PDO::FETCH_ASSOC);
+        $changedKeys = [];
+        $verified = $this->verifiedAssignedOccurrences($rows, static function (array $row, RuntimeException $error) use (&$changedKeys) {
+            if (in_array($error->getMessage(), [SourceReplacementPreview::POSITION_CHANGED, SourceReplacementPreview::OCCURRENCE_CHANGED], true)) {
+                $changedKeys[$row['key_id']] = true;
+            }
+        });
+        $verifiedIds = array_fill_keys(array_column($verified, 'id'), true);
+        $confirmedIds = array_fill_keys($this->scanConfirmedFindingIds($verified), true);
+        $statuses = array_fill_keys($keys, 'needs_review');
+        foreach (collect($rows)->groupBy('key_id') as $key => $findings) {
+            if ($findings->every(fn ($row) => isset($confirmedIds[$row['id']]))) {
+                $statuses[$key] = 'confirmed';
+            } elseif ($findings->every(fn ($row) => isset($verifiedIds[$row['id']]))) {
+                $statuses[$key] = 'awaiting_scan';
+            } elseif (isset($changedKeys[$key])) {
+                $statuses[$key] = 'source_changed';
+            }
+        }
+
+        return $statuses;
+    }
+
     public function sourceReplacementPage(string $search, int $page, int $perPage = 25, string $sort = 'finding', string $direction = 'asc', bool $caseSensitive = false, bool $wholeWord = false, string $findingId = '', string $keyId = '', bool $completed = false, string $target = 'en', bool $includeAwaitingScan = false): LengthAwarePaginator
     {
         $columns = ['finding' => 'f.id', 'key_id' => 'l.key_id', 'key' => 'n.full_name', 'source' => 's.path', 'expression' => 'f.raw_expression'];
@@ -1676,7 +1721,7 @@ class GenerationEditor
         return array_column(array_filter($assigned, fn ($row) => isset($publishedKeys[$row['key_id']])), 'id');
     }
 
-    private function verifiedAssignedOccurrences(array $assigned): array
+    private function verifiedAssignedOccurrences(array $assigned, ?callable $onUnverified = null): array
     {
         $verified = [];
         $source = new SourceReplacementPreview;
@@ -1689,7 +1734,10 @@ class GenerationEditor
                 if ($check['already_set']) {
                     $verified[] = ['id' => $row['id'], 'path' => $row['path'], 'hash' => $check['source_sha256']];
                 }
-            } catch (RuntimeException) {
+            } catch (RuntimeException $error) {
+                if ($onUnverified !== null) {
+                    $onUnverified($row, $error);
+                }
                 // An unavailable or changed source belongs in the replacement worklist.
             }
         }

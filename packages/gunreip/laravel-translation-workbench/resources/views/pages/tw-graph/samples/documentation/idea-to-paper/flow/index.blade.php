@@ -1,4 +1,4 @@
-<flux:heading size="lg">{{ __('Flow') }}</flux:heading>
+<flux:heading size="lg">{{ __('translation-workbench.tw-graph.flow') }}</flux:heading>
 <flux:text>{{ __('Flow components assemble connected process steps, decisions and conditional branches. Each example remains individually authored.') }}</flux:text>
 
 <flux:tab.group class="mt-4 min-w-0 max-w-full">

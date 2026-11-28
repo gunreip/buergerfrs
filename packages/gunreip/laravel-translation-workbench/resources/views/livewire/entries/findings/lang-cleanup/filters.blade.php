@@ -232,7 +232,7 @@
             <x-ui.table.per-page-selector
                 id="translation-workbench-lang-cleanup-per-page"
                 name="translation-workbench-lang-cleanup-per-page"
-                label="{{ __('Per page') }}"
+                label="{{ __('translation-workbench.page.per_page') }}"
             />
         </div>
     </div>

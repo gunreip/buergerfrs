@@ -58,7 +58,7 @@
                 <x-translation-workbench::ui.common.per-page-prefix />
                 <flux:select
                     class="w-32"
-                    :aria-label="__('Per page')"
+                    :aria-label="__('translation-workbench.page.per_page')"
                     variant="listbox"
                     options:class="min-w-48"
                     wire:model.live="sourceReplacementPerPage"

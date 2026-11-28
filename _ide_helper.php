@@ -27053,7 +27053,7 @@ namespace App\Livewire\Admin {
     class TranslationLangBallast extends \Livewire\Component {
             }
     /**
-     * Read-only statistics dashboard for translation coverage and key health.
+     * Read-only statistics for the current Translation Workbench.
      *
      */
     class TranslationStatistics extends \Livewire\Component {

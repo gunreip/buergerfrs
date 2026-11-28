@@ -20,10 +20,10 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading class="ml-2">
-                        {{ __('Key') }}
+                        {{ __('translation-workbench.key.key') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Key')"
+                        :heading="__('translation-workbench.key.key')"
                         :text="__(
                             'The ID of the translation key record and its full translation key, including a namespace when present. This is the key ID, not a finding ID.',
                         )"
@@ -39,10 +39,10 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Language') }}
+                        {{ __('admin.translation_list.meta.language') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Language')"
+                        :heading="__('admin.translation_list.meta.language')"
                         :text="__(
                             'The language of the saved translation awaiting review. The number after the language is the revision ID identifying the exact saved text being reviewed.',
                         )"
@@ -72,10 +72,10 @@
             <flux:table.column>
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Status') }}
+                        {{ __('ui.state.status') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Status')"
+                        :heading="__('ui.state.status')"
                         :text="__(
                             'A Shared key badge means multiple active findings use this translation key. Reviewing this language revision applies to all of those findings.',
                         )"

@@ -286,7 +286,7 @@
         {{-- Overview Paths --}}
         <x-translation-workbench::ui.common.overview-structure-layout
             section="paths"
-            :heading="__('Paths')"
+            :heading="__('translation-workbench.tw-graph.paths')"
             :override-file="$overviewOverrideFiles['paths'] ?? null"
             :structure-text="$sectionDescriptions['structure']['paths'] ?? null"
             :data-text="$sectionDescriptions['data']['paths'] ?? null"
@@ -295,7 +295,7 @@
         {{-- Overview Strang-trunk --}}
         <x-translation-workbench::ui.common.overview-structure-layout
             section="strang-trunk"
-            :heading="__('Strang Trunk')"
+            :heading="__('translation-workbench.tw-graph.strang_trunk')"
             :override-file="$overviewOverrideFiles['strang-trunk'] ?? null"
             :structure-text="$sectionDescriptions['structure']['strang-trunk'] ?? null"
             :data-text="$sectionDescriptions['data']['strang-trunk'] ?? null"
@@ -304,7 +304,7 @@
         {{-- Overview Strang-merge --}}
         <x-translation-workbench::ui.common.overview-structure-layout
             section="strang-merge"
-            :heading="__('Strang Merge')"
+            :heading="__('translation-workbench.tw-graph.strang_merge')"
             :override-file="$overviewOverrideFiles['strang-merge'] ?? null"
             :structure-text="$sectionDescriptions['structure']['strang-merge'] ?? null"
             :data-text="$sectionDescriptions['data']['strang-merge'] ?? null"
@@ -313,7 +313,7 @@
         {{-- Overview Strang-branch --}}
         <x-translation-workbench::ui.common.overview-structure-layout
             section="strang-branch"
-            :heading="__('Strang Branch')"
+            :heading="__('translation-workbench.tw-graph.strang_branch')"
             :override-file="$overviewOverrideFiles['strang-branch'] ?? null"
             :structure-text="$sectionDescriptions['structure']['strang-branch'] ?? null"
             :data-text="$sectionDescriptions['data']['strang-branch'] ?? null"
@@ -322,7 +322,7 @@
         {{-- Overview Strang-rekey --}}
         <x-translation-workbench::ui.common.overview-structure-layout
             section="strang-rekey"
-            :heading="__('Strang Rekey')"
+            :heading="__('translation-workbench.tw-graph.strang_rekey')"
             :override-file="$overviewOverrideFiles['strang-rekey'] ?? null"
             :structure-text="$sectionDescriptions['structure']['strang-rekey'] ?? null"
             :data-text="$sectionDescriptions['data']['strang-rekey'] ?? null"
@@ -331,7 +331,7 @@
         {{-- Overview Flow --}}
         <x-translation-workbench::ui.common.overview-structure-layout
             section="flow"
-            :heading="__('Flow')"
+            :heading="__('translation-workbench.tw-graph.flow')"
             :override-file="$overviewOverrideFiles['flow'] ?? null"
             :structure-text="$sectionDescriptions['structure']['flow'] ?? null"
             :data-text="$sectionDescriptions['data']['flow'] ?? null"

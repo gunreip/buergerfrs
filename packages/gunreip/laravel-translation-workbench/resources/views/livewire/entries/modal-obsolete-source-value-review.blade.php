@@ -136,7 +136,7 @@
 
                         @if ($possibleMatchingEntry['key_id'])
                             <flux:badge size="sm">
-                                {{ __('Key') }} #{{ $possibleMatchingEntry['key_id'] }}
+                                {{ __('translation-workbench.key.key') }} #{{ $possibleMatchingEntry['key_id'] }}
                             </flux:badge>
                         @endif
 
@@ -212,7 +212,7 @@
                     variant="ghost"
                     wire:click="closeObsoleteSourceValueReview"
                 >
-                    {{ __('ui.button.cancel.cancel') }}
+                    {{ __('translation-workbench.cancel.cancel') }}
                 </flux:button>
 
                 <flux:button

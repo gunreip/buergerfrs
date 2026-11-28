@@ -46,7 +46,7 @@
                         :label="__('Translation key record ID')"
                         :item="$workflowStatus['finding']['key_id']
                             ? '#' . $workflowStatus['finding']['key_id']
-                            : __('Not assigned')"
+                            : __('translation-workbench.assigned.not_assigned')"
                     />
 
                     <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.source.source')">

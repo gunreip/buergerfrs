@@ -1646,7 +1646,7 @@
                             </dd>
                         </div>
                         <div>
-                            <dt class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('Literal') }}</dt>
+                            <dt class="font-medium text-zinc-500 dark:text-zinc-400">{{ __('translation-workbench.literal.literal') }}</dt>
                             <dd class="wrap-anywhere text-zinc-900 dark:text-zinc-100">
                                 {{ $twGraphDataDrivenInspectFinding->get('literal_text') ?: $twGraphDataDrivenInspectFinding->get('literal_text_suggested') ?: __('n/a') }}
                             </dd>

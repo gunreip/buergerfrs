@@ -82,7 +82,7 @@
                                 <flux:accordion.item>
                                     <flux:accordion.heading>
                                         <flux:callout.heading icon="eye">
-                                            {{ __('Show scan results') }}
+                                            {{ __('translation-workbench.results.show_scan_results') }}
                                         </flux:callout.heading>
                                     </flux:accordion.heading>
                                     <flux:accordion.content>

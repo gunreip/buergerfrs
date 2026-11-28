@@ -1,7 +1,7 @@
 <flux:callout
     color="sky"
     icon="replace-all"
-    :heading="__('Selected findings')"
+    :heading="__('translation-workbench.findings.selected_findings')"
 >
     <x-translation-workbench::ui.common.details>
         <x-translation-workbench::ui.common.details.item
@@ -56,7 +56,7 @@
             {{-- Table Header Column Proposed Source Call --}}
             <flux:table.column>
                 <flux:callout.heading>
-                    {{ __('Status') }}
+                    {{ __('ui.state.status') }}
                 </flux:callout.heading>
             </flux:table.column>
             {{-- Table Header Column Status --}}

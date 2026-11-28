@@ -2016,7 +2016,7 @@ class TranslationWorkbenchRawData extends Component
             __('Section') => $this->keysSegmentSection,
             __('Context') => $this->keysSegmentContext,
             __('Extra') => $this->keysSegmentExtra,
-            __('Name') => $this->keysSegmentName,
+            __('translation-workbench.name.name') => $this->keysSegmentName,
         ])
             ->map(static function (string $value, string $label): array {
                 $selected = ! in_array($value, ['', 'all'], true);

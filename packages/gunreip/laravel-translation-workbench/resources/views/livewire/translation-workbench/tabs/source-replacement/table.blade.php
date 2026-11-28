@@ -155,10 +155,10 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Captured expression') }}
+                        {{ __('translation-workbench.expression.captured_expression') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Captured expression')"
+                        :heading="__('translation-workbench.expression.captured_expression')"
                         :text="__('The translation call recorded when this source occurrence was captured.')"
                     />
                 </flux:tooltip>
@@ -352,7 +352,7 @@
                                         'already_set' => __('Assigned key already in source'),
                                         'scan_move' => __('Move detected — save scan'),
                                         'scan_surplus' => __('Surplus finding — archive when saving the scan'),
-                                        'scan_required' => __('translation-workbench.buttons.run_new_scan'),
+                                        'scan_required' => __('Source position changed'),
                                         'possible_move' => __('Possible move'),
                                         'source_unavailable' => __('Source unavailable'),
                                         'source_changed' => __('Changed during check'),
@@ -369,7 +369,13 @@
                                         @if ($task['check_state'] === 'ready')
                                             <p>{{ __('This check confirms this source occurrence only. The replacement preview also checks other findings in the same file and whether the selected changes can be applied safely.') }}</p>
                                         @endif
-                                        <p>{{ __('Captured position') }}:
+                                        @if ($task['check_state'] === 'scan_required')
+                                            <p>{{ __('The captured call no longer matches at the recorded position.') }}</p>
+                                            @if (($task['raw_source_code_literal'] ?? null) === $task['full_name'])
+                                                <p>{{ __('This finding was already captured with its assigned translation key.') }}</p>
+                                            @endif
+                                        @endif
+                                        <p>{{ __('translation-workbench.position.captured_position') }}:
                                             {{ $task['source_line'] }}:{{ $task['source_column'] }}</p>
                                         @if (!empty($task['planned_position']))
                                             <p>{{ __('New position after saving the scan') }}:
@@ -382,7 +388,7 @@
                                     </div>
                                 </x-translation-workbench::ui.common.tooltip-content>
                             </flux:tooltip>
-                            @if ($task['needs_scan'] ?? false)
+                            @if ($task['check_state'] === 'scan_required' || ($task['needs_scan'] ?? false))
                                 <flux:badge
                                     size="sm"
                                     color="amber"

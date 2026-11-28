@@ -239,7 +239,7 @@
                                                 {{-- Captured Expression --}}
                                                 <flux:table.column>
                                                     <flux:callout.heading>
-                                                        {{ __('Captured expression') }}
+                                                        {{ __('translation-workbench.expression.captured_expression') }}
                                                     </flux:callout.heading>
                                                 </flux:table.column>
                                             </flux:table.columns>

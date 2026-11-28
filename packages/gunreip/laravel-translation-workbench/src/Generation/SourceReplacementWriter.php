@@ -262,13 +262,13 @@ class SourceReplacementWriter
         return $next(0);
     }
 
-    public function prepareBatch(int $key, array $ids, string $expected, int $actor, string $reason): string
+    public function prepareBatch(int $key, array $ids, string $expected, int $actor, string $reason, ?string $run = null): string
     {
         if ($actor < 1 || trim($reason) === '') throw new RuntimeException('Actor and reason required.');
         $draft = $this->batchDraft($key, $ids);
         $preview = $this->batchPreview($draft);
         if (!$draft['ready'] || !hash_equals($expected, $preview['fingerprint'])) throw new RuntimeException('The group preview changed or is blocked. Reopen the preview.');
-        $run = (string) Str::uuid();
+        $run ??= (string) Str::uuid();
         $this->lockedFiles(array_keys($draft['plans']), fn () => (new BaselineOperation($this->db))->run($run, 'source_replacement_batch_prepared',
             [$expected, $actor, $reason], function () use ($draft, $preview, $run, $actor, $reason) {
                 $this->databaseLock();
@@ -383,6 +383,27 @@ class SourceReplacementWriter
             }
             return ['key' => $plan['preview']['key_id'], 'successors' => $successors];
         });
+    }
+
+    /** Latest committed replacement bytes for the files written by these batches. */
+    public function appliedFileHashesForBatches(array $batches): array
+    {
+        return $this->q(<<<'SQL'
+            SELECT DISTINCT ON (prepared.result->>'path')
+                prepared.result->>'path' AS path, encode(sha256(convert_to(prepared.result->>'after', 'UTF8')), 'hex') AS hash
+            FROM translation_workbench_operations batch
+            CROSS JOIN LATERAL jsonb_array_elements(batch.result->'files') AS file
+            JOIN translation_workbench_operations prepared
+                ON prepared.id=(file->>'run')::uuid AND prepared.kind='source_replacement_prepared'
+            JOIN translation_workbench_operations applied
+                ON applied.id=(prepared.result->>'finish')::uuid AND applied.kind='source_replacement_applied'
+            JOIN translation_workbench_events evidence
+                ON evidence.operation_id=applied.id AND evidence.event_type='source_rewrite_reconciled'
+            WHERE batch.kind='source_replacement_batch_prepared'
+                AND batch.id IN (SELECT value::uuid FROM jsonb_array_elements_text(?::jsonb))
+                AND prepared.result->>'before' IS DISTINCT FROM prepared.result->>'after'
+            ORDER BY prepared.result->>'path', evidence.id DESC
+            SQL, [json_encode($batches, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     private function plan(string $run): array

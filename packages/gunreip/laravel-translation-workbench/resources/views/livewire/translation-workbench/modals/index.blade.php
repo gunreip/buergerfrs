@@ -1,4 +1,7 @@
 @include('translation-workbench::livewire.translation-workbench.modals.finding-editor')
+@if ($automaticWorkflowOpen)
+    @include('translation-workbench::livewire.translation-workbench.modals.automatic-workflow')
+@endif
 @include('translation-workbench::livewire.translation-workbench.modals.shared-findings')
 @include('translation-workbench::livewire.translation-workbench.modals.assignment-confirmation')
 @include('translation-workbench::livewire.translation-workbench.modals.assignment-reason')

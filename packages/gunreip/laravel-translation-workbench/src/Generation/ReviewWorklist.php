@@ -97,13 +97,13 @@ final class ReviewWorklist
         return RevisionReviewContext::snapshot($this->db, $revision);
     }
 
-    public function submit(array $expected, int $actor): array
+    public function submit(array $expected, int $actor, string $reason = 'Submitted saved revision for review.'): array
     {
         if ($actor < 1 || $expected === []) {
             throw new RuntimeException('Saved revisions and an actor are required.');
         }
         $operation = (string) Str::uuid();
-        return (new BaselineOperation($this->db))->run($operation, 'submit_revisions', [$expected, $actor], function () use ($operation, $expected, $actor) {
+        return (new BaselineOperation($this->db))->run($operation, 'submit_revisions', [$expected, $actor, $reason], function () use ($operation, $expected, $actor, $reason) {
             $submitted = [];
             foreach ($expected as $revision => $fingerprint) {
                 $key = $this->query('SELECT s.key_id FROM translation_workbench_value_revisions r JOIN translation_workbench_value_slots s ON s.id=r.slot_id WHERE r.id=?', [$revision])->fetchColumn();
@@ -124,7 +124,7 @@ final class ReviewWorklist
                     continue;
                 }
                 $this->query('INSERT INTO translation_workbench_events(operation_id,event_index,event_type,actor_id,reason,details) VALUES (?,?,?,?,?,?::jsonb)',
-                    [$operation, count($submitted), 'revision_submitted', $actor, 'Submitted saved revision for review.',
+                    [$operation, count($submitted), 'revision_submitted', $actor, $reason,
                         json_encode(['revision' => (int) $revision, 'context' => $snapshot['context']], JSON_THROW_ON_ERROR)]);
                 $submitted[] = (int) $revision;
             }

@@ -35,7 +35,7 @@
                                 <span class="w-8">
                                     {{ $loop->index + 1 }})
                                 </span>
-                                {{ __('Key') }} #{{ $owner['key_id'] }}
+                                {{ __('translation-workbench.key.key') }} #{{ $owner['key_id'] }}
                                 <span>
                                     ({{ count($owner['findings']) }} {{ __('translation-workbench.tabs.findings') }})
                                 </span>

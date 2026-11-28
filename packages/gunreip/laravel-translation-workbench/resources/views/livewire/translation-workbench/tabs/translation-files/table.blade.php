@@ -14,7 +14,7 @@
         {{-- Table Header Row Column Language --}}
         <flux:table.column>
             <flux:callout.heading>
-                {{ __('Language') }}
+                {{ __('admin.translation_list.meta.language') }}
             </flux:callout.heading>
         </flux:table.column>
         {{-- Table Header Row Column File --}}
@@ -54,7 +54,7 @@
         {{-- Table Header Row Column Status --}}
         <flux:table.column>
             <flux:callout.heading>
-                {{ __('Status') }}
+                {{ __('ui.state.status') }}
             </flux:callout.heading>
         </flux:table.column>
         {{-- Table Header Row Column Actions --}}
@@ -212,7 +212,7 @@
                                 size="sm"
                                 wire:click="showTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
                             >
-                                {{ __('Details') }}
+                                {{ __('translation-workbench.details.details') }}
                             </flux:button>
                         </flux:button.group>
                         @if ($file['status'] === 'allowed' && !$file['error'])
@@ -220,21 +220,20 @@
                                 <flux:button
                                     size="sm"
                                     square
-                                    wire:click="sortTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                    wire:confirm="{{ __('Sort the keys in this language file alphabetically? Option groups keep their order.') }}"
+                                    aria-label="{{ __('translation-workbench.sort.sort_language_file') }}"
+                                    wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
                                     wire:loading.attr="disabled"
-                                    wire:target="sortTranslationFile"
+                                    wire:target="confirmTranslationFileSort, sortTranslationFile"
                                 >
                                     <flux:icon.arrow-down-a-z class="size-6" />
                                 </flux:button>
                                 <flux:button
                                     size="sm"
-                                    wire:click="sortTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                    wire:confirm="{{ __('Sort the keys in this language file alphabetically? Option groups keep their order.') }}"
+                                    wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
                                     wire:loading.attr="disabled"
-                                    wire:target="sortTranslationFile"
+                                    wire:target="confirmTranslationFileSort, sortTranslationFile"
                                 >
-                                    {{ __('Sort language file') }}
+                                    {{ __('translation-workbench.sort.sort_language_file') }}
                                 </flux:button>
                             </flux:button.group>
                         @endif

@@ -11,7 +11,7 @@
         <flux:table.columns>
             <flux:table.column>{{ __('Finding') }}</flux:table.column>
             <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
-            <flux:table.column>{{ __('Status') }}</flux:table.column>
+            <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
         </flux:table.columns>
         <flux:table.rows>
             @foreach ($separation['findings'] as $row)

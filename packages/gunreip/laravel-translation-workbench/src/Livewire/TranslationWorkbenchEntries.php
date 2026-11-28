@@ -2888,7 +2888,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         if ($category === 'translation' || str_contains($eventType, 'value')) {
-            return ['label' => __('Translation'), 'icon' => 'languages'];
+            return ['label' => __('translation-workbench.translation.translation'), 'icon' => 'languages'];
         }
 
         if ($category === 'review' || str_contains($eventType, 'review')) {

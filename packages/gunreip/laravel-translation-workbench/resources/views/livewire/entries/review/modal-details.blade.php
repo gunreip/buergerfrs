@@ -99,9 +99,9 @@
     >
         <flux:callout.heading>
             <span class="inline-flex items-center gap-1.5">
-                <span>{{ __('ui.literal.literal') }}</span>
+                <span>{{ __('translation-workbench.literal.literal') }}</span>
                 <x-ui.tooltip.simple
-                    :header="__('ui.literal.literal')"
+                    :header="__('translation-workbench.literal.literal')"
                     :text="__(
                         'Literal text extracted from the translation call or suggested from the raw expression.',
                     )"

@@ -624,7 +624,7 @@
                                                                             size="sm"
                                                                             color="cyan"
                                                                         >
-                                                                            {{ __('Key') }}
+                                                                            {{ __('translation-workbench.key.key') }}
                                                                             #{{ $source['key_id'] }}
                                                                         </flux:badge>
                                                                     </x-ui.tooltip.simple>

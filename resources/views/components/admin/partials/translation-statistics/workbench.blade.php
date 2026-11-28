@@ -60,7 +60,7 @@
         >
             <flux:table container:class="overflow-x-auto">
                 <flux:table.columns>
-                    <flux:table.column>{{ __('Language') }}</flux:table.column>
+                    <flux:table.column>{{ __('admin.translation_list.meta.language') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Keys') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Recorded publications') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Without publication') }}</flux:table.column>

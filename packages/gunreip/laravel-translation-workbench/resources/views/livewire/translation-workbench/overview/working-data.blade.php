@@ -12,7 +12,7 @@
     <x-translation-workbench::ui.common.details class="my-3">
         <x-translation-workbench::ui.common.details.item
             class="tabular-nums"
-            :label="__('Active findings')"
+            :label="__('translation-workbench.active.active_findings')"
             :item="number_format($totals['active'])"
         />
         <x-translation-workbench::ui.common.details.item

@@ -34,8 +34,16 @@ final class CopiedSourceContext
                 return ['state' => $region['state'], 'context' => $region['context']];
             }
             if (isset($region['calls'][$offset])) {
-                return ['state' => 'confirmed_call', 'context' => $region['context'], 'call' => $region['calls'][$offset]]
-                    + (isset($region['blade_attribute']) ? ['blade_attribute' => $region['blade_attribute']] : []);
+                $result = ['state' => 'confirmed_call', 'context' => $region['context'], 'call' => $region['calls'][$offset]];
+                if (isset($region['blade_attribute'])) {
+                    $result['blade_attribute'] = $region['blade_attribute'];
+                    if (isset($region['array_keys'][$offset])) {
+                        $result['blade_attribute']['component'] = $region['component'];
+                        $result['blade_attribute']['array_key'] = $region['array_keys'][$offset];
+                    }
+                }
+
+                return $result;
             }
             foreach ($region['excluded'] as $span) {
                 if ($offset >= $span['start'] && $offset < $span['end']) {
@@ -64,6 +72,7 @@ final class CopiedSourceContext
         $calls = [];
         try {
             $nodes = (new ParserFactory)->createForHostVersion()->parse($php) ?? [];
+            $arrayKeys = $context === 'blade_bound_attribute' ? $this->staticArrayCallKeys($nodes, $shift) : [];
             foreach ((new NodeFinder)->find($nodes, fn (Node $node) => $node instanceof Node\Expr\FuncCall || $node instanceof Node\Expr\StaticCall) as $node) {
                 if ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name) {
                     $calls[$node->getStartFilePos() + $shift] = $node->name->toString();
@@ -74,7 +83,33 @@ final class CopiedSourceContext
         } catch (Error) {
             $context .= '_parse_failed';
         }
-        $this->regions[] = compact('start', 'end', 'context', 'calls', 'excluded');
+        $this->regions[] = compact('start', 'end', 'context', 'calls', 'excluded') + ['array_keys' => $arrayKeys ?? []];
+    }
+
+    private function staticArrayCallKeys(array $nodes, int $shift): array
+    {
+        // expression() wraps the attribute in a PHP array to preserve source offsets.
+        $wrapper = $nodes[0]->expr ?? null;
+        $array = $wrapper instanceof Node\Expr\Array_ && count($wrapper->items) === 1
+            ? $wrapper->items[0]->value : null;
+        if (! $array instanceof Node\Expr\Array_) {
+            return [];
+        }
+
+        $keys = $calls = [];
+        foreach ($array->items as $item) {
+            if (! ($item->key instanceof Node\Scalar\String_ || $item->key instanceof Node\Scalar\Int_)
+                || isset($keys[$item->key->value])) {
+                return [];
+            }
+            $key = $item->key->value;
+            $keys[$key] = true;
+            if ($item->value instanceof Node\Expr\FuncCall || $item->value instanceof Node\Expr\StaticCall) {
+                $calls[$item->value->getStartFilePos() + $shift] = array_key_last($keys);
+            }
+        }
+
+        return $calls;
     }
 
     private function expression(string $bytes, int $start, int $end, string $context, ?int $directiveOffset = null): void
@@ -260,6 +295,7 @@ final class CopiedSourceContext
                         'name' => $name,
                         'model' => count($models) === 1 ? $models[0] : null,
                     ];
+                    $this->regions[$region]['component'] = $opening;
                 }
                 // Ordinary attributes may still contain Blade echos, handled separately.
             }

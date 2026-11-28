@@ -164,7 +164,7 @@
                 name="source-replacement"
             >
                 <flux:icon.replace-all class="size-5" />
-                {{ __('translation-workbench.tabs.source_replacement') }}
+                {{ __('translation-workbench.source.source_replacement') }}
                 <flux:badge
                     class="ml-0.5"
                     size="sm"
@@ -175,7 +175,7 @@
                 </flux:badge>
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
-                :heading="__('translation-workbench.tabs.source_replacement')"
+                :heading="__('translation-workbench.source.source_replacement')"
                 :text="__(
                     'Check current source occurrences for published keys and compare planned replacements. Resolve source discrepancies before preparing and confirming source changes.',
                 )"

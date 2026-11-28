@@ -166,7 +166,7 @@
                     sticky
                 >
                     <flux:table.column class="rounded-tl-lg">{{ __('Finding') }}</flux:table.column>
-                    <flux:table.column>{{ __('Key') }}</flux:table.column>
+                    <flux:table.column>{{ __('translation-workbench.key.key') }}</flux:table.column>
                     <flux:table.column>{{ __('ui.badge.current.current') }}</flux:table.column>
                     <flux:table.column class="rounded-tr-lg">{{ __('ui.suggest.suggested') }}</flux:table.column>
                 </flux:table.columns>
@@ -217,7 +217,7 @@
                 color="zinc"
                 wire:click="closeBulkEqualizeTranslationKeyModal"
             >
-                {{ __('ui.button.cancel.cancel') }}
+                {{ __('translation-workbench.cancel.cancel') }}
             </flux:button>
 
             <flux:button

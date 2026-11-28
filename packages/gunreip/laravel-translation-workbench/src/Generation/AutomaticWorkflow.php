@@ -1,0 +1,313 @@
+<?php
+
+namespace Gunreip\TranslationWorkbench\Generation;
+
+use Illuminate\Support\Str;
+use PDO;
+use RuntimeException;
+
+class AutomaticWorkflow
+{
+    public function __construct(
+        private PDO $db,
+        private GenerationEditor $editor,
+        private GenerationPublisher $publisher,
+        private SourceReplacementWriter $source,
+        private CompleteRescanWriter $scanner,
+    ) {}
+
+    public function selection(array $keys, string $target, array $variants): array
+    {
+        $selection = [];
+        $required = array_unique(['en', $target]);
+        foreach ($keys as $key) {
+            $item = ['key' => $key, 'name' => '', 'finding_count' => 0, 'revisions' => [], 'error' => null];
+            try {
+                $task = $this->editor->workItem($key, $target);
+                if (! $task || empty($task['finding_id']) || in_array($task['step'], ['archived', 'complete'], true)) {
+                    throw new RuntimeException(__('translation-workbench.automatic-workflow.no_active_work_item_is_available_for_this_key'));
+                }
+                $item['name'] = $task['full_name'];
+                $item['finding_count'] = (int) $task['finding_count'];
+                if ($task['open_publication'] || $task['open_source']) {
+                    throw new RuntimeException(__('translation-workbench.automatic-workflow.finish_the_existing_publication_or_source_replacement_before_starting_automatic_work'));
+                }
+
+                $states = array_column($this->states($key), null, 'locale');
+                foreach ($required as $locale) {
+                    if (!isset($states[$locale])) {
+                        throw new RuntimeException(__('translation-workbench.automatic-workflow.save_a_translation_draft_for_locale_first', ['locale' => $locale]));
+                    }
+                }
+                foreach (array_intersect(array_keys($states), [...$required, ...$variants]) as $locale) {
+                    $revision = (int) $states[$locale]['revision'];
+                    $snapshot = RevisionReviewContext::snapshot($this->db, $revision);
+                    $context = $snapshot['context'];
+                    if ((int) $context['current_revision_id'] !== $revision || $context['usages'] === []) {
+                        throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
+                    }
+                    if (trim($context['value']) === '' && in_array($states[$locale]['state'], ['draft', 'review'], true)) {
+                        throw new RuntimeException(__('translation-workbench.automatic-workflow.the_draft_for_locale_is_empty_review_it_manually', ['locale' => $locale]));
+                    }
+                    $item['revisions'][$locale] = [
+                        'id' => $revision,
+                        'context' => $this->compactContext($context),
+                    ];
+                }
+                $item['publication'] = (string) Str::uuid();
+                $item['source'] = (string) Str::uuid();
+            } catch (RuntimeException $error) {
+                $item['error'] = $error->getMessage();
+            }
+            $selection[] = $item;
+        }
+
+        return $selection;
+    }
+
+    public function start(string $id, array $selection, int $actor, bool $applySource): void
+    {
+        if ($actor < 1 || !collect($selection)->contains(fn ($item) => $item['error'] === null)) {
+            throw new RuntimeException(__('translation-workbench.automatic-workflow.select_at_least_one_entry_with_saved_drafts'));
+        }
+        (new BaselineOperation($this->db))->run(
+            $id,
+            'automatic_workflow_started',
+            [$actor, $selection, $applySource],
+            function () use ($id, $actor, $selection, $applySource) {
+                $this->event($id, 'automatic_workflow_started', $actor, 'Automatic workflow started.',
+                    ['keys' => array_column($selection, 'key'), 'apply_source' => $applySource]);
+
+                return compact('actor', 'selection', 'applySource');
+            },
+        );
+    }
+
+    public function status(string $id, int $actor): array
+    {
+        $record = $this->query("SELECT result,completed_at FROM translation_workbench_operations
+            WHERE id=? AND kind='automatic_workflow_started'", [$id])->fetch(PDO::FETCH_ASSOC);
+        $run = $record ? json_decode($record['result'], true, flags: JSON_THROW_ON_ERROR) : null;
+        if (!$run || $run['actor'] !== $actor) {
+            throw new RuntimeException(__('translation-workbench.automatic-workflow.this_automatic_workflow_is_unavailable'));
+        }
+
+        $outcomes = [];
+        $lastExecutedAt = $record['completed_at'];
+        $rows = $this->query("SELECT DISTINCT ON (details->>'key') details,occurred_at FROM translation_workbench_events
+            WHERE event_type='automatic_workflow_item' AND details->>'run'=? ORDER BY details->>'key',id DESC", [$id])->fetchAll(PDO::FETCH_ASSOC);
+        $sourceRuns = $this->query("SELECT id FROM translation_workbench_operations
+            WHERE kind='source_replacement_batch_prepared' AND id IN (
+                SELECT value::uuid FROM jsonb_array_elements_text(?::jsonb)
+            )", [json_encode(array_column($run['selection'], 'source'), JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
+        $sourceByKey = array_column($run['selection'], 'source', 'key');
+        foreach ($rows as $row) {
+            $outcome = json_decode($row['details'], true, flags: JSON_THROW_ON_ERROR);
+            $outcome['source_replaced'] = $outcome['state'] === 'complete'
+                && in_array($sourceByKey[$outcome['key']] ?? null, $sourceRuns, true);
+            $outcomes[$outcome['key']] = $outcome;
+            $lastExecutedAt = max($lastExecutedAt, $row['occurred_at']);
+        }
+
+        $scan = $this->scanner->automaticConfirmationStatus($id, $this->automaticSourceHashes($run));
+
+        return $run + ['outcomes' => $outcomes, 'source_scan' => $scan,
+            'last_executed_at' => max($lastExecutedAt, $scan['executed_at'] ?? $lastExecutedAt)];
+    }
+
+    public function run(string $id, int $actor): array
+    {
+        $run = $this->status($id, $actor);
+        foreach ($run['selection'] as $item) {
+            $key = $item['key'];
+            if ($item['error'] !== null || ($run['outcomes'][$key]['state'] ?? null) === 'complete') {
+                continue;
+            }
+            $lock = 'automatic-workflow-key:'.$key;
+            if (!$this->query('SELECT pg_try_advisory_lock(hashtextextended(?,0))', [$lock])->fetchColumn()) {
+                continue;
+            }
+            try {
+                $state = $this->query("SELECT details->>'state' FROM translation_workbench_events
+                    WHERE event_type='automatic_workflow_item' AND details->>'run'=? AND details->>'key'=?
+                    ORDER BY id DESC LIMIT 1", [$id, (string) $key])->fetchColumn();
+                if ($state === 'complete') {
+                    continue;
+                }
+                $stage = 'review';
+                try {
+                    $result = $this->advance($id, $item, $actor, $run['applySource'], $stage);
+                    $state = 'complete';
+                } catch (RuntimeException $error) {
+                    $result = ['message' => $error->getMessage()];
+                    $state = 'blocked';
+                }
+                $operation = (string) Str::uuid();
+                $outcome = ['run' => $id, 'key' => $key, 'stage' => $stage, 'state' => $state,
+                    'revisions' => array_column($item['revisions'], 'id'), ...$result];
+                (new BaselineOperation($this->db))->run($operation, 'automatic_workflow_item', $outcome, function () use ($operation, $actor, $outcome, $state) {
+                    $this->event($operation, 'automatic_workflow_item', $actor,
+                        $state === 'complete' ? 'Automatic workflow step completed.' : 'Automatic workflow stopped at a blocked step.', $outcome);
+
+                    return $outcome;
+                });
+            } finally {
+                $this->query('SELECT pg_advisory_unlock(hashtextextended(?,0))', [$lock]);
+            }
+        }
+
+        $this->scanner->confirmAutomaticSource($id, $this->automaticSourceHashes($run), $actor);
+
+        return $this->status($id, $actor);
+    }
+
+    private function automaticSourceHashes(array $run): array
+    {
+        return $run['applySource']
+            ? $this->source->appliedFileHashesForBatches(array_column($run['selection'], 'source'))
+            : [];
+    }
+
+    private function advance(string $id, array $item, int $actor, bool $applySource, string &$stage): array
+    {
+        $key = $item['key'];
+        $suffix = ' (automatic workflow '.$id.', key #'.$key.').';
+        $existingSource = $this->operation($item['source'], 'source_replacement_batch_prepared');
+        $states = $this->currentStates($item, $existingSource !== null);
+
+        $drafts = $pending = [];
+        foreach ($states as $entry) {
+            $revision = $entry['revision'];
+            if ($entry['state'] === 'draft') {
+                if ($entry['snapshot']['latest_decision'] !== null) {
+                    throw new RuntimeException(__('translation-workbench.automatic-workflow.a_previous_review_decision_needs_manual_attention'));
+                }
+                $drafts[$revision] = $entry['snapshot']['fingerprint'];
+            }
+            if (in_array($entry['state'], ['draft', 'review'], true)) {
+                $pending[$revision] = $entry['snapshot']['fingerprint'];
+            }
+        }
+        $review = $this->editor->reviewWorklist();
+        if ($drafts !== []) {
+            $review->submit($drafts, $actor, 'Automatically submitted saved revision for review'.$suffix);
+        }
+        if ($pending !== []) {
+            $review->decideMany($pending, true, $actor, 'Automatically approved saved revision'.$suffix, 'en');
+        }
+
+        $stage = 'publication';
+        $states = $this->currentStates($item, $existingSource !== null);
+        $unpublished = array_filter($states, fn ($entry) => $entry['state'] !== 'published');
+        if ($this->operation($item['publication'], 'publication_prepare')) {
+            $publication = $this->publisher->inspect($item['publication']);
+            $this->publisher->publish($publication['run'], $publication['fingerprint']);
+        } elseif ($unpublished !== []) {
+            $revisions = array_column($unpublished, 'revision');
+            $fingerprints = array_map(fn ($entry) => $entry['snapshot']['fingerprint'], array_values($unpublished));
+            $publication = $this->publisher->prepare($item['publication'], $revisions, $actor,
+                'Automatically published approved revisions'.$suffix, $fingerprints, 'en');
+            $this->publisher->publish($publication['run'], $publication['fingerprint']);
+        }
+
+        $states = $this->currentStates($item, $existingSource !== null);
+        if (array_filter($states, fn ($entry) => $entry['state'] !== 'published')) {
+            throw new RuntimeException(__('translation-workbench.automatic-workflow.a_selected_revision_is_no_longer_published'));
+        }
+        $files = array_column($this->editor->translationFiles($key, $item['name'], array_keys($item['revisions'])), null, 'locale');
+        foreach (array_keys($item['revisions']) as $locale) {
+            if (($files[$locale]['state'] ?? null) !== 'published') {
+                throw new RuntimeException(__('translation-workbench.automatic-workflow.the_language_file_for_locale_does_not_match_the_published_revision', ['locale' => $locale]));
+            }
+        }
+
+        $stage = 'source';
+        if ($existingSource !== null) {
+            $this->source->apply($item['source'], $actor);
+
+            return ['message' => __('translation-workbench.source.source_replaced_a_scan_is_required_to_confirm_the_updated_positions')];
+        }
+
+        $ids = $this->editor->remainingSourceGroupIds($key);
+        if ($ids === []) {
+            return ['message' => __('translation-workbench.source.the_assigned_key_is_already_used_in_source')];
+        }
+        $authorizedFindings = array_column($states[0]['snapshot']['context']['usages'], 'finding');
+        if (array_diff($ids, $authorizedFindings) !== []) {
+            throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
+        }
+        $preview = $this->source->previewBatch($key, $ids);
+        if (!$preview['ready']) {
+            $blocked = array_values(array_filter($preview['items'], fn ($entry) => !$entry['ready'] && !$entry['already_set']));
+            $first = $blocked[0] ?? null;
+            throw new RuntimeException($first
+                ? __('translation-workbench.finding.blade-var.finding_id_reason', ['id' => $first['finding'], 'reason' => $first['blocker']])
+                : __('translation-workbench.source.replacement.source_replacement_is_not_ready'));
+        }
+        if (!$applySource) {
+            return ['message' => __('translation-workbench.source.source_replacement_preview_is_ready'), 'preview' => true];
+        }
+
+        $this->source->prepareBatch($key, $ids, $preview['fingerprint'], $actor,
+            'Automatically replaced reviewed source occurrences'.$suffix, $item['source']);
+        $this->source->apply($item['source'], $actor);
+
+        return ['message' => __('translation-workbench.source.source_replaced_a_scan_is_required_to_confirm_the_updated_positions')];
+    }
+
+    private function currentStates(array $item, bool $sourceWasPrepared): array
+    {
+        $states = array_column($this->states($item['key']), null, 'locale');
+        $result = [];
+        foreach ($item['revisions'] as $locale => $selected) {
+            $entry = $states[$locale] ?? null;
+            if (!$entry || (int) $entry['revision'] !== $selected['id']) {
+                throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
+            }
+            $snapshot = RevisionReviewContext::snapshot($this->db, $selected['id']);
+            $context = $this->compactContext($snapshot['context']);
+            if ($selected['context'] != $context && (!$sourceWasPrepared
+                || !ReviewUsageContinuity::contextMatches($this->db, $selected['context'], $context))) {
+                throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
+            }
+            $result[] = ['revision' => $selected['id'], 'state' => $entry['state'], 'snapshot' => $snapshot];
+        }
+
+        return $result;
+    }
+
+    private function compactContext(array $context): array
+    {
+        $context['value'] = hash('sha256', $context['value']);
+
+        return $context;
+    }
+
+    private function states(int $key): array
+    {
+        $finding = $this->editor->workflowFindingForKey($key);
+
+        return $this->editor->workflowStates([$finding])[$finding] ?? [];
+    }
+
+    private function operation(string $id, string $kind): ?array
+    {
+        $result = $this->query('SELECT result FROM translation_workbench_operations WHERE id=? AND kind=?', [$id, $kind])->fetchColumn();
+
+        return $result === false ? null : json_decode($result, true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private function event(string $id, string $type, int $actor, string $reason, array $details): void
+    {
+        $this->query('INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES (?,?,?,?,?::jsonb)',
+            [$id, $type, $actor, $reason, json_encode($details, JSON_THROW_ON_ERROR)]);
+    }
+
+    private function query(string $sql, array $params): \PDOStatement
+    {
+        $query = $this->db->prepare($sql);
+        $query->execute($params);
+
+        return $query;
+    }
+}

@@ -175,7 +175,7 @@
                                         </flux:table.cell>
                                         <flux:table.cell class="whitespace-normal break-all">
                                             <flux:callout.text class="mr-3">
-                                                {{ $impact['key_id'] ? '#' . $impact['key_id'] . ' · ' . $impact['key'] : __('Not assigned') }}
+                                                {{ $impact['key_id'] ? '#' . $impact['key_id'] . ' · ' . $impact['key'] : __('translation-workbench.assigned.not_assigned') }}
                                             </flux:callout.text>
                                         </flux:table.cell>
                                     </flux:table.row>
@@ -246,7 +246,7 @@
                                     'translation-workbench::livewire.translation-workbench.shared.reason-select',
                                     [
                                         'reasonField' => 'sourceCloseReason',
-                                        'reasonLabel' => __('Reason for closure'),
+                                        'reasonLabel' => __('translation-workbench.closure.reason_for_closure'),
                                     ]
                                 )
                                 <div class="mb-4 flex items-end justify-end">
@@ -261,7 +261,7 @@
                                             variant="outline"
                                             wire:click="closeSource"
                                         >
-                                            {{ __('Confirm closure') }}
+                                            {{ __('translation-workbench.closure.confirm_closure') }}
                                         </flux:button>
                                     </flux:button.group>
                                 </div>

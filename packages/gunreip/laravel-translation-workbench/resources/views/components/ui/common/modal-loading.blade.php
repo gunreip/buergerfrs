@@ -1,36 +1,129 @@
 {{-- Mount directly inside flux:modal. Explicit targets exclude background polling. --}}
-@props(['target', 'text' => __('Loading…'), 'delay' => true])
+@props(['target' => null, 'text' => __('Loading…'), 'delay' => true, 'labels' => [], 'immediate' => []])
+
+@php
+    $targets = implode(', ', array_filter([$target, ...array_keys($labels)]));
+@endphp
 
 <x-ui.loading.lazy-indicator
     :overlay="true"
     role="status"
-    :target="$target"
+    :target="$targets"
     :text="$text"
     :delay="$delay"
     data-workbench-modal-loading
+    style="top: var(--workbench-modal-loading-top, 0px); left: var(--workbench-modal-loading-left, 0px); width: var(--workbench-modal-loading-width, 100%); height: var(--workbench-modal-loading-height, 100%); right: auto; bottom: auto; overflow-anchor: none;"
+    :data-loading-labels="json_encode($labels, JSON_THROW_ON_ERROR)"
+    :data-loading-fallback="$text"
+    :data-loading-immediate="json_encode($immediate, JSON_THROW_ON_ERROR)"
+    x-bind:class="{ 'block!': immediateLoading }"
     x-data="{
+        activeLabels: [],
+        fallbackText: '',
+        get immediateLoading() {
+            return this.activeLabels.some(label => label.immediate);
+        },
+        get loadingText() {
+            return (this.activeLabels.findLast(label => label.immediate) ?? this.activeLabels.at(-1))?.text ?? this.fallbackText;
+        },
         init() {
+            this.fallbackText = this.$el.dataset.loadingFallback;
             const dialog = this.$el.closest('dialog');
             if (!dialog || this.$el.parentElement !== dialog) return;
+            // Flux keeps the dialog attributes when Livewire updates its contents.
             this.align = () => {
-                Object.assign(this.$el.style, {
-                    top: dialog.scrollTop + 'px',
-                    left: dialog.scrollLeft + 'px',
-                    width: dialog.clientWidth + 'px',
-                    height: dialog.clientHeight + 'px',
-                    right: 'auto',
-                    bottom: 'auto',
-                });
+                const dimensions = {
+                    top: dialog.scrollTop,
+                    left: dialog.scrollLeft,
+                    width: dialog.clientWidth,
+                    height: dialog.clientHeight,
+                };
+                for (const [property, value] of Object.entries(dimensions)) {
+                    dialog.style.setProperty('--workbench-modal-loading-' + property, value + 'px');
+                }
             };
             dialog.addEventListener('scroll', this.align, { passive: true });
             this.resizeObserver = new ResizeObserver(this.align);
             this.resizeObserver.observe(dialog);
             this.align();
-            this.removeScrollListener = () => dialog.removeEventListener('scroll', this.align);
+            this.removeAlignment = () => {
+                dialog.removeEventListener('scroll', this.align);
+                for (const property of ['top', 'left', 'width', 'height']) {
+                    dialog.style.removeProperty('--workbench-modal-loading-' + property);
+                }
+            };
+            const locked = new Set();
+            let previousFocus;
+            this.unlockControls = () => {
+                for (const element of locked) element.inert = false;
+                locked.clear();
+                if (dialog.open && previousFocus?.isConnected && document.activeElement === document.body) {
+                    previousFocus.focus({ preventScroll: true });
+                }
+                previousFocus = null;
+            };
+            this.visibilityObserver = new MutationObserver(records => {
+                if (!records.some(record => record.target === this.$el || record.target === dialog
+                    || (record.attributeName === 'inert' && record.target.parentElement === dialog))) return;
+                if (!dialog.open || getComputedStyle(this.$el).display === 'none') {
+                    this.unlockControls();
+                    return;
+                }
+                if (dialog.contains(document.activeElement) && !this.$el.contains(document.activeElement)) {
+                    previousFocus = document.activeElement;
+                    previousFocus.blur();
+                }
+                for (const element of dialog.children) {
+                    if (element !== this.$el && !element.inert) {
+                        element.inert = true;
+                        locked.add(element);
+                    }
+                }
+            });
+            this.visibilityObserver.observe(this.$el, { attributes: true, attributeFilter: ['class', 'style'] });
+            this.visibilityObserver.observe(dialog, {
+                attributes: true,
+                attributeFilter: ['open', 'inert'],
+                childList: true,
+                subtree: true,
+            });
+            const labels = JSON.parse(this.$el.dataset.loadingLabels);
+            if (Object.keys(labels).length === 0) return;
+            const immediate = JSON.parse(this.$el.dataset.loadingImmediate);
+            if (immediate.length) {
+                this.stopTrackingActions = Livewire.interceptAction(({ action, onFinish }) => {
+                    if (action.isCancelled() || !action.component.el.contains(this.$el)
+                        || !immediate.includes(action.name) || !Object.hasOwn(labels, action.name)
+                        || action.origin?.el?.closest('dialog') !== dialog) return;
+                    const request = Symbol();
+                    this.activeLabels.push({ request, text: labels[action.name], immediate: true });
+                    onFinish(() => this.removeLabel(request));
+                });
+            }
+            this.stopTracking = Livewire.interceptMessage(({ message, onSend, onFinish }) => {
+                if (!message.component.el.contains(this.$el)) return;
+                const request = Symbol();
+                onSend(({ payload }) => {
+                    const properties = Object.keys(payload.updates).map(property => property.split('.')[0]);
+                    const actions = [...payload.calls.map(call => call.method), ...properties];
+                    const action = actions.find(name => Object.hasOwn(labels, name));
+                    if (action) this.activeLabels.push({ request, text: labels[action] });
+                });
+                onFinish(() => this.removeLabel(request));
+            });
+        },
+        removeLabel(request) {
+            this.activeLabels = this.activeLabels.filter(label => label.request !== request);
         },
         destroy() {
+            this.stopTrackingActions?.();
+            this.stopTracking?.();
             this.resizeObserver?.disconnect();
-            this.removeScrollListener?.();
+            this.visibilityObserver?.disconnect();
+            this.unlockControls?.();
+            this.removeAlignment?.();
         }
     }"
-/>
+>
+    <span x-text="loadingText">{{ $text }}</span>
+</x-ui.loading.lazy-indicator>

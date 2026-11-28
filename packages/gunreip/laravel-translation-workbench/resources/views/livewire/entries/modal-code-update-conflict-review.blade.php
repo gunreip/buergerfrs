@@ -159,7 +159,7 @@
                 variant="subtle"
                 wire:click="closeCodeUpdateConflictReview"
             >
-                {{ __('ui.button.cancel.cancel') }}
+                {{ __('translation-workbench.cancel.cancel') }}
             </flux:button>
 
             <flux:button

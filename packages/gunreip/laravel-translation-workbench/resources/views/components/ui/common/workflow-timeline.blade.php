@@ -98,7 +98,7 @@
                                                     </flux:tooltip>
                                                 @elseif ($translationStep['status'] !== 'disabled')
                                                     <flux:text>
-                                                        {{ $translationStep['summary'] ?? ($translationStep['done'] ? __('Complete') : ($translationStep['status'] === 'current' ? __('Next step') : __('Pending'))) }}
+                                                        {{ $translationStep['summary'] ?? ($translationStep['done'] ? __('translation-workbench.complete.complete') : ($translationStep['status'] === 'current' ? __('Next step') : __('Pending'))) }}
                                                     </flux:text>
                                                 @endif
                                             </div>
@@ -165,7 +165,7 @@
                                                                         />
                                                                     </flux:button>
                                                                     <x-translation-workbench::ui.common.tooltip-content
-                                                                        :heading="__('Language')"
+                                                                        :heading="__('admin.translation_list.meta.language')"
                                                                         :text="$languageDetails"
                                                                     >
                                                                         @if ($translationStep['id'] === 'publication' && !empty($language['file']))
@@ -326,7 +326,7 @@
                                 </flux:tooltip>
                             @elseif ($step['status'] !== 'disabled')
                                 <flux:callout.text size="sm">
-                                    {{ $step['summary'] ?? ($step['done'] ? __('Complete') : ($step['status'] === 'current' ? __('Next step') : __('Pending'))) }}
+                                    {{ $step['summary'] ?? ($step['done'] ? __('translation-workbench.complete.complete') : ($step['status'] === 'current' ? __('Next step') : __('Pending'))) }}
                                 </flux:callout.text>
                             @endif
 
@@ -413,7 +413,7 @@
                                                         />
                                                     </flux:button>
                                                     <x-translation-workbench::ui.common.tooltip-content
-                                                        :heading="__('Language')"
+                                                        :heading="__('admin.translation_list.meta.language')"
                                                         :text="$language['locale'] .
                                                             ' · ' .
                                                             $stateLabel .

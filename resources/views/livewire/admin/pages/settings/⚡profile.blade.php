@@ -157,7 +157,7 @@ new #[Title('Profile settings')] class extends Component {
                 <div class="space-y-6">
                     <div>
                         <flux:label for="name">
-                            {{ __('ui.labels.name') }}
+                            {{ __('translation-workbench.name.name') }}
                         </flux:label>
 
                         <flux:input.group>

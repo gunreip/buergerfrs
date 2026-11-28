@@ -5,7 +5,7 @@
         icon="arrow-path"
         :heading="!$scanRunning ? __('Scan steps') : (in_array($scanState, ['queued_apply', 'applying'],
                 true) ?
-            __('Checking and saving scan results …') : __('Preparing scan preview …'))"
+            __('translation-workbench.results.checking_and_saving_scan_results') : __('Preparing scan preview …'))"
     >
         <div class="my-3 space-y-3">
             @forelse ($scanWorkflow['progress']['steps'] ?? [] as $stepIndex => $step)

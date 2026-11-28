@@ -49,7 +49,11 @@
         "
     >
         <x-slot name="trigger">
-            <flux:select.button clearable>
+            <flux:select.button
+                clearable
+                :invalid="$errors->has('assignmentKey')"
+                :aria-invalid="$errors->has('assignmentKey') ? 'true' : null"
+            >
                 <span
                     class="min-w-0 flex-1 truncate text-start text-zinc-700 dark:text-zinc-300 data-flux-select-placeholder:text-zinc-400 dark:data-flux-select-placeholder:text-zinc-400"
                     x-bind:data-selected="$wire.assignmentKey !== '' ? '' : null"

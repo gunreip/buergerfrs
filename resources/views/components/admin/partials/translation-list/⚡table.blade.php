@@ -459,7 +459,7 @@
                                     <div class="space-y-1">
                                         <div
                                             class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                                            <span>{{ __('admin.translation_list.table.key') }}</span>
+                                            <span>{{ __('translation-workbench.key.key') }}</span>
 
                                             @if (($translationKey->status ?? '') === 'obsolete')
                                                 <x-ui.tooltip.trigger

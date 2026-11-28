@@ -64,7 +64,7 @@
                     square
                     {{-- icon="check" --}}
                 >
-                    <flix:icon.check
+                    <flux:icon.check
                         class="shrink-0"
                         size="sm"
                     />

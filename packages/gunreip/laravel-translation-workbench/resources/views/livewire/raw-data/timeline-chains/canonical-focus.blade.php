@@ -49,7 +49,7 @@
                                 size="sm"
                                 color="green"
                             >
-                                {{ __('Active findings') }}:
+                                {{ __('translation-workbench.active.active_findings') }}:
                                 {{ number_format((int) $mainRow['active_finding_count']) }}
                             </flux:badge>
                             <flux:badge

@@ -161,7 +161,7 @@
             <flux:input.group>
                 <flux:input.group.prefix>
                     <flux:callout.text>
-                        {{ __('Per page') }}
+                        {{ __('translation-workbench.page.per_page') }}
                     </flux:callout.text>
                 </flux:input.group.prefix>
                 <flux:select
@@ -170,7 +170,7 @@
                     variant="listbox"
                     options:class="min-w-48"
                     wire:model.live="scanPerPage"
-                    :aria-label="__('Per page')"
+                    :aria-label="__('translation-workbench.page.per_page')"
                 >
                     @foreach ([10, 25, 50, 100] as $pageSize)
                         <flux:select.option
@@ -243,7 +243,7 @@
                                     <flux:callout.heading class="inline">
                                         {{ __('Existing findings preserved') }}:
                                     </flux:callout.heading>
-                                    {{ __(':count', ['count' => $scanRow['preserved_count']]) }}
+                                    {{ __('translation-workbench.blade-var-only.count', ['count' => $scanRow['preserved_count']]) }}
                                 </flux:callout.text>
                             @endif
                             <ul class="[scrollbar-gutter-stable] mt-2 max-h-48 space-y-2 overflow-auto">

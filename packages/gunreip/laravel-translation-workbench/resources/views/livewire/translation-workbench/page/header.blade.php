@@ -2,35 +2,6 @@
     :title="__('Translation Workbench')"
     :description="__('Findings, key assignments and translation drafts.')"
 >
-    @php($scanMethod = ($scanAction['reusable'] ?? false) ? 'openCurrentScan' : 'openNewSourceScan')
-    <flux:tooltip>
-        <flux:button.group>
-            <flux:button
-                size="sm"
-                square
-                wire:click="{{ $scanMethod }}"
-                wire:loading.attr="disabled"
-                wire:target="{{ $scanMethod }}"
-            >
-                <flux:icon.arrow-path class="size-6" />
-            </flux:button>
-            <flux:button
-                size="sm"
-                wire:click="{{ $scanMethod }}"
-                wire:loading.attr="disabled"
-                wire:target="{{ $scanMethod }}"
-            >
-                {{ $scanAction['reusable'] ?? false ? __('translation-workbench.buttons.open_last_scan') : __('translation-workbench.buttons.run_new_scan') }}
-            </flux:button>
-        </flux:button.group>
-        <x-translation-workbench::ui.common.tooltip-content
-            :heading="$scanAction['reusable'] ?? false ? __('translation-workbench.buttons.open_last_scan') : __('translation-workbench.buttons.run_new_scan')"
-            :text="__(
-                $scanAction['reason'] ??
-                    'Check whether the latest scan can be reused. Saving new scan results remains a separate action.',
-            )"
-        />
-    </flux:tooltip>
     @if (app()->environment('local', 'testing'))
         <flux:toggle
             class="hover:cursor-pointer"

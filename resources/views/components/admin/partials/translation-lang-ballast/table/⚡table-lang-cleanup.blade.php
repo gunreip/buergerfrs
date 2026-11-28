@@ -310,7 +310,7 @@
                                 variant="subtle"
                                 color="{{ $keyStatus === 'obsolete' ? 'red' : 'zinc' }}"
                             >
-                                {{ __('admin.translation_list.table.key') }}: {{ $keyStatus }}
+                                {{ __('translation-workbench.key.key') }}: {{ $keyStatus }}
                             </flux:badge>
                         @endif
 

@@ -139,10 +139,10 @@
                                     <flux:table.column>
                                         <flux:tooltip>
                                             <flux:callout.heading class="ml-2">
-                                                {{ __('Language') }}
+                                                {{ __('admin.translation_list.meta.language') }}
                                             </flux:callout.heading>
                                             <x-translation-workbench::ui.common.tooltip-content
-                                                :heading="__('Language')"
+                                                :heading="__('admin.translation_list.meta.language')"
                                                 :text="__(
                                                     'English source language and the active target languages or variants with a saved translation, a publication record or a file entry for this key.',
                                                 )"
@@ -167,10 +167,10 @@
                                     <flux:table.column>
                                         <flux:tooltip>
                                             <flux:callout.heading>
-                                                {{ __('Status') }}
+                                                {{ __('ui.state.status') }}
                                             </flux:callout.heading>
                                             <x-translation-workbench::ui.common.tooltip-content
-                                                :heading="__('Status')"
+                                                :heading="__('ui.state.status')"
                                                 :text="__(
                                                     'Compares the current file entry with completed publication records and the saved revision. File presence alone does not mean Published. Hover over a status for its specific explanation.',
                                                 )"

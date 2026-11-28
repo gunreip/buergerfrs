@@ -22,6 +22,8 @@ it('renders only a loading placeholder for the chain preview in the table reques
     ]);
 
     expect($html)->toContain('data-raw-data-chain-loading')
+        ->toContain('data-lazy-indicator-card')
+        ->not->toContain('data-tw-graph-loading')
         ->not->toContain('data-raw-data-chain-preview')
         ->and(implode("\n", $queries))->not->toContain('translation_workbench_timeline_chains');
 });

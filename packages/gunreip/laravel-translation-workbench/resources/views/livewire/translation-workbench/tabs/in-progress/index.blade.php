@@ -9,10 +9,16 @@
     @include('translation-workbench::livewire.translation-workbench.tabs.in-progress.filters')
 
     <flux:error name="resumeWork" />
+    @if ($testToken === '')
+        @include('translation-workbench::livewire.translation-workbench.tabs.in-progress.automatic-workflow')
+    @endif
 
-    @include('translation-workbench::livewire.translation-workbench.shared.work-table', [
-        'workRows' => $workTasks->items(),
-    ])
+    <flux:checkbox.group>
+        @include('translation-workbench::livewire.translation-workbench.shared.work-table', [
+            'workRows' => $workTasks->items(),
+            'showAutomaticWorkflow' => $testToken === '',
+        ])
+    </flux:checkbox.group>
 
     <flux:pagination :paginator="$workTasks" />
 

@@ -26,7 +26,7 @@
                         'dynamic' => __('Dynamic values'),
                         'dynamic_numeric' => __('Numeric dynamic'),
                         'key' => __('translation-workbench.translation.translation_key'),
-                        'literal' => __('ui.literal.literal'),
+                        'literal' => __('translation-workbench.literal.literal'),
                         default => $entryType,
                     };
                     $entryTypeIcon = match ($entryType) {

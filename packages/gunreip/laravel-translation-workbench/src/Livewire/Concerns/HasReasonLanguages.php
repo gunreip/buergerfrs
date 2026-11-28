@@ -40,7 +40,7 @@ trait HasReasonLanguages
 
     private function rememberReasonLocale(string $kind, string $text, string $property): void
     {
-        $this->validate([$property => ['required', Rule::in(array_unique(['en', $this->reasonTargetLocale()]))]]);
+        $this->validateOnly($property, [$property => ['required', Rule::in(array_unique(['en', $this->reasonTargetLocale()]))]]);
         $this->createdReasonLocales[$kind][hash('sha256', trim($text))] = $this->{$property};
     }
 }

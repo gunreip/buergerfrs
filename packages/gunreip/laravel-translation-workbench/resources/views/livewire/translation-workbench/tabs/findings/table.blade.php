@@ -1,3 +1,41 @@
+<div class="flex justify-end">
+    @php
+        $reuseScan = $scanAction['reusable'] ?? false;
+        $scanMethod = $reuseScan ? 'openCurrentScan' : 'openNewSourceScan';
+        $scanLabel = $reuseScan
+            ? __('translation-workbench.buttons.open_last_scan')
+            : __('translation-workbench.buttons.run_new_scan');
+    @endphp
+    <flux:tooltip>
+        <flux:button.group>
+            <flux:button
+                size="sm"
+                square
+                wire:click="{{ $scanMethod }}"
+                wire:loading.attr="disabled"
+                wire:target="{{ $scanMethod }}"
+            >
+                <flux:icon.arrow-path class="size-5" />
+            </flux:button>
+            <flux:button
+                size="sm"
+                wire:click="{{ $scanMethod }}"
+                wire:loading.attr="disabled"
+                wire:target="{{ $scanMethod }}"
+            >
+                {{ $scanLabel }}
+            </flux:button>
+        </flux:button.group>
+        <x-translation-workbench::ui.common.tooltip-content
+            :heading="$scanLabel"
+            :text="__(
+                $scanAction['reason'] ??
+                    'Check whether the latest scan can be reused. Saving new scan results remains a separate action.',
+            )"
+        />
+    </flux:tooltip>
+</div>
+
 {{-- Table Findings --}}
 <flux:table container:class="max-h-120 overflow-auto rounded-t-lg">
     {{-- Table Header --}}
@@ -64,10 +102,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Captured expression') }}
+                    {{ __('translation-workbench.expression.captured_expression') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Captured expression')"
+                    :heading="__('translation-workbench.expression.captured_expression')"
                     :text="__(
                         'Sort by captured expressions. This column will show the captured expressions for the findigs.',
                     )"
@@ -114,10 +152,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Status') }}
+                    {{ __('ui.state.status') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Status')"
+                    :heading="__('ui.state.status')"
                     :text="__(
                         'This column will show the status of the findings. It can be active, archived, or deleted.',
                     )"
@@ -257,7 +295,7 @@
                 <flux:table.cell class="wrap-break-word max-w-md whitespace-normal">
                     <x-translation-workbench::ui.common.text-preview
                         :mono="true"
-                        :heading="__('Captured expression')"
+                        :heading="__('translation-workbench.expression.captured_expression')"
                         :text="$row['raw_expression']"
                         :search="$search"
                         :case-sensitive="$searchCaseSensitive"
@@ -309,10 +347,10 @@
                                 as="button"
                                 size="sm"
                                 color="amber"
-                                label="{{ __('Not assigned') }}"
+                                label="{{ __('translation-workbench.assigned.not_assigned') }}"
                             />
                             <x-translation-workbench::ui.common.tooltip-content
-                                heading="{{ __('Not assigned') }}"
+                                heading="{{ __('translation-workbench.assigned.not_assigned') }}"
                                 :text="[__('This finding has not been assigned a translation key.')]"
                             />
                         </flux:tooltip>
@@ -433,7 +471,7 @@
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
                                 :heading="__('Workflow status')"
-                                :text="__('View the workflow status for this finding.')"
+                                :text="__('translation-workbench.workflow.view_the_workflow_status_for_this_finding')"
                             />
                         </flux:tooltip>
                         {{-- Button Edit Finding --}}
@@ -454,7 +492,7 @@
                                     color="sky"
                                     wire:click="open({{ $row['id'] }})"
                                 >
-                                    {{ __('Edit finding') }}
+                                    {{ __('translation-workbench.finding.edit_finding') }}
                                 </flux:button>
                             </flux:button.group>
                             <x-translation-workbench::ui.common.tooltip-content

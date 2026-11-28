@@ -1,5 +1,5 @@
 <div class="space-y-3">
-    <flux:heading size="lg">{{ __('Paths') }}</flux:heading>
+    <flux:heading size="lg">{{ __('translation-workbench.tw-graph.paths') }}</flux:heading>
     <flux:text>
         {{ __('Paths assemble segments into connected routes and calculate subsequent anchors from the preceding segment endpoints. Segments compose the underlying primitives; strangs use paths to build complete logical graph strands.') }}
     </flux:text>

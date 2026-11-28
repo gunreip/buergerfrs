@@ -8,6 +8,12 @@
         'complete' => __('Completed according to saved records'),
         'archived' => __('No active linked findings'),
     ];
+    $automaticWorkflowEligible =
+        $showAutomaticWorkflow ?? false
+            ? collect($workRows)
+                ->filter(fn($work) => $work['finding_id'] && !in_array($work['step'], ['archived', 'complete'], true))
+                ->keyBy('key_id')
+            : collect();
 @endphp
 
 {{-- Table --}}
@@ -25,7 +31,9 @@
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('Key ID')"
-                    :text="__('Database ID of the assigned translation key. Findings that share a key have the same Key ID.')"
+                    :text="__(
+                        'Database ID of the assigned translation key. Findings that share a key have the same Key ID.',
+                    )"
                 />
             </flux:tooltip>
         </flux:table.column>
@@ -49,7 +57,9 @@
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('translation-workbench.tabs.findings')"
-                    :text="__('Shows how many active findings share this key and which finding opens when you resume work.')"
+                    :text="__(
+                        'Shows how many active findings share this key and which finding opens when you resume work.',
+                    )"
                 />
             </flux:tooltip>
         </flux:table.column>
@@ -61,7 +71,9 @@
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('Languages')"
-                    :text="__('Flags identify the languages recorded for this key. Select a flag to see its locale.')"
+                    :text="__(
+                        'Flags identify the languages recorded for this key. Select a flag to see its locale.',
+                    )"
                 />
             </flux:tooltip>
         </flux:table.column>
@@ -73,7 +85,9 @@
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('Next step')"
-                    :text="__('Shows where to continue for this key. An unfinished publication or source replacement can be resumed here.')"
+                    :text="__(
+                        'Shows where to continue for this key. An unfinished publication or source replacement can be resumed here.',
+                    )"
                 />
             </flux:tooltip>
         </flux:table.column>
@@ -89,6 +103,26 @@
                 />
             </flux:tooltip>
         </flux:table.column>
+        @if ($showAutomaticWorkflow ?? false)
+            <flux:table.column align="center">
+                <flux:tooltip>
+                    <div class="flex items-center justify-center gap-2">
+                        <flux:callout.heading>
+                            <flux:icon.pencil-sparkles class="size-5" />
+                            <flux:checkbox.all
+                                class="hover:cursor-pointer"
+                                :disabled="$automaticWorkflowEligible->isEmpty()"
+                                :aria-label="__('Select or clear all eligible entries on this page for the automatic workflow')"
+                            />
+                        </flux:callout.heading>
+                    </div>
+                    <x-translation-workbench::ui.common.tooltip-content
+                        :heading="__('Automatic workflow')"
+                        :text="__('Select or clear all eligible entries on this page for the automatic workflow')"
+                    />
+                </flux:tooltip>
+            </flux:table.column>
+        @endif
         {{-- Table Header Column Actions --}}
         <flux:table.column>
             <flux:tooltip>
@@ -167,7 +201,7 @@
                                     />
                                 </flux:button>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Language')"
+                                    :heading="__('admin.translation_list.meta.language')"
                                     :text="$workLocale"
                                 />
                             </flux:tooltip>
@@ -197,6 +231,16 @@
                         </flux:callout.text>
                     </div>
                 </flux:table.cell>
+                @if ($showAutomaticWorkflow ?? false)
+                    <flux:table.cell align="center">
+                        <flux:checkbox
+                            wire:model.live="automaticWorkflowKeys"
+                            :value="(string) $work['key_id']"
+                            :aria-label="__('Include key #:key in the automatic workflow', ['key' => $work['key_id']])"
+                            :disabled="!$automaticWorkflowEligible->has($work['key_id'])"
+                        />
+                    </flux:table.cell>
+                @endif
                 {{-- Table Body Column Actions --}}
                 <flux:table.cell>
                     <div class="flex flex-wrap items-center gap-2">
@@ -251,7 +295,7 @@
             {{-- Table Body Row Empty --}}
             <flux:table.row>
                 {{-- Table Body Column Empty --}}
-                <flux:table.cell colspan="7">
+                <flux:table.cell :colspan="($showAutomaticWorkflow ?? false) ? 8: 7">
                     <flux:callout.text class="ml-2">
                         {{ __('No manually edited work items match this selection.') }}
                     </flux:callout.text>

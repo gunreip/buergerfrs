@@ -1,9 +1,10 @@
 @php
     $currentAssignmentKey = $context['finding']['key_id'] ?? null;
     $hasCurrentAssignment = !empty($context['finding']['link_id']) && $currentAssignmentKey !== null;
-    $confirmationAlreadyAssigned = $hasCurrentAssignment
-        && ($assignmentSelection['key'] ?? null) !== null
-        && (int) $currentAssignmentKey === (int) $assignmentSelection['key'];
+    $confirmationAlreadyAssigned =
+        $hasCurrentAssignment &&
+        ($assignmentSelection['key'] ?? null) !== null &&
+        (int) $currentAssignmentKey === (int) $assignmentSelection['key'];
 @endphp
 {{-- TODO: Modal width!!! --}}
 <flux:modal
@@ -11,19 +12,31 @@
     name="generation-assignment-confirmation"
     wire:model="confirmOpen"
 >
-    <x-translation-workbench::ui.common.modal-loading target="assign" />
+    <x-translation-workbench::ui.common.modal-loading
+        :delay="false"
+        :labels="['assign' => __('Saving translation key assignment …')]"
+    />
     <div class="space-y-4">
         <div class="flex items-center justify-between gap-3 pe-10">
-            <flux:heading class="flex items-center gap-2" size="xl">
+            <flux:heading
+                class="flex items-center gap-2"
+                size="xl"
+            >
                 <flux:icon.key class="size-5 shrink-0" />
                 {{ __('Confirm key assignment') }}
             </flux:heading>
             @if ($confirmationAlreadyAssigned)
-                <flux:badge color="green" icon="check">
-                    {{ __('Already assigned') }}
+                <flux:badge
+                    color="green"
+                    icon="check"
+                >
+                    {{ __('translation-workbench.assigned.already_assigned') }}
                 </flux:badge>
             @elseif ($hasCurrentAssignment)
-                <flux:badge color="amber" icon="arrow-path">
+                <flux:badge
+                    color="amber"
+                    icon="arrow-path"
+                >
                     {{ __('Different key selected') }}
                 </flux:badge>
             @endif
@@ -67,7 +80,10 @@
                     @if ($confirmationAlreadyAssigned)
                         <x-translation-workbench::ui.common.details.item
                             :label="__('Current assignment')"
-                            :item="__('Finding #:id already uses this translation key. No further confirmation is needed.', ['id' => $selected])"
+                            :item="__(
+                                'Finding #:id already uses this translation key. No further confirmation is needed.',
+                                ['id' => $selected],
+                            )"
                         />
                     @else
                         <x-translation-workbench::ui.common.details.item
@@ -99,6 +115,7 @@
                     size="sm"
                     variant="primary"
                     color="green"
+                    square
                     :disabled="$confirmationAlreadyAssigned"
                     wire:loading.attr="disabled"
                     wire:target="assign"
@@ -113,7 +130,7 @@
                     wire:target="assign"
                     wire:click="assign"
                 >
-                    {{ __('Confirm assignment') }}
+                    {{ __('translation-workbench.assignment.confirm_assignment') }}
                 </flux:button>
             </flux:button.group>
         </div>

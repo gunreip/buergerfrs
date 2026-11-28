@@ -1,4 +1,4 @@
-<flux:heading size="lg">{{ __('Strang Merge') }}</flux:heading>
+<flux:heading size="lg">{{ __('translation-workbench.tw-graph.strang_merge') }}</flux:heading>
 <flux:text>{{ __('Merge strands collect side sources and lead them back to the central chain. Each example contains its own component calls, source code, props table and preview controls.') }}</flux:text>
 
 <flux:tab.group class="mt-4 min-w-0 max-w-full">

@@ -1,7 +1,7 @@
 <flux:callout
     class="group/replacement"
     color="sky"
-    heading="{{ __('translation-workbench.tabs.source_replacement') }}"
+    heading="{{ __('translation-workbench.source.source_replacement') }}"
     icon="code-xml"
 >
     <div class="mt-3 grid items-start gap-3 lg:grid-cols-5">
@@ -9,7 +9,7 @@
         <flux:callout
             class="col-span-3 min-h-full"
             color="sky"
-            heading="{{ __('translation-workbench.tabs.source_replacement') }}"
+            heading="{{ __('translation-workbench.source.source_replacement') }}"
             icon="code-xml"
         >
             <flux:callout.text>
@@ -59,7 +59,7 @@
                         </flux:callout.text>
                     </flux:callout.heading>
                 @endif
-                <x-translation-workbench::ui.common.details>
+                <x-translation-workbench::ui.common.details class="my-2">
                     <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.key.translation-key')">
                         @if ($sourceReplacementGroup !== [])
                             <x-translation-workbench::ui.common.text-preview
@@ -73,7 +73,7 @@
                     </x-translation-workbench::ui.common.details.item>
                     <x-translation-workbench::ui.common.details.item
                         class="tabular-nums"
-                        :label="__('Selected findings')"
+                        :label="__('translation-workbench.findings.selected_findings')"
                         :item="count($sourceReplacementGroup['finding_ids'] ?? [])"
                     />
                 </x-translation-workbench::ui.common.details>

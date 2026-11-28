@@ -50,7 +50,7 @@
     <x-slot name="context">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Status')"
+                :heading="__('ui.state.status')"
                 :text="[
                     __(
                         'Open shows active findings with work remaining for the active target language. Active also includes completed findings.',
@@ -150,7 +150,7 @@
                 <flux:tooltip class="hover:cursor-pointer">
                     <div class="inline-flex">
                         <flux:toggle
-                            :aria-label="__('Not assigned')"
+                            :aria-label="__('translation-workbench.assigned.not_assigned')"
                             wire:click="toggleUnassigned"
                             :checked="$unassignedOnly"
                         >
@@ -169,7 +169,7 @@
                         </flux:toggle>
                     </div>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Not assigned')"
+                        :heading="__('translation-workbench.assigned.not_assigned')"
                         :text="__(
                             'Only show findings without a current key assignment. This filter combines with the selected status and search.',
                         )"
@@ -188,7 +188,7 @@
                     variant="listbox"
                     options:class="min-w-48"
                     wire:model.live="perPage"
-                    :aria-label="__('Per page')"
+                    :aria-label="__('translation-workbench.page.per_page')"
                 >
                     @foreach ([10, 25, 50, 100] as $pageSize)
                         <flux:select.option

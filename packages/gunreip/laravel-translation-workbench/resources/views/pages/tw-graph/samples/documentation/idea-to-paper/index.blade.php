@@ -40,21 +40,12 @@
         </flux:toggle>
     </x-ui.headers.page>
     @isset($documentationTabs)
-        <div
-            class="z-100 fixed inset-0 items-center justify-center bg-white/60 backdrop-blur-sm dark:bg-zinc-950/60"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            style="display: none;"
-            wire:loading.flex.delay
+        <x-ui.loading.lazy-indicator
+            :viewport="true"
+            wrapper-class="z-100"
+            :text="__('Loading example…')"
             wire:key="documentation-loading-overlay"
-        >
-            <div
-                class="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white px-5 py-4 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
-                <flux:icon.loading class="size-6 text-sky-600 dark:text-sky-400" />
-                <flux:text>{{ __('Loading example…') }}</flux:text>
-            </div>
-        </div>
+        />
     @endisset
 
     {{-- Authoring Story --}}
@@ -100,22 +91,22 @@
                 {{ __('Parts') }}
             </flux:tab>
             <flux:tab name="idea-to-paper-paths">
-                {{ __('Paths') }}
+                {{ __('translation-workbench.tw-graph.paths') }}
             </flux:tab>
             <flux:tab name="idea-to-paper-trunk">
-                {{ __('Strang Trunk') }}
+                {{ __('translation-workbench.tw-graph.strang_trunk') }}
             </flux:tab>
             <flux:tab name="idea-to-paper-merge">
-                {{ __('Strang Merge') }}
+                {{ __('translation-workbench.tw-graph.strang_merge') }}
             </flux:tab>
             <flux:tab name="idea-to-paper-branch">
-                {{ __('Strang Branch') }}
+                {{ __('translation-workbench.tw-graph.strang_branch') }}
             </flux:tab>
             <flux:tab name="idea-to-paper-rekey">
-                {{ __('Strang Rekey') }}
+                {{ __('translation-workbench.tw-graph.strang_rekey') }}
             </flux:tab>
             <flux:tab name="idea-to-paper-flow">
-                {{ __('Flow') }}
+                {{ __('translation-workbench.tw-graph.flow') }}
             </flux:tab>
         </flux:tabs>
 
@@ -295,10 +286,10 @@
             icon="waypoints"
         >
             <flux:callout.heading>
-                {{ __('Draft and current result') }}
+                {{ __('translation-workbench.tw-graph.draft_and_current_result') }}
             </flux:callout.heading>
             <flux:callout.text>
-                {{ __('The draft tab preserves the original thought sketch. The result tab uses a separate copy that can be adjusted into the final graph without changing the draft. The flow diagram tab assembles the flow components as they are introduced above.') }}
+                {{ __('translation-workbench.tw-graph.the_draft_tab_preserves_the_original_thought_sketch_the_result_tab_uses_a_separate_co') }}
             </flux:callout.text>
 
             {{-- Tab Group --}}
@@ -311,17 +302,17 @@
                 >
                     {{-- Thought Draft --}}
                     <flux:tab name="idea-to-paper-draft">
-                        {{ __('Thought draft') }}
+                        {{ __('translation-workbench.tw-graph.thought_draft') }}
                     </flux:tab>
 
                     {{-- Current Result --}}
                     <flux:tab name="idea-to-paper-result">
-                        {{ __('Current result') }}
+                        {{ __('admin.translation_list.meta.current_result') }}
                     </flux:tab>
 
                     {{-- Flow Diagram --}}
                     <flux:tab name="idea-to-paper-flow-result">
-                        {{ __('Flow diagram') }}
+                        {{ __('translation-workbench.tw-graph.flow_diagram') }}
                     </flux:tab>
                 </flux:tabs>
 
