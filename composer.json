@@ -78,7 +78,7 @@
             "pint --parallel"
         ],
         "lint:check": [
-            "pint --parallel --test"
+            "pint --test"
         ],
         "docs:check": [
             "@php scripts/docs/check.php"
@@ -98,14 +98,16 @@
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
-            "@test"
+            "@lint:check",
+            "@test",
+            "@docs:check"
         ],
         "bootstrap:data": [
             "@php artisan project:bootstrap-data"
         ],
         "test": [
-            "@php artisan config:clear --ansi",
-            "@php artisan project:test-safe --with-lint"
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/pest"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

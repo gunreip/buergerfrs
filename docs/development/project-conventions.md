@@ -1,18 +1,8 @@
-## Translation-Workflow Guardrails
-
-- Die Grundmenge der Translation-List basiert auf `translation_keys` als Work-Items, nicht auf vorhandenen `translation_values`.
-- `Target Language` ist primär Fokus-/Bewertungskontext. Fehlende Übersetzungen (`missing`) für die gewählte Sprache müssen sichtbar und bearbeitbar bleiben; Sprachwechsel darf offene Fälle nicht ausblenden.
-- Counter und Tabelle müssen immer aus derselben Filter- und Row-Menge berechnet werden.
-- `Suggested Key` ist der einzige sichtbare Empfehlungskandidat in der Standard-UI. `Expected Key` gehört nicht in die Standard-UI.
-- Key-Pflege (`native`, `dynamic`, no-key) und Übersetzungsarbeit (gekeyte Einträge pro Sprache) nicht stillschweigend vermischen. Wenn unterschiedliche Arbeitsmodi nötig sind, diese explizit benennen statt implizit über Filterlogik zu vermengen.
-- `obsolete` ist Nebenworkflow für Review/Cleanup und darf den normalen Übersetzungsworkflow nicht dominieren.
-- Vor Änderungen an Query-Semantik, Counterlogik, Suggested-Key-Regeln oder Translation-Commands zuerst `docs/key-rules-pattern.md` und die abgestimmten Workflow-Regeln prüfen; bei Abweichungen erneut fachlich abstimmen statt stillschweigend umbauen.
-
-# AGENT.md
+# Projektkonventionen
 
 ## Projektüberblick
 
-Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und diversen Spatie-Paketen. Es nutzt moderne PHP-Versionen (>=8.3) und ist für größere Anwendungen mit Rollen-/Rechtemanagement, API-Authentifizierung, Aktivitätslogs, Backups und Response-Caching ausgelegt.
+Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und diversen Spatie-Paketen. Es nutzt moderne PHP-Versionen (>=8.5) und ist für größere Anwendungen mit Rollen-/Rechtemanagement, API-Authentifizierung, Aktivitätslogs, Backups und Response-Caching ausgelegt.
 
 ---
 
@@ -21,13 +11,8 @@ Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und 
 - **Lokale Entwicklung:**
   - `composer setup` – Initiales Setup (Abhängigkeiten, .env, Key, Migrationen, npm build)
   - `composer dev` – Startet Server, Queue, Log-Viewer und Vite parallel
-- **Tests:**
-  - `composer test` – Führt Linting und alle Tests (Pest, PHPUnit) aus
-  - `./vendor/bin/pest` – Nur Tests
-    - `php artisan test --filter=HighlightTest` – Testet die globale Search-Highlight-Komponente.
-  - `php artisan test --filter=ImportLocaleReferenceDataCommandTest` – Smoke-/Regressionstest für den Locale-Reference-Import-Command und seine Optionen.
-- **Linter:**
-  - `composer lint` – Code-Style mit Laravel Pint
+- **Tests:** `composer test` startet Pest mit isoliertem SQLite. Die Filter `HighlightTest` und `ImportLocaleReferenceDataCommandTest` prüfen Suchmarkierung und Locale-Referenzimport. Syntax und weitere Prüfläufe stehen im [Betriebshandbuch](../operations.md).
+- **Linter:** `composer lint:check` prüft den Code-Stil. `composer lint` formatiert Dateien mit Laravel Pint.
 - **Icons deployen:**
   - `php artisan flux:icon <name>` – Flux-Icon in Projekt kopieren (muss vor Nutzung in `config/buergerfrs-icons.php` eingetragen werden)
 
@@ -82,9 +67,8 @@ Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und 
 - **Settings:** Spatie Laravel Settings; Einstellungsklassen liegen in `app/Settings/`. Gruppen-Name entspricht dem Klassennamen in snake_case (z.B. `AppDisplaySettings` → `app_display`). Nach neuen Settings-Klassen oder Settings-Migrations: php artisan migrate ausführen, danach php artisan settings:discover und php artisan settings:clear-cache.
 - **Permission Metadata:** Die Tabelle `permissions` ist um `category`, `sort_order`, `description`, `is_system` erweitert. Diese Felder dienen nur der Admin-UI-Strukturierung und ändern nicht die technische Permission-Identität.
 - **User Settings:** User-spezifische, nicht sicherheitskritische UI-/Profil-Einstellungen werden in `users.settings` als JSONB gespeichert. Zugriff erfolgt über `User::setting(string $key, mixed $default = null)` und `User::setSetting(string $key, mixed $value)`. Das Model wird nach `setSetting()` nicht automatisch gespeichert; `save()` muss explizit aufgerufen werden. Dot-Notation verwenden, z.B. `ui.per_page.admin_users`, `profile.nickname`, `profile.avatar_path`.
-- **Icons:** Ausschließlich Flux-Icons verwenden. Erlaubte Icons, Badge-Farben und Badge-Varianten werden zentral in `config/buergerfrs-icons.php` pro Kategorie definiert. Neue Icons sollten vor der Registrierung mit `php artisan flux:icon <name>` deployed werden. Wenn ein registriertes Icon nicht verfügbar ist, rendert `x-ui.safe-flux-icon` sichtbar das rote `file-x`-Fallback. Zugriff immer über `App\Support\Icons\IconRegistry` – kein direkter Zugriff auf die Config.
-- **Flux Icons:** Für allgemeines sicheres Flux-Icon-Rendering wird `x-ui.flux-icon` verwendet. Die Komponente prüft technisch, ob `flux.icon.{name}` existiert; fehlt es, wird `file-x` gerendert und ein `FallbackReport` geschrieben. `x-ui.safe-flux-icon` ist veraltet und soll nicht mehr verwendet werden.
-- **IconRegistry:** `App\Support\Icons\IconRegistry` bleibt für fachlich konfigurierbare Icon-Metadaten wie Role-Badges/App-Settings zuständig. Sie ist nicht die allgemeine Voraussetzung für normale UI-Icons.
+- **Flux-Icons:** Ausschließlich Flux-Icons verwenden. `x-ui.flux-icon` prüft, ob `flux.icon.{name}` existiert. Bei fehlendem Icon rendert die Komponente `file-x` und schreibt einen `FallbackReport`.
+- **Fachlich konfigurierbare Icons und Badges:** Kategorien, erlaubte Icons, Badge-Farben und Varianten in `config/buergerfrs-icons.php` pflegen und über `App\Support\Icons\IconRegistry` auflösen. Neue Icons vor der Registrierung mit `php artisan flux:icon <name>` ins Projekt holen.
 - **Admin-Bereich:** Routen in `routes/admin.php`, geschützt durch Middleware `role:Admin|Super-Admin` (Spatie Permission). Livewire-Komponenten in `app/Livewire/Admin/`.
 - **Admin-Listen:** Admin-Listen verwenden ein einheitliches Muster mit Livewire, Flux, `x-ui.table.per-page-selector`, `x-ui.table.pagination`, `sortBy()`-Whitelist, `resetPage()` bei Filter-/Sortieränderungen und `wire:key` pro Tabellenzeile. Suchabfragen auf PostgreSQL sollen für Admin-/Audit-Listen standardmäßig case-insensitive über `ilike` laufen. Suchtreffer werden in Tabellen über `x-ui.text.highlight` markiert, nicht über lokale Closure-Funktionen in einzelnen Views. Ein optionaler Case-Sensitive-Toggle ist als TODO vorgesehen; wenn er umgesetzt wird, muss er Query-Operator (`ilike`/`like`) und Highlight-Komponente gemeinsam steuern.
 - **Permissions:** Permission-Verwaltung läuft über `/admin/permissions` und `App\Livewire\Admin\PermissionList`. Permission-Identität (`name`, `guard_name`) wird nicht über die UI geändert. Editierbar sind nur Metadaten wie `category`, `sort_order`, `description`, `is_system`. Das Edit-Permission-Modal besitzt einen Dirty-State; Speichern ist nur bei echten Änderungen möglich und serverseitig gegen No-op-Saves abgesichert. Role↔Permission-Zuweisungen erfolgen rollen-zentriert über das Modal „Manage Role Permissions“ mit Dirty-State; gespeichert wird über Spatie `syncPermissions()`.
@@ -122,7 +106,7 @@ Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und 
 ## CI/CD & Linting
 
 - Siehe `.github/workflows/tests.yml` und `lint.yml` für automatisierte Tests und Code-Qualität.
-- Node.js v22 und PHP 8.3–8.5 werden in CI getestet.
+- Die CI verwendet Node.js 22 und PHP 8.5.
 
 ---
 
@@ -137,18 +121,32 @@ Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und 
 - Für neue Pakete: Nach `composer require` ggf. `php artisan vendor:publish` und `php artisan migrate` ausführen.
 - Für Umgebungsvariablen: `.env.example` als Vorlage nutzen.
 - **Versions- und Paketübersicht:** Siehe `VERSIONS.md` für eine aktuelle Übersicht aller wichtigen Composer- und npm-Abhängigkeiten inkl. Beschreibung. Die Datei wird regelmäßig gepflegt und enthält auch Hinweise zu verwendeten Systemversionen.
-- Für alle Änderungen im Projekt gilt: **Regelmäßig git commits durchführen!** So bleiben Änderungen nachvollziehbar, können bei Bedarf rückgängig gemacht werden und die Zusammenarbeit im Team wird erleichtert.
 - Aktuell persistierte User-Settings: `ui.per_page.admin_users` für die persönliche Per-Page-Auswahl auf `/admin/users`, `locale.app` als gespeicherte Locale-Präferenz, `profile.nickname` und `profile.avatar_path` für Profilanzeige. Weitere Admin-Listen nutzen aktuell komponentenlokales `perPage`; Persistierung kann bei Bedarf analog ergänzt werden.
 - Aktueller Fachmodell-Stand: `people`, `clients` und `client_person` sind als Grundmodell vorhanden. `people` wurde per Backfill 1:1 mit bestehenden `users` verknüpft. `client_person` ist technisch per Tinker verifiziert.
 
 ---
 
-**Letzte Aktualisierung:** 2026-05-14
-
----
-
-> Diese Datei hilft AI Coding Agents, Build-/Test-Kommandos, Konventionen und Besonderheiten dieses Projekts sofort zu verstehen. Bei Änderungen an der Projektstruktur bitte diese Datei anpassen.
-
 ## Ergänzung: Artisan Activity Logging
 
-Für projekt-spezifische Artisan-Commands gilt die einheitliche Activity-Log-Konvention aus [docs/artisan-commands.md](docs/artisan-commands.md) (Event-Namensschema, log_name-Domänen, Mindest-Properties). Bei neuen Commands diese Konvention verpflichtend anwenden.
+Für projekt-spezifische Artisan-Commands gilt die einheitliche Activity-Log-Konvention aus [Artisan-Konvention](../artisan-commands.md) (Event-Namensschema, log_name-Domänen, Mindest-Properties). Bei neuen Commands diese Konvention verpflichtend anwenden.
+
+## Livewire und Flux
+
+- **Livewire-Komponenten:**
+  - Liegen in `app/Livewire/` und werden nach dem PSR-4-Standard geladen.
+  - Verwende für neue Komponenten: `php artisan make:livewire Name`
+  - Komponenten sollten möglichst zustandslos und wiederverwendbar sein.
+
+- **Flux-Integration:**
+  - Flux-spezifische Views und Komponenten liegen unter `resources/views/flux/`.
+  - Flux-Assets werden über Vite gebündelt (`npm run build`).
+  - Für Flux-spezifische Anpassungen: Siehe die Flux-Doku und die vorhandenen Komponenten als Beispiel.
+
+- **Best Practices:**
+  - Trenne UI-Logik (Livewire) und Business-Logik (Actions, Services) strikt.
+  - Nutze Events und Listener für komplexe Interaktionen.
+  - Halte Komponenten klein und fokussiert.
+
+- **Testing:**
+  - Livewire-Komponenten können mit Pest getestet werden (`tests/Feature`)
+  - Für Flux-spezifische Features: Siehe vorhandene Tests und Doku.

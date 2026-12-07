@@ -46,13 +46,21 @@ Create a project database backup:
 php artisan project:db-backup
 ```
 
-Run the test suite while protecting the configured database:
+Run Pest with an isolated in-memory SQLite database:
 
 ```bash
 composer test
 ```
 
-This delegates to `project:test-safe --with-lint`, which backs up the database, runs checks and restores the database afterward. Confirm backup storage and database credentials before using it with important data.
+Use `composer test -- --filter=HighlightTest` for focused testing and `composer ci:check` for Pest, Pint and documentation checks. PostgreSQL-specific Workbench tests live in `tests/Integration/TranslationWorkbench/`. Select tests that start their own server and use dedicated fixtures. Browser tests that write data need an isolated application and login.
+
+The legacy `project:test-safe` command snapshots and replaces the active PostgreSQL schema. Keep it out of automated testing. Use `RefreshDatabase` inside Pest for schema setup. A standalone Artisan migration command does not inherit Pest's database settings.
+
+### Workbench-Archiv
+
+`lang/.removed/` enthält Originaldateien oder vollständige Vorher-Stände der Sprachdateien. In `translation_workbench_operations` sind die Operation, der relative Archivpfad und die SHA-256-Prüfsumme verzeichnet. Der planmäßige Befehl `project:db-backup` sichert nur die Datenbank.
+
+Für eine Wiederherstellungsprobe zuerst Speicherort und Aufbewahrung vereinbaren. Im selben Sicherungsfenster Workbench-Schreiboperationen pausieren, Datenbank sichern und die aktiven Sprachdateien zusammen mit `lang/.removed/` kopieren. Commit-ID, Sicherungszeit und Prüfsummen im Sicherungssatz festhalten. In einer getrennten Umgebung Datenbank und Dateien gemeinsam wiederherstellen und die gespeicherten Archivpfade und Prüfsummen abgleichen. Erst nach erfolgreicher Probe den vorgeschlagenen Git-Ausschluss aktivieren. Vorhandene Archive bleiben am Originalpfad.
 
 ## Build and Deployment Checklist
 

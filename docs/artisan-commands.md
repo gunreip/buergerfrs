@@ -59,6 +59,8 @@ Empfehlung fuer euren Teamprozess:
 | Command | Purpose |
 |---|---|
 | `app:backfill-user-persons` | Create and link `Person` records for users missing `person_id`. |
+| `app:release` | Create an annotated local tag for the committed component version. |
+| `app:version` | Show or update a component version in the manifest. |
 | `app:write-app-version` | Write the current git-based app version to `public/version.txt`. |
 | `html:check` | Check Blade views for unclosed/mismatched HTML and selected components. |
 | `html:check-view-html-used` | Audit used native HTML tags and Blade component usage in views. |
@@ -68,7 +70,7 @@ Empfehlung fuer euren Teamprozess:
 | `project:build` | Run project maintenance/build pipeline. |
 | `project:db-backup` | Create DB backup and apply project retention policy. |
 | `project:db-health` | Check DB health and optionally fail on empty critical tables. |
-| `project:test-safe` | Backup DB, run tests, and restore DB safely. |
+| `project:test-safe` | Legacy command that snapshots and replaces the active PostgreSQL schema. Use the isolated Composer test script for automated checks. |
 | `reference:import-locale-data` | Import locale/country/language reference data. |
 | `system:versions` | Write OS/PHP/package versions to `VERSIONS.md`. |
 | `translations:audit-code` | Audit translation calls in code. |
@@ -80,6 +82,7 @@ Empfehlung fuer euren Teamprozess:
 | `translations:audit-sub-language-redundancy` | Mark sub-language values that duplicate their base locale. |
 | `translations:backfill-audit-discovered-events` | Create missing translation-history baseline events; supports `--dry-run`. |
 | `translations:backfill-native-text-from-values` | Fill missing native text from existing locale values. |
+| `translations:cleanup-stale-dynamic-keys` | Preview stale dynamic-key decisions or persist them with `--apply`. |
 | `translations:ensure-lang-directories` | Ensure `lang/{locale}` directories exist for translation locales. |
 | `translations:export-lang-files` | Export translation values from DB to `lang/{locale}/*.php` and `lang/{locale}.json`. |
 | `translations:generate-literal-diffs` | Generate runnable patch diffs for replacing literal translation calls with mapped translation keys. |
@@ -87,6 +90,7 @@ Empfehlung fuer euren Teamprozess:
 | `translations:normalize-keyed-native-statuses` | Normalize legacy native-status rows that already have a concrete key. |
 | `translations:rewrite-literals` | Replace literal texts in translation calls with mapped translation keys from `translation_keys`. |
 | `translations:sync-audits` | Sync translation audit JSON into DB translation tables. |
+| `translations:sync-dynamic-keys` | Sync dynamic translation keys discovered in source files; supports `--dry-run`. |
 | `translations:usage-decisions:apply` | Apply ready translation-usage audit decisions to source files. |
 | `translations:usage-decisions:preview` | Generate previews for ready translation-usage audit decisions. |
 | `views:sync-component-tags` | Scan Blade views and write used component tags reference. |

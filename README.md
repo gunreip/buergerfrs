@@ -57,7 +57,7 @@ npm run build
 composer docs:check
 ```
 
-`composer test` uses the project-safe test command, which backs up and restores the configured database. See [Operations](docs/operations.md) before running it against a valuable local dataset.
+`composer test` runs Pest with an isolated in-memory SQLite database. See [Operations](docs/operations.md#backups-and-safe-testing) for test selection and PostgreSQL integration checks.
 
 ## Common Workflows
 

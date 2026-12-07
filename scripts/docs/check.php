@@ -7,6 +7,7 @@ $errors = [];
 $warnings = [];
 
 $requiredFiles = [
+    $projectRoot.'/AGENTS.md',
     $projectRoot.'/README.md',
     $projectRoot.'/docs/index.md',
     $projectRoot.'/docs/artisan-commands.md',
@@ -20,7 +21,8 @@ foreach ($requiredFiles as $requiredFile) {
 
 $markdownFiles = [
     $projectRoot.'/README.md',
-    $projectRoot.'/AGENT.md',
+    $projectRoot.'/AGENTS.md',
+    $projectRoot.'/packages/gunreip/laravel-translation-workbench/AGENTS.md',
 ];
 
 $docsIterator = new RecursiveIteratorIterator(

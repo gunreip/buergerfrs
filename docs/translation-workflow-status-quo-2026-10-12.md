@@ -367,7 +367,7 @@ obige Einordnung der Schreibwirkung. Unterbefehle sind auch einzeln aufrufbar.
 
 ### `translation-workbench:detect-duplicates`
 
-**Quelle:** [packages/gunreip/laravel-translation-workbench/src/Console/DetectDuplicateCandidates.php](../packages/gunreip/laravel-translation-workbench/src/Console/DetectDuplicateCandidates.php)
+**Quelle:** [packages/gunreip/laravel-translation-workbench/src/Console/DetectDuplicateCandidates.php](https://github.com/gunreip/buergerfrs/blob/929f61a710891d9669a057c7d5b55931e852954f/packages/gunreip/laravel-translation-workbench/src/Console/DetectDuplicateCandidates.php)
 
 **Aufgabe:** Detect possible duplicate translation workbench entries from narrow diagnostic fingerprints.
 
@@ -426,7 +426,7 @@ obige Einordnung der Schreibwirkung. Unterbefehle sind auch einzeln aufrufbar.
 
 ### `translation-workbench:import-existing`
 
-**Quelle:** [packages/gunreip/laravel-translation-workbench/src/Console/ImportExistingTranslations.php](../packages/gunreip/laravel-translation-workbench/src/Console/ImportExistingTranslations.php)
+**Quelle:** [packages/gunreip/laravel-translation-workbench/src/Console/ImportExistingTranslations.php](https://github.com/gunreip/buergerfrs/blob/929f61a710891d9669a057c7d5b55931e852954f/packages/gunreip/laravel-translation-workbench/src/Console/ImportExistingTranslations.php)
 
 **Aufgabe:** Import already existing source lang file values for keyed translation workbench entries.
 
@@ -482,7 +482,7 @@ obige Einordnung der Schreibwirkung. Unterbefehle sind auch einzeln aufrufbar.
 
 ### `translation-workbench:scan`
 
-**Quelle:** [packages/gunreip/laravel-translation-workbench/src/Console/ScanTranslationWorkbench.php](../packages/gunreip/laravel-translation-workbench/src/Console/ScanTranslationWorkbench.php)
+**Quelle:** [packages/gunreip/laravel-translation-workbench/src/Console/ScanTranslationWorkbench.php](https://github.com/gunreip/buergerfrs/blob/929f61a710891d9669a057c7d5b55931e852954f/packages/gunreip/laravel-translation-workbench/src/Console/ScanTranslationWorkbench.php)
 
 **Aufgabe:** Scan code for translation-capable literals and collect them in the translation workbench tables.
 

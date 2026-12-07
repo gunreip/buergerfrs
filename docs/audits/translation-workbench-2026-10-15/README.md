@@ -45,7 +45,7 @@ Wichtige Einschränkungen: Der Complete-Wrapper verschiebt den Sprachdatei-Impor
 
 `ScanTranslationWorkbench::markMissingEntriesObsolete()` und die entsprechende Occurrence-Behandlung begrenzen die Archivierung nicht auf die erfolgreich geprüften Dateien. Ein Scan nur von Datei A setzt die zuvor erfasste Datei B ebenfalls obsolete/stale. Ein nicht vorhandener Scan-Pfad liefert keine Treffer und kann den gesamten erfassten Altbestand obsolete setzen.
 
-Belege: `legacy_partial_scan_obsoletes_outside_scope`, `legacy_nonexistent_path_obsoletes_all` in [reproductions.json](reproductions.json); [ScanTranslationWorkbench.php](../../../packages/gunreip/laravel-translation-workbench/src/Console/ScanTranslationWorkbench.php).
+Belege: `legacy_partial_scan_obsoletes_outside_scope`, `legacy_nonexistent_path_obsoletes_all` in [reproductions.json](reproductions.json); [ScanTranslationWorkbench.php](https://github.com/gunreip/buergerfrs/blob/929f61a710891d9669a057c7d5b55931e852954f/packages/gunreip/laravel-translation-workbench/src/Console/ScanTranslationWorkbench.php).
 
 **Ziel:** Fehlend darf nur heißen „in einer erfolgreich vollständig geprüften Quelle nicht mehr vorhanden“. Ein gemeinsamer Scan-Run muss angeforderte, tatsächlich besuchte, erfolgreich gelesene, ausgeschlossene und fehlgeschlagene Dateien auseinanderhalten.
 

@@ -12,6 +12,13 @@ This directory contains the maintained project documentation. Generated PHPDoc o
 | [Artisan Commands](artisan-commands.md) | Project-specific command reference and activity-log conventions |
 | [Activity Logging](activity-logging.md) | Audit scope, event conventions, security rules and verification |
 
+## Development lifecycle
+
+- [Entwicklungsablauf](development/lifecycle.md)
+- [Aktueller Arbeitsstand](development/work-status.md)
+- [Projektkonventionen](development/project-conventions.md)
+- [Component versions](development/versioning.md)
+
 ## Translation Domain
 
 | Document | Purpose |

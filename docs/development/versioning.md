@@ -41,18 +41,17 @@ aid, not a reproducible release identifier.
 
 ## Releases
 
-After committing the version and code, use:
+After committing the version and code, verify the release commit and create the local tag:
 
 ```bash
 php artisan app:release tw-graph
-git push origin tw-graph/v0.1.0
 ```
 
-Replace the example tag with the command's actual output. The release command
+The release command
 requires a clean working tree, verifies the version in HEAD, and creates an
 annotated local tag such as `tw-graph/v0.1.0`. Existing tags are never overwritten.
 It does not commit or push. Tags for the other components use `buergerfrs/v…`
-and `translation-workbench/v…`.
+and `translation-workbench/v…`. Push the specific tag and publish the GitHub release only after explicit release approval. Deployment requires separate approval. See the [development lifecycle](lifecycle.md).
 
 ## Deployments without Git
 

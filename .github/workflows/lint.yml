@@ -2,20 +2,12 @@ name: linter
 
 on:
   push:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
   pull_request:
     branches:
-      - develop
-      - main
       - master
-      - workos
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   quality:
@@ -23,31 +15,35 @@ jobs:
     environment: Testing
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
 
       - name: Add Flux Credentials Loaded From ENV
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 
       - name: Install Dependencies
-        run: |
-          composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-          npm install
-
-      - name: Run Pint
-        run: composer lint
+        run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
 
       - name: Check Documentation
         run: composer docs:check
 
-      # - name: Commit Changes
-      #   uses: stefanzweifel/git-auto-commit-action@v7
-      #   with:
-      #     commit_message: fix code style
-      #     commit_options: '--no-verify'
-      #     file_pattern: |
-      #       **/*
-      #       !.github/workflows/*
+      - name: Check formatting of changed PHP files
+        env:
+          PUSH_BASE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          lint_base="${PR_BASE:-$PUSH_BASE}"
+          if ! git cat-file -e "${lint_base}^{commit}" 2>/dev/null; then
+            lint_base=origin/master
+          fi
+          if git cat-file -e "${lint_base}^{commit}" 2>/dev/null; then
+            composer lint:check -- --diff="$lint_base"
+          else
+            composer lint:check
+          fi
