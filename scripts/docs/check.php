@@ -67,27 +67,29 @@ foreach (array_unique($markdownFiles) as $markdownFile) {
     }
 }
 
-$command = escapeshellarg(PHP_BINARY).' '.escapeshellarg($projectRoot.'/artisan').' list --format=json';
-exec($command, $artisanOutput, $artisanExitCode);
+if (! in_array('--links-only', $argv, true)) {
+    $command = escapeshellarg(PHP_BINARY).' '.escapeshellarg($projectRoot.'/artisan').' list --format=json';
+    exec($command, $artisanOutput, $artisanExitCode);
 
-if ($artisanExitCode !== 0) {
-    $errors[] = 'Unable to read the Artisan command list.';
-} else {
-    $artisanData = json_decode(implode("\n", $artisanOutput), true);
-    $documentedCommands = is_file($projectRoot.'/docs/artisan-commands.md')
-        ? (string) file_get_contents($projectRoot.'/docs/artisan-commands.md')
-        : '';
-    $prefixPattern = '/^(app:|html:|project:|reference:|system:|translations:|views:)/';
+    if ($artisanExitCode !== 0) {
+        $errors[] = 'Unable to read the Artisan command list.';
+    } else {
+        $artisanData = json_decode(implode("\n", $artisanOutput), true);
+        $documentedCommands = is_file($projectRoot.'/docs/artisan-commands.md')
+            ? (string) file_get_contents($projectRoot.'/docs/artisan-commands.md')
+            : '';
+        $prefixPattern = '/^(app:|html:|project:|reference:|system:|translations:|views:)/';
 
-    foreach ($artisanData['commands'] ?? [] as $artisanCommand) {
-        $name = (string) ($artisanCommand['name'] ?? '');
+        foreach ($artisanData['commands'] ?? [] as $artisanCommand) {
+            $name = (string) ($artisanCommand['name'] ?? '');
 
-        if (! preg_match($prefixPattern, $name)) {
-            continue;
-        }
+            if (! preg_match($prefixPattern, $name)) {
+                continue;
+            }
 
-        if (! str_contains($documentedCommands, "`{$name}`")) {
-            $errors[] = "Project Artisan command is undocumented: {$name}";
+            if (! str_contains($documentedCommands, "`{$name}`")) {
+                $errors[] = "Project Artisan command is undocumented: {$name}";
+            }
         }
     }
 }

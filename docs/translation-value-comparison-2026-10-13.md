@@ -108,9 +108,9 @@ Unter den Workbench-Werten ohne direkten Dateieintrag befinden sich **462 aktive
 
 Die vollständigen Übersetzungswerte und Herkunfts-/Review-Informationen liegen lokal außerhalb der versionierten Dokumentation:
 
-- [comparison.json](../storage/app/private/translation-value-comparison-20261013-053747/comparison.json) — Vollständiger Snapshot mit Einzelzeilen, Status, Quellen, Review-Kontext und Datei-Hashes.
-- [comparison.csv](../storage/app/private/translation-value-comparison-20261013-053747/comparison.csv) — Tabellarische Vergleichsliste für alle Key-/Locale-Paare.
-- [audit.php](../storage/app/private/translation-value-comparison-20261013-053747/audit.php) — Reproduzierbares lesendes Erhebungsskript.
+- `storage/app/private/translation-value-comparison-20261013-053747/comparison.json` — Vollständiger Snapshot mit Einzelzeilen, Status, Quellen, Review-Kontext und Datei-Hashes.
+- `storage/app/private/translation-value-comparison-20261013-053747/comparison.csv` — Tabellarische Vergleichsliste für alle Key-/Locale-Paare.
+- `storage/app/private/translation-value-comparison-20261013-053747/audit.php` — Reproduzierbares lesendes Erhebungsskript.
 
 ## Nächster Schritt
 

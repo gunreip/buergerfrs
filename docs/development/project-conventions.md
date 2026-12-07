@@ -105,8 +105,8 @@ Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und 
 
 ## CI/CD & Linting
 
-- Siehe `.github/workflows/tests.yml` und `lint.yml` für automatisierte Tests und Code-Qualität.
-- Die CI verwendet Node.js 22 und PHP 8.5.
+- GitHub prüft Composer-Metadaten, Dokumentationslinks und PHP-Syntax mit PHP 8.5.
+- Pest, Pint und der Vite-Build laufen lokal. Siehe [Entwicklungsablauf](lifecycle.md).
 
 ---
 

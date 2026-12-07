@@ -27,7 +27,7 @@ Artisan commands, local Watch counters and release tags.
 Configure Flux access before the first Composer install when it is not already available globally:
 
 ```bash
-composer config http-basic.composer.fluxui.dev "$FLUX_USERNAME" "$FLUX_LICENSE_KEY"
+composer config --auth http-basic.composer.fluxui.dev "$FLUX_USERNAME" "$FLUX_LICENSE_KEY"
 ```
 
 ## Local Setup
@@ -56,6 +56,8 @@ composer lint:check
 npm run build
 composer docs:check
 ```
+
+Run the commands above locally in WSL. GitHub Actions validates Composer metadata, documentation links and PHP syntax without installing application dependencies. Keep Flux Pro credentials in the local Composer authentication file.
 
 `composer test` runs Pest with an isolated in-memory SQLite database. See [Operations](docs/operations.md#backups-and-safe-testing) for test selection and PostgreSQL integration checks.
 
