@@ -10,7 +10,7 @@
 
 Pest läuft für PHP- und Blade-Verhalten, Pint für PHP-Code und die Dokumentationsprüfung für Anweisungen, Links und projektspezifische Commands. Bei Asset-Änderungen den Vite-Build prüfen. Bei PostgreSQL-spezifischer Semantik, Publikation oder Archivoperationen passende isolierte Workbench-Integrationsfälle hinzunehmen. Gezielte Browserprüfungen laufen gegen eine separate Anwendung, wenn Interaktion oder Layout wesentlich sind.
 
-Branch-Pushes und Pull Requests gegen `master` lösen GitHub-Prüfungen aus. Der Pint-Job prüft die PHP-Dateien im jeweiligen Diff. `composer lint:check` ohne Diff-Option prüft den gesamten Bestand. Für umfangreiche Integration und Release-Kandidaten die Ergebnisse für den vorgesehenen Commit überprüfen. Branch-Schutz und Freigaben bleiben auch für Automatisierungen bindend.
+Branch-Pushes und Pull Requests gegen `master` lösen GitHub-Prüfungen aus. Der Pint-Job prüft die PHP-Dateien im jeweiligen Diff. `composer lint:check` ohne Diff-Option prüft den gesamten Bestand. Für umfangreiche Integration und Release-Kandidaten die Ergebnisse für den vorgesehenen Commit überprüfen. Branch-Schutz und Freigaben bleiben auch für Automatisierungen bindend. Die GitHub-Umgebung `Testing` benötigt die Secrets `FLUX_USERNAME` und `FLUX_LICENSE_KEY` für die Installation von Flux Pro. Die Zugangsdaten gehören ausschließlich in die Secret-Verwaltung oder in die lokale, ignorierte Composer-Authentifizierung.
 
 ## Version und Release
 

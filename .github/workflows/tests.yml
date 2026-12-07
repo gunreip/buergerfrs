@@ -2,6 +2,8 @@ name: tests
 
 on:
   push:
+    branches:
+      - "**"
   pull_request:
     branches:
       - master
@@ -35,8 +37,14 @@ jobs:
       - name: Install Node Dependencies
         run: npm ci
 
-      - name: Add Flux Credentials Loaded From ENV
-        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
+      - name: Configure Flux Pro credentials
+        env:
+          FLUX_USERNAME: ${{ secrets.FLUX_USERNAME }}
+          FLUX_LICENSE_KEY: ${{ secrets.FLUX_LICENSE_KEY }}
+        run: |
+          : "${FLUX_USERNAME:?Set FLUX_USERNAME in the GitHub Testing environment}"
+          : "${FLUX_LICENSE_KEY:?Set FLUX_LICENSE_KEY in the GitHub Testing environment}"
+          composer config --auth http-basic.composer.fluxui.dev "$FLUX_USERNAME" "$FLUX_LICENSE_KEY"
 
       - name: Install Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
