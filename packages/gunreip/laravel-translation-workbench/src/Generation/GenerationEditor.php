@@ -317,32 +317,35 @@ class GenerationEditor
         return $states;
     }
 
-    public function workflowStates(array $ids): array
+    public function workflowStates(array $ids, bool $includePending = true): array
     {
         if ($ids === []) {
             return [];
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $sql = 'WITH pending AS ('.ReviewWorklist::PENDING.'),
-            approved AS ('.ReviewWorklist::APPROVED.'),
-            published AS MATERIALIZED ('.PublishedWorklist::CURRENT_PUBLICATIONS.")
+        $pending = $includePending ? 'pending AS ('.ReviewWorklist::PENDING.'), ' : '';
+        $pendingState = $includePending ? "WHEN p.revision IS NOT NULL THEN 'review'" : '';
+        $pendingJoin = $includePending ? 'LEFT JOIN pending p ON p.revision=r.id' : '';
+        $sql = 'WITH '.$pending.'approved AS ('.ReviewWorklist::APPROVED.'),
+            published AS MATERIALIZED (
+                SELECT key_id,locale,max(revision) AS published_revision,
+                    max(revision) FILTER (WHERE working_state=0) AS current_revision
+                FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.") publications
+                GROUP BY key_id,locale
+            )
             SELECT f.id AS finding_id,s.locale,r.id AS revision,
                 CASE WHEN a.revision IS NOT NULL AND pub.current_revision IS NOT NULL THEN 'published'
                     WHEN a.revision IS NOT NULL THEN 'approved'
-                    WHEN p.revision IS NOT NULL THEN 'review'
+                    $pendingState
                     ELSE 'draft' END AS state,
                 pub.published_revision
             FROM translation_workbench_findings f
             JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
             JOIN translation_workbench_value_slots s ON s.key_id=l.key_id AND s.kind='scalar'
             JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id
-            LEFT JOIN pending p ON p.revision=r.id
+            $pendingJoin
             LEFT JOIN approved a ON a.revision=r.id
-            LEFT JOIN LATERAL (
-                SELECT max(revision) AS published_revision,
-                    max(revision) FILTER (WHERE working_state=0) AS current_revision
-                FROM published WHERE key_id=s.key_id AND locale=s.locale
-            ) pub ON true
+            LEFT JOIN published pub ON pub.key_id=s.key_id AND pub.locale=s.locale
             WHERE f.status='active' AND f.id IN ($marks)
             ORDER BY f.id,s.locale";
         $result = [];
@@ -379,7 +382,10 @@ class GenerationEditor
         ), usages AS (
             SELECT l.key_id,count(*) AS total FROM translation_workbench_key_findings l
             JOIN translation_workbench_findings f ON f.id=l.finding_id
-            WHERE l.valid_to IS NULL AND f.status='active' GROUP BY l.key_id
+            WHERE l.valid_to IS NULL AND f.status='active'
+                AND l.key_id IN (SELECT assigned.key_id FROM requested
+                    JOIN translation_workbench_key_findings assigned ON assigned.finding_id=requested.id AND assigned.valid_to IS NULL)
+            GROUP BY l.key_id
         ) SELECT f.id,f.status,l.key_id,n.namespace,n.full_name,COALESCE(raw_literal,suggested_literal) AS literal,
             CASE WHEN f.status='active' AND length(trim(COALESCE(raw_literal,suggested_literal)))>0
                 THEN COALESCE(t.total,0) ELSE 0 END AS candidates,
@@ -428,9 +434,7 @@ class GenerationEditor
         return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => 'sharedFindingsPage']);
     }
 
-    public function selectableSharedFindingIds(int $reference, int $target): array
-    {
-        return $this->query(<<<'SQL'
+    private const SELECTABLE_SHARED_FINDINGS = <<<'SQL'
             SELECT candidate.id
             FROM translation_workbench_findings reference
             JOIN translation_workbench_key_findings target
@@ -443,8 +447,22 @@ class GenerationEditor
             WHERE reference.id=? AND reference.status='active'
                 AND length(trim(COALESCE(reference.raw_literal,reference.suggested_literal)))>0
                 AND assigned.key_id IS DISTINCT FROM target.key_id
-            ORDER BY candidate.id
-            SQL, [$target, $reference])->fetchAll(PDO::FETCH_COLUMN);
+            SQL;
+
+    public function selectableSharedFindingIds(int $reference, int $target): array
+    {
+        return $this->query(self::SELECTABLE_SHARED_FINDINGS.' ORDER BY candidate.id', [$target, $reference])->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function selectableSharedFindingCounts(int $reference, int $target, array $selected): array
+    {
+        $selected = array_filter($selected, fn ($id) => is_string($id) || is_int($id));
+        $counts = $this->query('SELECT count(*) AS total, count(*) FILTER (
+                WHERE id::text IN (SELECT value FROM jsonb_array_elements_text(?::jsonb))
+            ) AS selected FROM ('.self::SELECTABLE_SHARED_FINDINGS.') candidates',
+            [json_encode(array_values($selected), JSON_THROW_ON_ERROR), $target, $reference])->fetch(PDO::FETCH_ASSOC);
+
+        return ['total' => (int) $counts['total'], 'selected' => (int) $counts['selected']];
     }
 
     public function scanStorageSummary(): array
@@ -1125,18 +1143,30 @@ class GenerationEditor
                 }
             }
 
-            $usages = $this->query('SELECT f.id,f.status,s.path,f.source_line FROM translation_workbench_key_findings l JOIN translation_workbench_findings f ON f.id=l.finding_id JOIN translation_workbench_source_files s ON s.id=f.source_file_id WHERE l.key_id=? AND l.valid_to IS NULL ORDER BY f.id LIMIT 100', [$row['key_id']])->fetchAll(PDO::FETCH_ASSOC);
             $usageCount = (int) $this->query('SELECT count(*) FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL', [$row['key_id']])->fetchColumn();
             $successor = $this->query('SELECT id FROM translation_workbench_findings WHERE predecessor_id=?', [$finding])->fetchColumn();
             $history = $this->findingHistory($finding, $row['key_id']);
             $publication = $this->query('SELECT p.id,p.state FROM translation_workbench_publication_runs p JOIN translation_workbench_operations o ON o.id=p.id WHERE p.plan::jsonb @> ?::jsonb ORDER BY o.completed_at DESC LIMIT 1', [json_encode(['contexts' => [['context' => ['key_id' => $row['key_id'], 'locale' => $locale]]]], JSON_THROW_ON_ERROR)])->fetch(PDO::FETCH_ASSOC) ?: null;
             $this->db->commit();
 
-            return ['finding' => $row, 'sourceText' => $sourceText, 'sourceRevision' => $sourceRevision['id'] ?? null, 'revision' => $revision, 'fileValue' => $fileValue, 'published' => $published, 'usages' => $usages, 'usageCount' => $usageCount, 'successor' => $successor ?: null, 'history' => $history, 'review' => $review, 'publication' => $publication];
+            return ['finding' => $row, 'sourceText' => $sourceText, 'sourceRevision' => $sourceRevision['id'] ?? null, 'revision' => $revision, 'fileValue' => $fileValue, 'published' => $published, 'usageCount' => $usageCount, 'successor' => $successor ?: null, 'history' => $history, 'review' => $review, 'publication' => $publication];
         } catch (\Throwable $error) {
             $this->db->rollBack();
             throw $error;
         }
+    }
+
+    public function linkedFindings(int $key, int $page, int $perPage): LengthAwarePaginator
+    {
+        $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
+        $count = (int) $this->query('SELECT count(*) FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL', [$key])->fetchColumn();
+        $page = max(1, min($page, (int) ceil($count / $perPage)));
+        $rows = $this->query('SELECT f.id,f.status,s.path,f.source_line FROM translation_workbench_key_findings l
+            JOIN translation_workbench_findings f ON f.id=l.finding_id JOIN translation_workbench_source_files s ON s.id=f.source_file_id
+            WHERE l.key_id=? AND l.valid_to IS NULL ORDER BY f.id LIMIT ? OFFSET ?',
+            [$key, $perPage, ($page - 1) * $perPage])->fetchAll(PDO::FETCH_ASSOC);
+
+        return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => 'linkedFindingsPage']);
     }
 
     private function findingRevisionReview(?array $revision): ?array
@@ -1814,9 +1844,9 @@ class GenerationEditor
         $assigned = array_intersect_key(array_column($assigned, null, 'id'), array_flip($confirmed));
         if (!$assigned) return [];
 
-        // Shared members have the same revisions. Read the language states once per key.
+        // Shared members have the same revisions. Only published states can complete a key.
         $keys = array_column($assigned, null, 'key_id');
-        $states = $this->workflowStates(array_column($keys, 'id'));
+        $states = $this->workflowStates(array_column($keys, 'id'), includePending: false);
         $publishedKeys = [];
         $evidenceByKey = [];
         $marks = implode(',', array_fill(0, count($keys), '?'));
@@ -1839,6 +1869,65 @@ class GenerationEditor
     }
 
     private function verifiedAssignedOccurrences(array $assigned, ?callable $onUnverified = null): array
+    {
+        if ($assigned === [] || $onUnverified !== null || ! app()->bound('cache')) {
+            return $this->inspectAssignedOccurrences($assigned, $onUnverified);
+        }
+
+        $root = $this->sourceRoot ?? base_path();
+        $preview = new SourceReplacementPreview;
+        $groups = [];
+        foreach ($assigned as $row) {
+            if ($row['raw_source_code_literal'] === $row['full_name'] && $row['namespace'] === '') {
+                $groups[$row['path']][] = $row;
+            }
+        }
+
+        $files = [];
+        foreach ($groups as $path => $rows) {
+            try {
+                $file = $preview->path($root, $path);
+                $hash = @hash_file('sha256', $file);
+            } catch (RuntimeException) {
+                continue;
+            }
+            if ($hash !== false) {
+                $rows = array_column($rows, null, 'id');
+                ksort($rows, SORT_NUMERIC);
+                $key = 'tw-verified-assigned-v1:'.hash('sha256', json_encode([$file, $hash, $rows], JSON_THROW_ON_ERROR));
+                $files[$key] = ['rows' => array_values($rows), 'hash' => $hash];
+            }
+        }
+
+        if ($files === []) {
+            return [];
+        }
+
+        $cache = cache();
+        $cached = $cache->many(array_keys($files));
+        $verified = [];
+        $new = [];
+        foreach ($files as $key => $file) {
+            if (is_array($cached[$key] ?? null)) {
+                array_push($verified, ...$cached[$key]);
+                continue;
+            }
+
+            $matches = $this->inspectAssignedOccurrences($file['rows']);
+            array_push($verified, ...$matches);
+            // Only reuse evidence when every occurrence was verified against these exact bytes.
+            if (count($matches) === count($file['rows']) && array_unique(array_column($matches, 'hash')) === [$file['hash']]) {
+                $new[$key] = $matches;
+            }
+        }
+        if ($new !== []) {
+            $cache->putMany($new, 300);
+        }
+
+        return $verified;
+    }
+
+    private function inspectAssignedOccurrences(array $assigned, ?callable $onUnverified = null): array
     {
         $verified = [];
         $source = new SourceReplacementPreview;

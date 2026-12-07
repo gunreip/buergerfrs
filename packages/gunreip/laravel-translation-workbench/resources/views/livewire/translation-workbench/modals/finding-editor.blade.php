@@ -1394,7 +1394,7 @@
                 >
                     <flux:accordion>
                         {{-- Linked Findings --}}
-                        <flux:accordion.item transition>
+                        <flux:accordion.item transition wire:model.live="linkedFindingsOpen">
                             <flux:accordion.heading>
                                 <flux:tooltip>
                                     <flux:callout.heading>
@@ -1410,95 +1410,95 @@
                             </flux:accordion.heading>
 
                             <flux:accordion.content>
-                                {{-- Table --}}
-                                <flux:table container:class="max-h-80 overflow-x-auto rounded-t-lg mt-2">
-                                    {{-- Table Header --}}
-                                    <flux:table.columns
-                                        class="bg-white dark:bg-zinc-800"
-                                        sticky
-                                    >
-                                        {{-- Finding ID --}}
-                                        <flux:table.column class="w-32">
-                                            <flux:tooltip>
-                                                <flux:callout.heading class="ml-2">
-                                                    {{ __('translation-workbench.finding.finding_id') }}
-                                                </flux:callout.heading>
-                                                <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('translation-workbench.finding.finding_id')"
-                                                    :text="__('The unique identifier of the finding.')"
-                                                />
-                                            </flux:tooltip>
-                                        </flux:table.column>
-                                        {{-- Source --}}
-                                        <flux:table.column>
-                                            <flux:tooltip>
-                                                <flux:callout.heading>
-                                                    {{ __('translation-workbench.source.source') }}
-                                                </flux:callout.heading>
-                                                <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('translation-workbench.source.source')"
-                                                    :text="__('The source file and line number of the finding.')"
-                                                />
-                                            </flux:tooltip>
-                                        </flux:table.column>
-                                        {{-- Actions --}}
-                                        <flux:table.column class="w-28">
-                                            <flux:tooltip>
-                                                <flux:callout.heading>
-                                                    {{ __('translation-workbench.action.actions') }}
-                                                </flux:callout.heading>
-                                                <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('translation-workbench.action.actions')"
-                                                    :text="__('Available actions for the finding.')"
-                                                />
-                                            </flux:tooltip>
-                                        </flux:table.column>
-                                    </flux:table.columns>
-                                    {{-- Table Rows --}}
-                                    <flux:table.rows>
-                                        @foreach ($context['usages'] as $usage)
-                                            <flux:table.row :key="'usage-'.$usage['id']">
-                                                {{-- Finding ID --}}
-                                                <flux:table.cell>
-                                                    <flux:callout.text class="ml-2">
-                                                        #{{ $usage['id'] }}
-                                                    </flux:callout.text>
-                                                </flux:table.cell>
-                                                {{-- Source --}}
-                                                <flux:table.cell class="whitespace-normal break-all">
-                                                    <flux:callout.text>
-                                                        {{ $usage['path'] }}:{{ $usage['source_line'] }}
-                                                    </flux:callout.text>
-                                                </flux:table.cell>
-                                                {{-- Actions --}}
-                                                <flux:table.cell>
-                                                    <flux:button.group>
-                                                        <flux:button
-                                                            size="sm"
-                                                            icon="folder-open"
-                                                            variant="outline"
-                                                            square
-                                                            wire:click="open({{ $usage['id'] }})"
-                                                        >
-                                                            <flux:icon.folder-open class="size-5" />
-                                                        </flux:button>
-                                                        <flux:button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            wire:click="open({{ $usage['id'] }})"
-                                                        >
-                                                            {{ __('translation-workbench.buttons.open') }}
-                                                        </flux:button>
-                                                    </flux:button.group>
-                                                </flux:table.cell>
-                                            </flux:table.row>
-                                        @endforeach
-                                    </flux:table.rows>
-                                </flux:table>
-                                @if ($context['usageCount'] > 100)
-                                    <flux:callout.text>
-                                        {{ __('Showing the first 100 linked findings.') }}
-                                    </flux:callout.text>
+                                @if ($linkedFindings)
+                                    {{-- Table --}}
+                                    <flux:table container:class="max-h-80 overflow-x-auto rounded-t-lg mt-2">
+                                        {{-- Table Header --}}
+                                        <flux:table.columns
+                                            class="bg-white dark:bg-zinc-800"
+                                            sticky
+                                        >
+                                            {{-- Finding ID --}}
+                                            <flux:table.column class="w-32">
+                                                <flux:tooltip>
+                                                    <flux:callout.heading class="ml-2">
+                                                        {{ __('translation-workbench.finding.finding_id') }}
+                                                    </flux:callout.heading>
+                                                    <x-translation-workbench::ui.common.tooltip-content
+                                                        :heading="__('translation-workbench.finding.finding_id')"
+                                                        :text="__('The unique identifier of the finding.')"
+                                                    />
+                                                </flux:tooltip>
+                                            </flux:table.column>
+                                            {{-- Source --}}
+                                            <flux:table.column>
+                                                <flux:tooltip>
+                                                    <flux:callout.heading>
+                                                        {{ __('translation-workbench.source.source') }}
+                                                    </flux:callout.heading>
+                                                    <x-translation-workbench::ui.common.tooltip-content
+                                                        :heading="__('translation-workbench.source.source')"
+                                                        :text="__('The source file and line number of the finding.')"
+                                                    />
+                                                </flux:tooltip>
+                                            </flux:table.column>
+                                            {{-- Actions --}}
+                                            <flux:table.column class="w-28">
+                                                <flux:tooltip>
+                                                    <flux:callout.heading>
+                                                        {{ __('translation-workbench.action.actions') }}
+                                                    </flux:callout.heading>
+                                                    <x-translation-workbench::ui.common.tooltip-content
+                                                        :heading="__('translation-workbench.action.actions')"
+                                                        :text="__('Available actions for the finding.')"
+                                                    />
+                                                </flux:tooltip>
+                                            </flux:table.column>
+                                        </flux:table.columns>
+                                        {{-- Table Rows --}}
+                                        <flux:table.rows>
+                                            @foreach ($linkedFindings as $usage)
+                                                <flux:table.row :key="'usage-'.$usage['id']">
+                                                    {{-- Finding ID --}}
+                                                    <flux:table.cell>
+                                                        <flux:callout.text class="ml-2">
+                                                            #{{ $usage['id'] }}
+                                                        </flux:callout.text>
+                                                    </flux:table.cell>
+                                                    {{-- Source --}}
+                                                    <flux:table.cell class="whitespace-normal break-all">
+                                                        <flux:callout.text>
+                                                            {{ $usage['path'] }}:{{ $usage['source_line'] }}
+                                                        </flux:callout.text>
+                                                    </flux:table.cell>
+                                                    {{-- Actions --}}
+                                                    <flux:table.cell>
+                                                        <flux:button.group>
+                                                            <flux:button
+                                                                size="sm"
+                                                                icon="folder-open"
+                                                                variant="outline"
+                                                                square
+                                                                wire:click="open({{ $usage['id'] }})"
+                                                            >
+                                                                <flux:icon.folder-open class="size-5" />
+                                                            </flux:button>
+                                                            <flux:button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                wire:click="open({{ $usage['id'] }})"
+                                                            >
+                                                                {{ __('translation-workbench.buttons.open') }}
+                                                            </flux:button>
+                                                        </flux:button.group>
+                                                    </flux:table.cell>
+                                                </flux:table.row>
+                                            @endforeach
+                                        </flux:table.rows>
+                                    </flux:table>
+                                    @if ($linkedFindings->hasPages())
+                                        <flux:pagination :paginator="$linkedFindings" />
+                                    @endif
                                 @endif
                             </flux:accordion.content>
                         </flux:accordion.item>

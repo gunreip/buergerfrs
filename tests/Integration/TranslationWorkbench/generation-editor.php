@@ -263,10 +263,15 @@ try {
     $eligible = $editor->selectableSharedFindingIds($two, $key);
     $check(array_values(array_intersect($eligible, $bulk)) === $bulk && !in_array($one, $eligible, true)
         && !in_array($two, $eligible, true), 'Cross-page selection must cover active matching findings and exclude the archived and already assigned entries');
+    $check($editor->selectableSharedFindingCounts($two, $key, [$bulk[0], (string) $bulk[1], $two, -1])
+        === ['total' => count($eligible), 'selected' => 2], 'Cross-page counts must match eligibility and count only current selections');
     $plan = $editor->previewSharedAssignment($two, $bulk);
     $check(count($plan['findings']) === count($bulk), 'Review must accept eligible selections larger than the page size');
     $check($editor->sharedAssignmentReason($two) === 'Shared translation', 'The reference assignment reason must be shown when there is no shared batch');
     $editor->assignShared($plan, 7, 'Assign matching findings across all pages');
+    $linked = $editor->linkedFindings($key, 2, 25);
+    $check($linked->total() === count($bulk) + 2 && count($linked->items()) === 25
+        && (int) $linked->items()[0]['id'] === $bulk[23], 'Linked findings must expose the requested page and the full count');
     $check(array_intersect($editor->selectableSharedFindingIds($two, $key), $bulk) === [], 'The reviewed batch must assign every selected finding');
     $check($editor->sharedAssignmentReason($two) === 'Assign matching findings across all pages',
         'Reopening the reference must show the saved shared reason even when its assignment was unchanged');

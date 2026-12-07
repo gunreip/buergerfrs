@@ -520,6 +520,8 @@ class TranslationWorkbench extends Component
 
     public bool $editorOpen = false;
 
+    public bool $linkedFindingsOpen = false;
+
     public bool $confirmOpen = false;
 
     public string $locale = 'en';
@@ -913,6 +915,8 @@ class TranslationWorkbench extends Component
     {
         $this->returnToSharedAfterAssignment = false;
         $this->selected = $finding;
+        $this->linkedFindingsOpen = false;
+        $this->resetPage('linkedFindingsPage');
         $this->createdReasonLocales = [];
         $this->locale = $this->locales()[0];
         $this->selectedSubLanguages = [];
@@ -3056,7 +3060,13 @@ class TranslationWorkbench extends Component
         }
 
         $sharedRows = $this->sharedOpen ? $repository->sharedFindings($this->sharedFinding, (int) $this->getPage('sharedFindingsPage'), $this->sharedPerPage, $this->sharedSort, $this->sharedDirection) : null;
-        $allSharedIds = $sharedRows?->hasPages() ? $this->allSelectableSharedIds($repository) : [];
+        $sharedCounts = $sharedRows?->hasPages() && !empty($this->sharedReference['key_id'])
+            ? $repository->selectableSharedFindingCounts($this->sharedFinding, (int) $this->sharedReference['key_id'], $this->sharedSelection)
+            : ['total' => 0, 'selected' => 0];
+        $editorKey = (int) ($this->context['finding']['key_id'] ?? 0);
+        $linkedFindings = $this->editorOpen && $this->linkedFindingsOpen && $editorKey > 0
+            ? $repository->linkedFindings($editorKey, (int) $this->getPage('linkedFindingsPage'), $this->perPage)
+            : null;
 
         $rows = $this->tab === 'findings' ? $repository->page(
             $this->search,
@@ -3195,9 +3205,10 @@ class TranslationWorkbench extends Component
             'reviewTasks' => $this->tab === 'review' ? $repository->reviewWorklist()->page($this->reviewSearch, (int) $this->getPage('reviewPage'), $this->reviewPerPage, $this->reviewSort, $this->reviewDirection, $this->reviewKeyId, $this->reviewLanguage, caseSensitive: $this->textSearchOptions['reviewSearch']['case'] ?? false, wholeWord: $this->textSearchOptions['reviewSearch']['word'] ?? false) : null,
             'sharedSummaries' => $summaryIds ? $repository->sharedSummaries(array_values(array_unique($summaryIds))) : [],
             'sharedRows' => $sharedRows,
+            'linkedFindings' => $linkedFindings,
             'selectableSharedIds' => $this->selectableSharedIds($sharedRows?->items() ?? []),
-            'allSharedCount' => count($allSharedIds),
-            'allSharedSelected' => $this->selectedSharedCount($allSharedIds),
+            'allSharedCount' => $sharedCounts['total'],
+            'allSharedSelected' => $sharedCounts['selected'],
             'totals' => $this->overviewOpen ? $repository->totals() : [],
             'locales' => $this->editorOpen ? $this->locales() : [],
             'subLanguages' => $this->editorOpen ? app(TranslationWorkbenchEditorLocales::class)->resolve()['sub'] : [],

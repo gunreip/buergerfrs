@@ -1,5 +1,6 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\SourceOccurrenceCheck;
 use Tests\TestCase;
 
@@ -74,6 +75,34 @@ it('checks a source replacement group including shared files and unavailable sou
         ])->and(file_get_contents($root.'/example.php'))->toBe($bytes);
     } finally {
         unlink($root.'/example.php');
+        rmdir($root);
+    }
+});
+
+it('reuses verified source evidence only while the matching file bytes remain current', function () {
+    $root = sys_get_temp_dir().'/source-evidence-'.bin2hex(random_bytes(6));
+    mkdir($root);
+    $file = $root.'/example.php';
+    $expression = "__('ui.test.example')";
+    $bytes = '<?php '.$expression.';';
+    file_put_contents($file, $bytes);
+    $editor = new GenerationEditor(new PDO('sqlite::memory:'), $root);
+    $verify = new ReflectionMethod(GenerationEditor::class, 'verifiedAssignedOccurrences');
+    $row = ['id' => 1, 'key_id' => 2, 'link_id' => 3, 'status' => 'active', 'namespace' => '',
+        'path' => 'example.php', 'source_line' => 1, 'source_column' => 7, 'raw_expression' => $expression,
+        'raw_source_code_literal' => 'ui.test.example', 'full_name' => 'ui.test.example'];
+
+    try {
+        $expected = [['id' => 1, 'path' => 'example.php', 'hash' => hash('sha256', $bytes)]];
+        expect($verify->invoke($editor, [$row]))->toBe($expected)
+            ->and($verify->invoke($editor, [$row]))->toBe($expected);
+        file_put_contents($file, str_replace('example', 'another', $bytes));
+        expect($verify->invoke($editor, [$row]))->toBe([]);
+        file_put_contents($file, $bytes);
+        $row['source_column']++;
+        expect($verify->invoke($editor, [$row]))->toBe([]);
+    } finally {
+        unlink($file);
         rmdir($root);
     }
 });

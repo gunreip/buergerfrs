@@ -1514,7 +1514,12 @@ it('selects and clears eligible shared findings across every page before review'
     $selected = array_map('strval', $eligible);
     $row = ['path' => 'example.blade.php', 'source_line' => 1, 'source_column' => 1, 'suggested_key' => 'example.save', 'full_name' => null, 'literal' => 'Save'];
     $editor->shouldReceive('sharedSummaries')->andReturn([11 => $reference]);
-    $editor->shouldReceive('selectableSharedFindingIds')->with(11, 8)->andReturn($eligible);
+    $editor->shouldReceive('selectableSharedFindingIds')->with(11, 8)->twice()->andReturn($eligible);
+    $editor->shouldReceive('selectableSharedFindingCounts')->with(11, 8, Mockery::type('array'))
+        ->andReturnUsing(fn ($finding, $key, $selection) => [
+            'total' => count($selected),
+            'selected' => count(array_intersect($selected, $selection)),
+        ]);
     $rows = [$row + ['id' => 11, 'key_id' => 8], ...array_map(fn ($id) => $row + ['id' => $id, 'key_id' => null], $eligible)];
     $editor->shouldReceive('sharedFindings')->andReturnUsing(fn ($finding, $page, $size) =>
         new LengthAwarePaginator(array_slice($rows, ($page - 1) * $size, $size), count($rows), $size, $page,
@@ -1533,6 +1538,23 @@ it('selects and clears eligible shared findings across every page before review'
         ->set('sharedReason', 'Same meaning')->call('reviewSharedAssignment')->assertHasNoErrors()
         ->assertSet('sharedConfirmOpen', true)
         ->call('toggleAllSharedSelection')->assertSet('sharedSelection', [])->assertSet('sharedConfirmOpen', false);
+});
+
+it('loads only the requested page of linked findings when expanded', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('linkedFindings')->once()->with(8, 1, 25)->andReturn(new LengthAwarePaginator(
+        [['id' => 501, 'path' => 'first-linked.php', 'source_line' => 4]], 26, 25, 1, ['pageName' => 'linkedFindingsPage']
+    ));
+    $editor->shouldReceive('linkedFindings')->once()->with(8, 2, 25)->andReturn(new LengthAwarePaginator(
+        [['id' => 502, 'path' => 'next-linked.php', 'source_line' => 8]], 26, 25, 2, ['pageName' => 'linkedFindingsPage']
+    ));
+
+    Livewire::test(TranslationWorkbench::class)->call('open', 11)->assertSet('linkedFindingsOpen', false)
+        ->assertDontSee('first-linked.php')
+        ->set('linkedFindingsOpen', true)->assertSee('first-linked.php')->assertDontSee('next-linked.php')
+        ->call('setPage', 2, 'linkedFindingsPage')->assertSee('next-linked.php')->assertDontSee('first-linked.php')
+        ->set('linkedFindingsOpen', false)->assertDontSee('next-linked.php');
 });
 
 it('keeps already assigned shared checkboxes visible and disables select all when none remain', function () {
