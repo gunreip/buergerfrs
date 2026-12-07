@@ -60,7 +60,7 @@ Empfehlung fuer euren Teamprozess:
 |---|---|
 | `app:backfill-user-persons` | Create and link `Person` records for users missing `person_id`. |
 | `app:release` | Create an annotated local tag for the committed component version. |
-| `app:version` | Show or update a component version in the manifest. |
+| `app:version` | Show or update a component version in the manifest. Use `--dry-run` to preview a bump or explicit target. |
 | `app:write-app-version` | Write the current git-based app version to `public/version.txt`. |
 | `html:check` | Check Blade views for unclosed/mismatched HTML and selected components. |
 | `html:check-view-html-used` | Audit used native HTML tags and Blade component usage in views. |

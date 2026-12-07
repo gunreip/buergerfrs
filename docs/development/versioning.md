@@ -9,17 +9,20 @@ at 0.1.0. These numbers are not inferred from the number of previous commits.
 
 ```bash
 php artisan app:version
-php artisan app:version tw-graph --bump=patch
+php artisan app:version tw-graph --bump=patch --dry-run
 php artisan app:version translation-workbench --bump=minor
 php artisan app:version buergerfrs --set=1.0.0
 ```
 
 Use patch for completed fixes, minor for completed features, and major for
 intentional incompatible changes. Minor resets patch to zero; major resets
-minor and patch. `--set` assigns an explicit version. No version changes happen
-automatically on commit, push or rebuild. Commit `versions.json` together with
-the corresponding implementation. Changes to TW-Graph do not automatically
-increment the enclosing Workbench or application versions.
+minor and patch. `--dry-run` previews a bump or an explicit target without
+writing the manifest or recording an activity event. The development workflow
+applies the required version changes automatically before committing a completed
+product change. Use `--set` with the reviewed target when applying the change,
+then commit `versions.json` with the corresponding implementation. A TW-Graph
+change also bumps Workbench or BuergerFRS only when their own behavior changes.
+See the [development lifecycle](lifecycle.md) for task completion and retries.
 
 ## Development display
 

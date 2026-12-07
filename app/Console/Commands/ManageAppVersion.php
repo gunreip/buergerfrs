@@ -12,7 +12,8 @@ use Throwable;
 
 class ManageAppVersion extends Command
 {
-    protected $signature = 'app:version {component?} {--bump= : major, minor or patch} {--set= : Explicit Major.Minor.Patch version}';
+    protected $signature = 'app:version {component?} {--bump= : major, minor or patch} {--set= : Explicit Major.Minor.Patch version}
+        {--dry-run : Preview the change without writing the manifest or logging activity}';
 
     protected $description = 'Show or update independent application, Workbench and TW-Graph versions.';
 
@@ -22,6 +23,10 @@ class ManageAppVersion extends Command
             $component = $this->argument('component');
             $bump = $this->option('bump');
             $set = $this->option('set');
+            $dryRun = $this->option('dry-run');
+            if ($dryRun && ($component === null || ($bump === null && $set === null))) {
+                throw new InvalidArgumentException('Use --dry-run with a component and either --bump or --set.');
+            }
             if ($component === null) {
                 if ($bump !== null || $set !== null) {
                     throw new InvalidArgumentException('Specify a component to change its version.');
@@ -37,7 +42,13 @@ class ManageAppVersion extends Command
                 $this->line($component.': '.$version);
             } else {
                 $before = $manifest->all()[$component] ?? null;
-                $version = $manifest->update($component, $bump, $set);
+                $version = $manifest->update($component, $bump, $set, dryRun: $dryRun);
+                if ($dryRun) {
+                    $this->line($component.': '.$before.' -> '.$version);
+
+                    return self::SUCCESS;
+                }
+
                 try {
                     activity('project')
                         ->event('app.version.updated')

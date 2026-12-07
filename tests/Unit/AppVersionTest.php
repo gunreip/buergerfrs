@@ -117,6 +117,19 @@ it('exposes read and edit operations through Artisan and the footer', function (
     expect(view('partials.footer')->render())->toContain('buergerfrs 2.0.0', 'TW-Graph 0.5.0', 'Translation Workbench 0.7.0');
 });
 
+it('previews a component version without changing the manifest', function () {
+    $file = $this->versionPath.'/versions.json';
+    $before = file_get_contents($file);
+
+    $this->artisan('app:version', ['component' => 'tw-graph', '--bump' => 'minor', '--dry-run' => true])
+        ->expectsOutput('tw-graph: 0.4.8 -> 0.5.0')
+        ->assertSuccessful();
+    $this->artisan('app:version', ['component' => 'tw-graph', '--dry-run' => true])->assertFailed();
+    $this->artisan('app:version', ['component' => 'tw-graph', '--bump' => 'invalid', '--dry-run' => true])->assertFailed();
+
+    expect(file_get_contents($file))->toBe($before);
+});
+
 it('counts only successful changed builds and resets for another commit', function () {
     $watch = $this->watchVersion;
     expect($watch->record('first', true, false))->toBeNull();

@@ -35,7 +35,7 @@ final class VersionManifest
         return $versions;
     }
 
-    public function update(string $component, ?string $bump, ?string $set): string
+    public function update(string $component, ?string $bump, ?string $set, bool $dryRun = false): string
     {
         if (! in_array($component, self::COMPONENTS, true)) {
             throw new InvalidArgumentException('Unknown component: '.$component);
@@ -58,8 +58,10 @@ final class VersionManifest
             };
         }
 
-        $versions[$component] = $next;
-        (new Filesystem)->replace($this->file, json_encode($versions, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
+        if (! $dryRun) {
+            $versions[$component] = $next;
+            (new Filesystem)->replace($this->file, json_encode($versions, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
+        }
 
         return $next;
     }
