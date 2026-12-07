@@ -539,7 +539,7 @@ class CreatePerson extends Component
                 'input_id' => 'create-person-birth-name',
             ],
             'phone' => [
-                'label' => __('management.people.create_person.phone'),
+                'label' => __('buergerfrs.phone.phone'),
                 'input_id' => 'create-person-phone',
             ],
             'mobile' => [

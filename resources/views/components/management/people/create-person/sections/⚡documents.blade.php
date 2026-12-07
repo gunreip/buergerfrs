@@ -133,7 +133,7 @@
                     <x-ui.tooltip.trigger
                         title="{{ __('Issuing authority') }}"
                         field="documentIssuingAuthority"
-                        text="{{ __('management.people.create_person.sections.documents.please_enter_the_issuing_authority_for_the_document_this_is_important_for_correc') }}"
+                        text="{{ __('buergerfrs.literal.please_enter_the_issuing_authority_for_the_document_this_is_important_for_correc') }}"
                         :required="$this->isRequiredField('documentIssuingAuthority')"
                     >
                         <flux:label for="create-person-document-issuing-authority">

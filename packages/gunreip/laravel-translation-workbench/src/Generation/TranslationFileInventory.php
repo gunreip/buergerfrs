@@ -15,14 +15,7 @@ final class TranslationFileInventory
         if (!is_dir($root)) {
             return $files;
         }
-        $sorts = $db->prepare("SELECT path, sha256, completed_at FROM (
-            SELECT result->>'path' AS path, result->>'sha256' AS sha256, completed_at,
-                ROW_NUMBER() OVER (PARTITION BY result->>'path' ORDER BY completed_at DESC, id DESC) AS sort_rank
-            FROM translation_workbench_operations
-            WHERE kind='language_file_sorted' AND result->>'directory'=?
-        ) latest_sorts WHERE sort_rank=1");
-        $sorts->execute([realpath($root)]);
-        $lastSorts = array_column($sorts->fetchAll(PDO::FETCH_ASSOC), null, 'path');
+        [$recordedHashes, $lastSorts] = $this->recordedFileStates(realpath($root), $db);
         $counts = $db->query("SELECT name,status,count(DISTINCT id) AS total FROM (
             SELECT f.id,f.status,COALESCE(nullif(n.namespace,'') || '::','') || n.full_name AS name
             FROM translation_workbench_findings f
@@ -36,6 +29,92 @@ final class TranslationFileInventory
         foreach ($counts as $count) {
             $usage[$count['name']][$count['status']] = (int) $count['total'];
         }
+        foreach ($this->scan($root) as $file) {
+            $keys = [];
+            foreach ($file['entries'] as $entry) {
+                $key = ($file['namespace'] === '' ? '' : $file['namespace'].'::').$entry['key'];
+                $keys[] = ['key' => $key, 'value' => $entry['value'], 'findings' => $usage[$key]['active'] ?? 0, 'archived_findings' => $usage[$key]['obsolete'] ?? 0];
+            }
+            $hash = $file['hash'];
+            $lastSort = $lastSorts[$file['relative']] ?? null;
+            $used = count(array_filter($keys, fn ($key) => $key['findings'] > 0));
+            unset($file['entries'], $file['hash']);
+            $files[] = $file + [
+                'keys' => $keys,
+                'sorted_at' => $hash && ($lastSort['sha256'] ?? null) === $hash && $file['error'] === null
+                    ? $lastSort['completed_at'] : null,
+                'used' => $used,
+                'synchronized' => $file['status'] === 'allowed' && $file['error'] === null
+                    && $used > 0 && $used === count($keys)
+                    && $hash === ($recordedHashes[$file['relative']] ?? null),
+            ];
+        }
+        usort($files, fn ($a, $b) => [$a['namespace'], $a['group'], $a['locale']] <=> [$b['namespace'], $b['group'], $b['locale']]);
+        return $files;
+    }
+
+    private function recordedFileStates(string $root, PDO $db): array
+    {
+        $hashes = $sorts = [];
+        $projectRoot = rtrim(realpath(base_path()) ?: base_path(), '/').'/';
+        if (str_starts_with($root.'/', $projectRoot)) {
+            $prefix = substr($root.'/', strlen($projectRoot));
+            $sources = $db->prepare('SELECT substr(path, ?) AS path, min(sha256) AS sha256
+                FROM published_value_sources WHERE substr(path, 1, ?) = ? GROUP BY path HAVING count(DISTINCT sha256) = 1');
+            $sources->execute([strlen($prefix) + 1, strlen($prefix), $prefix]);
+            $hashes = $sources->fetchAll(PDO::FETCH_KEY_PAIR);
+        }
+
+        $receipts = $db->prepare("SELECT f.path, 'publication' AS kind, f.after_hash AS sha256,
+                NULL AS before_sha256, o.occurred_at AS completed_at, f.run_id AS id
+            FROM translation_workbench_publication_files f
+            JOIN translation_workbench_publication_outcomes o USING (run_id)
+            JOIN translation_workbench_publication_runs r ON r.id=f.run_id
+            WHERE o.kind='completed' AND CAST(r.plan AS jsonb)->>'directory'=?
+            UNION ALL
+            SELECT result->>'path', kind,
+                CASE kind WHEN 'language_file_sorted' THEN result->>'sha256' ELSE result->>'after_sha256' END,
+                result->>'before_sha256', completed_at, id
+            FROM translation_workbench_operations
+            WHERE kind IN ('language_entries_removed', 'language_file_removed', 'language_file_sorted')
+                AND result->>'directory'=?
+            ORDER BY completed_at, id");
+        $receipts->execute([$root, $root]);
+        foreach ($receipts as $receipt) {
+            $path = $receipt['path'];
+            if ($receipt['kind'] === 'language_file_sorted') {
+                $sorts[$path] = $receipt;
+                if ($receipt['before_sha256'] === null || $receipt['before_sha256'] !== ($hashes[$path] ?? null)) {
+                    continue;
+                }
+            }
+            $hashes[$path] = $receipt['sha256'];
+        }
+
+        return [$hashes, $sorts];
+    }
+
+    /** Count the project inventory without querying scan usage or sort history. */
+    public function statusCounts(string $root): array
+    {
+        $allowed = $warning = 0;
+        foreach ($this->scan($root) as $file) {
+            if ($file['status'] === 'allowed' && $file['error'] === null) {
+                $allowed++;
+            } else {
+                $warning++;
+            }
+        }
+
+        return ['allowed' => $allowed, 'warning' => $warning];
+    }
+
+    private function scan(string $root): iterable
+    {
+        if (!is_dir($root)) {
+            return;
+        }
+
         $allowed = config('translation-workbench.allowed_first_translation_key_segments', []);
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
             if (!$file->isFile() || $file->isLink() || !in_array($file->getExtension(), ['php', 'json'], true)) {
@@ -56,7 +135,7 @@ final class TranslationFileInventory
             }
             $group = $file->getExtension() === 'php' ? basename($filename, '.php') : 'JSON';
             $status = $namespace !== '' || $group === 'JSON' ? 'separate' : (in_array($group, $allowed, true) ? 'allowed' : 'migration');
-            $keys = [];
+            $entries = [];
             $error = null;
             $hash = null;
             try {
@@ -78,23 +157,11 @@ final class TranslationFileInventory
                     }
                     return $entries;
                 });
-                foreach ($entries as $entry) {
-                    $key = ($namespace === '' ? '' : $namespace.'::').$entry['key'];
-                    $keys[] = ['key' => $key, 'value' => $entry['value'], 'findings' => $usage[$key]['active'] ?? 0, 'archived_findings' => $usage[$key]['obsolete'] ?? 0];
-                }
             } catch (Throwable $exception) {
                 $error = $exception->getMessage();
             }
-            $files[] = [
-                'path' => $file->getPathname(), 'relative' => $relative, 'group' => $group,
-                'namespace' => $namespace, 'locale' => $locale, 'status' => $status,
-                'keys' => $keys, 'error' => $error,
-                'sorted_at' => $hash && ($lastSorts[$relative]['sha256'] ?? null) === $hash && $error === null
-                    ? $lastSorts[$relative]['completed_at'] : null,
-                'used' => count(array_filter($keys, fn ($key) => $key['findings'] > 0)),
-            ];
+            yield compact('relative', 'namespace', 'locale', 'group', 'status', 'entries', 'error', 'hash')
+                + ['path' => $file->getPathname()];
         }
-        usort($files, fn ($a, $b) => [$a['namespace'], $a['group'], $a['locale']] <=> [$b['namespace'], $b['group'], $b['locale']]);
-        return $files;
     }
 }

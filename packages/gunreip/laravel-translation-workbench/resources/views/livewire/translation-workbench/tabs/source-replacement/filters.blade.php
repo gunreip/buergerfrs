@@ -2,14 +2,14 @@
     <x-slot name="findingId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Finding ID')"
+                :heading="__('translation-workbench.finding.finding_id')"
                 :text="__('Enter the exact numeric ID of a source occurrence. Clear the field to include other findings.')"
             />
             <flux:input.group>
                 <flux:input.group.prefix><flux:icon.search /></flux:input.group.prefix>
                 <flux:input clearable copyable inputmode="numeric"
                     wire:model.live.debounce.300ms="sourceReplacementFindingId"
-                    :placeholder="__('Finding ID')"
+                    :placeholder="__('translation-workbench.finding.finding_id')"
                 />
             </flux:input.group>
         </flux:field>
@@ -18,14 +18,14 @@
     <x-slot name="keyId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Key ID')"
+                :heading="__('translation-workbench.key.key_id')"
                 :text="__('Enter the exact numeric ID of the translation key. Findings that share a key use the same Key ID.')"
             />
             <flux:input.group>
                 <flux:input.group.prefix><flux:icon.search /></flux:input.group.prefix>
                 <flux:input clearable copyable inputmode="numeric"
                     wire:model.live.debounce.300ms="sourceReplacementKeyId"
-                    :placeholder="__('Key ID')"
+                    :placeholder="__('translation-workbench.key.key_id')"
                 />
             </flux:input.group>
         </flux:field>
@@ -51,6 +51,28 @@
             </flux:input.group>
         </flux:field>
     </x-slot>
+
+    @if ($showCompletedTranslationSearch ?? false)
+        <x-slot name="context">
+            <flux:field class="min-w-0">
+                <x-translation-workbench::ui.common.filter-label
+                    :heading="__('Published translation text')"
+                    :text="__('Search the latest Workbench publications for this translation key in any language.')"
+                />
+                <flux:input.group>
+                    <flux:input.group.prefix><flux:icon.languages /></flux:input.group.prefix>
+                    <x-translation-workbench::ui.common.search-input
+                        wire:model.live.debounce.300ms="completedTranslationSearch"
+                        :aria-label="__('Published translation text')"
+                        :case-sensitive="$textSearchOptions['completedTranslationSearch']['case'] ?? false"
+                        :whole-word="$textSearchOptions['completedTranslationSearch']['word'] ?? false"
+                        case-action="toggleTextSearchOption('completedTranslationSearch', 'case')"
+                        word-action="toggleTextSearchOption('completedTranslationSearch', 'word')"
+                    />
+                </flux:input.group>
+            </flux:field>
+        </x-slot>
+    @endif
 
     <x-slot name="perPage">
         <div class="flex min-w-0 items-end justify-end">

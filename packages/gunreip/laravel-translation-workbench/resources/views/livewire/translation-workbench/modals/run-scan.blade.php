@@ -1,6 +1,7 @@
 <flux:modal
-    class="w-full max-w-5xl"
+    class="w-full max-w-7xl"
     name="workbench-run-scan"
+    data-workbench-notice-form="run-scan"
     wire:model.live.self="scanWorkflowOpen"
 >
     <x-translation-workbench::ui.common.modal-loading :labels="[
@@ -268,7 +269,7 @@
                             >
                                 <flux:table.column>
                                     <flux:callout.heading class="ml-2">
-                                        {{ __('Finding ID') }}
+                                        {{ __('translation-workbench.finding.finding_id') }}
                                     </flux:callout.heading>
                                 </flux:table.column>
                                 <flux:table.column>
@@ -379,8 +380,6 @@
                     :text="$scanWorkflow['error'] ?? __('Start a new preview.')"
                 />
             @endif
-
-            <flux:error name="scanWorkflow" />
 
             @if (
                 !in_array($scanState, ['queued_preview', 'scanning', 'queued_apply', 'applying', 'complete'], true) &&

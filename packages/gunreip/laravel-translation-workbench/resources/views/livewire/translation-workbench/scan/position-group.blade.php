@@ -3,31 +3,61 @@
         'blade_echo' => __('Blade echo'),
         'blade_bound_attribute' => __('Bound Blade attribute'),
     ];
+    $storedById = array_column($positionGroup['stored'], null, 'id');
+    $showKeys = array_filter(array_column($positionGroup['stored'], 'key_id')) !== [];
+    $showContexts =
+        array_intersect(array_keys($contextLabels), [
+            ...array_column($positionGroup['stored'], 'captured_context'),
+            ...array_column($positionGroup['current'], 'context'),
+        ]) !== [];
+    $showAttributes =
+        array_filter([
+            ...array_column($positionGroup['stored'], 'attribute_name'),
+            ...array_column($positionGroup['current'], 'attribute_name'),
+        ]) !== [];
 @endphp
 <div class="grid gap-4 lg:grid-cols-2">
     <flux:callout
-        class="min-w-0 space-y-2"
+        class="min-w-0 space-y-2 [&>div]:min-w-0"
         color="sky"
         icon="bell-dot"
         heading="{{ __('Active findings (:count)', ['count' => count($positionGroup['stored'])]) }}"
     >
+        <x-translation-workbench::ui.common.details label-width="min(12rem, 35%)">
+            <x-translation-workbench::ui.common.details.item label="{{ __('Path') }}">
+                <x-translation-workbench::ui.common.path-preview
+                    :path="$finding['path']"
+                    :length="70"
+                    side="right"
+                    :vsc="false"
+                />
+            </x-translation-workbench::ui.common.details.item>
+        </x-translation-workbench::ui.common.details>
+
         @foreach ($positionGroup['stored'] as $record)
             <flux:callout
+                class="min-w-0 [&>div]:min-w-0"
                 :color="$record['confirmed'] ? 'green' : 'zinc'"
-                :icon="$record['confirmed'] ? 'circle-check' : null"
-                {{-- heading="{{ __('Source comparsion for') }} #{{ $record['id'] }}" --}}
                 icon="file-scan"
             >
-                <x-translation-workbench::ui.common.details>
+                <x-translation-workbench::ui.common.details label-width="min(12rem, 35%)">
                     <x-translation-workbench::ui.common.details.item
-                        label="{{ __('Source comparsion for') }}"
+                        class="flex min-h-6 items-center tabular-nums"
+                        :label="__('translation-workbench.finding.finding_id')"
                         item="#{{ $record['id'] }}"
                     />
                     <x-translation-workbench::ui.common.details.item
                         class="flex flex-wrap items-center gap-2 tabular-nums"
-                        label="{{ _('Line:Pos') }}"
+                        :label="__('translation-workbench.line.line_column')"
                     >
-                        {{ $record['source_line'] }}:{{ $record['source_column'] }}
+                        <flux:callout.text class="tabular-nums">
+                            {{ $record['source_line'] }}:{{ $record['source_column'] }}
+                        </flux:callout.text>
+                        <x-translation-workbench::ui.common.vsc-link
+                            :path="$finding['path']"
+                            :line="$record['source_line']"
+                            :column="$record['source_column']"
+                        />
                         @if ((int) $record['id'] === (int) $finding['id'])
                             <flux:badge
                                 size="sm"
@@ -55,58 +85,45 @@
                         @endif
                     </x-translation-workbench::ui.common.details.item>
 
-                    @if ($record['key_id'] !== null)
-                        <x-translation-workbench::ui.common.details.item
-                            class="tabular-nums"
-                            :label="__('Key ID')"
-                            :item="'#' . $record['key_id']"
-                        />
-                    @endif
-                    @if (!empty($record['captured_at']))
-                        <x-translation-workbench::ui.common.details.item
-                            class="flex flex-wrap items-baseline gap-x-2"
-                            :label="__('Position captured by scan at')"
-                        >
-                            <x-ui.date-time.date-time :value="$record['captured_at']" />
-                            <x-ui.date-time.ago :value="$record['captured_at']" />
-                        </x-translation-workbench::ui.common.details.item>
-                    @endif
-                    <x-translation-workbench::ui.common.details.item
-                        class="flex flex-wrap items-baseline gap-x-2"
-                        :label="__('Source context')"
-                    >
-                        @if (isset($record['snippet']))
-                            @if (isset($record['snippet_finding']) && $record['snippet_finding'] !== (int) $record['id'])
-                                <flux:callout.text>
-                                    {{ __('Earlier finding #:id at :position', ['id' => $record['snippet_finding'], 'position' => $record['snippet_position']]) }}
-                                </flux:callout.text>
-                            @endif
-                            <pre class="overflow-x-auto rounded bg-zinc-100 px-2 py-1 text-xs dark:bg-zinc-800">{{ $record['snippet'] }}</pre>
-                        @else
-                            @if (isset($contextLabels[$record['captured_context'] ?? '']))
-                                <flux:callout.text>
-                                    {{ $contextLabels[$record['captured_context']] }}
-                                </flux:callout.text>
-                            @endif
-                        @endif
-                    </x-translation-workbench::ui.common.details.item>
-                    <x-translation-workbench::ui.common.details.item :label="__('Raw expression')">
-                        <flux:callout.text class="block break-all font-mono">
-                            {{ $record['raw_expression'] ?? $finding['raw_expression'] }}
-                        </flux:callout.text>
-                    </x-translation-workbench::ui.common.details.item>
-
-                    @if (!empty($record['attribute_name']))
-                        <x-translation-workbench::ui.common.details.item :label="__('Attribute name')">
-                            <flux:callout.text>
-                                <code>{{ $record['attribute_name'] }}</code>
-                                @if (!empty($record['field_binding']))
-                                    · <code>wire:model="{{ $record['field_binding'] }}"</code>
-                                @endif
-                            </flux:callout.text>
-                        </x-translation-workbench::ui.common.details.item>
-                    @endif
+                    @include(
+                        'translation-workbench::livewire.translation-workbench.scan.position-metadata',
+                        [
+                            'keyId' => $record['key_id'],
+                            'capturedAt' => $record['captured_at'] ?? null,
+                            'sourceContext' => $record['captured_context'] ?? null,
+                            'attributeName' => $record['attribute_name'] ?? null,
+                            'fieldBinding' => $record['field_binding'] ?? null,
+                        ]
+                    )
                 </x-translation-workbench::ui.common.details>
+                @if (isset($record['snippet_finding']) && $record['snippet_finding'] !== (int) $record['id'])
+                    <flux:callout.text>
+                        {{ __('Earlier finding #:id at :position', ['id' => $record['snippet_finding'], 'position' => $record['snippet_position']]) }}
+                    </flux:callout.text>
+                @endif
+                @php
+                    $lines = $record['lines'] ?? [];
+                    $expression = $record['raw_expression'] ?? $finding['raw_expression'];
+                @endphp
+                @if ($lines === [] && $expression !== '')
+                    <flux:callout.text>
+                        {{ __('Only the captured expression is available. The surrounding source lines could not be recovered.') }}
+                    </flux:callout.text>
+                    @php
+                        foreach (explode("\n", $expression) as $offset => $line) {
+                            $lines[] = [
+                                'number' => $record['source_line'] + $offset,
+                                'before' => '',
+                                'match' => $line,
+                                'after' => '',
+                                'focus' => true,
+                            ];
+                        }
+                    @endphp
+                @endif
+                <x-translation-workbench::ui.common.source-code
+                    :lines="$lines"
+                />
             </flux:callout>
         @endforeach
     </flux:callout>
@@ -117,35 +134,53 @@
         icon="scan-search"
         heading="{{ __('Current occurrences (:count)', ['count' => count($positionGroup['current'])]) }}"
     >
+        <x-translation-workbench::ui.common.details label-width="min(12rem, 35%)">
+            <x-translation-workbench::ui.common.details.item label="{{ __('Path') }}">
+                <x-translation-workbench::ui.common.path-preview
+                    :path="$finding['path']"
+                    :length="70"
+                    side="right"
+                    :vsc="false"
+                />
+            </x-translation-workbench::ui.common.details.item>
+        </x-translation-workbench::ui.common.details>
         @foreach ($positionGroup['current'] as $coordinate => $position)
+            @php
+                $matchedRecord =
+                    count($position['confirmed']) === 1 ? $storedById[$position['confirmed'][0]] ?? null : null;
+            @endphp
             <flux:callout
                 class="min-w-0 [&>div]:min-w-0"
                 color="zinc"
                 icon="file-scan"
             >
                 <x-translation-workbench::ui.common.details label-width="min(12rem, 35%)">
-                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.source.source_path')">
-                        <x-translation-workbench::ui.common.source-position-link
-                            :path="$finding['path']"
-                            :line="$position['line']"
-                            :column="$position['column']"
-                        />
-                    </x-translation-workbench::ui.common.details.item>
                     <x-translation-workbench::ui.common.details.item
-                        class="flex flex-wrap items-center gap-2 tabular-nums"
-                        :label="__('Line / column')"
+                        class="flex min-h-6 flex-wrap items-center gap-2 tabular-nums"
+                        :label="__('translation-workbench.finding.finding_id')"
                     >
-                        <flux:callout.text>{{ $coordinate }}</flux:callout.text>
                         @foreach ($position['occupants'] as $id)
-                            <flux:button
-                                size="xs"
-                                variant="ghost"
-                                wire:click="inspectSourcePositionOccupant({{ $id }})"
-                            >
-                                {{ in_array($id, $position['confirmed'], true)
-                                    ? __('Finding #:id matches here', ['id' => $id])
-                                    : __('Occupied by finding #:id', ['id' => $id]) }}
-                            </flux:button>
+                            <flux:button.group>
+                                <flux:button
+                                    size="xs"
+                                    variant="filled"
+                                    color="sky"
+                                    square
+                                    wire:click="inspectSourcePositionOccupant({{ $id }})"
+                                >
+                                    <flux:icon.square-dashed-plus class="size-4" />
+                                </flux:button>
+                                <flux:button
+                                    size="xs"
+                                    variant="filled"
+                                    color="sky"
+                                    wire:click="inspectSourcePositionOccupant({{ $id }})"
+                                >
+                                    {{ in_array($id, $position['confirmed'], true)
+                                        ? __('Finding #:id matches here', ['id' => $id])
+                                        : __('translation-workbench.finding.occupied_by_finding_id', ['id' => $id]) }}
+                                </flux:button>
+                            </flux:button.group>
                         @endforeach
                         @if ($position['occupants'] === [])
                             <flux:badge
@@ -154,6 +189,19 @@
                                 icon="siren-off"
                                 icon-variant="outline"
                             >{{ __('No active finding here') }}</flux:badge>
+                        @endif
+                    </x-translation-workbench::ui.common.details.item>
+                    <x-translation-workbench::ui.common.details.item
+                        class="flex flex-wrap items-center gap-2 tabular-nums"
+                        :label="__('translation-workbench.line.line_column')"
+                    >
+                        <flux:callout.text>{{ $coordinate }}</flux:callout.text>
+                        <x-translation-workbench::ui.common.vsc-link
+                            :path="$finding['path']"
+                            :line="$position['line']"
+                            :column="$position['column']"
+                        />
+                        @if ($position['occupants'] === [])
                             @if (isset($moveTargets[$coordinate]))
                                 <flux:badge
                                     size="sm"
@@ -191,18 +239,23 @@
                                         variant="outline"
                                         wire:click="selectSourcePosition({{ $position['line'] }}, {{ $position['column'] }})"
                                     >
-                                        {{ __('Select this occurrence') }}
+                                        {{ __('translation-workbench.occurrence.select_this_occurrence') }}
                                     </flux:button>
                                 </flux:button.group>
                             @endif
                         @endif
                     </x-translation-workbench::ui.common.details.item>
-                    @if (isset($contextLabels[$position['context']]))
-                        <x-translation-workbench::ui.common.details.item
-                            :label="__('Source context')"
-                            :item="$contextLabels[$position['context']]"
-                        />
-                    @endif
+                    @include(
+                        'translation-workbench::livewire.translation-workbench.scan.position-metadata',
+                        [
+                            'keyId' => $matchedRecord['key_id'] ?? null,
+                            'capturedAt' => $sourceComparison['observed_at'] ?? null,
+                            'captureLabel' => __('Occurrence captured at'),
+                            'sourceContext' => $position['context'] ?? null,
+                            'attributeName' => $position['attribute_name'] ?? null,
+                            'fieldBinding' => $position['field_binding'] ?? null,
+                        ]
+                    )
                 </x-translation-workbench::ui.common.details>
                 <x-translation-workbench::ui.common.source-code
                     :lines="$position['lines'] ?? []"

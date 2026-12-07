@@ -9,7 +9,7 @@
         >
             <flux:callout.heading>{{ __('WHILE variants — progress and next steps') }}</flux:callout.heading>
             <flux:callout.text>
-                {{ __('WHILE basic, multiple actions, WHILE with IF, Nested WHILE, Two independent inner loops and Mixed sides and crossings are saved as left/right examples. Action → Nested WHILE → Action is also saved. WHILE with SWITCH is now saved as left/right examples; the test canvas keeps its current variant for further experiments. Each CASE or DEFAULT rejoins the shared index advance before returning to the WHILE condition.') }}
+                {{ __('translation-workbench.literal.while_basic_multiple_actions_while_with_if_nested_while_two_independent_inner_loops_a') }}
             </flux:callout.text>
         </flux:callout>
 
@@ -466,7 +466,7 @@
         >
             <flux:callout.heading icon="eye">{{ __('WHILE with SWITCH') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
-                {{ __('This test preview places a SWITCH inside the WHILE body. Follow each CASE or DEFAULT action to the shared index increment and back to the WHILE condition. BREAK leaves the SWITCH, while FALSE at the loop condition bypasses the entire body and reaches the summary.') }}
+                {{ __('translation-workbench.literal.this_test_preview_places_a_switch_inside_the_while_body_follow_each_case_or_default_a') }}
             </flux:callout.text>
 
             <x-translation-workbench::ui.tw-graph.preview-tools

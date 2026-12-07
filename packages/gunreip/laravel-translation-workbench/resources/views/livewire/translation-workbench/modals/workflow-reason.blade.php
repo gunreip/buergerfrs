@@ -1,5 +1,6 @@
 <flux:modal
-    class="md:w-xl"
+    class="w-full max-w-3xl"
+    data-workbench-notice-form="workflow-reason"
     :name="'workbench-create-workflow-reason-'.$this->getId()"
     wire:model="workflowReasonOpen"
 >
@@ -8,6 +9,7 @@
         class="space-y-4"
         wire:submit="createWorkflowReason"
     >
+        @php($reasonCategories = $this->workflowReasonCategoryOptions())
         <div class="-mt-1 flex items-start justify-between gap-3 pe-6">
             <flux:heading
                 class="flex items-center gap-2"
@@ -30,9 +32,40 @@
             @endif
         </div>
         <flux:callout.text class="justify-stretch hyphens-auto">
-            {{ __('The reason is selected in the form. It is saved only when you confirm the corresponding action.') }}
+            @if ($reasonCategories)
+                {{ __('The reason will be available for the selected category. It is saved only when you apply a decision with that reason.') }}
+            @else
+                {{ __('The reason is selected in the form. It is saved only when you confirm the corresponding action.') }}
+            @endif
         </flux:callout.text>
-        <flux:callout color="sky">
+        <flux:callout
+            color="sky"
+            icon="scale"
+        >
+            @if ($reasonCategories)
+                <flux:radio.group
+                    class="h-auto! min-h-8"
+                    variant="segmented"
+                    size="sm"
+                    wire:model.live="newWorkflowReasonCategory"
+                    :label="__('Decision category')"
+                    :invalid="$errors->has('newWorkflowReasonCategory')"
+                >
+                    @foreach ($reasonCategories as $category => $label)
+                        <flux:radio
+                            class="min-w-0 whitespace-normal! text-center"
+                            :value="$category"
+                            :label="$label"
+                            :icon="match ($category) {
+                                'source_position_moved' => 'arrow-right-from-line',
+                                'source_position_removed' => 'archive-x',
+                                'source_position_duplicate' => 'copy-check',
+                                default => null,
+                            }"
+                        />
+                    @endforeach
+                </flux:radio.group>
+            @endif
             <flux:field class="mb-2">
                 <flux:label>{{ __('ui.table.header.reason') }}</flux:label>
                 <flux:textarea
@@ -42,10 +75,9 @@
                     :id="'workflow-reason-text-'.$this->getId()"
                     :lang="$this->workflowReasonHasLanguage() ? $newWorkflowReasonLocale : null"
                     wire:key="workflow-reason-input-{{ $newWorkflowReasonLocale }}"
-                    wire:model="newWorkflowReason"
+                    wire:model.live.debounce.300ms="newWorkflowReason"
+                    :invalid="$errors->has('newWorkflowReason')"
                 />
-
-                <flux:error name="newWorkflowReason" />
 
             </flux:field>
 

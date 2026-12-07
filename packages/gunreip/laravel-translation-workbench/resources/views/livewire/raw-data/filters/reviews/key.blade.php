@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/reviews/key.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Key ID') }}</flux:label>
+    <flux:label>{{ __('translation-workbench.key.key_id') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.key-round />
@@ -11,7 +11,7 @@
             copyable
             inputmode="numeric"
             wire:model.live.debounce.300ms="reviewsKeyId"
-            placeholder="{{ __('Key ID') }}"
+            placeholder="{{ __('translation-workbench.key.key_id') }}"
         />
     </flux:input.group>
 </flux:field>

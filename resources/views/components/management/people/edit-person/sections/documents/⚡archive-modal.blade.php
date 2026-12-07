@@ -5,9 +5,9 @@
         'current' => __('ui.badge.current.current'),
         'all' => __('translation-workbench.all.all'),
         'expired' => __('Expired'),
-        'replaced' => __('Replaced'),
+        'replaced' => __('translation-workbench.replaced.replaced'),
         'correspondence' => __('Correspondence'),
-        'archived' => __('Archived'),
+        'archived' => __('translation-workbench.archived.archived'),
     ];
 
     $documentStatusColors = [

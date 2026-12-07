@@ -22,12 +22,12 @@
                         </flux:input.group.prefix>
                         <flux:input.group.prefix class="w-64 rounded-l-none">
                             <x-ui.tooltip.trigger
-                                :title="__('management.people.create_person.phone')"
+                                :title="__('buergerfrs.phone.phone')"
                                 :text="__(
                                     'Enter the phone number for the person. This will be used for direct contact purposes.',
                                 )"
                             >
-                                {{ __('management.people.create_person.phone') }}
+                                {{ __('buergerfrs.phone.phone') }}
                             </x-ui.tooltip.trigger>
                         </flux:input.group.prefix>
                         @if ($editingField === 'phone')

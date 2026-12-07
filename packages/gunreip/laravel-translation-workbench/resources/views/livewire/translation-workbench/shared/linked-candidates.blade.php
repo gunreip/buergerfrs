@@ -49,7 +49,7 @@
                 @if ($summary['key_count'] == 1)
                     <x-translation-workbench::ui.common.details.item
                         class="tabular-nums"
-                        :label="__('Key ID')"
+                        :label="__('translation-workbench.key.key_id')"
                         :item="'#' . $summary['single_key']"
                     />
                     <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.translation_key')">

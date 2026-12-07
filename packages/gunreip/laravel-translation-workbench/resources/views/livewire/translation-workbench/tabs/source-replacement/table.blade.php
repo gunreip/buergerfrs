@@ -66,10 +66,10 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading class="ml-2">
-                        {{ __('Finding ID') }}
+                        {{ __('translation-workbench.finding.finding_id') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Finding ID')"
+                        :heading="__('translation-workbench.finding.finding_id')"
                         :text="__(
                             'Identifies the recorded occurrence in the source code. Each finding has its own ID.',
                         )"
@@ -85,10 +85,10 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('Key ID') }}
+                        {{ __('translation-workbench.key.key_id') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Key ID')"
+                        :heading="__('translation-workbench.key.key_id')"
                         :text="__(
                             'Database ID of the assigned translation key. Findings that share a key have the same Key ID.',
                         )"
@@ -122,10 +122,10 @@
             >
                 <flux:tooltip>
                     <flux:callout.heading>
-                        {{ __('VSC') }}
+                        {{ __('translation-workbench.vsc.vsc') }}
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('VSC')"
+                        :heading="__('translation-workbench.vsc.vsc')"
                         :text="__(
                             'Open the source file at the captured line and column in VS Code. Select this header to sort by source path and position.',
                         )"
@@ -275,10 +275,10 @@
                                 variant="ghost"
                                 icon="external-link"
                                 :href="$editorUrl"
-                                :aria-label="__('Open source in VS Code')"
+                                :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                             />
                             <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Open source in VS Code')"
+                                :heading="__('translation-workbench.source.open_source_in_vs_code')"
                                 :text="__(
                                     'Open the captured file, line and column. If the occurrence has moved, this scan position may be outdated.',
                                 )"
@@ -351,7 +351,7 @@
                                         'ready' => __('Source occurrence matches'),
                                         'already_set' => __('Assigned key already in source'),
                                         'scan_move' => __('Move detected — save scan'),
-                                        'scan_surplus' => __('Surplus finding — archive when saving the scan'),
+                                        'scan_surplus' => __('translation-workbench.finding.surplus_finding_archive_when_saving_the_scan'),
                                         'scan_required' => __('Source position changed'),
                                         'possible_move' => __('Possible move'),
                                         'source_unavailable' => __('Source unavailable'),
@@ -427,14 +427,14 @@
                                     square
                                     wire:click="$parent.openWorkflowStatus({{ $task['id'] }})"
                                     wire:loading.attr="disabled"
-                                    :aria-label="__('Workflow status')"
+                                    :aria-label="__('translation-workbench.workflow.workflow_status')"
                                 >
                                     <flux:icon.queue-list size="6" />
                                 </flux:button>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Workflow status')"
+                                    :heading="__('translation-workbench.workflow.workflow_status')"
                                     :text="__(
-                                        'View completed and outstanding steps for finding #:finding and its assigned translation key.',
+                                        'translation-workbench.literal.view_completed_and_outstanding_steps_for_finding_finding_and_its_assigned_translation_key',
                                         ['finding' => $task['id']],
                                     )"
                                 />

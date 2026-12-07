@@ -78,7 +78,7 @@ final class WorkflowProgress
         unset($step);
         if ($finding['status'] !== 'active') {
             $steps[] = [
-                'id' => 'archived', 'label' => __('Archived'), 'done' => true, 'status' => 'complete',
+                'id' => 'archived', 'label' => __('translation-workbench.archived.archived'), 'done' => true, 'status' => 'complete',
                 'color' => 'amber', 'icon' => 'archive', 'languages' => [],
                 'summary' => __('translation-workbench.badge.workflow_closed'),
                 'description' => $finding['retired_reason'] ?? __('translation-workbench.literal.this_source_occurrence_is_no_longer_active'),

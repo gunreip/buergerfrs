@@ -53,7 +53,7 @@
     <div class="mt-2 grid items-start gap-3 md:grid-cols-4">
         <div class="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
             <flux:icon.tag class="inset mr-1 inline h-4 w-4 min-w-0" />
-            {{ __('Classification') }}
+            {{ __('translation-workbench.classification.classification') }}
 
             @if ($workflowStatus)
                 <div class="mt-1">

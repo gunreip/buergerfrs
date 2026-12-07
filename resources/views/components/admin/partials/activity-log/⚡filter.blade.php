@@ -169,12 +169,12 @@
                 <flux:field>
                     <flux:label>
                         <x-ui.tooltip.trigger
-                            :title="__('admin.translation_list.modal_history.event')"
+                            :title="__('translation-workbench.event.event')"
                             :text="__(
                                 'Filter activity log entries by event type, such as created, updated, deleted, etc.',
                             )"
                         >
-                            {{ __('admin.translation_list.modal_history.event') }}
+                            {{ __('translation-workbench.event.event') }}
                         </x-ui.tooltip.trigger>
                     </flux:label>
 

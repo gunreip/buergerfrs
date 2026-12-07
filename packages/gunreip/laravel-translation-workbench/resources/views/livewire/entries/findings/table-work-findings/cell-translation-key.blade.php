@@ -22,7 +22,7 @@
                     size="sm"
                     color="{{ $hasTranslationKey ? 'green' : 'amber' }}"
                 >
-                    {{ $hasTranslationKey ? __('translation-workbench.translation.translation_key') : __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing') }}
+                    {{ $hasTranslationKey ? __('translation-workbench.translation.translation_key') : __('translation-workbench.translation.translation_key_missing') }}
                 </flux:badge>
 
                 @if ($wasBulkEqualized)

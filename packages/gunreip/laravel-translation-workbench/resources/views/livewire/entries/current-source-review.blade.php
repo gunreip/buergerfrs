@@ -3,7 +3,7 @@
     @include('translation-workbench::livewire.entries.rescan-review-preview')
     <flux:callout icon="magnifying-glass" color="sky">
         <flux:callout.heading>{{ __('Current source scan — restart baseline') }}</flux:callout.heading>
-        <flux:callout.text>{{ __('This completed scan describes the current source files and published translations at the time shown. Historical database rows are not imported. Reusable means an evidence-based transfer candidate, not an applied import or approval.') }}</flux:callout.text>
+        <flux:callout.text>{{ __('translation-workbench.literal.this_completed_scan_describes_the_current_source_files_and_published_translations_at') }}</flux:callout.text>
         @if ($snapshot === null)
             <flux:callout.text>{{ __('No verified completed scan is available.') }}</flux:callout.text>
         @else

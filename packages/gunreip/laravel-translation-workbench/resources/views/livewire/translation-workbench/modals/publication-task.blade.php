@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="publication-task"
     class="w-full max-w-6xl"
     name="workbench-publication-task"
     wire:model="publicationTaskOpen"
@@ -15,14 +16,14 @@
             <flux:heading
                 class="flex items-center justify-start gap-2"
                 size="xl"
-                text="{{ __('Preparation shows the planned language file changes. Files are written only after confirmation in the preview.') }}"
+                text="{{ __('translation-workbench.literal.preparation_shows_the_planned_language_file_changes_files_are_written_only_after_conf') }}"
             >
                 <flux:icon.book-plus class="size-6" />
-                {{ __('Prepare publication') }}
+                {{ __('translation-workbench.publication.prepare_publication') }}
             </flux:heading>
 
             <flux:text>
-                {{ __('Preparation shows the planned language file changes. Files are written only after confirmation in the preview.') }}
+                {{ __('translation-workbench.literal.preparation_shows_the_planned_language_file_changes_files_are_written_only_after_conf') }}
             </flux:text>
 
             <flux:callout
@@ -149,7 +150,6 @@
             @include('translation-workbench::livewire.translation-workbench.shared.reason-select', [
                 'reasonField' => 'publicationReason',
                 'reasonLabel' => __('Reason for publication'),
-                'reasonToast' => true,
                 'reasonInputLocale' => $publicationReasonLocale,
                 'reasonLocaleField' => 'publicationReasonLocale',
                 'reasonSearchId' => 'publication-task-reason-' . $this->getId(),

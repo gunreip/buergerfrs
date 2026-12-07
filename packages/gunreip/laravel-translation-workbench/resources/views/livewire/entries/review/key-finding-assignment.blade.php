@@ -72,7 +72,7 @@
                 <flux:select
                     variant="listbox"
                     searchable
-                    wire:model.live="selectedAssignmentKeyId"
+                    wire:model.live="selectedAssignmentKeyId" :invalid="$errors->has('selectedAssignmentKeyId')"
                     :placeholder="__('Select a key record')"
                 >
                     @foreach ($assignment['keys'] as $choice)
@@ -88,7 +88,7 @@
                     @endforeach
                 </flux:select>
             </flux:input.group>
-            <flux:error name="selectedAssignmentKeyId" />
+
         </flux:field>
 
         <flux:button
@@ -103,7 +103,7 @@
         >
             {{ __('Confirm key assignment') }}
         </flux:button>
-        <flux:error name="translationKeyValue" />
+
 
         <div class="mt-3 flex min-w-0 flex-col gap-2">
             @foreach ($assignment['keys'] as $choice)

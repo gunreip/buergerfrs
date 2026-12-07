@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="shared-assignment-confirmation"
     class="w-full max-w-6xl"
     name="workbench-shared-assignment-confirmation"
     wire:model="sharedConfirmOpen"
@@ -44,7 +45,7 @@
                         {{-- Column Finding --}}
                         <flux:table.column align="center">
                             <flux:tooltip
-                                content="{{ __('Finding ID') }}"
+                                content="{{ __('translation-workbench.finding.finding_id') }}"
                                 toggleable
                             >
                                 <flux:button
@@ -159,7 +160,6 @@
                     </flux:callout.text>
                 </flux:callout.heading>
             </flux:callout>
-            <flux:error name="sharedAssignment" />
             <div class="flex justify-end gap-2">
                 <flux:button.group>
                     <flux:button

@@ -31,20 +31,20 @@ class WorkingScanService
         return $this->save($preview['target'], $actor, $progress, $preview['fingerprint']);
     }
 
-    public function scanAndSave(array $target, int $actor, ?callable $progress = null): array
+    public function scanAndSave(array $target, int $actor, ?callable $progress = null, ?string $scanId = null): array
     {
-        return $this->save($target, $actor, $progress, null);
+        return $this->save($target, $actor, $progress, null, $scanId);
     }
 
-    private function save(array $expectedTarget, int $actor, ?callable $progress, ?string $fingerprint): array
+    private function save(array $expectedTarget, int $actor, ?callable $progress, ?string $fingerprint, ?string $scanId = null): array
     {
         if ($actor < 1) throw new RuntimeException('A user ID is required to save a scan.');
-        return $this->locked(function ($db, $target) use ($expectedTarget, $actor, $progress, $fingerprint) {
+        return $this->locked(function ($db, $target) use ($expectedTarget, $actor, $progress, $fingerprint, $scanId) {
             if ($target !== $expectedTarget) throw new RuntimeException('The scan target or configuration changed. Start a new preview.');
             if ($target['schema_version'] < 3) throw new RuntimeException('Upgrade the workbench schema before saving a scan: php artisan translation-workbench:upgrade-scan-schema --apply');
             $fresh = $this->prepare($db, $target, $progress);
             if ($fingerprint !== null && !hash_equals($fingerprint, $fresh['fingerprint'])) return ['state' => 'changed', 'preview' => $fresh];
-            $result = (new CompleteRescanWriter($db, $this->scanner, $progress))->apply((string) Str::uuid(), $fresh['request'], actor: $actor);
+            $result = (new CompleteRescanWriter($db, $this->scanner, $progress))->apply($scanId ?? (string) Str::uuid(), $fresh['request'], actor: $actor);
             return ['state' => 'complete', 'result' => $result, 'counts' => $fresh['counts']];
         });
     }

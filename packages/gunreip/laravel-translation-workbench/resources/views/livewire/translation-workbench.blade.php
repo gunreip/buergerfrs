@@ -16,6 +16,7 @@
     x-effect="clearTimeout($el.scanExpiryTimer); if ($wire.scanFreshness.reusable) $el.scanExpiryTimer = setTimeout(() => refreshScanWhenIdle(), Math.max(1000, $wire.scanFreshness.expires * 1000 - Date.now()))"
     x-on:workbench-edit-key-finding.window="if ($event.detail.component === $wire.$id) $wire.editKeyFinding($event.detail.finding)"
     x-on:workbench-open-reserving-publication.window="if ($event.detail.component === $wire.$id) $wire.openPublication($event.detail.run)"
+    x-on:workbench-open-automatic-workflow-results.window="if ($event.detail.component === $wire.$id) Flux.modal('workbench-automatic-workflow-results').show()"
     x-on:workflow-focus.window="$nextTick(() => requestAnimationFrame(() => document.getElementById($event.detail.target)?.scrollIntoView({ block: 'center', behavior: 'smooth' })))"
 >
     <div
@@ -23,7 +24,8 @@
         wire:ignore
         x-data="{
             pending: 0,
-            loadingText: @js(__('Loading…')),
+            archiveChecks: 0,
+            loadingText: @js(__('translation-workbench.loading.loading-dots')),
             loadingLabels: @js([
     'findings' => __('Loading … Findings …'),
     'in-progress' => __('Loading work … In progress …'),
@@ -39,10 +41,14 @@
 ]),
             init() {
                 const root = this.$root.parentElement;
-                this.stopBackground = Livewire.interceptAction(({ action }) => {
+                this.stopActions = Livewire.interceptAction(({ action, onFinish }) => {
                     if (!root.contains(action.component.el)) return;
                     if ((action.name === 'refreshScanFreshness' && document.querySelector('dialog:modal'))
                         || (action.metadata?.type === 'poll' && document.querySelector('dialog#livewire-error[open]'))) action.cancel();
+                    if (action.name === 'prepareSourceIssueArchive' && !action.isCancelled()) {
+                        this.archiveChecks++;
+                        onFinish(() => this.archiveChecks--);
+                    }
                 });
                 this.stopResponseGuard = Livewire.interceptRequest(({ request, onResponse }) => {
                     if (![...request.getActiveMessages()].some(message => root.contains(message.component.el))) return;
@@ -52,17 +58,32 @@
                         response.text = async () => {
                             try {
                                 return await readText();
-                            } catch {
+                            } catch (error) {
                                 if (!request.isCancelled()) {
+                                    const actions = [...request.getActiveMessages()]
+                                        .filter(message => root.contains(message.component.el))
+                                        .flatMap(message => [...message.actions].map(action => action.name));
                                     // A failed body read bypasses Livewire's normal message cleanup.
                                     request.cancel();
+                                    if (actions.length === 0) return '';
+
+                                    const sharedAssignment = actions.includes('assignSharedFindings');
+                                    const scope = 'workbench-response:' + this.$wire.$id;
+                                    const id = scope + (sharedAssignment ? ':assignSharedFindings' : ':other');
+                                    console.warn('Workbench response body could not be read', {
+                                        actions, status: response.status, error: error?.name,
+                                    });
                                     document.dispatchEvent(new CustomEvent('toast-show', { detail: {
                                         duration: 0,
                                         slots: {
-                                            heading: @js(__('Workbench response interrupted')),
-                                            text: @js(__('The server response could not be read completely. Check whether your changes were saved before retrying.')),
+                                            heading: sharedAssignment
+                                                ? @js(__('translation-workbench.key.shared_key_assignment_could_not_be_confirmed'))
+                                                : @js(__('Workbench response interrupted')),
+                                            text: sharedAssignment
+                                                ? @js(__('translation-workbench.literal.the_browser_could_not_read_the_response_to_the_assignment_reopen_the_matching_finding'))
+                                                : @js(__('The server response could not be read completely. Check whether your changes were saved before retrying.')),
                                         },
-                                        dataset: { variant: 'warning' },
+                                        dataset: { variant: 'warning', noticeScope: scope, noticeId: id, replaceNoticeId: id },
                                     } }));
                                 }
                                 return '';
@@ -71,14 +92,14 @@
                     });
                 });
                 this.unsubscribe = Livewire.interceptMessage(({ message, onSend, onFinish }) => {
-                    if (!root.contains(message.component.el)) return;
+                    if (!root.contains(message.component.el) || message.component.el.hasAttribute('data-workbench-tab-counters')) return;
                     let counted = false;
                     onSend(({ payload }) => {
                         const background = Object.keys(payload.updates).length === 0 &&
                             payload.calls.every(call => call.metadata?.type === 'poll' || call.method === 'refreshScanFreshness');
                         if (background || document.querySelector('dialog:modal')) return;
                         const targetTab = payload.updates.tab ?? this.$wire.tab;
-                        this.loadingText = this.loadingLabels[targetTab] ?? @js(__('Loading…'));
+                        this.loadingText = this.loadingLabels[targetTab] ?? @js(__('translation-workbench.loading.loading-dots'));
                         counted = true;
                         this.pending++;
                     });
@@ -89,7 +110,7 @@
                 });
             },
             destroy() {
-                this.stopBackground?.();
+                this.stopActions?.();
                 this.stopResponseGuard?.();
                 this.unsubscribe?.()
             }
@@ -100,9 +121,9 @@
             role="status"
             style="display: none"
             :viewport="true"
-            x-show="pending > 0"
+            x-show="pending > 0 || archiveChecks > 0"
         >
-            <span x-text="loadingText">{{ __('Loading…') }}</span>
+            <span x-text="archiveChecks > 0 ? @js(__('Checking selected source findings …')) : loadingText">{{ __('translation-workbench.loading.loading-dots') }}</span>
         </x-ui.loading.lazy-indicator>
     </div>
 
@@ -110,7 +131,9 @@
 
     @include('translation-workbench::livewire.translation-workbench.page.test-environment')
 
-    <flux:error name="scan" />
+    @if (in_array($automaticWorkflowFollowUp['state'] ?? null, ['queued_apply', 'applying'], true))
+        <span hidden wire:poll.3s="pollAutomaticWorkflowFollowUp"></span>
+    @endif
 
     @include('translation-workbench::livewire.translation-workbench.overview.index')
 

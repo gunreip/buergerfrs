@@ -29,7 +29,8 @@ final class SourceReplacementPreview
             throw new RuntimeException('An active finding with an explicit key assignment is required.');
         }
         $key = $finding['full_name'];
-        if (($finding['namespace'] ?? '') !== '' || ! preg_match('/^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*){2,}$/D', $key)) {
+        if (($finding['namespace'] ?? '') !== '' || ! preg_match('/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2,}$/D', $key)
+            || array_filter(array_slice(explode('.', $key), 1), 'is_numeric') !== []) {
             throw new RuntimeException('Source replacement requires a valid unnamespaced array key.');
         }
         $path = $this->path($root, $finding['path']);

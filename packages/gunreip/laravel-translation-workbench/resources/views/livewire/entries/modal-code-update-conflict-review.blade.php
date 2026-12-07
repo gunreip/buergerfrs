@@ -13,9 +13,9 @@
 >
     <div class="space-y-4">
         <x-ui.headers.card
-            :title="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.review_duplicate_expression')"
+            :title="__('translation-workbench.expression.review_duplicate_expression')"
             :description="__(
-                'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_code_update_conflict_review.store_the_explicit_decision_for_a_duplicate_expression_before_source_code_updates_are_applied',
+                'translation-workbench.literal.store_the_explicit_decision_for_a_duplicate_expression_before_source_code_updates_are_applied',
             )"
         >
             <div class="flex flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@
                     <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
                         <div>
                             <flux:text class="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.current_expression') }}
+                                {{ __('translation-workbench.expression.current_expression') }}
                             </flux:text>
                             <div class="wrap-anywhere mt-1 font-mono text-xs">
                                 {{ $applyRow['raw_expression'] ?? $finding->raw_expression }}

@@ -83,7 +83,7 @@
         >
             <flux:callout.heading>
                 <span class="inline-flex flex-wrap items-center gap-2">
-                    <span>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.code_update_plan') }}</span>
+                    <span>{{ __('translation-workbench.code.code_update_plan') }}</span>
                     <flux:badge
                         size="sm"
                         color="sky"
@@ -110,7 +110,7 @@
                 icon="{{ $applyReady ? 'circle-check' : 'triangle-alert' }}"
             >
                 <flux:callout.heading>
-                    {{ $applyReady ? __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.apply_ready_plan') : __('Plan needs review') }}
+                    {{ $applyReady ? __('translation-workbench.apply.apply_ready_plan') : __('Plan needs review') }}
                 </flux:callout.heading>
                 <flux:callout.text>
                     {{ $applyReady
@@ -139,7 +139,7 @@
             icon="terminal"
         >
             <flux:callout.heading>
-                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.controlled_write_workflow') }}
+                {{ __('translation-workbench.workflow.controlled_write_workflow') }}
             </flux:callout.heading>
             <flux:callout.text>
                 {{ __('This screen only reviews plans and refreshes dry-run patch reports. Source files are changed intentionally through php artisan translation-workbench:apply-code-updates --write.') }}
@@ -175,13 +175,13 @@
                                 size="sm"
                                 color="{{ $applyReport['write'] ?? false ? 'green' : 'sky' }}"
                             >
-                                {{ $applyReport['write'] ?? false ? __('ui.label.written') : __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.dry_run') }}
+                                {{ $applyReport['write'] ?? false ? __('ui.label.written') : __('translation-workbench.run.dry_run') }}
                             </flux:badge>
                             <flux:badge size="sm">
                                 {{ __('Files') }}: {{ number_format((int) ($applySummary['diff_files'] ?? 0)) }}
                             </flux:badge>
                             <flux:badge size="sm">
-                                {{ __('Lines') }}: {{ number_format((int) ($applyDiff['line_count'] ?? 0)) }}
+                                {{ __('translation-workbench.lines.lines') }}: {{ number_format((int) ($applyDiff['line_count'] ?? 0)) }}
                             </flux:badge>
                         @endif
                     </span>
@@ -220,7 +220,7 @@
                                 size="sm"
                                 color="{{ ($applySummary['duplicate_expression'] ?? 0) > 0 ? 'amber' : 'green' }}"
                             >
-                                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.duplicates') }}:
+                                {{ __('translation-workbench.duplicates.duplicates') }}:
                                 {{ number_format((int) ($applySummary['duplicate_expression'] ?? 0)) }}
                             </flux:badge>
                             <flux:badge
@@ -259,7 +259,7 @@
                 icon="triangle-alert"
             >
                 <flux:callout.heading>
-                    {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.apply_result_freshness') }}
+                    {{ __('translation-workbench.apply.apply_result_freshness') }}
                 </flux:callout.heading>
                 <flux:callout.text>
                     <div class="flex flex-wrap items-center gap-2">
@@ -293,7 +293,7 @@
                     ],
                     'duplicate_expression' => [
                         'title' => __(
-                            'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.duplicate_expressions',
+                            'translation-workbench.expressions.duplicate_expressions',
                         ),
                         'color' => 'amber',
                         'icon' => 'copy-x',
@@ -316,7 +316,7 @@
                 icon="list-checks"
             >
                 <flux:callout.heading>
-                    {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.apply_results') }}
+                    {{ __('translation-workbench.apply.apply_results') }}
                 </flux:callout.heading>
                 <flux:callout.text>
                     {{ __('Dry-run apply results grouped by the concrete action state. Only one result table is shown at a time.') }}
@@ -493,7 +493,7 @@
                                                     <flux:table.cell>
                                                         <div class="flex items-center justify-center gap-1">
                                                             <x-ui.tooltip.simple
-                                                                :title="__('Open source in VS Code')"
+                                                                :title="__('translation-workbench.source.open_source_in_vs_code')"
                                                                 :text="__(
                                                                     'Opens the current source file at the recorded line, assuming the source has not moved since the last apply dry-run.',
                                                                 )"
@@ -506,17 +506,17 @@
                                                                     icon="external-link"
                                                                     icon:class="text-sky-500 dark:text-sky-400"
                                                                     :href="$sourceEditorUrl"
-                                                                    :aria-label="__('Open source in VS Code')"
+                                                                    :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                                                                 />
                                                             </x-ui.tooltip.simple>
 
                                                             @if (in_array($state, ['duplicate_expression', 'duplicate_reviewed'], true))
                                                                 <x-ui.tooltip.simple
                                                                     :title="__(
-                                                                        'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.review_duplicate_expression',
+                                                                        'translation-workbench.expression.review_duplicate_expression',
                                                                     )"
                                                                     :text="__(
-                                                                        'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.stores_how_this_duplicate_expression_should_be_handled_before_code_updates_are_applied',
+                                                                        'translation-workbench.literal.stores_how_this_duplicate_expression_should_be_handled_before_code_updates_are_applied',
                                                                     )"
                                                                 >
                                                                     <flux:button
@@ -527,7 +527,7 @@
                                                                         icon="badge-check"
                                                                         icon:class="text-amber-500 dark:text-amber-400"
                                                                         wire:click="openCodeUpdateConflictReview({{ $row['finding_id'] }}, {{ $row['key_id'] }})"
-                                                                        :aria-label="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.review_duplicate_expression')"
+                                                                        :aria-label="__('translation-workbench.expression.review_duplicate_expression')"
                                                                     />
                                                                 </x-ui.tooltip.simple>
                                                             @endif
@@ -701,7 +701,7 @@
                                     </flux:table.column>
                                     <flux:table.column class="">{{ __('translation-workbench.source.source') }}</flux:table.column>
                                     <flux:table.column class="">
-                                        {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.current_expression') }}
+                                        {{ __('translation-workbench.expression.current_expression') }}
                                     </flux:table.column>
                                     <flux:table.column class="">
                                         {{ $state === 'safe_update' || $state === 'already_current' ? __('Planned expression') : __('ui.table.header.reason') }}
@@ -775,7 +775,7 @@
                                             <flux:table.cell>
                                                 <div class="flex items-center justify-center gap-1">
                                                     <x-ui.tooltip.simple
-                                                        :title="__('Open source in VS Code')"
+                                                        :title="__('translation-workbench.source.open_source_in_vs_code')"
                                                         :text="__(
                                                             'Opens the current source file at the recorded line, assuming the source has not moved since the last plan run.',
                                                         )"
@@ -788,7 +788,7 @@
                                                             icon="external-link"
                                                             icon:class="text-sky-500 dark:text-sky-400"
                                                             :href="$sourceEditorUrl"
-                                                            :aria-label="__('Open source in VS Code')"
+                                                            :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                                                         />
                                                     </x-ui.tooltip.simple>
 

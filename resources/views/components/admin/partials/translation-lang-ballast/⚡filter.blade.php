@@ -182,7 +182,7 @@
 
         <flux:field>
             <flux:label>
-                {{ __('admin.translation_list.modal.namespace') }}
+                {{ __('translation-workbench.namespace.namespace') }}
             </flux:label>
 
             <flux:input.group>

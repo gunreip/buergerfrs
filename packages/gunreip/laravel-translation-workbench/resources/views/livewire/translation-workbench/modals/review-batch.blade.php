@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="review-batch"
     class="w-full max-w-7xl"
     name="workbench-review-batch"
     wire:model="reviewBatchOpen"
@@ -122,8 +123,7 @@
 
             @include('translation-workbench::livewire.translation-workbench.shared.reason-select', [
                 'reasonField' => 'reviewBatchReason',
-                'reasonToast' => true,
-                'reasonLabel' => __('Reason for review decision'),
+                'reasonLabel' => __('translation-workbench.reason.reason_for_review_decision'),
                 'reasonInputLocale' => $reviewBatchReasonLocale,
                 'reasonLocaleField' => 'reviewBatchReasonLocale',
                 'reasonSearchId' => 'review-batch-reason-search-' . $this->getId(),

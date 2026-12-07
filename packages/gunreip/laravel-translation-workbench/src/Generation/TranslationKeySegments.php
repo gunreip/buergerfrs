@@ -38,6 +38,15 @@ final class TranslationKeySegments
     public function publicationIssue(string $key): ?array
     {
         if ($this->allows($key)) {
+            foreach (array_slice(explode('.', $key), 1) as $segment) {
+                if (is_numeric($segment)) {
+                    return [
+                        'heading' => __('Numeric translation key segment'),
+                        'hint' => __('The segment “:segment” must be a non-numeric string in a language file.', ['segment' => $segment]),
+                    ];
+                }
+            }
+
             return null;
         }
 

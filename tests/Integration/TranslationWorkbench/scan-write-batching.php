@@ -146,6 +146,102 @@ $again = $rescan->apply((string) Str::uuid(), $rescan->prepare($formatScope), ac
 $check($again['confirmed'] === 2 && !$again['moved'] && !$again['created'] && !$again['removed']
     && $q('SELECT status FROM translation_workbench_findings WHERE id=?', [$sibling])->fetchColumn() === 'active', 'Second scan must confirm the successor and the untouched sibling');
 
+// Identical calls can share both neighbours while keeping distinct columns.
+$timelineBlock = static function (int $indent, bool $shifted): string {
+    $block = str_replace('COMMENT', $shifted ? ' // status' : '', <<<'PHP_SOURCE'
+$states = [
+    'approved' => __('Approved'),COMMENT
+    'review' => __('Waiting for review'),
+    'draft' => __('Draft'),COMMENT
+];
+PHP_SOURCE);
+
+    return implode("\n", array_map(fn ($line) => str_repeat(' ', $indent).$line, explode("\n", $block)));
+};
+foreach (['timeline.blade.php' => true, 'timeline.php' => false] as $filename => $blade) {
+    $timelineScope = [$filename];
+    $timelinePath = $dir.'/'.$filename;
+    $timelineSource = static fn (int $secondIndent, bool $shifted = false) => implode("\n", [
+        $blade ? '@php' : '<?php',
+        ...($shifted ? [''] : []),
+        $timelineBlock(8, $shifted),
+        $blade ? '@endphp' : '',
+        ...($shifted ? [''] : []),
+        '',
+        $blade ? '@php' : '',
+        $timelineBlock($secondIndent, $shifted),
+        $blade ? '@endphp' : '',
+        '',
+    ]);
+
+    file_put_contents($timelinePath, $timelineSource(2));
+    $initialTimeline = $rescan->apply((string) Str::uuid(), $rescan->prepare($timelineScope), actor: 7);
+    $timelineOrigins = $q('SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? AND raw_expression=? ORDER BY source_line',
+        [$initialTimeline['scan'], "__('Waiting for review')"])->fetchAll(PDO::FETCH_COLUMN);
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$timelineOrigins[0], $batchKey]);
+
+    file_put_contents($timelinePath, $timelineSource(8, shifted: true));
+    $ambiguousTimeline = $rescan->prepare($timelineScope)['plan']['files'][$filename];
+    $check(array_intersect($timelineOrigins, array_column($ambiguousTimeline['moved'], 'predecessor')) === []
+        && array_intersect($timelineOrigins, $ambiguousTimeline['preserved']) === $timelineOrigins,
+        "$filename must keep repeated calls under review when the distinct columns are lost");
+
+    file_put_contents($timelinePath, $timelineSource(2, shifted: true));
+    $movedTimeline = $rescan->apply((string) Str::uuid(), $rescan->prepare($timelineScope), actor: 7);
+    $timelineMoves = array_column($movedTimeline['moved'], null, 'predecessor');
+    $check(($timelineMoves[$timelineOrigins[0]]['evidence']['to'] ?? null) === '5:25'
+        && ($timelineMoves[$timelineOrigins[1]]['evidence']['to'] ?? null) === '14:19'
+        && $timelineMoves[$timelineOrigins[0]]['evidence']['method'] === 'adjacent_calls_and_column'
+        && $timelineMoves[$timelineOrigins[1]]['evidence']['method'] === 'adjacent_calls_and_column'
+        && !$movedTimeline['created'] && !$movedTimeline['removed'], "$filename must move both calls to their distinct original columns");
+    $check($q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL',
+        [$timelineMoves[$timelineOrigins[0]]['successor']])->fetchColumn() === $batchKey,
+        "$filename must retain the original key assignment");
+    $confirmedTimeline = $rescan->apply((string) Str::uuid(), $rescan->prepare($timelineScope), actor: 7);
+    $check($confirmedTimeline['confirmed'] === 6 && !$confirmedTimeline['moved'] && !$confirmedTimeline['review_files'],
+        "$filename must confirm the moved calls without moving them again");
+}
+
+// The same literal in a bound attribute, @js and a Blade echo has three distinct roles.
+$selectorScope = ['key-selector.blade.php'];
+$selectorPath = $dir.'/'.$selectorScope[0];
+$selector = <<<'BLADE'
+<flux:select
+    clearable
+    :placeholder="__('Choose a translation key')"
+    x-data="{}"
+>
+    <span
+        x-text="$wire.assignmentKey || @js(__('Choose a translation key'))"
+    >
+        {{ $assignmentKey ?: __('Choose a translation key') }}
+    </span>
+</flux:select>
+BLADE;
+file_put_contents($selectorPath, $selector);
+$originalSelector = $rescan->apply((string) Str::uuid(), $rescan->prepare($selectorScope), actor: 7);
+$selectorIds = $originalSelector['created'];
+$check(count($selectorIds) === 3, 'The fixture must capture all three selector calls');
+$q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$selectorIds[1], $batchKey]);
+
+// Shift the attribute and the two display calls by different amounts and change an adjacent line.
+file_put_contents($selectorPath, "\n".str_replace(
+    ['    x-data="{}"', '    <span'],
+    ['    x-data="{ optionsLoading: false }"', "\n\n    <span"],
+    $selector,
+));
+$selectorPlan = $rescan->prepare($selectorScope);
+$selectorMoves = array_column($selectorPlan['plan']['files'][$selectorScope[0]]['moved'], 'evidence', 'predecessor');
+$check(array_column($selectorMoves, 'method') === array_fill(0, 3, 'blade_context')
+    && array_column($selectorMoves, 'context') === ['blade_bound_attribute', 'blade_directive_js', 'blade_echo']
+    && array_column($selectorMoves, 'to') === ['4:19', '10:44', '12:30'],
+    'All three moves must be matched by Blade context: '.json_encode($selectorMoves));
+$savedSelector = $rescan->apply((string) Str::uuid(), $selectorPlan, actor: 7);
+$jsSuccessor = array_column($savedSelector['moved'], 'successor', 'predecessor')[$selectorIds[1]];
+$check(!$savedSelector['created'] && !$savedSelector['removed'] && !$savedSelector['review_files']
+    && $q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$jsSuccessor])->fetchColumn() === $batchKey,
+    'The selector moves must save as successors and retain the key assignment');
+
 // Use a recorded ancestor when a Blade refactor removes an echo but retains a heading and a placeholder.
 $historyScope = ['historical-context.blade.php'];
 $historyPath = $dir.'/'.$historyScope[0];
@@ -170,6 +266,31 @@ file_put_contents($historyPath, $before);
 $runProcess(['git', '-C', $dir, 'init', '--quiet']);
 $runProcess(['git', '-C', $dir, 'add', '--', $historyScope[0]]);
 $runProcess(['git', '-C', $dir, '-c', 'user.name=Tester', '-c', 'user.email=test@example.test', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Record original source']);
+
+$legacyPath = 'legacy-window.blade.php';
+$legacyBlock = static fn (string $value) => "<flux:badge>\n    {{ __('Values') }}: {{ \$$value }}\n</flux:badge>\n";
+$legacyBytes = $legacyBlock('first')."\n".$legacyBlock('second');
+$commitLegacy = static function (string $bytes) use ($dir, $legacyPath, $runProcess): void {
+    file_put_contents($dir.'/'.$legacyPath, $bytes);
+    $runProcess(['git', '-C', $dir, 'add', '--', $legacyPath]);
+    $runProcess(['git', '-C', $dir, '-c', 'user.name=Tester', '-c', 'user.email=test@example.test',
+        '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Record source window fixture']);
+};
+$commitLegacy($legacyBytes);
+$commitLegacy("\n".$legacyBytes);
+$legacyFindings = [];
+foreach ([1 => 2, 2 => 6] as $id => $line) {
+    $legacyFindings[] = ['id' => $id, 'path' => $legacyPath, 'source_line' => $line, 'source_column' => 8,
+        'raw_expression' => "__('Values')", 'captured_context' => 'blade_echo', 'capture_hash' => hash('sha256', $legacyBytes)];
+}
+$planLegacy = static fn (array $findings) => (new \Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan)
+    ->build($scanner, [$legacyPath], $findings)['files'][$legacyPath];
+$legacyMoves = array_column($planLegacy($legacyFindings)['moved'], 'evidence', 'predecessor');
+$check(array_column($legacyMoves, 'to') === ['3:8', '7:8'] && array_column($legacyMoves, 'method') === ['source_window', 'source_window'],
+    'The scan must recover unique windows from a hash-matched earlier commit');
+file_put_contents($dir.'/'.$legacyPath, "\n".$legacyBytes."\n".$legacyBlock('first'));
+$check($planLegacy($legacyFindings)['moved'] === [], 'A repeated historical window must not be used to guess a destination');
+
 $initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
 [$echoOrigin, $headingOrigin, $placeholderOrigin] = $q('SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? ORDER BY source_line', [$initial['scan']])->fetchAll(PDO::FETCH_COLUMN);
 
@@ -190,8 +311,10 @@ $check($unresolved['state'] === 'review' && !$unresolved['moved'] && !$unresolve
 $comparison = (new \Gunreip\TranslationWorkbench\Generation\GenerationEditor($db, $dir))
     ->sourceReplacementComparison($successors[$headingOrigin], $batchKey)['decision']['group'];
 $heading = array_column($comparison['stored'], null, 'id')[$successors[$headingOrigin]];
-$check($heading['snippet_finding'] === $headingOrigin && str_contains($heading['snippet'], 'publication-search'),
-    'Comparison must show the verified ancestor when the most recent captured file was not committed');
+$check($heading['snippet_finding'] === $headingOrigin
+    && in_array("__('Search term')", array_column($heading['lines'], 'match'), true)
+    && str_contains(implode("\n", array_column($heading['lines'], 'after')), 'publication-search'),
+    'Comparison must highlight the recorded expression in the verified ancestor');
 
 file_put_contents($historyPath, $refactored);
 $ownerOverride = getenv('GIT_TEST_ASSUME_DIFFERENT_OWNER');

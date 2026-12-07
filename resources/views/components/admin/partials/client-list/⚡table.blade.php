@@ -26,10 +26,10 @@
                         wire:click="sortBy('name')"
                     >
                         <x-ui.tooltip.trigger
-                            :title="__('layouts.sidebar.management.client')"
+                            :title="__('buergerfrs.client.client')"
                             :text="__('admin.client_list.table.name_of_the_client_useful_for_identification')"
                         >
-                            {{ __('layouts.sidebar.management.client') }}
+                            {{ __('buergerfrs.client.client') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
 

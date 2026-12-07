@@ -5,6 +5,7 @@ namespace Gunreip\TranslationWorkbench\Livewire;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -14,13 +15,16 @@ class SourceCaseReview extends Component
 {
     use WithPagination;
     use Concerns\HasTextSearchOptions;
+    use Concerns\NotifiesWorkbenchFormErrors;
 
     protected function textSearchPages(): array
     {
         return ['search' => 'sourceCasesPage'];
     }
 
-    use Concerns\HasWorkflowReasons;
+    use Concerns\HasWorkflowReasons {
+        createWorkflowReason as private storeWorkflowReason;
+    }
 
     #[Locked]
     public array $savedUsageReasons = [];
@@ -150,7 +154,22 @@ class SourceCaseReview extends Component
     public function save(): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        $this->validate(['decision' => 'required|in:translate,database_value', 'reason' => 'required|string|min:3|max:2000']);
+        $this->dispatch('buergerfrs:clear-notices', scope: 'source-usage-decision:'.$this->getId());
+        try {
+            $this->validate(
+                ['decision' => 'required|in:translate,database_value', 'reason' => 'required|string|min:3|max:2000'],
+                [
+                    'decision.required' => __('translation-workbench.decision.choose_a_decision'),
+                    'reason.required' => __('Choose a reason'),
+                ],
+            );
+        } catch (ValidationException $error) {
+            foreach ($error->errors() as $field => $messages) {
+                $this->notifyDecisionField($field, __('translation-workbench.value.check_the_field_value'), implode("\n", $messages));
+            }
+
+            throw $error;
+        }
         $service = app(GenerationCaseDecisions::class);
         try {
             $snapshot = $service->snapshot();
@@ -159,13 +178,50 @@ class SourceCaseReview extends Component
             }
             $service->save($service->connection($snapshot), $snapshot['cases'][$this->selected], $this->decision, $this->reason, (int) auth()->id(), $this->expectedId);
         } catch (\RuntimeException $error) {
-            $this->addError('decision', $error->getMessage());
+            $this->notifyDecisionField('save', __('Decision could not be saved'), $error->getMessage());
 
             return;
         }
         $this->modalOpen = false;
         $this->dispatch('workbench-source-usage-saved');
         $this->notice = __('Decision saved. No translation or source file was changed.');
+    }
+
+    public function updatedDecision(): void
+    {
+        if ($this->getErrorBag()->has('decision') && in_array($this->decision, ['translate', 'database_value'], true)) {
+            $this->resetValidation('decision');
+            $this->notifyDecisionField('decision', __('Decision selected'));
+        }
+    }
+
+    public function updatedReason(): void
+    {
+        $length = mb_strlen(trim($this->reason));
+        if ($this->getErrorBag()->has('reason') && $length >= 3 && $length <= 2000) {
+            $this->resetValidation('reason');
+            $this->notifyDecisionField('reason', __('Reason selected'));
+        }
+    }
+
+    public function createWorkflowReason(): void
+    {
+        $correctsReason = $this->getErrorBag()->has('reason');
+        $this->storeWorkflowReason();
+        if ($correctsReason) {
+            $this->notifyDecisionField('reason', __('Reason selected'));
+        }
+    }
+
+    private function notifyDecisionField(string $field, string $heading, ?string $message = null): void
+    {
+        $scope = 'source-usage-decision:'.$this->getId();
+        $id = $scope.':'.$field;
+        $this->dispatch('toast-show',
+            slots: ['heading' => $heading, 'text' => $message ?? ''],
+            dataset: ['variant' => $message === null ? 'success' : 'danger', 'noticeScope' => $scope, 'noticeId' => $id, 'replaceNoticeId' => $id],
+            duration: $message === null ? 3000 : 0,
+        );
     }
 
     public function render()

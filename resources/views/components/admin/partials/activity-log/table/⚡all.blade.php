@@ -112,7 +112,7 @@
                     :direction="$sortDirection"
                     wire:click="sortBy('event')"
                 >
-                    {{ __('admin.translation_list.modal_history.event') }}
+                    {{ __('translation-workbench.event.event') }}
                 </flux:table.column>
 
                 {{-- Table-Header Description --}}

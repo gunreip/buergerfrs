@@ -4,7 +4,7 @@
     <x-ui.headers.page
         :title="__('Translation Workbench Settings')"
         :description="__(
-            'packages.gunreip.laravel_translation_workbench.resources.views.livewire.settings.inspect_and_reset_persisted_translation_workbench_ui_settings_for_the_current_user_an_a06c4c2605',
+            'translation-workbench.literal.inspect_and_reset_persisted_translation_workbench_ui_settings_for_the_current_user_an',
         )"
     >
         <x-slot:meta>
@@ -22,7 +22,7 @@
             variant="danger"
             size="sm"
             wire:click="resetAllTranslationWorkbenchSettings"
-            wire:confirm="{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.settings.reset_all_translation_workbench_ui_settings_for_the_current_user') }}"
+            wire:confirm="{{ __('translation-workbench.literal.reset_all_translation_workbench_ui_settings_for_the_current_user') }}"
         >
             {{ __('Reset all') }}
         </flux:button>
@@ -31,10 +31,10 @@
     <flux:card>
         <x-ui.headers.card
             :title="__(
-                'packages.gunreip.laravel_translation_workbench.resources.views.livewire.settings.settings_overview',
+                'translation-workbench.settings.settings_overview',
             )"
             :description="__(
-                'packages.gunreip.laravel_translation_workbench.resources.views.livewire.settings.user_settings_are_stored_on_the_user_record_export_files_are_diagnostic_snapshots_tha_d71eaffe64',
+                'translation-workbench.literal.user_settings_are_stored_on_the_user_record_export_files_are_diagnostic_snapshots_tha',
             )"
         />
 
@@ -88,7 +88,7 @@
                         color="{{ $group['has_user_state'] ? 'amber' : 'zinc' }}"
                         size="xs"
                         wire:click="{{ $group['reset_action'] }}"
-                        wire:confirm="{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.settings.reset_these_settings_for_the_current_user') }}"
+                        wire:confirm="{{ __('translation-workbench.literal.reset_these_settings_for_the_current_user') }}"
                     >
                         {{ __('Reset') }}
                     </flux:button>

@@ -145,12 +145,12 @@
                                     variant="outline"
                                     square
                                     wire:click="openKeyWorkflowStatus({{ $task['key_id'] }})"
-                                    :aria-label="__('Workflow status')"
+                                    :aria-label="__('translation-workbench.workflow.workflow_status')"
                                 >
                                     <flux:icon.queue-list size="5" />
                                 </flux:button>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Workflow status')"
+                                    :heading="__('translation-workbench.workflow.workflow_status')"
                                     :text="__('View the workflow status for this translation key.')"
                                 />
                             </flux:tooltip>
@@ -174,10 +174,10 @@
                                         :color="$isSelected && $canPrepareIndividually ? 'green' : null"
                                         :disabled="!$canPrepareIndividually"
                                     >
-                                        {{ __('Prepare publication') }}
+                                        {{ __('translation-workbench.publication.prepare_publication') }}
                                     </flux:button>
                                     <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('Prepare publication')"
+                                        :heading="__('translation-workbench.publication.prepare_publication')"
                                         :text="!$canPrepareIndividually
                                             ? __(
                                                 'Multiple revisions are selected. Use Prepare selected revisions to continue with the selection together.',

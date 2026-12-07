@@ -2,7 +2,7 @@
 
 <flux:card class="mt-6">
         <x-ui.headers.card
-            :title="__('ui.nouns.summary')"
+            :title="__('translation-workbench.summary.summary')"
             :description="__('Raw aggregate overview for the active database table.')"
         />
 
@@ -17,7 +17,7 @@
 
                 <flux:table>
                     <flux:table.columns>
-                        <flux:table.column>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.raw_data.table_card.column') }}</flux:table.column>
+                        <flux:table.column>{{ __('translation-workbench.column.column') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Min') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Max') }}</flux:table.column>
                         <flux:table.column align="end">∑</flux:table.column>
@@ -56,7 +56,7 @@
 
                 <flux:table>
                     <flux:table.columns>
-                        <flux:table.column>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.raw_data.table_card.column') }}</flux:table.column>
+                        <flux:table.column>{{ __('translation-workbench.column.column') }}</flux:table.column>
                         <flux:table.column align="end">∑</flux:table.column>
                     </flux:table.columns>
 
@@ -125,10 +125,10 @@
 
                 <flux:table container:class="max-h-96 overflow-auto">
                     <flux:table.columns sticky>
-                        <flux:table.column>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.raw_data.table_card.column') }}</flux:table.column>
+                        <flux:table.column>{{ __('translation-workbench.column.column') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Filled') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('ui.null.null') }}</flux:table.column>
-                        <flux:table.column align="end">{{ __('Empty') }}</flux:table.column>
+                        <flux:table.column align="end">{{ __('buergerfrs.empty.empty') }}</flux:table.column>
                     </flux:table.columns>
 
                     <flux:table.rows>
@@ -175,7 +175,7 @@
 
                 <flux:table>
                     <flux:table.columns>
-                        <flux:table.column>{{ __('Namespace') }}</flux:table.column>
+                        <flux:table.column>{{ __('translation-workbench.namespace.namespace') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('translation_key') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('existing_key') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('suggested_key') }}</flux:table.column>

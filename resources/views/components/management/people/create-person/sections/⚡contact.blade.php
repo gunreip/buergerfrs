@@ -25,13 +25,13 @@
             {{-- Phone --}}
             <flux:field>
                 <x-ui.tooltip.trigger
-                    title="{{ __('Phone') }}"
+                    title="{{ __('buergerfrs.phone.phone') }}"
                     field="phone"
                     text="{{ __('The phone number should include the country code, e.g. +49 for Germany.') }}"
                     :required="$this->isRequiredField('phone')"
                 >
                     <flux:label for="create-person-phone">
-                        {{ __('Phone') }}
+                        {{ __('buergerfrs.phone.phone') }}
                         <x-ui.tooltip.badge-required :required="$this->isRequiredField('phone')" />
                     </flux:label>
                 </x-ui.tooltip.trigger>

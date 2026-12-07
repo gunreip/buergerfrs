@@ -5,9 +5,11 @@ return [
         'per_page' => 'Pro Seite',
     ],
     'table' => [
-        'per_page_selector' => [
-            'per_page' => 'Pro Seite',
+        'per_page_selector' => [],
+    ],
+    'button' => [
+        'save' => [
+            'save_decision' => 'Entscheidung speichern',
         ],
     ],
-    'button' => ['save' => ['save_decision' => 'Entscheidung speichern']],
 ];

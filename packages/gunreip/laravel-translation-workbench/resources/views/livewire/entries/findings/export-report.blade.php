@@ -34,7 +34,7 @@
                         size="sm"
                         color="{{ ($report['dry_run'] ?? false) ? 'sky' : 'green' }}"
                     >
-                        {{ ($report['dry_run'] ?? false) ? __('Dry run') : __('ui.label.written') }}
+                        {{ ($report['dry_run'] ?? false) ? __('translation-workbench.run.dry_run') : __('ui.label.written') }}
                     </flux:badge>
                     <flux:badge
                         class="mr-3"
@@ -105,9 +105,9 @@
                             sticky
                         >
                             <flux:table.column class="w-24">{{ __('Locale') }}</flux:table.column>
-                            <flux:table.column class="w-36">{{ __('Namespace') }}</flux:table.column>
+                            <flux:table.column class="w-36">{{ __('translation-workbench.namespace.namespace') }}</flux:table.column>
                             <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
-                            <flux:table.column>{{ __('Lang key') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.key.lang_key') }}</flux:table.column>
                             <flux:table.column>{{ __('Blocking key') }}</flux:table.column>
                             <flux:table.column>{{ __('Usage') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.table.header.reason') }}</flux:table.column>
@@ -154,7 +154,7 @@
                                             </div>
                                             <div
                                                 class="wrap-anywhere font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                                                {{ __('Lang key') }}:
+                                                {{ __('translation-workbench.key.lang_key') }}:
                                                 {{ $conflict['blocking_lang_key'] ?? '—' }}
                                             </div>
                                             <div class="wrap-anywhere text-xs text-zinc-500 dark:text-zinc-400">
@@ -272,7 +272,7 @@
                             </flux:table.column>
                             {{-- Table Header Row Column Namespace --}}
                             <flux:table.column class="w-36">
-                                {{ __('Namespace') }}
+                                {{ __('translation-workbench.namespace.namespace') }}
                             </flux:table.column>
                             {{-- Table Header Row Column Translation Key --}}
                             <flux:table.column>
@@ -280,7 +280,7 @@
                             </flux:table.column>
                             {{-- Table Header Row Column Lang Key --}}
                             <flux:table.column>
-                                {{ __('Lang key') }}
+                                {{ __('translation-workbench.key.lang_key') }}
                             </flux:table.column>
                             {{-- Table Header Row Column Old Value --}}
                             <flux:table.column>
@@ -332,7 +332,7 @@
                                     <flux:table.cell>
                                         <div class="wrap-anywhere max-w-md text-wrap text-xs">
                                             @if (is_array($pruned['old_value'] ?? null))
-                                                {{ __('Array value') }}
+                                                {{ __('translation-workbench.value.array_value') }}
                                                 ({{ number_format(count($pruned['old_value'])) }})
                                             @else
                                                 {{ str((string) ($pruned['old_value'] ?? '—'))->limit(120) }}
@@ -625,7 +625,7 @@
                         {{ __('translation-workbench.translation.translation_key') }}
                     </flux:table.column>
                     <flux:table.column>
-                        {{ __('Namespace') }}
+                        {{ __('translation-workbench.namespace.namespace') }}
                     </flux:table.column>
                     <flux:table.column>
                         {{ __('Group') }}

@@ -63,10 +63,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Action') }}
+                    {{ __('translation-workbench.action.action') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Action')"
+                    :heading="__('translation-workbench.action.action')"
                     :text="__('Available actions for the case.')"
                 />
             </flux:tooltip>
@@ -78,8 +78,11 @@
             <flux:table.row wire:key="case-{{ $id }}">
                 {{-- Source --}}
                 <flux:table.cell class="max-w-md whitespace-normal break-all">
-                    <x-translation-workbench::ui.common.path-preview :search="$search" :case-sensitive="$textSearchOptions['search']['case'] ?? false" :whole-word="$textSearchOptions['search']['word'] ?? false"
+                    <x-translation-workbench::ui.common.path-preview
                         class="ml-2"
+                        :search="$search"
+                        :case-sensitive="$textSearchOptions['search']['case'] ?? false"
+                        :whole-word="$textSearchOptions['search']['word'] ?? false"
                         :path="$case['source_path']"
                         :line="$case['source_line']"
                         :length="100"
@@ -89,7 +92,12 @@
                 {{-- Expression --}}
                 <flux:table.cell class="wrap-break-word max-w-md whitespace-normal">
                     <flux:callout.text>
-                        <code><x-ui.text.highlight :value="$case['raw_expression']" :search="$search" :case-sensitive="$textSearchOptions['search']['case'] ?? false" :whole-word="$textSearchOptions['search']['word'] ?? false" /></code>
+                        <code><x-ui.text.highlight
+                                :value="$case['raw_expression']"
+                                :search="$search"
+                                :case-sensitive="$textSearchOptions['search']['case'] ?? false"
+                                :whole-word="$textSearchOptions['search']['word'] ?? false"
+                            /></code>
                     </flux:callout.text>
                 </flux:table.cell>
                 {{-- Status --}}
@@ -113,12 +121,12 @@
                             variant="outline"
                             square
                             wire:click="openUsageWorkflow('{{ $id }}')"
-                            :aria-label="__('Workflow status')"
+                            :aria-label="__('translation-workbench.workflow.workflow_status')"
                         >
                             <flux:icon.queue-list size="5" />
                         </flux:button>
                         <x-translation-workbench::ui.common.tooltip-content
-                            :heading="__('Workflow status')"
+                            :heading="__('translation-workbench.workflow.workflow_status')"
                             :text="__(
                                 'Show the source usage decision and the next step for this source occurrence.',
                             )"
@@ -129,6 +137,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                square
                                 wire:click="open('{{ $id }}')"
                             >
                                 <flux:icon.eye class="size-5" />

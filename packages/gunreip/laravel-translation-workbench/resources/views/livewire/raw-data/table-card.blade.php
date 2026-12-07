@@ -122,9 +122,6 @@
     />
 
     {{-- Table --}}
-    @if ($table === 'translation_workbench_timeline_chains')
-        <flux:error name="datasetIdInput" />
-    @endif
     <flux:table container:class="max-h-[100vh] overflow-x-auto rounded-t-lg">
         {{-- Table Header --}}
         <flux:table.columns
@@ -149,7 +146,7 @@
                                 : '—');
                     $tooltipRows = [
                         __(
-                            'packages.gunreip.laravel_translation_workbench.resources.views.livewire.raw_data.table_card.column',
+                            'translation-workbench.column.column',
                         ) => $column,
                         __('ui.type') => $metadata['type'] ?? 'unknown',
                         __('Nullable') => $metadata['nullable'] ?? false ? __('ui.filters.yes') : __('no'),
@@ -411,7 +408,7 @@
                                             icon="external-link"
                                             icon:class="text-sky-500 dark:text-sky-400"
                                             :href="$sourceEditorUrl"
-                                            :aria-label="__('Open source in VS Code')"
+                                            :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                                         />
                                     </flux:tooltip>
 
@@ -438,7 +435,7 @@
                                             icon="external-link"
                                             icon:class="text-sky-500 dark:text-sky-400"
                                             :href="$sourceEditorUrl"
-                                            :aria-label="__('Open source in VS Code')"
+                                            :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                                         />
                                     </flux:tooltip>
 
@@ -515,7 +512,7 @@
                                                             :search="$rawDataSearch"
                                                         />
                                                     </div>
-                                                    <div class="font-semibold text-zinc-400">{{ __('Namespace') }}
+                                                    <div class="font-semibold text-zinc-400">{{ __('translation-workbench.namespace.namespace') }}
                                                     </div>
                                                     <div class="col-span-2 break-all font-mono text-zinc-100">
                                                         <x-translation-workbench::text.highlight

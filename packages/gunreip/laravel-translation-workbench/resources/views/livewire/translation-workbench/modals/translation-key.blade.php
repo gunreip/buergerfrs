@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="translation-key"
     class="w-full max-w-5xl"
     name="workbench-create-translation-key"
     wire:model="translationKeyOpen"
@@ -28,7 +29,7 @@
             size="xl"
         >
             <flux:icon.key class="size-5 shrink-0" />
-            {{ __('Create a translation key') }}
+            {{ __('translation-workbench.translation.create_a_translation_key') }}
         </flux:heading>
         <flux:text>
             {{ __('The key is selected here and saved with the confirmed key assignment. Existing keys are reused.') }}
@@ -129,6 +130,7 @@
                         autofocus
                         clearable
                         wire:model.live.debounce.200ms="newTranslationKey"
+                        :invalid="$errors->has('newTranslationKey')"
                         autocapitalize="off"
                         :spellcheck="false"
                         placeholder="ui.button.save"
@@ -136,7 +138,6 @@
 
                 </flux:input.group>
 
-                <flux:error name="newTranslationKey" />
 
             </flux:field>
         </flux:callout>

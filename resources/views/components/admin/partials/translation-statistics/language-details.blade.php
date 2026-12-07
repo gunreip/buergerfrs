@@ -15,7 +15,7 @@
             @else
                 <flux:table container:class="overflow-x-auto">
                     <flux:table.columns>
-                        <flux:table.column>{{ __('Key ID') }}</flux:table.column>
+                        <flux:table.column>{{ __('translation-workbench.key.key_id') }}</flux:table.column>
                         <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Current revision') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Published revision') }}</flux:table.column>

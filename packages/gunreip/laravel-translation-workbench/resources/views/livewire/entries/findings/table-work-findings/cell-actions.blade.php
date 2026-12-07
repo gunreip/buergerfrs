@@ -29,7 +29,7 @@
             variant="primary"
             color="sky"
             icon="badge-check"
-            :aria-label="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.table_work_findings.cell_actions.review_finding')"
+            :aria-label="__('translation-workbench.finding.review_finding')"
             wire:click="openReviewModal({{ $finding->id }})"
         />
         {{-- Button Open Modal Edit --}}
@@ -40,9 +40,9 @@
             color="{{ $editActionColor }}"
             icon="square-pen"
             :aria-label="$isDynamicFinding ? __(
-                'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings_table.edit_dynamic_translation_values'
+                'translation-workbench.translation.edit_dynamic_translation_values'
             ) : __(
-                'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.table_work_findings.cell_actions.edit_translation_values')"
+                'translation-workbench.translation.edit_translation_values')"
             :disabled="!$canOpenEditAction"
             wire:click="openEditModal({{ $finding->id }})"
         />
@@ -53,7 +53,7 @@
             variant="{{ $hasHistory ? 'primary' : 'subtle' }}"
             color="{{ $hasHistory ? 'amber' : 'zinc' }}"
             icon="activity"
-            :aria-label="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings_table.show_timeline')"
+            :aria-label="__('translation-workbench.timeline.show_timeline')"
             :disabled="!$hasHistory"
             wire:click="openTimelineModal({{ $finding->id }})"
         />

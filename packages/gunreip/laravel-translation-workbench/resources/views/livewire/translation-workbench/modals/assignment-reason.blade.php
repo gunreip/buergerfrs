@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="assignment-reason"
     class="w-full max-w-3xl"
     name="workbench-create-assignment-reason"
     wire:model="assignmentReasonOpen"
@@ -48,12 +49,12 @@
                     wire:key="assignment-reason-input-{{ $newAssignmentReasonLocale }}"
                     rows="3"
                     autofocus
-                    wire:model="newAssignmentReason"
+                    wire:model.live.debounce.300ms="newAssignmentReason"
+                    :invalid="$errors->has('newAssignmentReason')"
                     :lang="$newAssignmentReasonLocale"
                     spellcheck="true"
                 />
 
-                <flux:error name="newAssignmentReason" />
 
             </flux:field>
         </flux:callout>

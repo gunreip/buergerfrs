@@ -33,10 +33,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Namespace') }}
+                    {{ __('translation-workbench.namespace.namespace') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Namespace')"
+                    :heading="__('translation-workbench.namespace.namespace')"
                     :text="__(
                         'Full assigned translation key, including its namespace followed by :: when present. This is the key used to look up the translation in the language files.',
                     )"
@@ -212,12 +212,12 @@
                                 variant="outline"
                                 square
                                 wire:click="openWorkflowStatus({{ $task['finding_id'] }})"
-                                :aria-label="__('Workflow status')"
+                                :aria-label="__('translation-workbench.workflow.workflow_status')"
                             >
                                 <flux:icon.queue-list size="5" />
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Workflow status')"
+                                :heading="__('translation-workbench.workflow.workflow_status')"
                                 :text="__('translation-workbench.workflow.view_the_workflow_status_for_this_finding')"
                             />
                         </flux:tooltip>

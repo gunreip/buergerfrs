@@ -74,7 +74,7 @@
                             <div class="max-h-80 overflow-auto">
                                 <flux:table>
                                     <flux:table.columns>
-                                        <flux:table.column>{{ __('Finding') }}</flux:table.column>
+                                        <flux:table.column>{{ __('translation-workbench.finding.finding') }}</flux:table.column>
                                         <flux:table.column>{{ __('Line / byte column') }}</flux:table.column>
                                         <flux:table.column>{{ __('Before') }}</flux:table.column>
                                         <flux:table.column>{{ __('After') }}</flux:table.column>

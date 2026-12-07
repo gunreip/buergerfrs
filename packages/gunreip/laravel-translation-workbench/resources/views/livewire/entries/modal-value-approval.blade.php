@@ -1,9 +1,9 @@
-<flux:modal name="translation-workbench-value-approval" wire:model="valueApprovalModalOpen" class="w-full max-w-4xl">
+<flux:modal data-workbench-notice-form="entries-value-approval" name="translation-workbench-value-approval" wire:model="valueApprovalModalOpen" class="w-full max-w-4xl">
     <div class="space-y-4">
         <flux:heading size="lg">{{ __('Review stored values') }}</flux:heading>
         <flux:text>{{ __('This preview shows saved database values only. Unsaved editor input is not approved. Approval does not publish or change the existing export rules.') }}</flux:text>
         <flux:text>{{ __('A previous key review or an options reviewed-at timestamp is not an approval of the current value revision. Existing translations are not automatically approved or removed.') }}</flux:text>
-        <flux:error name="valueApproval" />
+
         @forelse ($valueApprovalRows as $index => $row)
             <flux:card class="space-y-3" wire:key="value-approval-{{ $row['snapshot']['kind'] }}-{{ $row['snapshot']['value_id'] }}">
                 <div class="flex flex-wrap items-center gap-2">
@@ -31,7 +31,7 @@
         @if ($valuePublicationPreview ?? null)
             @if ($valuePublicationPreview['pruning_requires_separate_review'] > 0)
                 <flux:callout color="amber">
-                    <flux:callout.heading>{{ __('Published translations would be removed') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.literal.published_translations_would_be_removed') }}</flux:callout.heading>
                     <flux:callout.text>{{ __('Clearing a stored value does not remove its published text. This preview includes removals and cannot be published here. Review those removals separately.') }}</flux:callout.text>
                 </flux:callout>
             @endif

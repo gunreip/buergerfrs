@@ -11,7 +11,7 @@
             {{-- Card Header Finding --}}
             <x-ui.headers.card
                 :title="__(
-                    'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.table_work_findings.cell_actions.review_finding',
+                    'translation-workbench.finding.review_finding',
                 )"
                 :description="__('Review key decisions and classification for the selected finding.')"
             />

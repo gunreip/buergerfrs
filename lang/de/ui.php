@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'action' => 'Aktion',
     'actions' => [
         'close' => 'Schließen',
         'save_changes' => 'Änderungen speichern',
@@ -19,9 +18,6 @@ return [
     'all' => [
         'all-decisions' => 'Alle Entscheidungen',
         'all-dynamic' => 'Alles dynamisch',
-        'all-entries' => 'Alle Einträge',
-        'all-types' => 'Alle Typen',
-        'all' => 'Alle',
     ],
     'already-target' => 'Bereits als Ziel festgelegt',
     'app-settings' => 'App-Einstellungen',
@@ -78,9 +74,7 @@ return [
             'activate_language' => 'Sprache aktivieren',
             'deactivate_language' => 'Deaktivieren: Sprache',
         ],
-        'cancel' => [
-            'cancel' => 'Abbrechen',
-        ],
+        'cancel' => [],
         'clear' => [
             'clear' => 'Löschen',
         ],
@@ -106,9 +100,7 @@ return [
             'open_next_editable_entry' => 'Nächsten bearbeitbaren Eintrag öffnen',
             'open_previous_editable_entry' => 'Letzten bearbeitbaren Eintrag öffnen',
         ],
-        'prev_edit' => [
-            'open_previous_editable_entry' => 'Letzten bearbeitbaren Eintrag öffnen',
-        ],
+        'prev_edit' => [],
         'remove' => [
             'remove' => 'Entfernen',
         ],
@@ -116,12 +108,9 @@ return [
             'reset' => 'Zurücksetzen',
             'reset-the-form-to-its-initial-state' => 'Das Formular in den Ausgangszustand zurücksetzen.',
         ],
-        'review' => [
-            'review' => 'Rezension',
-        ],
+        'review' => [],
         'save' => [
             'save' => 'Speichern',
-            'save_role' => 'Rolle speichern',
             'save_decision' => 'Entscheidung speichern',
         ],
         'show-hide' => [
@@ -176,9 +165,7 @@ return [
             'required' => 'Erforderlich',
         ],
     ],
-    'key' => [
-        'suggested-key' => 'Vorgeschlagene Schlüssel',
-    ],
+    'key' => [],
     'label' => [
         'would-apply' => 'Würde gelten',
         'writing' => 'Schreiben',
@@ -195,7 +182,6 @@ return [
         'description' => 'Beschreibung',
         'guard' => 'Guard',
         'label' => 'Etikett',
-        'name' => 'Name',
         'number' => 'Laufende Nummer',
         'number_short' => '#',
         'preview' => 'Vorschau',
@@ -213,9 +199,7 @@ return [
             'views' => [
                 'livewire' => [
                     'entries' => [
-                        'table_entries' => [
-                            'show_entries' => 'Einträge anzeigen',
-                        ],
+                        'table_entries' => [],
                     ],
                 ],
             ],
@@ -226,7 +210,6 @@ return [
             'this-finding-is-treated-as-a-dynamic-multi-entry-multiple-runtime-option-values-may-n' => 'Dieser Eintrag wird als dynamischer Mehrfacheintrag behandelt: Für mehrere Werte der Laufzeitoption sind möglicherweise separate Übersetzungen erforderlich.',
             'this-finding-is-treated-as-dynamic-the-displayed-value-is-resolved-from-runtime-data' => 'Diese Ermittlung wird als dynamisch behandelt: Der angezeigte Wert wird aus Laufzeitdaten ermittelt und erfordert weiterhin eine strukturierte dynamische Datenverarbeitung.',
         ],
-        'literal' => 'Wörtlich',
     ],
     'loading' => [
         'lazy_indicator' => [
@@ -246,7 +229,6 @@ return [
     ],
     'nouns' => [
         'pagination' => 'Paginierung',
-        'summary' => 'Zusammenfassung',
         'view' => 'Anzeigen',
         'workflow' => 'Arbeitsablauf',
     ],
@@ -256,7 +238,6 @@ return [
     'obsolete' => [
         'the-translation-key-was-not-found-during-the-latest-audit-scan-and-was-marked-as-obsolete' => 'Der Übersetzungsschlüssel wurde beim letzten Audit-Scan nicht gefunden und als veraltet markiert.',
     ],
-    'open' => 'Offen',
     'people' => [
         'people' => 'Menschen',
     ],
@@ -299,10 +280,8 @@ return [
     ],
     'source' => [
         'contains-source-path' => 'Enthält den Quellpfad',
-        'source' => 'Quelle',
         'source-language' => 'Ausgangssprache',
         'source-locale-missing' => 'Quelle :locale fehlt',
-        'source-path' => 'Quellpfad',
         'source-type' => 'Quellentyp',
         'stale-source' => 'Veraltete Quelle',
     ],
@@ -318,7 +297,6 @@ return [
         'with-stale-usages' => 'Mit veralteten Verwendungsweisen',
     ],
     'state' => [
-        'active' => 'Aktiv',
         'active-state' => 'Aktiv / Status',
         'available' => 'Verfügbar',
         'missing' => 'Fehlt',
@@ -327,7 +305,6 @@ return [
         'ui-translation-state' => 'Status der UI-Übersetzung',
     ],
     'states' => [
-        'all' => 'Alle',
         'all-states' => 'Alle Status',
         'all-statuses' => 'Alle Status',
         'assigned' => 'Zugewiesen',
@@ -339,7 +316,6 @@ return [
         'system' => 'System',
         'unassigned' => 'Nicht zugewiesen',
         'unsaved_changes' => 'Ungespeicherte Änderungen',
-        'yes' => 'Ja',
     ],
     'storage' => [
         'storage' => 'Lagerung',
@@ -352,16 +328,13 @@ return [
     ],
     'table' => [
         'headers' => [
-            'actions' => 'Aktionen',
             'decision' => 'Entscheidung',
         ],
         'pagination' => [
             'results' => 'Ergebnisse',
             'to' => 'zu',
         ],
-        'per_page_selector' => [
-            'per_page' => 'Für Seite',
-        ],
+        'per_page_selector' => [],
         'header' => [
             'reason' => 'Grund',
         ],
@@ -386,14 +359,11 @@ return [
         'overview' => 'Übersicht',
     ],
     'tooltip' => [
-        'badge_required' => [
-            'required' => 'Erforderlich',
-        ],
+        'badge_required' => [],
     ],
     'translation' => [
         'transform-suggested-key-to-ui-translation-key' => 'Vorgeschlagenen Schlüssel in UI-Übersetzungsschlüssel umwandeln',
         'translation-exists' => 'Es gibt eine Übersetzung',
-        'translation-key' => 'Übersetzungsschlüssel',
         'translation-key-state' => 'Status des Übersetzungsschlüssels',
         'translation-values' => 'Übersetzungswerte',
         'translation-workbench' => 'Translation Workbench',

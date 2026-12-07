@@ -2,7 +2,7 @@
 
 <flux:field class="{{ $fieldClass ?? '' }}">
     <flux:label>
-        {{ __('Namespace') }}
+        {{ __('translation-workbench.namespace.namespace') }}
     </flux:label>
     <flux:input.group>
         <flux:input.group.prefix>

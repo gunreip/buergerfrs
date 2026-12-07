@@ -68,7 +68,7 @@
                 variant="subtle"
             >
                 <span class="inline-flex items-center gap-1">
-                    {{ __('Locales') }}:
+                    {{ __('translation-workbench.locales.locales') }}:
                 </span>
 
                 <span class="ml-1 inline-flex flex-wrap items-center gap-2">
@@ -166,7 +166,7 @@
                         class="w-36"
                         align="center"
                     >
-                        {{ __('ui.action') }}
+                        {{ __('translation-workbench.action.action') }}
                     </flux:table.column>
                 </flux:table.columns>
 

@@ -7,16 +7,11 @@ use Closure;
 /** Recover a bound Blade attribute from hash-verified captures in the same file. */
 final class HistoricalRescanContext
 {
-    private CommittedSourceVersions $versions;
-
     private array $snapshots = [];
 
     private ?array $current = null;
 
-    public function __construct(string $path, private array $lines, private Closure $captures)
-    {
-        $this->versions = new CommittedSourceVersions(base_path(), $path);
-    }
+    public function __construct(private CommittedSourceVersions $versions, private array $lines, private Closure $captures) {}
 
     public function pairs(string $expression, array $ids, array $positions, array $rows, array $blocked): array
     {

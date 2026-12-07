@@ -10,7 +10,7 @@ final class ReviewUsageContinuity
     // Inputs: review_usages (jsonb), review_key (bigint). Missing or additional usages
     // are not equivalent unless a completed scan records the removal. Only the original successor link created in the same
     // transaction as retirement is accepted, never a later reassignment.
-    public const RESOLVED = <<<'SQL'
+    private const WALK = <<<'SQL'
         (WITH RECURSIVE usage_walk AS (
             SELECT l.id AS link, f.id AS finding
             FROM jsonb_array_elements(review_usages) u
@@ -40,6 +40,20 @@ final class ReviewUsageContinuity
                     AND successor.raw_source_code_literal IS NOT DISTINCT FROM predecessor.raw_source_code_literal
                     AND successor.raw_literal IS NOT DISTINCT FROM predecessor.raw_literal
                     AND receipt.result->'moved' @> jsonb_build_array(jsonb_build_object('predecessor',predecessor.id,'successor',successor.id))))
+        SQL;
+
+    private const WORKFLOW_MOVEMENT = <<<'SQL'
+                AND receipt.kind='source_replacement_applied'
+                AND successor.provenance->>'mode'='confirmed_movement'
+                AND EXISTS (
+                    SELECT 1 FROM translation_workbench_operations prepared
+                    WHERE prepared.kind='source_replacement_prepared'
+                        AND prepared.result->>'finish'=receipt.id::text
+                        AND prepared.result->>'batch' IN (SELECT jsonb_array_elements_text(workflow_batches))
+                )
+        SQL;
+
+    private const RESOLVE = <<<'SQL'
             JOIN translation_workbench_key_findings next_link ON next_link.finding_id=successor.id
                 AND next_link.key_id=old_link.key_id AND next_link.valid_from=old_link.valid_to
                 AND next_link.id=(SELECT min(first_link.id) FROM translation_workbench_key_findings first_link WHERE first_link.finding_id=successor.id)
@@ -62,7 +76,9 @@ final class ReviewUsageContinuity
         JOIN translation_workbench_findings f ON f.id=w.finding AND f.status='active')
         SQL;
 
-    public static function contextMatches(PDO $db, array $expected, array $current): bool
+    public const RESOLVED = self::WALK."\n".self::RESOLVE;
+
+    public static function contextMatches(PDO $db, array $expected, array $current, ?array $workflowBatches = null): bool
     {
         $usages = $expected['usages'];
         unset($expected['usages']);
@@ -70,8 +86,17 @@ final class ReviewUsageContinuity
         unset($current['usages']);
         if ($expected != $current) return false;
         if ($usages == $actualUsages) return true;
-        $query = $db->prepare('SELECT '.self::RESOLVED.' FROM (SELECT ?::jsonb AS review_usages, ?::bigint AS review_key) inputs');
-        $query->execute([json_encode($usages, JSON_THROW_ON_ERROR), $expected['key_id']]);
+        $params = [json_encode($usages, JSON_THROW_ON_ERROR), $expected['key_id']];
+        $inputs = '?::jsonb AS review_usages, ?::bigint AS review_key';
+        $resolvedSql = self::RESOLVED;
+        if ($workflowBatches !== null) {
+            if ($workflowBatches === [] || count($usages) !== count($actualUsages)) return false;
+            $resolvedSql = self::WALK."\n".self::WORKFLOW_MOVEMENT."\n".self::RESOLVE;
+            $inputs .= ', ?::jsonb AS workflow_batches';
+            $params[] = json_encode($workflowBatches, JSON_THROW_ON_ERROR);
+        }
+        $query = $db->prepare('SELECT '.$resolvedSql.' FROM (SELECT '.$inputs.') inputs');
+        $query->execute($params);
         $resolved = $query->fetchColumn();
 
         return $resolved !== null && $resolved !== false

@@ -1,6 +1,6 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/review/modal-edit-translation-key.blade.php --}}
 
-<flux:modal
+<flux:modal data-workbench-notice-form="entries-key-edit"
     class="w-full max-w-[calc(100vw-2rem)] lg:max-w-[calc(100vw-4rem)]"
     name="translation-workbench-edit-translation-key"
     wire:model="translationKeyModalOpen"
@@ -463,7 +463,7 @@
                             <flux:input
                                 class="font-mono dark:bg-zinc-800"
                                 autocomplete="off"
-                                wire:model.live="translationKeyValue"
+                                wire:model.live="translationKeyValue" :invalid="$errors->has('translationKeyValue')"
                                 placeholder="{{ __('Edit or copy a translation key') }}"
                                 :invalid="!$translationKeyIsValid || $translationKeyCandidateBlocked"
                             />
@@ -482,7 +482,6 @@
                             />
                         </flux:input.group>
 
-                        <flux:error name="translationKeyValue" />
                     </flux:callout>
 
                     {{-- Callout Segments --}}
@@ -521,7 +520,7 @@
 
                             @if ($translationKeySegmentControls['disable_segment_buttons'])
                                 <flux:text class="text-xs text-amber-600 dark:text-amber-300">
-                                    {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_edit_translation_key.segment_actions_are_disabled_because_the_translation_key_was_edited_manually_or_transformed') }}
+                                    {{ __('translation-workbench.literal.segment_actions_are_disabled_because_the_translation_key_was_edited_manually_or_transformed') }}
                                 </flux:text>
                             @endif
                         </flux:callout.text>

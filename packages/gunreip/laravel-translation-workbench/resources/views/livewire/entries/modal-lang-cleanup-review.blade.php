@@ -146,7 +146,7 @@
                                 <flux:badge
                                     size="sm"
                                     color="pink"
-                                >{{ __('Dynamic') }}</flux:badge>
+                                >{{ __('translation-workbench.dynamic.dynamic') }}</flux:badge>
                             @endif
                         </div>
                     </flux:callout.text>
@@ -163,7 +163,7 @@
                                 {{ number_format($langValues->where('status', 'active')->count()) }}</flux:badge>
                             <flux:badge size="sm">{{ __('Obsolete') }}:
                                 {{ number_format($langValues->where('status', 'obsolete')->count()) }}</flux:badge>
-                            <flux:badge size="sm">{{ __('Locales') }}:
+                            <flux:badge size="sm">{{ __('translation-workbench.locales.locales') }}:
                                 {{ number_format($langValues->pluck('locale')->unique()->count()) }}</flux:badge>
                         </div>
                     </flux:callout.text>

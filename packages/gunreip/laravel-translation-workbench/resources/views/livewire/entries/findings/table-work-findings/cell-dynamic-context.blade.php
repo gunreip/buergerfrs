@@ -46,7 +46,7 @@
                                     size="sm"
                                     color="amber"
                                 >
-                                    {{ __('ui.state.state') }}: {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings_table.candidate') }}
+                                    {{ __('ui.state.state') }}: {{ __('translation-workbench.candidate.candidate') }}
                                 </flux:badge>
                             </x-ui.tooltip.simple>
                         @endif

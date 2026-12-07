@@ -1,5 +1,5 @@
 {{-- Table --}}
-<flux:table container:class="overflow-auto max-h-[100vh] rounded-t-lg">
+<flux:table container:class="overflow-auto max-h-120 rounded-t-lg">
     {{-- Table Header Row --}}
     <flux:table.columns
         class="bg-white dark:bg-zinc-800"
@@ -66,11 +66,8 @@
     <flux:table.rows>
         @forelse ($translationFileData['rows'] as $file)
             @php
-                $emptyMigrationFile =
-                    !$file['error'] &&
-                    $file['status'] === 'migration' &&
-                    count($file['keys']) === 0 &&
-                    $file['used'] === 0;
+                $unusedMigrationFile = !$file['error'] && $file['status'] === 'migration' && $file['used'] === 0;
+                $emptyMigrationFile = $unusedMigrationFile && count($file['keys']) === 0;
                 $translationGroupHint =
                     $file['status'] === 'separate'
                         ? __('Laravel namespace files and JSON translations use a separate naming scheme.')
@@ -130,11 +127,16 @@
                 {{-- Table Body Row Column Status --}}
                 <flux:table.cell>
                     <div class="flex flex-wrap gap-2">
-                        @unless ($emptyMigrationFile)
+                        @unless ($unusedMigrationFile)
                             <flux:tooltip>
                                 <flux:badge
                                     as="button"
                                     size="sm"
+                                    :icon="match($file['status']) {
+                                        'allowed' => 'check',
+                                        'migration' => 'arrow-right',
+                                        default => 'code-bracket',
+                                    }"
                                     :color="$file['status'] === 'allowed' ? 'green' : ($file['status'] === 'migration' ?
                                         'amber' :
                                         'sky')"
@@ -147,25 +149,36 @@
                                 />
                             </flux:tooltip>
                         @endunless
-                        @if ($emptyMigrationFile)
-                            <flux:badge
-                                size="sm"
-                                color="red"
-                            >{{ __('Delete file') }}</flux:badge>
+                        @if ($file['synchronized'] ?? false)
+                            <flux:tooltip>
+                                <flux:badge
+                                    as="button"
+                                    size="sm"
+                                    color="green"
+                                    icon="file-database"
+                                >{{ __('translation-workbench.sync.in_sync') }}</flux:badge>
+                                <x-translation-workbench::ui.common.tooltip-content
+                                    :heading="__('translation-workbench.sync.in_sync')"
+                                    :text="__(
+                                        'translation-workbench.literal.the_file_matches_the_recorded_workbench_state_every_key_in_this_file_has_at_least_one',
+                                    )"
+                                />
+                            </flux:tooltip>
                         @endif
-                        @if (!$file['error'] && count($file['keys']) > 0 && $file['used'] === 0)
+                        @if ($unusedMigrationFile || (!$file['error'] && count($file['keys']) > 0 && $file['used'] === 0))
                             <flux:tooltip>
                                 <flux:badge
                                     as="button"
                                     size="sm"
                                     color="fuchsia"
+                                    icon="eye-slash"
                                 >
                                     {{ __('No active usage recorded') }}
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('No active usage recorded')"
                                     :text="__(
-                                        'This file contains translation entries, but no active findings or key assignments are recorded for them. Dynamic key usage and source changes since the last scan may not be reflected here. This does not confirm that the file can be deleted.',
+                                        'The scan data contains no active findings or key assignments for this file. Check dynamic key usage and language fallbacks before removing it.',
                                     )"
                                 />
                             </flux:tooltip>
@@ -176,6 +189,7 @@
                                     as="button"
                                     size="sm"
                                     color="red"
+                                    icon="exclamation-triangle"
                                 >{{ __('File requires inspection') }}</flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('File requires inspection')"
@@ -189,6 +203,7 @@
                                     as="button"
                                     color="green"
                                     size="sm"
+                                    icon="arrow-down-a-z"
                                 >{{ __('Sorted') }}</flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content :heading="__('Last sort')">
                                     <x-ui.date-time.date-time :value="$file['sorted_at']" />
@@ -218,9 +233,9 @@
                         @if ($file['status'] === 'allowed' && !$file['error'])
                             <flux:button.group>
                                 <flux:button
+                                    aria-label="{{ __('translation-workbench.sort.sort_language_file') }}"
                                     size="sm"
                                     square
-                                    aria-label="{{ __('translation-workbench.sort.sort_language_file') }}"
                                     wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
                                     wire:loading.attr="disabled"
                                     wire:target="confirmTranslationFileSort, sortTranslationFile"
@@ -237,14 +252,56 @@
                                 </flux:button>
                             </flux:button.group>
                         @endif
+                        @if ($unusedMigrationFile && $this->testToken === '')
+                            <flux:button.group>
+                                <flux:button
+                                    size="sm"
+                                    square
+                                    wire:click="reviewTranslationFileRemoval({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                                >
+                                    <flux:icon.trash
+                                        class="size-5"
+                                        color="red"
+                                    />
+                                </flux:button>
+                                <flux:button
+                                    size="sm"
+                                    wire:click="reviewTranslationFileRemoval({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                                >
+                                    {{ __('Review file removal') }}
+                                </flux:button>
+                            </flux:button.group>
+                        @elseif ($file['status'] === 'migration' && !$file['error'])
+                            <flux:button.group>
+                                <flux:button
+                                    size="sm"
+                                    square
+                                    wire:click="showTranslationFileMigration({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                                >
+                                    <flux:icon.arrow-right class="size-5" />
+                                </flux:button>
+                                <flux:button
+                                    size="sm"
+                                    wire:click="showTranslationFileMigration({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                                >
+                                    {{ __('Review migration') }}
+                                </flux:button>
+                            </flux:button.group>
+                        @endif
                     </div>
                 </flux:table.cell>
             </flux:table.row>
         @empty
+            {{-- Table Body Row Column Empty --}}
             <flux:table.row>
-                <flux:table.cell colspan="7">{{ __('No matching translation files.') }}</flux:table.cell>
+                <flux:table.cell colspan="7">
+                    <flux:callout.text class="ml-2">
+                        {{ __('No matching translation files.') }}
+                    </flux:callout.text>
+                </flux:table.cell>
             </flux:table.row>
         @endforelse
     </flux:table.rows>
 </flux:table>
+
 <flux:pagination :paginator="$translationFileData['rows']" />

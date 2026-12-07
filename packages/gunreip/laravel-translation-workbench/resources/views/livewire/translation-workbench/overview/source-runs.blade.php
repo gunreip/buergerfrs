@@ -1,4 +1,3 @@
-<flux:error name="sourceRun" />
 
 @if ($sourceRuns)
     <flux:callout

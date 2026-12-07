@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="scan-usage"
     class="w-full max-w-4xl"
     name="workbench-scan-usage"
     wire:key="workbench-scan-usage"
@@ -14,7 +15,7 @@
                 size="xl"
             >
                 <flux:icon.landmark class="size-6" />
-                {{ __('Classify source usage') }}
+                {{ __('translation-workbench.source.classify_source_usage') }}
             </flux:heading>
             <flux:callout.text class="text-zinc-400">
                 {{ __('Choose a usage classification to see suggestions. Select an existing reason or create your own. Reasons are saved with the confirmed decision.') }}
@@ -79,6 +80,7 @@
                             variant="listbox"
                             clearable
                             wire:model.live="scanUsageChoice"
+                            :invalid="$errors->has('scanUsageChoice')"
                         >
                             <flux:select.option
                                 value=""
@@ -100,7 +102,6 @@
                             </flux:select.option>
                         </flux:select>
                     </flux:input.group>
-                    <flux:error name="scanUsageChoice" />
                 </flux:field>
             </flux:callout>
 
@@ -111,7 +112,6 @@
                 ])
             </div>
 
-            <flux:error name="scanUsage" />
 
             <div class="mt-3 flex justify-end gap-2">
                 <flux:button.group>

@@ -1,6 +1,6 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/modal-edit-dynamic-multi.blade.php --}}
 
-<flux:modal
+<flux:modal data-workbench-notice-form="entries-dynamic-multi-edit"
     class="w-full max-w-[calc(100vw-2rem)] lg:max-w-[calc(100vw-4rem)]"
     name="translation-workbench-finding-edit-dynamic-multi"
     wire:model="dynamicMultiEditModalOpen"
@@ -95,7 +95,6 @@
                     ->count();
             @endphp
 
-            <flux:error name="dynamicMultiSourceValues" />
             @if ($sourceConflicts->isNotEmpty())
                 <flux:callout variant="warning" icon="exclamation-triangle">
                     <flux:callout.heading>{{ __('Conflicting option sources') }}</flux:callout.heading>
@@ -222,14 +221,14 @@
                                     <span>{{ __('ui.state.state') }}</span>
 
                                     @if ($overrideButtonCount > 2)
-                                        <flux:tooltip :content="__('packages.gunreip.laravel_translation_workbench.resources.bulk.entries.modal_edit_dynamic_multi.accept_all_matching_source_and_target_values')">
+                                        <flux:tooltip :content="__('translation-workbench.literal.accept_all_matching_source_and_target_values')">
                                             <flux:button
                                                 class="ms-auto h-6 w-6 shrink-0"
                                                 type="button"
                                                 size="xs"
                                                 variant="ghost"
                                                 icon="check-check"
-                                                :aria-label="__('packages.gunreip.laravel_translation_workbench.resources.bulk.entries.modal_edit_dynamic_multi.accept_all_matching_source_and_target_values')"
+                                                :aria-label="__('translation-workbench.literal.accept_all_matching_source_and_target_values')"
                                                 wire:click="overrideAllDynamicMultiSourceEqualsTarget"
                                             />
                                         </flux:tooltip>

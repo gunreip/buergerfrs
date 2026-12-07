@@ -199,12 +199,12 @@
                                 variant="outline"
                                 square
                                 wire:click="openKeyWorkflowStatus({{ $task['key_id'] }})"
-                                :aria-label="__('Workflow status')"
+                                :aria-label="__('translation-workbench.workflow.workflow_status')"
                             >
                                 <flux:icon.queue-list size="5" />
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Workflow status')"
+                                :heading="__('translation-workbench.workflow.workflow_status')"
                                 :text="__('View the workflow status for this translation key.')"
                             />
                         </flux:tooltip>
@@ -214,6 +214,7 @@
                                 <flux:button
                                     size="sm"
                                     variant="outline"
+                                    square
                                     wire:click="openPublication('{{ $task['run'] }}')"
                                 >
                                     <flux:icon.eye size="5" />
@@ -239,6 +240,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        square
                                         wire:click="open({{ $task['finding_id'] }})"
                                     >
                                         <flux:icon.pencil-square size="5" />

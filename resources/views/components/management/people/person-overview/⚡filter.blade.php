@@ -100,10 +100,10 @@
         <flux:field>
             <flux:label for="person-overview-client-filter">
                 <x-ui.tooltip.trigger
-                    :title="__('layouts.sidebar.management.client')"
+                    :title="__('buergerfrs.client.client')"
                     :text="__('Select a client filter to filter the list of people.')"
                 >
-                    {{ __('layouts.sidebar.management.client') }}
+                    {{ __('buergerfrs.client.client') }}
                 </x-ui.tooltip.trigger>
             </flux:label>
 

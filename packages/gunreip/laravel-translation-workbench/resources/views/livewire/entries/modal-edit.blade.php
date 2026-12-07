@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/modal-edit.blade.php --}}
 
 {{-- Modal Translation Edit --}}
-<flux:modal
+<flux:modal data-workbench-notice-form="entries-edit"
     class="w-full max-w-[calc(100vw-2rem)] lg:max-w-[calc(100vw-4rem)]"
     name="translation-workbench-finding-edit"
     wire:model="editModalOpen"
@@ -13,9 +13,9 @@
         <flux:button variant="outline" size="sm" icon="arrows-right-left" wire:click="compareStoredPublication" wire:loading.attr="disabled">
             {{ __('Compare published values') }}
         </flux:button>
-        <flux:error name="storedPublicationComparison" />
+
         @include('translation-workbench::livewire.entries.stored-publication-comparison')
-        <flux:error name="scalarEditConflict" />
+
         <div class="mr-2 flex items-start gap-3">
             <div class="min-w-0 space-y-1">
                 <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -23,7 +23,7 @@
                         size="xl"
                         level="3"
                     >
-                        {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.table_work_findings.cell_actions.edit_translation_values') }}
+                        {{ __('translation-workbench.translation.edit_translation_values') }}
                     </flux:heading>
 
                     @if ($editFinding)
@@ -151,7 +151,7 @@
                 if (blank($editFinding->translation_key)) {
                     $editWarnings[] = [
                         'label' => __(
-                            'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing',
+                            'translation-workbench.translation.translation_key_missing',
                         ),
                         'text' => __('Review this finding and set a translation key before editing values.'),
                         'color' => 'red',

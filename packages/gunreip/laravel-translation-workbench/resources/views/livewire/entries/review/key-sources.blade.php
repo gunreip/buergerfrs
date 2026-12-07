@@ -65,7 +65,7 @@
                                             wire:click="sortTranslationKeySources({{ $owner['key_id'] }}, 'id')"
                                         >
                                             <flux:callout.heading>
-                                                {{ __('Finding') }}
+                                                {{ __('translation-workbench.finding.finding') }}
                                             </flux:callout.heading>
                                         </flux:table.column>
                                         {{-- Source --}}
@@ -166,7 +166,7 @@
                                                                 variant="ghost"
                                                                 icon="external-link"
                                                                 :href="$editorUrl"
-                                                                :aria-label="__('Open source in VS Code')"
+                                                                :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                                                             />
                                                         </flux:tooltip>
                                                     @else

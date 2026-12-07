@@ -415,7 +415,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
                     <span
                         class="mr-2 w-36 shrink-0 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400"
                     >
-                        {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.dynamic') }}
+                        {{ __('translation-workbench.dynamic.dynamic') }}
                     </span>
 
                     @foreach ($dynamicFilterOptions as $option)
@@ -687,7 +687,7 @@ TODO: weitere Usage-Audit-Follow-up-States wie skipped sichtbar machen.
                             'admin.translation_list.filter.select_a_translation_namespace_to_narrow_the_list_to_the_corresponding_translati',
                         )"
                     >
-                        {{ __('admin.translation_list.modal.namespace') }}
+                        {{ __('translation-workbench.namespace.namespace') }}
                     </x-ui.tooltip.trigger>
                 </flux:label>
 

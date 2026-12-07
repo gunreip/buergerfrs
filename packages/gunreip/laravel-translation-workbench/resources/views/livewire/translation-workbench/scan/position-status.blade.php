@@ -3,7 +3,7 @@
         {{ __('Unchanged') }}
         @break
     @case('surplus')
-        {{ __('Surplus finding — archive when saving the scan') }}
+        {{ __('translation-workbench.finding.surplus_finding_archive_when_saving_the_scan') }}
         @break
     @case('reformatted')
         {{ __('Call reformatted at the same position') }}

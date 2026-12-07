@@ -5,6 +5,25 @@
 <flux:tab.group
     class="relative min-w-0 max-w-full"
     id="workbench-task-tabs"
+    data-number-locale="{{ str_replace('_', '-', app()->getLocale()) }}"
+    x-data="{
+        tabCounts: null,
+        formatTabCount(name) {
+            const count = this.tabCount(name);
+
+            return count == null ? '—' : new Intl.NumberFormat(this.$root.dataset.numberLocale).format(count);
+        },
+        tabCountsReady(name) {
+            return this.tabCounts !== null && this.tabCounts.testToken === this.$wire.testToken
+                && (name !== 'in-progress' || this.tabCounts.onlyMine === this.$wire.workOnlyMine);
+        },
+        tabCount(name) {
+            if (!this.tabCountsReady(name)) return null;
+
+            return this.tabCounts.counts[name] ?? null;
+        }
+    }"
+    x-on:workbench-tab-counts-updated="tabCounts = $event.detail"
     x-on:workbench-source-usage-saved.window="$wire.$refresh()"
     findable
 >
@@ -21,19 +40,12 @@
             >
                 <flux:icon.eye class="size-5" />
                 {{ __('translation-workbench.tabs.findings') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['findings'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'findings'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.findings')"
                 :text="__(
-                    'Browse captured source occurrences, inspect their context and assign translation keys. Shared findings can use the same key and translations.',
+                    'translation-workbench.literal.browse_captured_source_occurrences_inspect_their_context_and_assign_translation_keys',
                 )"
             />
         </flux:tooltip>
@@ -45,19 +57,12 @@
             >
                 <flux:icon.metronome class="size-5" />
                 {{ __('translation-workbench.tabs.in_progress') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['in-progress'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'in-progress'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.in_progress')"
                 :text="__(
-                    'Resume manually started work. Shared keys appear once; scanner activity does not change the order of your last edits.',
+                    'buergerfrs.literal.resume_manually_started_work_shared_keys_appear_once_scanner_activity_does_not_change',
                 )"
             />
         </flux:tooltip>
@@ -69,19 +74,12 @@
             >
                 <flux:icon.language class="size-5" />
                 {{ __('translation-workbench.tabs.translations') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['translations'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'translations'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.translations')"
                 :text="__(
-                    'View assigned translation keys and their saved language revisions. Edit translation values, save drafts and submit saved drafts for review.',
+                    'buergerfrs.literal.view_assigned_translation_keys_and_their_saved_language_revisions_edit_translation_va',
                 )"
             />
         </flux:tooltip>
@@ -93,19 +91,12 @@
             >
                 <flux:icon.eye-dashed class="size-5" />
                 {{ __('translation-workbench.tabs.review') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['review'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'review'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.review')"
                 :text="__(
-                    'Check submitted translation revisions and approve them for publication or return them for changes. Approval does not write language files.',
+                    'translation-workbench.literal.check_submitted_translation_revisions_and_approve_them_for_publication_or_return_them',
                 )"
             />
         </flux:tooltip>
@@ -117,19 +108,12 @@
             >
                 <flux:icon.book-open class="size-5" />
                 {{ __('translation-workbench.tabs.publication') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['publication'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'publication'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.publication')"
                 :text="__(
-                    'Prepare publication of approved language revisions, individually or together. Inspect the file preview before confirming writes to the language files.',
+                    'translation-workbench.literal.prepare_publication_of_approved_language_revisions_individually_or_together_inspect_t',
                 )"
             />
         </flux:tooltip>
@@ -141,19 +125,12 @@
             >
                 <flux:icon.check-check class="size-5" />
                 {{ __('translation-workbench.tabs.published') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['published'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'published'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.published')"
                 :text="__(
-                    'Inspect published translations, their language revisions and publication results. Publication of language files is separate from replacement of calls in source code.',
+                    'translation-workbench.literal.inspect_published_translations_their_language_revisions_and_publication_results_publi',
                 )"
             />
         </flux:tooltip>
@@ -165,26 +142,16 @@
             >
                 <flux:icon.replace-all class="size-5" />
                 {{ __('translation-workbench.source.source_replacement') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['source-replacement'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'source-replacement'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.source.source_replacement')"
                 :text="__(
-                    'Check current source occurrences for published keys and compare planned replacements. Resolve source discrepancies before preparing and confirming source changes.',
+                    'translation-workbench.literal.check_current_source_occurrences_for_published_keys_and_compare_planned_replacements',
                 )"
             />
         </flux:tooltip>
         {{-- Tab Source issues --}}
-        @php
-            $sourceIssueCount = $sourceIssues?->total() ?? ($tabCounts['source-issues'] ?? null);
-        @endphp
         <flux:tooltip>
             <flux:tab
                 class="hover:cursor-pointer"
@@ -192,20 +159,12 @@
             >
                 <flux:icon.exclamation-triangle class="size-5" />
                 {{ __('translation-workbench.tabs.source_issues') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    :color="$sourceIssueCount > 0 ? 'red' : null"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$sourceIssueCount" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'source-issues', 'pageCount' => $sourceIssues?->total()])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.source_issues')"
                 :text="__(
-                    'Each case identifies the unresolved finding and the source replacements waiting for it.',
+                    'translation-workbench.literal.each_case_identifies_the_unresolved_finding_and_the_source_replacements_waiting_for_it',
                 )"
             />
         </flux:tooltip>
@@ -216,19 +175,12 @@
             >
                 <flux:icon.check-check class="size-5" />
                 {{ __('translation-workbench.tabs.completed') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['completed'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'completed'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.completed')"
                 :text="__(
-                    'Published translations whose assigned key is confirmed in the current source by a scan.',
+                    'translation-workbench.literal.published_translations_whose_assigned_key_is_confirmed_in_the_current_source_by_a_scan',
                 )"
             />
         </flux:tooltip>
@@ -240,19 +192,12 @@
             >
                 <flux:icon.monitor-activity class="size-5" />
                 {{ __('translation-workbench.tabs.source_usage_decisions') }}
-                <flux:badge
-                    class="ml-0.5"
-                    size="sm"
-                    rounded
-                    inset
-                >
-                    <x-ui.number :value="$tabCounts['source-usage'] ?? null" />
-                </flux:badge>
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'source-usage'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.source_usage_decisions')"
                 :text="__(
-                    'Classify source expressions that require a usage decision, including database values and dynamic expressions. Inspect observed values and record how each source should be handled.',
+                    'translation-workbench.literal.classify_source_expressions_that_require_a_usage_decision_including_database_values_a',
                 )"
             />
         </flux:tooltip>
@@ -264,15 +209,24 @@
             >
                 <flux:icon.globe-check class="size-5" />
                 {{ __('translation-workbench.tabs.translation_files') }}
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'translation-files'])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.translation_files')"
-                :text="__(
-                    'Inspect existing language files, allowed translation groups and keys requiring migration.',
-                )"
+                :text="[
+                    __('translation-workbench.files.inspect_existing_language_files_allowed_translation_groups_and_keys_requiring_migration'),
+                    __('translation-workbench.literal.an_amber_badge_counts_project_files_requiring_attention_otherwise_the_badge_counts_al'),
+                ]"
             />
         </flux:tooltip>
     </flux:tabs>
+
+    <livewire:translation-workbench.tab-counters
+        :target="$tabCountTarget"
+        :only-mine="$this->workOnlyMine"
+        :test-token="$this->testToken"
+        :key="'tab-counters-' . $tabCountTarget . '-' . (int) $this->workOnlyMine . '-' . $this->testToken"
+    />
 
     <flux:tab.panel name="findings">
         @if ($this->tab === 'findings')
@@ -335,7 +289,26 @@
     </flux:tab.panel>
     <flux:tab.panel name="translation-files">
         @if ($this->tab === 'translation-files')
-            @include('translation-workbench::livewire.translation-workbench.tabs.translation-files.index')
+            <flux:tab.group>
+                <flux:tabs wire:model.live="translationFilesSection" scrollable>
+                    <flux:tab name="project">{{ __('Project translation files') }}</flux:tab>
+                    @foreach ($packageTranslationGroups as $section => $package)
+                        <flux:tab :name="$section">{{ $package['name'] }}</flux:tab>
+                    @endforeach
+                </flux:tabs>
+                <flux:tab.panel name="project">
+                    @if ($translationFileData !== null)
+                        @include('translation-workbench::livewire.translation-workbench.tabs.translation-files.index')
+                    @endif
+                </flux:tab.panel>
+                @foreach ($packageTranslationGroups as $section => $package)
+                    <flux:tab.panel :name="$section" wire:key="translation-files-{{ $section }}">
+                        @if ($translationFilesSection === $section)
+                            <livewire:translation-workbench.package-translations :section="$section" :key="$section" />
+                        @endif
+                    </flux:tab.panel>
+                @endforeach
+            </flux:tab.group>
         @endif
     </flux:tab.panel>
 </flux:tab.group>

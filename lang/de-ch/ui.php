@@ -5,8 +5,9 @@ return [
         'per_page' => 'Pro Seite',
     ],
     'table' => [
-        'per_page_selector' => [
-            'per_page' => 'Pro Seite',
-        ], 'header' => ['reason' => 'Grund'],
+        'per_page_selector' => [],
+        'header' => [
+            'reason' => 'Grund',
+        ],
     ],
 ];

@@ -43,7 +43,7 @@
                         icon="external-link"
                         icon:class="text-sky-500 dark:text-sky-400"
                         :href="$reviewSourceEditorUrl"
-                        :aria-label="__('Open source in VS Code')"
+                        :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                     />
                 </flux:tooltip>
             </span>
@@ -293,10 +293,10 @@
                     <div class="space-y-1">
                         <flux:callout.heading>
                             <span class="text-xs uppercase">
-                                {{ __('Namespace') }}
+                                {{ __('translation-workbench.namespace.namespace') }}
                             </span>
                             <x-ui.tooltip.simple
-                                :header="__('Namespace')"
+                                :header="__('translation-workbench.namespace.namespace')"
                                 :text="__('The namespace derived from the scanner and linked workbench key.')"
                             />
                         </flux:callout.heading>

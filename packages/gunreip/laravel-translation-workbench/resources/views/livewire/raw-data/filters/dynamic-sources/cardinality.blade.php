@@ -2,7 +2,7 @@
 
 <flux:field class="{{ $fieldClass ?? '' }}">
     <flux:label>
-        {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_dynamic_review.cardinality') }}
+        {{ __('translation-workbench.cardinality.cardinality') }}
     </flux:label>
     <flux:input.group>
         <flux:input.group.prefix>

@@ -36,7 +36,7 @@
     >
         <x-ui.headers.card
             :title="__('ui.title.overview')"
-            :description="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.compact_read_only_foundation_dashboard_for_scanner_data_keys_lang_files_and_coverage')"
+            :description="__('translation-workbench.literal.compact_read_only_foundation_dashboard_for_scanner_data_keys_lang_files_and_coverage')"
         >
             <div class="flex flex-col items-stretch gap-2">
                 <flux:button
@@ -52,7 +52,7 @@
                 <x-ui.button.show-hide
                     size="xs"
                     state="showOverviewTabs"
-                    show-label="{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.show_overview') }}"
+                    show-label="{{ __('translation-workbench.overview.show_overview') }}"
                     hide-label="{{ __('ui.button.show-hide.hide-overview') }}"
                     width="min-w-28 text-left"
                 />
@@ -94,11 +94,11 @@
                 </flux:tab>
                 {{-- Tab Dynamic --}}
                 <flux:tab name="dynamic">
-                    {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.dynamic') }}
+                    {{ __('translation-workbench.dynamic.dynamic') }}
                 </flux:tab>
                 {{-- Tab Locales --}}
                 <flux:tab name="locales">
-                    {{ __('Locales') }}
+                    {{ __('translation-workbench.locales.locales') }}
                 </flux:tab>
                 {{-- Tab Timeline --}}
                 <flux:tab name="timeline">
@@ -110,7 +110,7 @@
                 </flux:tab>
                 {{-- Tab Summary --}}
                 <flux:tab name="summary">
-                    {{ __('ui.nouns.summary') }}
+                    {{ __('translation-workbench.summary.summary') }}
                 </flux:tab>
             </flux:tabs>
 

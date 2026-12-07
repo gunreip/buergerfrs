@@ -1494,9 +1494,9 @@
             <table class="min-w-full text-left text-xs">
                 <thead class="sticky top-0 z-10 bg-white text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
                     <tr>
-                        <th class="px-3 py-2 font-medium">{{ __('Finding') }}</th>
+                        <th class="px-3 py-2 font-medium">{{ __('translation-workbench.finding.finding') }}</th>
                         <th class="px-3 py-2 font-medium">{{ __('Origin key') }}</th>
-                        <th class="px-3 py-2 font-medium">{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.outcome') }}</th>
+                        <th class="px-3 py-2 font-medium">{{ __('translation-workbench.outcome.outcome') }}</th>
                         <th class="px-3 py-2 font-medium">{{ __('Shared') }}</th>
                         <th class="px-3 py-2 font-medium">{{ __('Seen') }}</th>
                         <th class="px-3 py-2 font-medium">{{ __('translation-workbench.source.source') }}</th>
@@ -1627,7 +1627,7 @@
 
         <div class="mt-3 grid gap-3 xl:grid-cols-3">
             <flux:callout color="sky">
-                <flux:callout.heading>{{ __('Finding') }}</flux:callout.heading>
+                <flux:callout.heading>{{ __('translation-workbench.finding.finding') }}</flux:callout.heading>
                 <flux:callout.text>
                     <dl class="space-y-1 text-xs">
                         <div>
@@ -1713,12 +1713,12 @@
                             <flux:badge
                                 size="sm"
                                 color="amber"
-                            >{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings_table.candidate') }}: #{{ $twGraphDataDrivenInspectShared->get('id') ?: '?' }}
+                            >{{ __('translation-workbench.candidate.candidate') }}: #{{ $twGraphDataDrivenInspectShared->get('id') ?: '?' }}
                             </flux:badge>
                             <flux:badge
                                 size="sm"
                                 color="zinc"
-                            >{{ __('Confidence') }}:
+                            >{{ __('translation-workbench.confidence.confidence') }}:
                                 {{ $twGraphDataDrivenInspectShared->get('confidence') ?: __('n/a') }}</flux:badge>
                             <flux:badge
                                 size="sm"

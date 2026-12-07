@@ -100,9 +100,9 @@
     <flux:field class="col-span-1">
         <flux:label>
             <span class="inline-flex items-center gap-1">
-                <span>{{ __('Finding ID') }}</span>
+                <span>{{ __('translation-workbench.finding.finding_id') }}</span>
                 <x-ui.tooltip.simple
-                    :header="__('Finding ID')"
+                    :header="__('translation-workbench.finding.finding_id')"
                     :text="__(
                         'Search for an exact finding ID. Other filters still apply; enable Obsolete or Commented out when needed.',
                     )"
@@ -116,7 +116,7 @@
             <flux:input
                 wire:model.live.debounce.300ms="findingIdSearch"
                 inputmode="numeric"
-                placeholder="{{ __('Finding ID') }}"
+                placeholder="{{ __('translation-workbench.finding.finding_id') }}"
                 clearable
                 copyable
             />
@@ -176,7 +176,7 @@
         {{-- Candidate Filter --}}
         <flux:label>
             <span class="inline-flex items-center gap-1">
-                <span>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings_table.candidate') }}</span>
+                <span>{{ __('translation-workbench.candidate.candidate') }}</span>
                 <x-ui.tooltip.simple
                     :header="__('Candidate state')"
                     :text="__(
@@ -224,7 +224,7 @@
         {{-- Namespace Filter --}}
         <flux:label>
             <span class="inline-flex items-center gap-1">
-                <span>{{ __('Namespace') }}</span>
+                <span>{{ __('translation-workbench.namespace.namespace') }}</span>
                 <x-ui.tooltip.simple
                     :header="__('Translation namespace')"
                     :text="__(
@@ -394,7 +394,7 @@
                     </div>
                 </flux:select.option>
 
-                <flux:separator text="{{ __('Dynamic') }}" />
+                <flux:separator text="{{ __('translation-workbench.dynamic.dynamic') }}" />
                 <flux:select.option value="dynamic_all">
                     <div class="flex items-center gap-2">
                         <flux:icon.database

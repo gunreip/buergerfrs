@@ -1,5 +1,5 @@
 {{-- Mount directly inside flux:modal. Explicit targets exclude background polling. --}}
-@props(['target' => null, 'text' => __('Loading…'), 'delay' => true, 'labels' => [], 'immediate' => []])
+@props(['target' => null, 'text' => __('translation-workbench.loading.loading-dots'), 'delay' => true, 'labels' => [], 'immediate' => []])
 
 @php
     $targets = implode(', ', array_filter([$target, ...array_keys($labels)]));
@@ -16,13 +16,19 @@
     :data-loading-labels="json_encode($labels, JSON_THROW_ON_ERROR)"
     :data-loading-fallback="$text"
     :data-loading-immediate="json_encode($immediate, JSON_THROW_ON_ERROR)"
-    x-bind:class="{ 'block!': immediateLoading }"
+    class="[dialog[data-workbench-immediate-loading]>&]:block!"
     x-data="{
         activeLabels: [],
         fallbackText: '',
-        get immediateLoading() {
-            return this.activeLabels.some(label => label.immediate);
-        },
+        // Keep runtime state on this loader when modals share an Alpine parent.
+        align: null,
+        resizeObserver: null,
+        removeAlignment: null,
+        unlockControls: null,
+        visibilityObserver: null,
+        removeClickListener: null,
+        stopTrackingActions: null,
+        stopTracking: null,
         get loadingText() {
             return (this.activeLabels.findLast(label => label.immediate) ?? this.activeLabels.at(-1))?.text ?? this.fallbackText;
         },
@@ -74,7 +80,7 @@
                     previousFocus.blur();
                 }
                 for (const element of dialog.children) {
-                    if (element !== this.$el && !element.inert) {
+                    if (element !== this.$el && !element.matches('ui-toast-group') && !element.inert) {
                         element.inert = true;
                         locked.add(element);
                     }
@@ -83,7 +89,7 @@
             this.visibilityObserver.observe(this.$el, { attributes: true, attributeFilter: ['class', 'style'] });
             this.visibilityObserver.observe(dialog, {
                 attributes: true,
-                attributeFilter: ['open', 'inert'],
+                attributeFilter: ['open', 'inert', 'data-workbench-immediate-loading'],
                 childList: true,
                 subtree: true,
             });
@@ -91,12 +97,37 @@
             if (Object.keys(labels).length === 0) return;
             const immediate = JSON.parse(this.$el.dataset.loadingImmediate);
             if (immediate.length) {
+                let pendingClick;
+                const start = name => {
+                    const request = Symbol();
+                    this.activeLabels.push({ request, text: labels[name], immediate: true });
+                    // Flux preserves the dialog attributes while Livewire morphs the loader.
+                    dialog.setAttribute('data-workbench-immediate-loading', '');
+                    return request;
+                };
+                const activateClick = event => {
+                    const trigger = event.target.closest('button, [data-flux-option-create]');
+                    const name = trigger?.getAttribute('wire:click')?.split('(', 1)[0].trim();
+                    if (!trigger || trigger.hasAttribute('disabled') || trigger.closest('dialog') !== dialog
+                        || !immediate.includes(name) || !Object.hasOwn(labels, name)) return;
+                    const click = { trigger, name, request: start(name) };
+                    pendingClick = click;
+                    setTimeout(() => {
+                        if (pendingClick !== click) return;
+                        pendingClick = null;
+                        this.removeLabel(click.request);
+                    });
+                };
+                dialog.addEventListener('click', activateClick, true);
+                this.removeClickListener = () => dialog.removeEventListener('click', activateClick, true);
                 this.stopTrackingActions = Livewire.interceptAction(({ action, onFinish }) => {
                     if (action.isCancelled() || !action.component.el.contains(this.$el)
                         || !immediate.includes(action.name) || !Object.hasOwn(labels, action.name)
                         || action.origin?.el?.closest('dialog') !== dialog) return;
-                    const request = Symbol();
-                    this.activeLabels.push({ request, text: labels[action.name], immediate: true });
+                    const click = pendingClick?.name === action.name && pendingClick.trigger === action.origin.el
+                        ? pendingClick : null;
+                    if (click) pendingClick = null;
+                    const request = click?.request ?? start(action.name);
                     onFinish(() => this.removeLabel(request));
                 });
             }
@@ -114,14 +145,19 @@
         },
         removeLabel(request) {
             this.activeLabels = this.activeLabels.filter(label => label.request !== request);
+            if (!this.activeLabels.some(label => label.immediate)) {
+                this.$el.closest('dialog')?.removeAttribute('data-workbench-immediate-loading');
+            }
         },
         destroy() {
+            this.removeClickListener?.();
             this.stopTrackingActions?.();
             this.stopTracking?.();
             this.resizeObserver?.disconnect();
             this.visibilityObserver?.disconnect();
             this.unlockControls?.();
             this.removeAlignment?.();
+            this.$el.closest('dialog')?.removeAttribute('data-workbench-immediate-loading');
         }
     }"
 >

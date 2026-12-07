@@ -220,7 +220,7 @@
                                     <th class="px-3 py-2">{{ __('Check') }}</th>
                                     <th class="px-3 py-2">{{ __('ui.state.status') }}</th>
                                     <th class="px-3 py-2">{{ __('Duration') }}</th>
-                                    <th class="px-3 py-2">{{ __('ui.nouns.summary') }}</th>
+                                    <th class="px-3 py-2">{{ __('translation-workbench.summary.summary') }}</th>
                                     <th class="px-3 py-2">{{ __('Command') }}</th>
                                 </tr>
                             </thead>

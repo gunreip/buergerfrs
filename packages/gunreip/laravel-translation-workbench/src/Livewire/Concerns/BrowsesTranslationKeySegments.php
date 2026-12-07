@@ -7,11 +7,8 @@ use Gunreip\TranslationWorkbench\Generation\TranslationKeySegments;
 
 trait BrowsesTranslationKeySegments
 {
-    public string $assignmentKeySearch = '';
-
     public function updatedAssignmentKey(): void
     {
-        $this->assignmentKeySearch = '';
         $finding = $this->context['finding'] ?? [];
         $storedKey = !empty($finding['key_id'])
             ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'].'::' : '').($finding['full_name'] ?? '')
@@ -49,30 +46,22 @@ trait BrowsesTranslationKeySegments
         }));
     }
 
-    public function assignmentKeyOptionPrefix(): string
-    {
-        $search = trim($this->assignmentKeySearch);
-        $cursor = $search !== '' ? $search : (str_ends_with($this->assignmentKey, '.') ? $this->assignmentKey : '');
-        $dot = strrpos($cursor, '.');
-        return $dot === false ? '' : substr($cursor, 0, $dot + 1);
-    }
-
-    /** Offer one segment at a time inside the existing assignment select. */
-    public function assignmentKeyOptions(): array
-    {
-        $search = trim($this->assignmentKeySearch);
-        $children = app(GenerationEditor::class)->assignmentKeyChildren($this->assignmentKeyOptionPrefix());
-        return array_values(array_filter($children, static fn ($value) => str_starts_with($value, $search)));
-    }
-
     #[\Livewire\Attributes\Renderless]
     public function searchAssignmentKeyOptions(string $search): string
     {
-        $this->assignmentKeySearch = $search;
+        $search = trim($search);
+        if (strlen($search) > 255 || !preg_match('/^([a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.)([a-zA-Z0-9_-]{2,}|[a-z0-9_-]+\.)$/D', $search, $segments)) {
+            return '';
+        }
+
+        [, $prefix, $fragment] = $segments;
+        $limit = 25;
+        $options = app(GenerationEditor::class)->assignmentKeyChildren($prefix, $fragment, $limit + 1);
 
         return view('translation-workbench::livewire.translation-workbench.shared.key-segment-options', [
-            'optionPrefix' => $this->assignmentKeyOptionPrefix(),
-            'segmentOptions' => array_diff($this->assignmentKeyOptions(), [$this->assignmentKey]),
+            'optionPrefix' => $prefix,
+            'segmentOptions' => str_ends_with($fragment, '.') ? $options : array_diff(array_slice($options, 0, $limit), [$this->assignmentKey]),
+            'hasMoreOptions' => count($options) > $limit,
         ])->render();
     }
 

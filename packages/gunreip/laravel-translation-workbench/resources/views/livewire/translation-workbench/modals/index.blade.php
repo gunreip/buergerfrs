@@ -25,5 +25,6 @@
 @include('translation-workbench::livewire.translation-workbench.modals.workflow-status')
 
 @include('translation-workbench::livewire.translation-workbench.modals.source-comparison')
+@include('translation-workbench::livewire.translation-workbench.modals.source-issue-archive')
 
 @include('translation-workbench::livewire.translation-workbench.modals.run-scan')

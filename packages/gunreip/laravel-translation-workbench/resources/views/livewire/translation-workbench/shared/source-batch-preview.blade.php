@@ -26,7 +26,7 @@
             {{-- Table Header Column Finding --}}
             <flux:table.column>
                 <flux:callout.heading class="ml-2">
-                    {{ __('Finding') }}
+                    {{ __('translation-workbench.finding.finding') }}
                 </flux:callout.heading>
             </flux:table.column>
             {{-- Table Header Column Line/Position --}}
@@ -38,7 +38,7 @@
             {{-- Table Header Column VSC --}}
             <flux:table.column align="center">
                 <flux:callout.heading>
-                    {{ __('VSC') }}
+                    {{ __('translation-workbench.vsc.vsc') }}
                 </flux:callout.heading>
             </flux:table.column>
             {{-- Table Header Column Current Source Call --}}

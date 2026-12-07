@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="scan-results"
     class="relative w-full max-w-6xl"
     name="workbench-scan-results"
     wire:key="workbench-scan-results"
@@ -88,7 +89,6 @@
                 @if ($captureRows)
                     <div class="mt-4 space-y-4">
 
-                        <flux:error name="scanReview" />
 
                         @include('translation-workbench::livewire.translation-workbench.scan.captured-source')
                     </div>
@@ -96,7 +96,6 @@
             </flux:callout>
 
             @if (!$captureRows)
-                <flux:error name="scanReview" />
             @endif
 
             @if ($preservedRows && !$captureRows)

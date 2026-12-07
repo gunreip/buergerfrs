@@ -29,7 +29,7 @@ it('saves a source decision and shows it again after reload without claiming a t
         });
     app()->instance(GenerationCaseDecisions::class, $service);
     $access = Mockery::mock(TranslationWorkbenchEditorAccess::class);
-    $access->shouldReceive('authorize')->times(4);
+    $access->shouldReceive('authorize')->times(5);
     app()->instance(TranslationWorkbenchEditorAccess::class, $access);
     $user = new User;
     $user->id = 7;
@@ -37,11 +37,63 @@ it('saves a source decision and shows it again after reload without claiming a t
     Livewire::test(SourceCaseReview::class)->assertSee('Review source usage')->assertDontSeeHtml('<script>unsafe()</script>')
         ->call('open', $id)->assertSet('modalOpen', true)->assertDontSee('This source file has changed since capture.')
         ->set('decision', 'database_value')
+        ->call('save')->assertHasErrors(['reason' => 'required'])
         ->call('openWorkflowReason', 'reason', 'User selected unchanged output')
         ->call('createWorkflowReason')->assertSet('reason', 'User selected unchanged output')
+        ->assertHasNoErrors('reason')
+        ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'success'
+            && $params['slots']['heading'] === __('Reason selected'))
         ->call('save')
         ->assertHasNoErrors()->assertSet('modalOpen', false)->set('filter', 'all')->assertSee('DatabaseValue — review complete');
     Livewire::test(SourceCaseReview::class)->set('filter', 'all')->assertSee('DatabaseValue — review complete');
+});
+
+it('shows separate source decision validation toasts and a save failure toast', function () {
+    $case = ['capture_id' => 'case-a', 'source_path' => 'composer.json', 'source_line' => 1,
+        'source_sha256' => hash_file('sha256', base_path('composer.json')), 'raw_expression' => '$record->name'];
+    $db = new PDO('sqlite::memory:');
+    $service = Mockery::mock(GenerationCaseDecisions::class);
+    $service->shouldReceive('snapshot')->andReturn(['cases' => ['case-a' => $case]]);
+    $service->shouldReceive('connection')->andReturn($db);
+    $service->shouldReceive('decisions')->andReturn([]);
+    $service->shouldReceive('save')->once()->with($db, $case, 'translate', 'Needs translation', 7, 0)
+        ->andThrow(new RuntimeException('The source file changed during review.'));
+    app()->instance(GenerationCaseDecisions::class, $service);
+    $access = Mockery::mock(TranslationWorkbenchEditorAccess::class);
+    $access->shouldReceive('authorize')->times(3);
+    app()->instance(TranslationWorkbenchEditorAccess::class, $access);
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+
+    $toast = fn (string $field, string $message) => fn ($event, $params) =>
+        $params['dataset']['variant'] === 'danger'
+        && str_ends_with($params['dataset']['noticeId'], ':'.$field)
+        && $params['slots']['text'] === $message;
+
+    $component = Livewire::test(SourceCaseReview::class)->call('open', 'case-a')
+        ->call('save')->assertHasErrors(['decision' => 'required', 'reason' => 'required'])
+        ->assertDispatched('toast-show', $toast('decision', __('Choose a decision')))
+        ->assertDispatched('toast-show', $toast('reason', __('Choose a reason')))
+        ->assertSet('modalOpen', true);
+    $dom = \Dom\HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    expect($dom->querySelector('dialog[data-modal="source-usage-decision"] [data-flux-error]'))->toBeNull();
+
+    $successToast = fn (string $field, string $heading) => fn ($event, $params) =>
+        $params['dataset']['variant'] === 'success'
+        && str_ends_with($params['dataset']['replaceNoticeId'], ':'.$field)
+        && $params['dataset']['replaceNoticeId'] === $params['dataset']['noticeId']
+        && $params['slots']['heading'] === $heading
+        && $params['duration'] > 0;
+
+    $component->set('decision', 'translate')
+        ->assertHasNoErrors('decision')->assertHasErrors('reason')
+        ->assertDispatched('toast-show', $successToast('decision', __('Decision selected')))
+        ->assertNotDispatched('toast-show', $successToast('reason', __('Reason selected')))
+        ->set('reason', 'Needs translation')->assertHasNoErrors('reason')
+        ->assertDispatched('toast-show', $successToast('reason', __('Reason selected')))
+        ->call('save')->assertSet('modalOpen', true)
+        ->assertDispatched('toast-show', $toast('save', 'The source file changed during review.'));
 });
 
 it('requires editor access for mutations', function () {
@@ -126,5 +178,11 @@ it('shows source usage workflow states without inventing translation progress', 
         ->assertDontSee('This source usage case has no verified finding link in this view.')
         ->call('reviewWorkflowCase')->assertSet('usageWorkflowOpen', false)
         ->assertSet('modalOpen', true)->assertSet('selected', 'case-a')
-        ->assertSet('decision', 'database_value');
+        ->assertSet('decision', 'database_value')
+        ->assertSeeInOrder([
+            __('Review the captured source expression and record how its values should be handled. Your decision applies only to the source occurrence shown below.'),
+            __('Source expression'),
+            __('Choose Translate if the values still need translation. Choose DatabaseValue if the values should be displayed as stored.'),
+            __('Reason'),
+        ]);
 });

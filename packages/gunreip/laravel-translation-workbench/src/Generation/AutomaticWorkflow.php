@@ -118,6 +118,7 @@ class AutomaticWorkflow
     public function run(string $id, int $actor): array
     {
         $run = $this->status($id, $actor);
+        $sourceBatches = array_column($run['selection'], 'source');
         foreach ($run['selection'] as $item) {
             $key = $item['key'];
             if ($item['error'] !== null || ($run['outcomes'][$key]['state'] ?? null) === 'complete') {
@@ -136,7 +137,7 @@ class AutomaticWorkflow
                 }
                 $stage = 'review';
                 try {
-                    $result = $this->advance($id, $item, $actor, $run['applySource'], $stage);
+                    $result = $this->advance($id, $item, $actor, $run['applySource'], $stage, $sourceBatches);
                     $state = 'complete';
                 } catch (RuntimeException $error) {
                     $result = ['message' => $error->getMessage()];
@@ -168,18 +169,20 @@ class AutomaticWorkflow
             : [];
     }
 
-    private function advance(string $id, array $item, int $actor, bool $applySource, string &$stage): array
+    private function advance(string $id, array $item, int $actor, bool $applySource, string &$stage, array $sourceBatches): array
     {
         $key = $item['key'];
         $suffix = ' (automatic workflow '.$id.', key #'.$key.').';
         $existingSource = $this->operation($item['source'], 'source_replacement_batch_prepared');
-        $states = $this->currentStates($item, $existingSource !== null);
+        // Earlier keys can already have moved these findings while writing a shared file.
+        $movementBatches = $existingSource === null ? $sourceBatches : null;
+        $states = $this->currentStates($item, $movementBatches);
 
         $drafts = $pending = [];
         foreach ($states as $entry) {
             $revision = $entry['revision'];
             if ($entry['state'] === 'draft') {
-                if ($entry['snapshot']['latest_decision'] !== null) {
+                if ($entry['snapshot']['latest_decision'] !== null && !$this->canReviewPublishedRevisionAgain($entry['snapshot'])) {
                     throw new RuntimeException(__('translation-workbench.automatic-workflow.a_previous_review_decision_needs_manual_attention'));
                 }
                 $drafts[$revision] = $entry['snapshot']['fingerprint'];
@@ -197,7 +200,7 @@ class AutomaticWorkflow
         }
 
         $stage = 'publication';
-        $states = $this->currentStates($item, $existingSource !== null);
+        $states = $this->currentStates($item, $movementBatches);
         $unpublished = array_filter($states, fn ($entry) => $entry['state'] !== 'published');
         if ($this->operation($item['publication'], 'publication_prepare')) {
             $publication = $this->publisher->inspect($item['publication']);
@@ -210,7 +213,7 @@ class AutomaticWorkflow
             $this->publisher->publish($publication['run'], $publication['fingerprint']);
         }
 
-        $states = $this->currentStates($item, $existingSource !== null);
+        $states = $this->currentStates($item, $movementBatches);
         if (array_filter($states, fn ($entry) => $entry['state'] !== 'published')) {
             throw new RuntimeException(__('translation-workbench.automatic-workflow.a_selected_revision_is_no_longer_published'));
         }
@@ -255,7 +258,28 @@ class AutomaticWorkflow
         return ['message' => __('translation-workbench.source.source_replaced_a_scan_is_required_to_confirm_the_updated_positions')];
     }
 
-    private function currentStates(array $item, bool $sourceWasPrepared): array
+    private function canReviewPublishedRevisionAgain(array $snapshot): bool
+    {
+        $previous = $this->query("SELECT context_snapshot FROM translation_workbench_reviews
+            WHERE id=? AND decision='approved'", [$snapshot['latest_decision']])->fetchColumn();
+        if ($previous === false) {
+            return false;
+        }
+
+        $previous = json_decode($previous, true, flags: JSON_THROW_ON_ERROR);
+        $current = $snapshot['context'];
+        $locale = $current['locale'];
+        unset($previous['usages'], $current['usages']);
+        if ($previous != $current) {
+            return false;
+        }
+
+        $files = $this->editor->translationFiles((int) $current['key_id'], $current['full_name'], [$locale]);
+
+        return ($files[0]['state'] ?? null) === 'published';
+    }
+
+    private function currentStates(array $item, ?array $movementBatches): array
     {
         $states = array_column($this->states($item['key']), null, 'locale');
         $result = [];
@@ -266,8 +290,7 @@ class AutomaticWorkflow
             }
             $snapshot = RevisionReviewContext::snapshot($this->db, $selected['id']);
             $context = $this->compactContext($snapshot['context']);
-            if ($selected['context'] != $context && (!$sourceWasPrepared
-                || !ReviewUsageContinuity::contextMatches($this->db, $selected['context'], $context))) {
+            if (!ReviewUsageContinuity::contextMatches($this->db, $selected['context'], $context, $movementBatches)) {
                 throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
             }
             $result[] = ['revision' => $selected['id'], 'state' => $entry['state'], 'snapshot' => $snapshot];

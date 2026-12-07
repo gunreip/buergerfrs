@@ -72,8 +72,9 @@ final class CompleteRescanPlan
                 }
                 $rows[] = $row;
             }
-            $history = $historicalCaptures === null ? null : new HistoricalRescanContext($path, $lines, $historicalCaptures);
-            $files[$path] = $this->compare($byFile[$path] ?? [], $rows, $issues, $history);
+            $versions = new CommittedSourceVersions(base_path(), $path);
+            $history = $historicalCaptures === null ? null : new HistoricalRescanContext($versions, $lines, $historicalCaptures);
+            $files[$path] = $this->compare($byFile[$path] ?? [], $rows, $issues, $versions, $history);
             $progress && $progress('comparing', $totalFiles + ++$comparedFiles, 2 * $totalFiles + 1);
         }
         foreach ($manifest['missing_paths'] as $path) {
@@ -127,6 +128,9 @@ final class CompleteRescanPlan
             if (is_array($token) && in_array($token[0], [T_OPEN_TAG, T_WHITESPACE], true)) continue;
             $tokens[] = is_array($token) ? [$token[0], $token[1]] : $token;
         }
+        if (array_slice($tokens, -2) === [',', ')']) {
+            array_splice($tokens, -2, 1);
+        }
         return $tokens;
     }
 
@@ -134,9 +138,6 @@ final class CompleteRescanPlan
     private function staticCallTokens(string $expression): array
     {
         $tokens = $this->callTokens($expression);
-        if (array_slice($tokens, -2) === [',', ')']) {
-            array_splice($tokens, -2, 1);
-        }
         $argument = $tokens[count($tokens) - 2] ?? null;
         if (!is_array($argument) || $argument[0] !== T_CONSTANT_ENCAPSED_STRING
             || array_slice($tokens, -3, 1) !== ['('] || end($tokens) !== ')'
@@ -148,11 +149,6 @@ final class CompleteRescanPlan
     {
         return hash('sha256', serialize([$lines[$line - 2] ?? null, $lines[$line - 1] ?? null,
             $lines[$line] ?? null, $column]));
-    }
-
-    private function committedSnapshot(string $path): array
-    {
-        return (new CommittedSourceVersions(base_path(), $path))->headSnapshot();
     }
 
     private function sourceWindowPairs(array $ids, array $positions, array $old, array $rows): array
@@ -180,7 +176,9 @@ final class CompleteRescanPlan
         if (count($ids) < 2 || count($ids) !== count($positions)) return [];
         $capture = $old[$ids[0]];
         $expression = $capture['raw_expression'];
-        if (empty($capture['capture_hash']) || $capture['previous_expression'] === $expression
+        $context = $capture['captured_context'] ?? null;
+        if (!in_array($context, ['blade_echo', 'blade_php_block', 'php_file'], true)
+            || empty($capture['capture_hash']) || $capture['previous_expression'] === $expression
             || $capture['next_expression'] === $expression) return [];
 
         usort($ids, fn ($a, $b) => [$old[$a]['source_line'], $old[$a]['source_column']] <=> [$old[$b]['source_line'], $old[$b]['source_column']]);
@@ -191,8 +189,8 @@ final class CompleteRescanPlan
             $row = $rows[$positions[$index]];
             $column = (int) $finding['source_column'];
             if (($finding['capture_hash'] ?? null) !== $capture['capture_hash']
-                || ($finding['captured_context'] ?? null) !== 'blade_echo'
-                || $row['source_context']['context'] !== 'blade_echo'
+                || ($finding['captured_context'] ?? null) !== $context
+                || $row['source_context']['context'] !== $context
                 || $column !== $row['source_column'] || isset($columns[$column])) {
                 return [];
             }
@@ -229,7 +227,7 @@ final class CompleteRescanPlan
         $targets = [];
         foreach ($positions as $position) {
             $role = $rows[$position]['source_context']['context'] ?? null;
-            if (!in_array($role, ['blade_echo', 'blade_bound_attribute'], true) || isset($targets[$role])) return [];
+            if (!in_array($role, ['blade_echo', 'blade_bound_attribute', 'blade_directive_js', 'blade_loop_foreach'], true) || isset($targets[$role])) return [];
             $targets[$role] = $position;
         }
         $pairs = [];
@@ -408,6 +406,46 @@ final class CompleteRescanPlan
         return $candidates;
     }
 
+    private function reformattedMoves(array $candidates, array $old, array $remaining, array $blocked): array
+    {
+        $candidateLiterals = [];
+        foreach ($candidates as $id => $positions) {
+            if (count($positions) === 1 && isset($remaining[$positions[0]]) && !isset($blocked[$positions[0]])) {
+                $candidateLiterals[$old[$id]['raw_source_code_literal']] = true;
+            }
+        }
+        if ($candidateLiterals === []) {
+            return [];
+        }
+
+        $storedCalls = [];
+        foreach ($old as $finding) {
+            $literal = $finding['raw_source_code_literal'] ?? null;
+            if (isset($candidateLiterals[$literal])) {
+                $signature = serialize($this->callTokens($finding['raw_expression']));
+                $storedCalls[$literal][$signature] = ($storedCalls[$literal][$signature] ?? 0) + 1;
+            }
+        }
+
+        $moves = [];
+        foreach ($candidates as $id => $positions) {
+            if (count($positions) !== 1 || !isset($remaining[$positions[0]]) || isset($blocked[$positions[0]])) {
+                continue;
+            }
+            $position = $positions[0];
+            $finding = $old[$id];
+            $row = $remaining[$position];
+            $signature = serialize($this->callTokens($finding['raw_expression']));
+            if ($storedCalls[$finding['raw_source_code_literal']][$signature] === 1
+                && $finding['captured_context'] === $row['source_context']['context']
+                && ($finding['raw_literal'] ?? null) === $row['raw_literal']) {
+                $moves[$id] = $position;
+            }
+        }
+
+        return $moves;
+    }
+
     private function reformattedSurplus(array $candidates, array $old, array $observations, array $confirmed, array $moves, array $rows, array $blocked): array
     {
         if ($candidates === []) return [];
@@ -434,7 +472,7 @@ final class CompleteRescanPlan
         return $surplus;
     }
 
-    private function compare(array $old, array $rows, array $issues, ?HistoricalRescanContext $history): array
+    private function compare(array $old, array $rows, array $issues, CommittedSourceVersions $versions, ?HistoricalRescanContext $history): array
     {
         $blocked = [];
         foreach ($issues as $issue) {
@@ -500,7 +538,7 @@ final class CompleteRescanPlan
         $currentCounts = array_count_values(array_column($ordered, 'raw_expression'));
         $oldCounts = array_count_values(array_column($old, 'raw_expression'));
         $ambiguous = false;
-        $snapshot = null;
+        $snapshots = [];
         foreach ($newExpressions as $expression => $positions) {
             $ids = $oldExpressions[$expression] ?? [];
             $pairs = [];
@@ -552,17 +590,32 @@ final class CompleteRescanPlan
             if (!$pairs && array_filter($ids, fn ($id) => !isset($unmatched[$id]['blade_attribute']['model']))) {
                 // Legacy captures can lack a window but still identify the exact file bytes.
                 if (count($positions) > 1 && count($ids) <= count($positions)) {
+                    $recovered = false;
                     foreach ($ids as $id) {
                         $finding = $unmatched[$id];
                         if (!empty($finding['source_window']) || empty($finding['capture_hash'])) continue;
-                        $snapshot ??= $this->committedSnapshot($finding['path']);
-                        if (($snapshot['hash'] ?? null) === $finding['capture_hash']) {
-                            $unmatched[$id]['source_window'] = self::sourceWindow(
-                                $snapshot['lines'], $finding['source_line'], $finding['source_column']
-                            );
+                        $hash = $finding['capture_hash'];
+                        if (!array_key_exists($hash, $snapshots)) {
+                            $snapshots[$hash] = $versions->lines($hash);
+                        }
+                        $lines = $snapshots[$hash];
+                        $line = (int) $finding['source_line'];
+                        $column = (int) $finding['source_column'];
+                        if ($lines === null || !isset($lines[$line - 1]) || $column < 1) continue;
+                        $captured = implode("\n", array_slice($lines, $line - 1, substr_count($expression, "\n") + 1));
+                        if (substr($captured, $column - 1, strlen($expression)) === $expression) {
+                            $unmatched[$id]['source_window'] = self::sourceWindow($lines, $line, $column);
+                            $recovered = true;
                         }
                     }
-                    $pairs = $this->sourceWindowPairs($ids, $positions, $unmatched, $remaining);
+                    if ($recovered) {
+                        $allPositions = array_keys(array_filter($currentPositions, fn ($row) => $row['raw_expression'] === $expression));
+                        $windows = $this->sourceWindowPairs($ids, $allPositions, $unmatched, $currentPositions);
+                        if (array_diff(array_column($windows, 1), $positions) === []
+                            && !array_intersect_key($blocked, array_flip(array_column($windows, 1)))) {
+                            $pairs = $windows;
+                        }
+                    }
                 }
                 $pairs = $pairs ?: ($history?->pairs($expression, $ids, $positions, $ordered, $blocked) ?? []);
             }
@@ -602,10 +655,17 @@ final class CompleteRescanPlan
             }
         }
 
-        // Exact coverage is available even before we know which proposed moves can be saved.
-        $surplus = $this->surplusPositions($unmatched, $observations, $blocked, $currentCounts, $exactCounts);
         $oldById = array_column($old, null, 'id');
         $reformatted = $this->reformattedCandidates($unmatched, $currentPositions);
+        foreach ($this->reformattedMoves($reformatted, $oldById, $remaining, $blocked) as $id => $position) {
+            $moves[] = ['predecessor' => $id, 'capture' => $remaining[$position], 'evidence' => [
+                'method' => 'reformatted_move', 'from' => $observations[$id]['from'], 'to' => $position,
+            ]];
+            $observations[$id] = ['from' => $observations[$id]['from'], 'to' => $position, 'state' => 'unique_move'];
+            unset($unmatched[$id], $remaining[$position], $reformatted[$id]);
+        }
+        // Exact coverage is available even before we know which proposed moves can be saved.
+        $surplus = $this->surplusPositions($unmatched, $observations, $blocked, $currentCounts, $exactCounts);
         $coveredReformatted = $this->reformattedSurplus($reformatted, $oldById, $observations, $confirmed, $moves, $currentPositions, $blocked);
         foreach (array_diff_key($reformatted, $coveredReformatted) as $id => $positions) {
             $ambiguous = true;

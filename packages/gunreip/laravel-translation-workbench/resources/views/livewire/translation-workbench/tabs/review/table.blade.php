@@ -200,8 +200,8 @@
                                 size="sm"
                                 variant="outline"
                                 square
-                                :tooltip="__('Workflow status')"
-                                :aria-label="__('Workflow status')"
+                                :tooltip="__('translation-workbench.workflow.workflow_status')"
+                                :aria-label="__('translation-workbench.workflow.workflow_status')"
                                 wire:click="openKeyWorkflowStatus({{ $task['key_id'] }})"
                             >
                                 <flux:icon.queue-list size="5" />

@@ -173,7 +173,6 @@
         </flux:table>
     </flux:callout>
 
-    <flux:error name="sourceRun" />
 
     @if ($sourceRun['state'] === 'pending')
         @if ((int) $sourceRun['actor'] === (int) auth()->id())

@@ -39,7 +39,7 @@
     {{-- Management -> client --}}
     <flux:sidebar.group
         class="grid"
-        :heading="__('layouts.sidebar.management.client')"
+        :heading="__('buergerfrs.client.client')"
         icon="building-2"
         expandable
         :expanded="false"

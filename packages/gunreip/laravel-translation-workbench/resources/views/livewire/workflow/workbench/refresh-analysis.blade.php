@@ -93,7 +93,7 @@
     color="cyan"
     before-length="3rem"
     after-length="5rem"
-    :step-label="['text' => [__('translation-workbench:classify-dynamic-values'), __('Classify dynamic value sources')], 'width' => 'long', 'align' => 'center']"
+    :step-label="['text' => [__('translation-workbench.translation-workbench.translation_workbench_classify_dynamic_values'), __('translation-workbench.sources.classify_dynamic_value_sources')], 'width' => 'long', 'align' => 'center']"
     :node-labels="[
         'left' => ['text' => [__('Unless --skip-dynamic-classification')], 'width' => 'long', 'align' => 'left'],
         'right' => ['text' => [__('OUT: source classifications')], 'width' => 'long', 'align' => 'left'],
@@ -132,7 +132,7 @@
     color="cyan"
     before-length="3rem"
     after-length="5rem"
-    :step-label="['text' => [__('translation-workbench:classify-lang-node-types'), __('Classify language tree nodes')], 'width' => 'long', 'align' => 'center']"
+    :step-label="['text' => [__('translation-workbench.translation-workbench.translation_workbench_classify_lang_node_types'), __('translation-workbench.tree.classify_language_tree_nodes')], 'width' => 'long', 'align' => 'center']"
     :node-labels="[
         'left' => ['text' => [__('Unless --skip-lang-node-classification')], 'width' => 'long', 'align' => 'left'],
         'right' => ['text' => [__('OUT: leaf / container / conflict types')], 'width' => 'long', 'align' => 'left'],

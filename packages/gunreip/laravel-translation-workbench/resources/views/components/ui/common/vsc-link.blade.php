@@ -21,7 +21,7 @@
         :aria-label="__('Open source in VS Code at :position', ['position' => $position])"
     />
     <x-translation-workbench::ui.common.tooltip-content
-        :heading="__('Open source in VS Code')"
+        :heading="__('translation-workbench.source.open_source_in_vs_code')"
         :text="$path . ':' . $position"
     />
 </flux:tooltip>

@@ -21,7 +21,7 @@
                             color="teal"
                             size="sm"
                         >
-                            {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.dynamic') }}
+                            {{ __('translation-workbench.dynamic.dynamic') }}
                         </flux:badge>
 
                         @if (
@@ -523,7 +523,7 @@
                                         </flux:table.column>
                                         {{-- Table Header Column Classification --}}
                                         <flux:table.column class="w-40">
-                                            {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_dynamic_review.classification') }}
+                                            {{ __('translation-workbench.classification.classification') }}
                                         </flux:table.column>
                                         {{-- Table Header Column Values --}}
                                         <flux:table.column>
@@ -592,7 +592,7 @@
                                                                     icon="external-link"
                                                                     icon:class="text-sky-500 dark:text-sky-400"
                                                                     :href="$dynamicSourceEditorUrl"
-                                                                    :aria-label="__('Open source in VS Code')"
+                                                                    :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                                                                 />
                                                             </flux:tooltip>
                                                         @endif
@@ -710,7 +710,7 @@
                                                 <flux:table.cell>
                                                     <div class="flex flex-col items-start gap-1">
                                                         <x-ui.tooltip.simple
-                                                            :title="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_dynamic_review.classification')"
+                                                            :title="__('translation-workbench.classification.classification')"
                                                             :text="__(
                                                                 'Combined scanner result from cardinality and origin, for example single_hardcoded or multi_db. Unknown means the scanner could not derive a reliable combined classification yet.',
                                                             )"
@@ -724,7 +724,7 @@
                                                         </x-ui.tooltip.simple>
 
                                                         <x-ui.tooltip.simple
-                                                            :title="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_dynamic_review.cardinality')"
+                                                            :title="__('translation-workbench.cardinality.cardinality')"
                                                             :text="__(
                                                                 'Whether the scanner found one dynamic value or multiple option values. Unknown means this still needs review or better scanner data.',
                                                             )"

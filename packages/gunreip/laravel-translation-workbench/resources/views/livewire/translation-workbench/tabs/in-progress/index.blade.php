@@ -1,3 +1,13 @@
+@php
+    $workRows = $workTasks->items();
+    $showAutomaticWorkflow = $testToken === '';
+    $automaticWorkflowEligible = $showAutomaticWorkflow
+        ? collect($workRows)
+            ->filter(fn($work) => $work['finding_id'] && !in_array($work['step'], ['archived', 'complete'], true))
+            ->keyBy('key_id')
+        : collect();
+@endphp
+
 <flux:callout
     class="space-y-4"
     color="sky"
@@ -8,16 +18,15 @@
 
     @include('translation-workbench::livewire.translation-workbench.tabs.in-progress.filters')
 
-    <flux:error name="resumeWork" />
     @if ($testToken === '')
         @include('translation-workbench::livewire.translation-workbench.tabs.in-progress.automatic-workflow')
     @endif
 
-    <flux:checkbox.group>
-        @include('translation-workbench::livewire.translation-workbench.shared.work-table', [
-            'workRows' => $workTasks->items(),
-            'showAutomaticWorkflow' => $testToken === '',
-        ])
+    <flux:checkbox.group
+        wire:key="automatic-workflow-selection-{{ hash('sha256', $automaticWorkflowEligible->keys()->sort()->implode(',')) }}"
+        wire:model.live="automaticWorkflowKeys"
+    >
+        @include('translation-workbench::livewire.translation-workbench.shared.work-table')
     </flux:checkbox.group>
 
     <flux:pagination :paginator="$workTasks" />

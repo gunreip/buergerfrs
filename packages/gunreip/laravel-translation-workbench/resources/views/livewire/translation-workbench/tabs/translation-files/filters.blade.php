@@ -2,29 +2,35 @@
     <x-slot name="keyId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('ui.state.status')"
-                :text="[
-                    __(
-                        'Allowed shows files whose translation group is permitted by the configuration. Migration required shows groups that need to be reassigned.',
-                    ),
-                    __(
-                        'Namespace / JSON shows files with a separate Laravel naming scheme. File requires inspection shows files whose entries could not be read.',
-                    ),
-                ]"
+                :heading="__('admin.translation_list.meta.language')"
+                :text="__(
+                    'Show files for the selected language. The options include all languages found in the existing files, including regional variants.',
+                )"
             />
             <flux:input.group>
                 <flux:input.group.prefix>
-                    <flux:icon.list-check />
+                    <flux:icon.search />
                 </flux:input.group.prefix>
                 <flux:select
                     variant="listbox"
-                    wire:model.live="fileFilters.status"
+                    searchable
+                    clearable
+                    wire:model.live="fileFilters.locale"
+                    :placeholder="__('All languages')"
                 >
-                    <flux:select.option value="">{{ __('translation-workbench.all.all') }}</flux:select.option>
-                    <flux:select.option value="allowed">{{ __('Allowed') }}</flux:select.option>
-                    <flux:select.option value="migration">{{ __('Migration required') }}</flux:select.option>
-                    <flux:select.option value="separate">{{ __('Namespace / JSON') }}</flux:select.option>
-                    <flux:select.option value="error">{{ __('File requires inspection') }}</flux:select.option>
+                    <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
+                    @foreach ($translationFileData['locales'] as $locale)
+                        <flux:select.option :value="$locale">
+                            <span class="inline-flex items-center gap-2">
+                                <flux:flag
+                                    :country="$translationFileFlags[$locale] ?? null"
+                                    size="xs"
+                                    circle
+                                />
+                                <span class="font-mono">{{ $locale }}</span>
+                            </span>
+                        </flux:select.option>
+                    @endforeach
                 </flux:select>
             </flux:input.group>
         </flux:field>
@@ -61,35 +67,29 @@
     <x-slot name="context">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('admin.translation_list.meta.language')"
-                :text="__(
-                    'Show files for the selected language. The options include all languages found in the existing files, including regional variants.',
-                )"
+                :heading="__('ui.state.status')"
+                :text="[
+                    __(
+                        'Allowed shows files whose translation group is permitted by the configuration. Migration required shows groups that need to be reassigned.',
+                    ),
+                    __(
+                        'Namespace / JSON shows files with a separate Laravel naming scheme. File requires inspection shows files whose entries could not be read.',
+                    ),
+                ]"
             />
             <flux:input.group>
                 <flux:input.group.prefix>
-                    <flux:icon.search />
+                    <flux:icon.list-check />
                 </flux:input.group.prefix>
                 <flux:select
                     variant="listbox"
-                    searchable
-                    clearable
-                    wire:model.live="fileFilters.locale"
-                    :placeholder="__('All languages')"
+                    wire:model.live="fileFilters.status"
                 >
-                    <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
-                    @foreach ($translationFileData['locales'] as $locale)
-                        <flux:select.option :value="$locale">
-                            <span class="inline-flex items-center gap-2">
-                                <flux:flag
-                                    :country="$translationFileFlags[$locale] ?? null"
-                                    size="xs"
-                                    circle
-                                />
-                                <span class="font-mono">{{ $locale }}</span>
-                            </span>
-                        </flux:select.option>
-                    @endforeach
+                    <flux:select.option value="">{{ __('translation-workbench.all.all') }}</flux:select.option>
+                    <flux:select.option value="allowed">{{ __('Allowed') }}</flux:select.option>
+                    <flux:select.option value="migration">{{ __('Migration required') }}</flux:select.option>
+                    <flux:select.option value="separate">{{ __('Namespace / JSON') }}</flux:select.option>
+                    <flux:select.option value="error">{{ __('File requires inspection') }}</flux:select.option>
                 </flux:select>
             </flux:input.group>
         </flux:field>

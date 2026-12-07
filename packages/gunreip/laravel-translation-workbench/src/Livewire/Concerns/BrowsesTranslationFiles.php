@@ -14,10 +14,14 @@ use RuntimeException;
 
 trait BrowsesTranslationFiles
 {
+    public string $translationFilesSection = 'project';
+
     public array $fileFilters = ['group' => '', 'locale' => '', 'status' => '', 'perPage' => 25];
     public string $translationFileDetail = '';
     public string $translationFileKeySearch = '';
     public int $translationFileKeysPerPage = 25;
+    public bool $translationFileKeysOnlyUnused = false;
+    public array $selectedTranslationFileKeys = [];
 
     #[Locked]
     public ?string $translationFileKeysSort = null;
@@ -27,8 +31,109 @@ trait BrowsesTranslationFiles
 
     public bool $translationFileSortOpen = false;
 
+    public bool $translationFileRemovalOpen = false;
+    public bool $translationFileRemovalConfirmed = false;
+    public string $translationFileRemovalReason = '';
+    public string $translationFileRemovalReasonLocale = 'en';
+
+    #[Locked]
+    public array $translationFileRemoval = [];
+
     #[Locked]
     public string $translationFileToSort = '';
+
+    public bool $translationFileMigrationOpen = false;
+
+    public bool $translationFileMigrationOnlyActive = false;
+
+    #[Locked]
+    public string $translationFileMigrationPath = '';
+
+    #[Locked]
+    public ?string $translationFileMigrationSort = null;
+
+    #[Locked]
+    public string $translationFileMigrationDirection = 'asc';
+
+    public function showTranslationFileMigration(string $relative): void
+    {
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+        abort_unless($this->tab === 'translation-files', 403);
+
+        $this->translationFileMigrationPath = $relative;
+        $this->reset('translationFileMigrationSort', 'translationFileMigrationDirection', 'translationFileMigrationOnlyActive');
+        $this->resetPage('translationFileMigrationPage');
+        $this->translationFileMigrationOpen = true;
+    }
+
+    public function sortTranslationFileMigration(string $column): void
+    {
+        if (!$this->translationFileMigrationOpen || !in_array($column, ['key', 'findings'], true)) {
+            return;
+        }
+
+        $this->translationFileMigrationDirection = $this->translationFileMigrationSort === $column
+            && $this->translationFileMigrationDirection === 'asc' ? 'desc' : 'asc';
+        $this->translationFileMigrationSort = $column;
+        $this->resetPage('translationFileMigrationPage');
+    }
+
+    public function updatedTranslationFileMigrationOnlyActive(): void
+    {
+        $this->resetPage('translationFileMigrationPage');
+    }
+
+    private function translationFileMigrationData(GenerationEditor $repository, array $files): ?array
+    {
+        if (!$this->translationFileMigrationOpen) {
+            return null;
+        }
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+
+        $file = collect($files)->where('status', 'migration')->firstWhere('relative', $this->translationFileMigrationPath);
+        if ($file === null) {
+            return null;
+        }
+
+        $keys = $file['keys'];
+        if ($this->translationFileMigrationOnlyActive) {
+            $keys = array_filter($keys, fn ($entry) => $entry['findings'] > 0);
+        }
+        $activeKeys = array_column(array_filter($keys, fn ($entry) => $entry['findings'] > 0), 'key');
+        $inProgress = $file['error'] === null && $activeKeys !== []
+            ? array_fill_keys($repository->migratingSourceKeys($activeKeys, $this->reasonTargetLocale()), true)
+            : [];
+        $sort = $this->translationFileMigrationSort;
+        $prioritizeOpen = $this->translationFileMigrationOnlyActive || $sort === 'findings';
+        if ($sort !== null || $prioritizeOpen) {
+            $keys = $this->sortLanguageFileEntries(
+                $keys,
+                $sort ?? 'key',
+                $this->translationFileMigrationDirection,
+                $file['locale'],
+                $prioritizeOpen ? $inProgress : [],
+            );
+        }
+        $perPage = 25;
+        $total = count($keys);
+        $page = max(1, min((int) $this->getPage('translationFileMigrationPage'), (int) ceil($total / $perPage)));
+        $pageKeys = array_slice($keys, ($page - 1) * $perPage, $perPage);
+
+        return [
+            'path' => $file['relative'],
+            'error' => $file['error'],
+            'total_keys' => count($file['keys']),
+            'active_findings' => array_sum(array_column($file['keys'], 'findings')),
+            'in_progress' => $inProgress,
+            'keys' => new LengthAwarePaginator(
+                $pageKeys,
+                $total,
+                $perPage,
+                $page,
+                ['pageName' => 'translationFileMigrationPage'],
+            ),
+        ];
+    }
 
     public function updatedFileFilters(): void
     {
@@ -40,7 +145,7 @@ trait BrowsesTranslationFiles
     {
         $this->translationFileDetail = $relative;
         $this->translationFileKeySearch = '';
-        $this->reset('translationFileKeysSort', 'translationFileKeysDirection');
+        $this->reset('translationFileKeysSort', 'translationFileKeysDirection', 'translationFileKeysOnlyUnused');
         $this->resetEmptyTextSearch('translationFileKeySearch');
         $this->resetPage('translationFileKeysPage');
         $this->modal('translation-file-details')->show();
@@ -88,6 +193,98 @@ trait BrowsesTranslationFiles
         $this->resetPage('translationFileKeysPage');
     }
 
+    public function updatedTranslationFileKeysOnlyUnused(): void
+    {
+        $this->resetPage('translationFileKeysPage');
+    }
+
+    public function updatedTranslationFileKeysPage(): void
+    {
+        $this->reset('selectedTranslationFileKeys');
+    }
+
+    public function reviewTranslationFileEntryRemoval(): void
+    {
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+        abort_unless($this->tab === 'translation-files' && $this->testToken === '', 403);
+        $this->reset('translationFileRemoval', 'translationFileRemovalReason', 'translationFileRemovalConfirmed', 'translationFileRemovalOpen');
+        $this->translationFileRemovalReasonLocale = $this->reasonTargetLocale();
+        try {
+            $path = $this->translationFileDetail;
+            $review = app(GenerationPublisher::class)->reviewLanguageEntryRemoval($path, $this->selectedTranslationFileKeys);
+            unset($review['bytes']);
+            $this->translationFileRemoval = $review + ['path' => $path, 'operation' => (string) \Illuminate\Support\Str::uuid()];
+            $this->translationFileRemovalOpen = true;
+        } catch (RuntimeException $error) {
+            \Flux\Flux::toast(heading: __('Translation entry removal could not be reviewed'), text: $error->getMessage(), variant: 'danger');
+        }
+    }
+
+    public function reviewTranslationFileRemoval(string $path): void
+    {
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+        abort_unless($this->tab === 'translation-files' && $this->testToken === '', 403);
+        $this->reset('translationFileRemoval', 'translationFileRemovalReason', 'translationFileRemovalConfirmed');
+        $this->translationFileRemovalReasonLocale = $this->reasonTargetLocale();
+        try {
+            $review = app(GenerationPublisher::class)->reviewLanguageFileRemoval($path);
+            $this->translationFileRemoval = $review + ['path' => $path, 'operation' => (string) \Illuminate\Support\Str::uuid()];
+            $this->translationFileRemovalOpen = true;
+        } catch (RuntimeException $error) {
+            \Flux\Flux::toast(heading: __('Language file removal could not be reviewed'), text: $error->getMessage(), variant: 'danger');
+        }
+    }
+
+    public function removeTranslationFile(): void
+    {
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+        abort_unless($this->tab === 'translation-files' && $this->testToken === '', 403);
+        $review = $this->translationFileRemoval;
+        if (!$this->translationFileRemovalOpen || empty($review['ready']) || !$this->translationFileRemovalConfirmed) {
+            return;
+        }
+        $reason = trim($this->translationFileRemovalReason);
+        if (mb_strlen($reason) < 3 || mb_strlen($reason) > 2000) {
+            \Flux\Flux::toast(heading: __('Check the removal reason'), text: __('Enter a reason between 3 and 2000 characters.'), variant: 'danger');
+            return;
+        }
+        if (!in_array($this->translationFileRemovalReasonLocale, ['en', $this->reasonTargetLocale()], true)) {
+            \Flux\Flux::toast(heading: __('Check the removal reason'), text: __('Choose a valid input language.'), variant: 'danger');
+            return;
+        }
+        $publisher = app(GenerationPublisher::class);
+        $entryRemoval = isset($review['entries']);
+        try {
+            $removed = $entryRemoval
+                ? $publisher->removeLanguageEntries(
+                    $review['operation'], $review['path'], array_column($review['entries'], 'key'), $review['sha256'],
+                    $review['scan'], (int) auth()->id(), $reason, $this->translationFileRemovalReasonLocale,
+                )
+                : $publisher->removeLanguageFile(
+                    $review['operation'], $review['path'], $review['sha256'], $review['scan'], (int) auth()->id(), $reason,
+                    $this->translationFileRemovalReasonLocale,
+                );
+            $this->reset('translationFileRemovalOpen', 'translationFileRemoval', 'translationFileRemovalReason', 'translationFileRemovalReasonLocale', 'translationFileRemovalConfirmed');
+            if ($entryRemoval) {
+                $this->resetPage('translationFileKeysPage');
+            } elseif ($this->translationFileDetail === $review['path']) {
+                $this->translationFileDetail = '';
+            }
+            $this->dispatch('workbench-tab-counts-invalidated');
+            \Flux\Flux::toast(
+                heading: $entryRemoval ? __('Selected translation entries removed') : __('Language file removed'),
+                text: __('Backup saved as :path.', ['path' => 'lang/'.$removed['archive']]),
+                variant: 'success',
+            );
+        } catch (RuntimeException $error) {
+            \Flux\Flux::toast(
+                heading: $entryRemoval ? __('Translation entries could not be removed') : __('Language file could not be removed'),
+                text: $error->getMessage(),
+                variant: 'danger',
+            );
+        }
+    }
+
     public function updatedTranslationFileKeysPerPage(): void
     {
         if (!in_array($this->translationFileKeysPerPage, [10, 25, 50, 100], true)) {
@@ -110,11 +307,13 @@ trait BrowsesTranslationFiles
 
     public function openFileKeyFindings(string $key, bool $archived = false): void
     {
+        $this->translationFileMigrationOpen = false;
         $this->tab = 'findings';
         $this->status = $archived ? 'obsolete' : 'active';
         $this->includeArchived = $archived;
         $this->findingId = '';
         $this->search = $key;
+        $this->fileKeyFindingsSearch = $key;
         $this->searchCaseSensitive = false;
         $this->searchWholeWord = false;
         $this->searchWholeLiteral = false;
@@ -157,26 +356,11 @@ trait BrowsesTranslationFiles
             $this->textSearchOptions['translationFileKeySearch']['word'] ?? false,
         );
         $keys = array_values(array_filter($detail['keys'] ?? [], fn ($entry) =>
-            $search === '' || preg_match($pattern, $entry['key']) === 1 || preg_match($pattern, $entry['value']) === 1
+            (!$this->translationFileKeysOnlyUnused || $entry['findings'] === 0)
+            && ($search === '' || preg_match($pattern, $entry['key']) === 1 || preg_match($pattern, $entry['value']) === 1)
         ));
-        $sort = $this->translationFileKeysSort;
-        if ($sort !== null && $detail !== null) {
-            $direction = $this->translationFileKeysDirection === 'desc' ? -1 : 1;
-            $collator = $sort === 'value' && class_exists(Collator::class)
-                ? Collator::create(LocaleCode::toIcu($detail['locale']))
-                : null;
-            usort($keys, static function (array $left, array $right) use ($sort, $direction, $collator): int {
-                $order = match ($sort) {
-                    'findings' => $left['findings'] <=> $right['findings'],
-                    'value' => $collator?->compare($left['value'], $right['value']),
-                    default => strcmp($left['key'], $right['key']),
-                };
-                if (! is_int($order)) {
-                    $order = strnatcasecmp($left['value'], $right['value']);
-                }
-
-                return $order === 0 ? strcmp($left['key'], $right['key']) : $direction * $order;
-            });
+        if ($this->translationFileKeysSort !== null && $detail !== null) {
+            $keys = $this->sortLanguageFileEntries($keys, $this->translationFileKeysSort, $this->translationFileKeysDirection, $detail['locale']);
         }
         $keysPerPage = in_array($this->translationFileKeysPerPage, [10, 25, 50, 100], true) ? $this->translationFileKeysPerPage : 25;
         $keyPage = max(1, min((int) $this->getPage('translationFileKeysPage'), max(1, (int) ceil(count($keys) / $keysPerPage))));
@@ -189,8 +373,36 @@ trait BrowsesTranslationFiles
             'groups' => collect($files)->pluck('group')->unique()->sort()->values()->all(),
             'locales' => collect($files)->pluck('locale')->unique()->sort()->values()->all(),
             'detail' => $detail,
+            'migration' => $this->translationFileMigrationData($repository, $files),
             'sortLocale' => $sortFile['locale'] ?? null,
             'keys' => new LengthAwarePaginator(array_slice($keys, ($keyPage - 1) * $keysPerPage, $keysPerPage), count($keys), $keysPerPage, $keyPage, ['pageName' => 'translationFileKeysPage']),
         ];
+    }
+
+    private function sortLanguageFileEntries(array $keys, string $sort, string $direction, string $locale, array $inProgress = []): array
+    {
+        $direction = $direction === 'desc' ? -1 : 1;
+        $collator = $sort === 'value' && class_exists(Collator::class)
+            ? Collator::create(LocaleCode::toIcu($locale))
+            : null;
+        usort($keys, static function (array $left, array $right) use ($sort, $direction, $collator, $inProgress): int {
+            $progressOrder = isset($inProgress[$left['key']]) <=> isset($inProgress[$right['key']]);
+            if ($progressOrder !== 0) {
+                return $progressOrder;
+            }
+
+            $order = match ($sort) {
+                'findings' => $left['findings'] <=> $right['findings'],
+                'value' => $collator?->compare($left['value'], $right['value']),
+                default => strcmp($left['key'], $right['key']),
+            };
+            if (! is_int($order)) {
+                $order = strnatcasecmp($left['value'], $right['value']);
+            }
+
+            return $order === 0 ? strcmp($left['key'], $right['key']) : $direction * $order;
+        });
+
+        return $keys;
     }
 }

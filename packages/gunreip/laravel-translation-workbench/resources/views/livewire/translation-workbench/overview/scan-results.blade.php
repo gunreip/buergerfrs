@@ -128,10 +128,10 @@
                                                 <flux:table.column>
                                                     <flux:tooltip>
                                                         <flux:callout.heading>
-                                                            {{ __('Captured') }}
+                                                            {{ __('translation-workbench.captured.captured') }}
                                                         </flux:callout.heading>
                                                         <x-translation-workbench::ui.common.tooltip-content
-                                                            :heading="__('Captured')"
+                                                            :heading="__('translation-workbench.captured.captured')"
                                                             :text="__(
                                                                 'New findings created by this scan. Successor findings for recognized moves are counted separately under Moved.',
                                                             )"
@@ -142,10 +142,10 @@
                                                 <flux:table.column>
                                                     <flux:tooltip>
                                                         <flux:callout.heading>
-                                                            {{ __('Moved') }}
+                                                            {{ __('translation-workbench.moved.moved') }}
                                                         </flux:callout.heading>
                                                         <x-translation-workbench::ui.common.tooltip-content
-                                                            :heading="__('Moved')"
+                                                            :heading="__('translation-workbench.moved.moved')"
                                                             :text="__(
                                                                 'Recognized source relocations. Each move links an archived predecessor finding to a new successor finding, preserving the assignment when present.',
                                                             )"
@@ -156,10 +156,10 @@
                                                 <flux:table.column>
                                                     <flux:tooltip>
                                                         <flux:callout.heading>
-                                                            {{ __('Archived') }}
+                                                            {{ __('translation-workbench.archived.archived') }}
                                                         </flux:callout.heading>
                                                         <x-translation-workbench::ui.common.tooltip-content
-                                                            :heading="__('Archived')"
+                                                            :heading="__('translation-workbench.archived.archived')"
                                                             :text="__(
                                                                 'Findings retired because their source occurrence was no longer present in the checked scan scope. Their history remains available. Recognized moves are counted separately.',
                                                             )"

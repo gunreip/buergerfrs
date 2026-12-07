@@ -110,7 +110,7 @@
             data-axis="{{ __('Boundary') }}"
             data-expected="{{ __('Expected') }}"
             data-actual="{{ __('Measured') }}"
-            data-delta="{{ __('Difference') }}"
+            data-delta="{{ __('translation-workbench.difference.difference') }}"
             class="mt-2 max-h-80 overflow-auto"
         ></div>
     </div>

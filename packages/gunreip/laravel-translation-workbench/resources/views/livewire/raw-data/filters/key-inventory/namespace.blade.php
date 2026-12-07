@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/key-inventory/namespace.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Namespace') }}</flux:label>
+    <flux:label>{{ __('translation-workbench.namespace.namespace') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.folder-tree />

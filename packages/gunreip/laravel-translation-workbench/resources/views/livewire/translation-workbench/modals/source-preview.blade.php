@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="source-preview"
     class="w-full max-w-7xl"
     name="generation-source-preview"
     wire:model="sourcePreviewOpen"
@@ -19,9 +20,9 @@
                     @if ($sourcePreview['batch'] ?? false)
                         {{ __('Key #:key', ['key' => $sourcePreview['key_id']]) }}
                         <flux:icon.dot class="size-8" />
-                        {{ __(':count findings', ['count' => count($sourcePreview['items'])]) }}
+                        {{ __('translation-workbench.blade-var-findings.count_findings', ['count' => count($sourcePreview['items'])]) }}
                     @else
-                        {{ __('Finding') }} #{{ $sourcePreview['finding'] }}
+                        {{ __('translation-workbench.finding.finding') }} #{{ $sourcePreview['finding'] }}
                     @endif
                 </flux:heading>
                 <flux:tooltip>
@@ -40,11 +41,11 @@
                             wire:click="{{ $sourcePreview['batch'] ?? false ? 'openKeyWorkflowStatus(' . $sourcePreview['key_id'] . ')' : 'openWorkflowStatus(' . $sourcePreview['finding'] . ')' }}"
                             wire:loading.attr="disabled"
                         >
-                            {{ __('Workflow status') }}
+                            {{ __('translation-workbench.workflow.workflow_status') }}
                         </flux:button>
                     </flux:button.group>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Workflow status')"
+                        :heading="__('translation-workbench.workflow.workflow_status')"
                         :text="__(
                             'View completed and outstanding steps for finding #:finding and its assigned translation key. Use Next step there to continue at the required workflow step.',
                             ['finding' => $sourcePreview['finding']],
@@ -272,7 +273,6 @@
                 ])
             @endif
 
-            <flux:error name="sourcePreview" />
 
             <div class="flex items-center justify-end gap-3">
 

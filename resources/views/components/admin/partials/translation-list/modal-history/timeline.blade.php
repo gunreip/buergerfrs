@@ -53,7 +53,7 @@
                         'created' => __('ui.labels.created'),
                         'value_changed' => __('Value changed'),
                         'key_changed' => __('Key changed'),
-                        'moved' => __('Moved'),
+                        'moved' => __('translation-workbench.moved.moved'),
                         'stale_marked' => __('ui.stale.marked-stale'),
                         'reactivated' => __('Reactivated'),
                         'fingerprint_changed' => __('Fingerprint changed'),
@@ -146,7 +146,7 @@
 
                     $eventTechnicalTooltip = collect([
                         $historyEvent->id
-                            ? __('admin.translation_list.modal_history.event') . ' #' . $historyEvent->id
+                            ? __('translation-workbench.event.event') . ' #' . $historyEvent->id
                             : __('Derived baseline'),
                         __('Entity') . ': ' . $historyEvent->entity_type,
                         __('ui.type') . ': ' . $historyEvent->event_type,
@@ -266,7 +266,7 @@
                                         {{ __('admin.user_list.table.id') }}
                                         #{{ $historyEvent->id }}
                                     @else
-                                        {{ __('Derived') }}
+                                        {{ __('translation-workbench.derived.derived') }}
                                     @endif
                                 </div>
 

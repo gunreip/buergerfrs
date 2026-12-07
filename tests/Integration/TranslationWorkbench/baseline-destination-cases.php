@@ -62,7 +62,7 @@ $assert($db->reviewSnapshot($alternate)['context']['locale'] === 'de_at', 'Local
 $reject(fn () => $publisher->prepare($uuid(), [$packageRevision], 7, 'Unknown loader root'), 'explicit loader-root mapping');
 $assert(! is_file($publisher->directory.'/en/package.php'), 'Namespace leaked into app lang files');
 [, $unsafeLocaleRevision] = $destinationFixture('unsafe.example.label', '../en');
-$reject(fn () => $publisher->prepare($uuid(), [$unsafeLocaleRevision], 7, 'Unsafe locale'), 'Unsupported publication key or locale');
+$reject(fn () => $publisher->prepare($uuid(), [$unsafeLocaleRevision], 7, 'Unsafe locale'), '(../en) · unsafe.example.label. This locale cannot be used');
 // These unrelated blocked entries must not block a valid application export.
 [, $safeRevision] = $destinationFixture('independent.example.label');
 $safePlan = $publisher->prepare($uuid(), [$safeRevision], 7, 'Unrelated valid export');

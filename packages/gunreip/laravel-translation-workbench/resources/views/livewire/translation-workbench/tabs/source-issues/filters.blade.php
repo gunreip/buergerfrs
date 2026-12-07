@@ -2,14 +2,19 @@
     <x-slot name="findingId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Finding ID')"
+                :heading="__('translation-workbench.finding.finding_id')"
                 :text="__('Find the issue for this finding or a replacement it blocks.')"
             />
             <flux:input.group>
-                <flux:input.group.prefix><flux:icon.search /></flux:input.group.prefix>
-                <flux:input clearable copyable inputmode="numeric"
+                <flux:input.group.prefix>
+                    <flux:icon.search />
+                </flux:input.group.prefix>
+                <flux:input
+                    clearable
+                    copyable
+                    inputmode="numeric"
                     wire:model.live.debounce.300ms="sourceIssueFilters.finding"
-                    :placeholder="__('Finding ID')"
+                    :placeholder="__('translation-workbench.finding.finding_id')"
                 />
             </flux:input.group>
         </flux:field>
@@ -22,8 +27,13 @@
                 :text="__('Show issues blocking replacements for this translation key.')"
             />
             <flux:input.group>
-                <flux:input.group.prefix><flux:icon.search /></flux:input.group.prefix>
-                <flux:input clearable copyable inputmode="numeric"
+                <flux:input.group.prefix>
+                    <flux:icon.search />
+                </flux:input.group.prefix>
+                <flux:input
+                    clearable
+                    copyable
+                    inputmode="numeric"
                     wire:model.live.debounce.300ms="sourceIssueFilters.key"
                     :placeholder="__('Blocked key ID')"
                 />
@@ -35,7 +45,9 @@
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
                 :heading="__('Source path or expression')"
-                :text="__('Search the captured expression or source file path. Use Match case or Whole word to narrow the matches.')"
+                :text="__(
+                    'Search the captured expression or source file path. Use Match case or Whole word to narrow the matches.',
+                )"
             />
             <flux:input.group>
                 <flux:input.group.prefix>
@@ -58,10 +70,15 @@
                 :heading="__('Source observation')"
                 :text="__('Show findings with the selected observation. A finding can have several observations.')"
             />
-            <flux:select variant="listbox" wire:model.live="sourceIssueFilters.observation">
-                <flux:select.option value="">{{ __('All observations') }}</flux:select.option>
-                @foreach ($observationLabels as $value => $label)
-                    <flux:select.option :value="$value">{{ $label }}</flux:select.option>
+            <flux:select
+                variant="listbox"
+                options:class="min-w-96"
+                wire:model.live="sourceIssueFilters.observation"
+            >
+                @foreach (['' => __('All observations'), ...$observationLabels] as $value => $label)
+                    <flux:select.option :value="$value">
+                        {{ $label }} ({{ number_format($sourceIssueObservationCounts[$value] ?? 0) }})
+                    </flux:select.option>
                 @endforeach
             </flux:select>
         </flux:field>

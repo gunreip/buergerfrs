@@ -1,6 +1,6 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/modal-dynamic-source-link-confirm.blade.php --}}
 
-<flux:modal
+<flux:modal data-workbench-notice-form="entries-dynamic-source-link"
     class="w-full max-w-7xl"
     name="translation-workbench-dynamic-source-link-confirm"
     wire:model="dynamicSourceLinkConfirmModalOpen"
@@ -21,7 +21,6 @@
             </div>
         </div>
 
-        <flux:error name="dynamicSourceLinkRelatedSourceId" />
 
         @if ($dynamicSourceLinkPreview)
             @php
@@ -159,7 +158,7 @@
 
                         @if ($linkPreviewFinding)
                             <div class="wrap-anywhere text-xs text-zinc-500 dark:text-zinc-400">
-                                {{ __('Review finding') }} #{{ $linkPreviewFinding->id }}
+                                {{ __('translation-workbench.finding.review_finding') }} #{{ $linkPreviewFinding->id }}
                             </div>
                         @endif
                     </div>

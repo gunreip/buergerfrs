@@ -353,7 +353,7 @@
             :current="request()->routeIs('admin.country-references')"
             wire:navigate
         >
-            {{ __('layouts.sidebar.administration.countries') }}
+            {{ __('buergerfrs.countries.countries') }}
         </flux:sidebar.item>
 
         {{-- Admin -> reference -> flags --}}
@@ -391,7 +391,7 @@
         :current="request()->routeIs('admin.fallback-reports')"
         wire:navigate
     >
-        {{ __('layouts.sidebar.administration.fallback_reports') }}
+        {{ __('buergerfrs.fallback.fallback_reports') }}
     </flux:sidebar.item>
 
     @role('Super-Admin')

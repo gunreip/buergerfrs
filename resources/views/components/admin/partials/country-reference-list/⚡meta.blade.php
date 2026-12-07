@@ -44,7 +44,7 @@
             class="hyphens-auto"
             color="fuchsia"
             icon="globe"
-            heading="{{ __('layouts.sidebar.administration.countries') }}"
+            heading="{{ __('buergerfrs.countries.countries') }}"
         >
             <flux:callout.text class="text-2xl! font-semibold tabular-nums">
                 {{ $summary['total'] }}

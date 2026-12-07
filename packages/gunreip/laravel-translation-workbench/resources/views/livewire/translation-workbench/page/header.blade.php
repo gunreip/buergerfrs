@@ -6,6 +6,7 @@
         <flux:toggle
             class="hover:cursor-pointer"
             size="sm"
+            disabled
             wire:click="toggleTestcase"
             wire:loading.attr="disabled"
             wire:target="toggleTestcase"

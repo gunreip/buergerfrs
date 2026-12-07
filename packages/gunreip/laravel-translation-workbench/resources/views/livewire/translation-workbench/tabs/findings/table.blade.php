@@ -1,39 +1,5 @@
-<div class="flex justify-end">
-    @php
-        $reuseScan = $scanAction['reusable'] ?? false;
-        $scanMethod = $reuseScan ? 'openCurrentScan' : 'openNewSourceScan';
-        $scanLabel = $reuseScan
-            ? __('translation-workbench.buttons.open_last_scan')
-            : __('translation-workbench.buttons.run_new_scan');
-    @endphp
-    <flux:tooltip>
-        <flux:button.group>
-            <flux:button
-                size="sm"
-                square
-                wire:click="{{ $scanMethod }}"
-                wire:loading.attr="disabled"
-                wire:target="{{ $scanMethod }}"
-            >
-                <flux:icon.arrow-path class="size-5" />
-            </flux:button>
-            <flux:button
-                size="sm"
-                wire:click="{{ $scanMethod }}"
-                wire:loading.attr="disabled"
-                wire:target="{{ $scanMethod }}"
-            >
-                {{ $scanLabel }}
-            </flux:button>
-        </flux:button.group>
-        <x-translation-workbench::ui.common.tooltip-content
-            :heading="$scanLabel"
-            :text="__(
-                $scanAction['reason'] ??
-                    'Check whether the latest scan can be reused. Saving new scan results remains a separate action.',
-            )"
-        />
-    </flux:tooltip>
+<div class="flex flex-wrap justify-end gap-2">
+    @include('translation-workbench::livewire.translation-workbench.shared.scan-actions')
 </div>
 
 {{-- Table Findings --}}
@@ -52,10 +18,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading class="ml-2">
-                    {{ __('Finding') }}
+                    {{ __('translation-workbench.finding.finding') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Finding ID')"
+                    :heading="__('translation-workbench.finding.finding_id')"
                     :text="__('Sort by finding ID. This column will show the unique finding ID for each finding.')"
                 />
             </flux:tooltip>
@@ -83,7 +49,7 @@
         <flux:table.column align="center">
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('VSC') }}
+                    {{ __('translation-workbench.vsc.vsc') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('VSC (Visual Studio Code)')"
@@ -169,10 +135,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Action') }}
+                    {{ __('translation-workbench.action.action') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Action')"
+                    :heading="__('translation-workbench.action.action')"
                     :text="__(
                         'View the workflow status or open this finding to assign a translation key and edit translations. Archived findings open read-only.',
                     )"
@@ -199,7 +165,7 @@
                             <flux:badge
                                 size="sm"
                                 color="zinc"
-                            >{{ __(':count findings', ['count' => $row['compact_count']]) }}</flux:badge>
+                            >{{ __('translation-workbench.blade-var-findings.count_findings', ['count' => $row['compact_count']]) }}</flux:badge>
                         </flux:tooltip>
                     @endif
                 </flux:table.cell>
@@ -254,12 +220,12 @@
                                 variant="ghost"
                                 {{-- icon="external-link" --}}
                                 :href="$editorUrl"
-                                :aria-label="__('Open source in VS Code')"
+                                :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                             >
                                 <flux:icon.external-link class="size-5" />
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Open source in VS Code')"
+                                :heading="__('translation-workbench.source.open_source_in_vs_code')"
                                 :text="[__('Open the source file in VS Code using the configured editor.')]"
                             >
                                 <x-translation-workbench::ui.common.path-preview
@@ -319,7 +285,7 @@
                             side="center"
                         />
                     @else
-                        <flux:tooltip :content="__('Capture inconsistency: this finding has no suggested key.')">
+                        <flux:tooltip :content="__('translation-workbench.finding.capture_inconsistency_this_finding_has_no_suggested_key')">
                             <flux:badge
                                 size="sm"
                                 color="red"
@@ -366,11 +332,11 @@
                                     as="button"
                                     size="sm"
                                     color="zinc"
-                                    label="{{ __('Archived') }}"
+                                    label="{{ __('translation-workbench.archived.archived') }}"
                                 />
                                 <flux:tooltip.content class="max-w-24 space-y-2 hyphens-auto text-justify">
                                     <p>
-                                        {{ __('Archived') }}
+                                        {{ __('translation-workbench.archived.archived') }}
                                     </p>
                                     <p class="mt-3 tabular-nums dark:text-zinc-300">
                                         {{ __('This finding is no longer active cause it has been deleted from the system. This finding is archived.') }}
@@ -386,8 +352,8 @@
                                         color="amber"
                                         label="{{ match ($row['successor_kind'] ?? '') {
                                             'nested_updated' => __('Enclosing call updated'),
-                                            'moved' => __('Moved'),
-                                            default => __('Replaced'),
+                                            'moved' => __('translation-workbench.moved.moved'),
+                                            default => __('translation-workbench.replaced.replaced'),
                                         } }}"
                                     />
                                     <x-translation-workbench::ui.common.tooltip-content
@@ -404,10 +370,10 @@
                                         as="button"
                                         size="sm"
                                         color="zinc"
-                                        label="{{ __('Deleted') }}"
+                                        label="{{ __('translation-workbench.deleted.deleted') }}"
                                     />
                                     <x-translation-workbench::ui.common.tooltip-content
-                                        heading="{{ __('Deleted') }}"
+                                        heading="{{ __('translation-workbench.deleted.deleted') }}"
                                         :text="[
                                             __(
                                                 'The source occurrence was absent from the completed scan. The archived record is retained.',
@@ -465,12 +431,12 @@
                                 variant="outline"
                                 square
                                 wire:click="openWorkflowStatus({{ $row['id'] }})"
-                                :aria-label="__('Workflow status')"
+                                :aria-label="__('translation-workbench.workflow.workflow_status')"
                             >
                                 <flux:icon.queue-list size="5" />
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Workflow status')"
+                                :heading="__('translation-workbench.workflow.workflow_status')"
                                 :text="__('translation-workbench.workflow.view_the_workflow_status_for_this_finding')"
                             />
                         </flux:tooltip>

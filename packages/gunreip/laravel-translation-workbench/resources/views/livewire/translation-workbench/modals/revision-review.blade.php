@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="revision-review"
     class="w-full max-w-6xl"
     name="generation-revision-confirmation"
     wire:model="reviewOpen"
@@ -27,7 +28,7 @@
                 <x-translation-workbench::ui.common.details>
                     <x-translation-workbench::ui.common.details.item
                         class="tabular-nums"
-                        :label="__('Key ID')"
+                        :label="__('translation-workbench.key.key_id')"
                         :item="'#' . $context['finding']['key_id']"
                     />
                     <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.translation_key')">
@@ -62,13 +63,12 @@
 
             @include('translation-workbench::livewire.translation-workbench.shared.reason-select', [
                 'reasonField' => 'reviewReason',
-                'reasonLabel' => __('Reason for review decision'),
+                'reasonLabel' => __('translation-workbench.reason.reason_for_review_decision'),
                 'reasonInputLocale' => $reviewReasonLocale,
                 'reasonLocaleField' => 'reviewReasonLocale',
                 'reasonSearchId' => 'revision-review-reason-search-' . $this->getId(),
             ])
 
-            <flux:error name="review" />
 
             <div class="flex justify-end gap-3">
                 <flux:button.group>

@@ -11,6 +11,25 @@ class TranslationWorkbenchEditorLocales
 {
     public const SOURCE = 'en';
 
+    /** Flux expects a country code, with configured defaults for language-only locales. */
+    public static function flagCountries(array $locales): array
+    {
+        $path = base_path('vendor/outhebox/blade-flags/config/language-countries.json');
+        $defaults = is_file($path) ? json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR) : [];
+        $result = [];
+        foreach (array_unique($locales) as $locale) {
+            $parts = LocaleCode::parts($locale);
+            $language = $parts['language'];
+            $country = $parts['country']
+                ?? config('blade-flags.language_overrides.' . $language . '.default')
+                ?? ($defaults[$language]['default'] ?? null);
+            $result[$locale] = is_string($country) && preg_match('/^[a-z]{2}$/i', $country)
+                ? strtoupper($country) : null;
+        }
+
+        return $result;
+    }
+
     public function resolve(): array
     {
         $configuredLocale = LocaleCode::normalize((string) (app(AppGeneralSettings::class)->locale ?? app()->getLocale()));

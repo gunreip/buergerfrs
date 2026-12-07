@@ -50,7 +50,7 @@ class SourceReplacementWriter
         if ($actor < 1 || trim($reason) === '') {
             throw new RuntimeException('Actor and reason required.');
         }
-        $context = (new GenerationEditor($this->db, $this->root, $this->languageRoot))->inspect($finding, $locale);
+        $context = (new GenerationEditor($this->db, $this->root, $this->languageRoot))->inspectForSourceReplacement($finding, $locale);
         $preview = (new SourceReplacementPreview)->inspect($context, $locale, $this->root, $this->languageRoot);
         if (! hash_equals($preview['fingerprint'], $expected) || ! $preview['ready']) {
             throw new RuntimeException('Source preview changed or is not ready. Reopen the preview.');
@@ -104,7 +104,7 @@ class SourceReplacementWriter
         $keyName = '';
         foreach ($ids as $id) {
             try {
-                $context = $editor->inspect($id, 'en');
+                $context = $editor->inspectForSourceReplacement($id, 'en');
                 if ((int) $context['finding']['key_id'] !== $key) throw new RuntimeException('The key assignment changed.');
                 $keyName = $context['finding']['full_name'];
                 $preview = (new SourceReplacementPreview)->inspect($context, 'en', $this->root, $this->languageRoot);
@@ -183,7 +183,11 @@ class SourceReplacementWriter
                 if (in_array($item['blocker'], [
                     SourceReplacementPreview::POSITION_CHANGED, SourceReplacementPreview::OCCURRENCE_CHANGED,
                 ], true)) {
-                    $item['blocker'] = 'Review the stored position against the saved scan before replacing this call.';
+                    $item['blocker'] = match ($observations[$id]['reason'] ?? null) {
+                        'ambiguous' => __('The saved scan found several possible matches. Use Compare source to identify the original occurrence.'),
+                        'no_match' => __('The saved scan could not match this occurrence. Use Compare source to check whether the call changed or was removed.'),
+                        default => 'Review the stored position against the saved scan before replacing this call.',
+                    };
                 }
             }
             $dependency = $item['scan_required'] ?? null;

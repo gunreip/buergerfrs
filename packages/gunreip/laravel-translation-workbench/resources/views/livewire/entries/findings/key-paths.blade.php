@@ -70,13 +70,13 @@
                     size="sm"
                     color="{{ $namespaceFilter !== 'all' ? 'cyan' : 'zinc' }}"
                 >
-                    {{ __('Namespace') }}: {{ $namespaceFilter === 'all' ? __('translation-workbench.all.all') : $namespaceFilter }}
+                    {{ __('translation-workbench.namespace.namespace') }}: {{ $namespaceFilter === 'all' ? __('translation-workbench.all.all') : $namespaceFilter }}
                 </flux:badge>
                 <flux:badge
                     size="sm"
                     color="{{ $valueSearch !== '' ? 'cyan' : 'zinc' }}"
                 >
-                    {{ __('Value search') }}: {{ $valueSearch !== '' ? $valueSearch : __('Empty') }}
+                    {{ __('Value search') }}: {{ $valueSearch !== '' ? $valueSearch : __('buergerfrs.empty.empty') }}
                 </flux:badge>
                 @if (($context['value_search_exact'] ?? false) || ($context['value_search_case_sensitive'] ?? false))
                     <flux:badge

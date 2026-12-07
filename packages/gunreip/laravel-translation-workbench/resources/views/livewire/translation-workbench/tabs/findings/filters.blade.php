@@ -2,7 +2,7 @@
     <x-slot name="findingId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Finding ID')"
+                :heading="__('translation-workbench.finding.finding_id')"
                 :text="__(
                     'Enter the exact numeric ID of a source occurrence. Clear the field to include other findings.',
                 )"
@@ -97,7 +97,7 @@
                     <flux:select.option
                         value="obsolete"
                         icon="ghost"
-                        label="{{ __('Archived') }}"
+                        label="{{ __('translation-workbench.archived.archived') }}"
                     />
                     <flux:select.option
                         value="all_compact"
@@ -120,7 +120,7 @@
                 <flux:tooltip class="hover:cursor-pointer">
                     <div class="inline-flex">
                         <flux:toggle
-                            :aria-label="__('Archived')"
+                            :aria-label="__('translation-workbench.archived.archived')"
                             wire:click="toggleArchived"
                             :checked="$includeArchived || $status === 'obsolete'"
                             :disabled="$status === 'obsolete'"
@@ -140,7 +140,7 @@
                         </flux:toggle>
                     </div>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Archived')"
+                        :heading="__('translation-workbench.archived.archived')"
                         :text="__(
                             'Include archived findings in All views. Active views only show active findings. Selecting Archived always shows archived findings.',
                         )"

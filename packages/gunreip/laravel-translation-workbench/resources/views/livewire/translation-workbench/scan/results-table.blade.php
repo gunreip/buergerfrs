@@ -212,7 +212,7 @@
             {{-- Table Header Column Dexision /Finding  --}}
             <flux:table.column class="w-px whitespace-nowrap">
                 <flux:callout.heading class="mr-3">
-                    {{ $scanCategory === 'usage_decisions' ? __('Decision') : __('Finding') }}
+                    {{ $scanCategory === 'usage_decisions' ? __('ui.table.headers.decision') : __('translation-workbench.finding.finding') }}
                 </flux:callout.heading>
             </flux:table.column>
         </flux:table.columns>
@@ -306,7 +306,7 @@
                                         {{ $scanRow['usage_decision'] === 'database_value' ? __('DatabaseValue') : __('Translate') }}
                                     </flux:badge>
                                     <flux:badge color="red">
-                                        {{ __('Decision') }} #{{ $scanRow['decision_event_id'] }}
+                                        {{ __('ui.table.headers.decision') }} #{{ $scanRow['decision_event_id'] }}
                                     </flux:badge>
                                 </div>
                                 <flux:button.group>
@@ -383,22 +383,27 @@
                                 </flux:button.group>
                             @endif
                             @if ($scanRow['id'])
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="open({{ $scanRow['id'] }})"
-                                    >
-                                        <flux:icon.scan-search size="4" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="open({{ $scanRow['id'] }})"
-                                    >
-                                        #{{ $scanRow['id'] }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <div class="flex items-center gap-2">
+                                    <flux:button.group>
+                                        <flux:button
+                                            size="sm"
+                                            variant="outline"
+                                            wire:click="open({{ $scanRow['id'] }})"
+                                        >
+                                            <flux:icon.scan-search size="4" />
+                                        </flux:button>
+                                        <flux:button
+                                            size="sm"
+                                            variant="outline"
+                                            wire:click="open({{ $scanRow['id'] }})"
+                                        >
+                                            #{{ $scanRow['id'] }}
+                                        </flux:button>
+                                    </flux:button.group>
+                                    @if (isset($scanFindingsInProgress[$scanRow['id']]))
+                                        <flux:badge size="sm" color="amber">{{ __('translation-workbench.tabs.in_progress') }}</flux:badge>
+                                    @endif
+                                </div>
                             @endif
                         </div>
                     </flux:table.cell>

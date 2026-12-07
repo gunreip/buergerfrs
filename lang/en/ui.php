@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'action' => 'Action',
     'actions' => [
         'close' => 'Close',
         'save_changes' => 'Save Changes',
@@ -19,9 +18,6 @@ return [
     'all' => [
         'all-decisions' => 'All decisions',
         'all-dynamic' => 'All dynamic',
-        'all-entries' => 'All entries',
-        'all-types' => 'All types',
-        'all' => 'All',
     ],
     'already-target' => 'Already target',
     'app-settings' => 'App settings',
@@ -78,9 +74,7 @@ return [
             'activate_language' => 'Activate :language',
             'deactivate_language' => 'Deactivate :language',
         ],
-        'cancel' => [
-            'cancel' => 'Cancel',
-        ],
+        'cancel' => [],
         'clear' => [
             'clear' => 'Clear',
         ],
@@ -106,9 +100,7 @@ return [
             'open_next_editable_entry' => 'Open next editable entry',
             'open_previous_editable_entry' => 'Open previous editable entry',
         ],
-        'prev_edit' => [
-            'open_previous_editable_entry' => 'Open previous editable entry',
-        ],
+        'prev_edit' => [],
         'remove' => [
             'remove' => 'Remove',
         ],
@@ -116,12 +108,9 @@ return [
             'reset' => 'Reset',
             'reset-the-form-to-its-initial-state' => 'Reset the form to its initial state.',
         ],
-        'review' => [
-            'review' => 'Review',
-        ],
+        'review' => [],
         'save' => [
             'save' => 'Save',
-            'save_role' => 'Save Role',
             'save_decision' => 'Save decision',
         ],
         'show-hide' => [
@@ -176,9 +165,7 @@ return [
             'required' => 'Required',
         ],
     ],
-    'key' => [
-        'suggested-key' => 'Suggested key',
-    ],
+    'key' => [],
     'label' => [
         'would-apply' => 'Would apply',
         'writing' => 'Writing',
@@ -195,7 +182,6 @@ return [
         'description' => 'Description',
         'guard' => 'Guard',
         'label' => 'Label',
-        'name' => 'Name',
         'number' => 'Sequential number',
         'number_short' => '#',
         'preview' => 'Preview',
@@ -213,9 +199,7 @@ return [
             'views' => [
                 'livewire' => [
                     'entries' => [
-                        'table_entries' => [
-                            'show_entries' => 'Show entries',
-                        ],
+                        'table_entries' => [],
                     ],
                 ],
             ],
@@ -226,7 +210,6 @@ return [
             'this-finding-is-treated-as-a-dynamic-multi-entry-multiple-runtime-option-values-may-n' => 'This finding is treated as a dynamic multi entry: multiple runtime option values may need separate translations.',
             'this-finding-is-treated-as-dynamic-the-displayed-value-is-resolved-from-runtime-data' => 'This finding is treated as dynamic: the displayed value is resolved from runtime data and still needs structured dynamic data handling.',
         ],
-        'literal' => 'Literal',
     ],
     'loading' => [
         'lazy_indicator' => [
@@ -246,7 +229,6 @@ return [
     ],
     'nouns' => [
         'pagination' => 'Pagination',
-        'summary' => 'Summary',
         'view' => 'View',
         'workflow' => 'Workflow',
     ],
@@ -256,7 +238,6 @@ return [
     'obsolete' => [
         'the-translation-key-was-not-found-during-the-latest-audit-scan-and-was-marked-as-obsolete' => 'The translation key was not found during the latest audit scan and was marked as obsolete.',
     ],
-    'open' => 'Open',
     'people' => [
         'people' => 'People',
     ],
@@ -299,10 +280,8 @@ return [
     ],
     'source' => [
         'contains-source-path' => 'Contains source path',
-        'source' => 'Source',
         'source-language' => 'Source language',
         'source-locale-missing' => 'Source :locale missing',
-        'source-path' => 'Source path',
         'source-type' => 'Source type',
         'stale-source' => 'Stale source',
     ],
@@ -318,7 +297,6 @@ return [
         'with-stale-usages' => 'With stale usages',
     ],
     'state' => [
-        'active' => 'Active',
         'active-state' => 'Active / State',
         'available' => 'Available',
         'missing' => 'Missing',
@@ -327,7 +305,6 @@ return [
         'ui-translation-state' => 'UI translation state',
     ],
     'states' => [
-        'all' => 'All',
         'all-states' => 'All states',
         'all-statuses' => 'All Statuses',
         'assigned' => 'Assigned',
@@ -339,7 +316,6 @@ return [
         'system' => 'System',
         'unassigned' => 'Unassigned',
         'unsaved_changes' => 'Unsaved changes',
-        'yes' => 'Yes',
     ],
     'storage' => [
         'storage' => 'Storage',
@@ -352,16 +328,13 @@ return [
     ],
     'table' => [
         'headers' => [
-            'actions' => 'Actions',
             'decision' => 'Decision',
         ],
         'pagination' => [
             'results' => 'results',
             'to' => 'to',
         ],
-        'per_page_selector' => [
-            'per_page' => 'Per Page',
-        ],
+        'per_page_selector' => [],
         'header' => [
             'reason' => 'Reason',
         ],
@@ -386,14 +359,11 @@ return [
         'overview' => 'Overview',
     ],
     'tooltip' => [
-        'badge_required' => [
-            'required' => 'Required',
-        ],
+        'badge_required' => [],
     ],
     'translation' => [
         'transform-suggested-key-to-ui-translation-key' => 'Transform suggested key to UI translation key',
         'translation-exists' => 'Translation exists',
-        'translation-key' => 'Translation key',
         'translation-key-state' => 'Translation key state',
         'translation-values' => 'Translation values',
         'translation-workbench' => 'Translation Workbench',

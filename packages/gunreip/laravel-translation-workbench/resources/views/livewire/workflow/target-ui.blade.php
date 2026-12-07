@@ -50,7 +50,7 @@
         icon="dot"
     >
         <flux:callout.text>
-            {{ __('Classify three independent properties: argument origin (direct string, variable or expression), text form (plain text, placeholders or plural forms), and a separately verified translation-key reference. These properties can coexist: a dynamic key can reference plural text with placeholders. Store the classification beside immutable raw_data, not instead of it.') }}
+            {{ __('translation-workbench.literal.classify_three_independent_properties_argument_origin_direct_string_variable_or_expre') }}
         </flux:callout.text>
         <flux:callout.text>
             {{ __('Planned UI decision: mark a value as DatabaseValue when it should be displayed unchanged from its database source. This completes its translation review without creating a translation, approval or language-file export. Database origin alone does not make this decision. Preserve the source evidence, decision scope, actor and time; unchanged rescans retain the decision. Changes to the source meaning or assignment require review, and the decision can be revised explicitly.') }}
@@ -422,7 +422,7 @@
         icon="dot"
     >
         <flux:callout.text>
-            {{ __('If review finds corrections necessary, record the feedback against the reviewed key, languages and saved values, with reviewer and time. Do not approve the affected proposed values. Keep the current published translations and fallback unchanged, preserve the work and return to editing. After correction, validate, save and review the changed state again; feedback does not automatically rewrite text or restore an earlier approval. Unrelated language values are not rejected implicitly.') }}
+            {{ __('translation-workbench.literal.if_review_finds_corrections_necessary_record_the_feedback_against_the_reviewed_key_la') }}
         </flux:callout.text>
     </flux:callout>
 
@@ -719,7 +719,7 @@
                     before-length="4rem"
                     after-length="3rem"
                     :step-label="[
-                        'text' => [__('Classify each observed occurrence')],
+                        'text' => [__('translation-workbench.occurrence.classify_each_observed_occurrence')],
                         'width' => 'long',
                         'align' => 'center',
                     ]"
@@ -982,7 +982,7 @@
                     before-length="5rem"
                     after-length="3rem"
                     :step-label="[
-                        'text' => [__('Classify the argument origin')],
+                        'text' => [__('translation-workbench.argument.classify_the_argument_origin')],
                         'width' => 'long',
                         'align' => 'center',
                     ]"
@@ -1071,7 +1071,7 @@
                             'text' => [
                                 __('KEY REFERENCE'),
                                 ['icon' => $workflowListIcon, 'text' => __('Is the argument an existing key?')],
-                                ['icon' => $workflowListIcon, 'text' => __('Do not classify by dots alone')],
+                                ['icon' => $workflowListIcon, 'text' => __('translation-workbench.dots.do_not_classify_by_dots_alone')],
                                 ['icon' => $workflowListIcon, 'text' => __('Variables can contain text or keys')],
                             ],
                             'width' => 'long',
@@ -1927,7 +1927,7 @@
                                 ],
                                 [
                                     'icon' => $workflowListIcon,
-                                    'text' => __('Recheck current source and assignment'),
+                                    'text' => __('translation-workbench.recheck.recheck_current_source_and_assignment'),
                                 ],
                                 [
                                     'icon' => $workflowListIcon,

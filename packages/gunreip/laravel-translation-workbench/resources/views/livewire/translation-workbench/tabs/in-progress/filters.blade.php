@@ -2,7 +2,7 @@
     <x-slot name="findingId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Finding ID')"
+                :heading="__('translation-workbench.finding.finding_id')"
                 :text="__('Enter the numeric ID of a finding to show work on its linked translation key.')"
             />
             <flux:input.group>
@@ -14,7 +14,7 @@
                     copyable
                     inputmode="numeric"
                     wire:model.live.debounce.300ms="workFindingId"
-                    :placeholder="__('Finding ID')"
+                    :placeholder="__('translation-workbench.finding.finding_id')"
                 />
             </flux:input.group>
         </flux:field>
@@ -23,7 +23,7 @@
     <x-slot name="keyId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Key ID')"
+                :heading="__('translation-workbench.key.key_id')"
                 :text="__('Enter the exact numeric ID of the translation key. Findings that share a key use the same Key ID.')"
             />
             <flux:input.group>
@@ -35,7 +35,7 @@
                     copyable
                     inputmode="numeric"
                     wire:model.live.debounce.300ms="workKeyId"
-                    :placeholder="__('Key ID')"
+                    :placeholder="__('translation-workbench.key.key_id')"
                 />
             </flux:input.group>
         </flux:field>

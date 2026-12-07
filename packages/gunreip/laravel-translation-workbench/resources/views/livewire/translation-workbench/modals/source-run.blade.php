@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="source-run"
     class="w-full max-w-7xl"
     name="generation-source-run"
     wire:model="sourceRunOpen"
@@ -35,7 +36,7 @@
                     </x-translation-workbench::ui.common.details.item>
                     <x-translation-workbench::ui.common.details.item
                         class="tabular-nums"
-                        :label="__('Finding ID')"
+                        :label="__('translation-workbench.finding.finding_id')"
                         :item="'#' . $sourceRun['preview']['finding']"
                     />
                     <x-translation-workbench::ui.common.details.item
@@ -108,7 +109,7 @@
                     heading="{{ __('Impacts') }}"
                 >
                     <flux:callout.heading>
-                        {{ __('Affected findings') }}
+                        {{ __('translation-workbench.findings.affected_findings') }}
                     </flux:callout.heading>
                     <flux:callout.text>
                         {{ __('Before and After show the line number followed by the column number, separated by a colon (for example, 24:50). Columns are counted in bytes. Each finding retains its assigned translation key. Findings not listed here remain unchanged.') }}
@@ -121,7 +122,7 @@
                                 {{-- Table Header Column Finding --}}
                                 <flux:table.column>
                                     <flux:callout.heading class="ml-2">
-                                        {{ __('Finding') }}
+                                        {{ __('translation-workbench.finding.finding') }}
                                     </flux:callout.heading>
                                 </flux:table.column>
                                 {{-- Table Header Column Change --}}
@@ -202,7 +203,6 @@
                 </x-translation-workbench::ui.common.details>
             </flux:callout>
 
-            <flux:error name="sourceRun" />
 
             @if ($sourceRun['state'] === 'pending')
                 <flux:text class="justify-stretch hyphens-auto">

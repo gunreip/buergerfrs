@@ -26,12 +26,12 @@
                     </flux:input.group.prefix>
                     <flux:input.group.prefix class="w-64 rounded-l-none">
                         <x-ui.tooltip.trigger
-                            :title="__('management.people.create_person.sections.address.country')"
+                            :title="__('buergerfrs.country.country')"
                             :text="__(
                                 'Select the country for the address. This will help in formatting the address correctly.',
                             )"
                         >
-                            {{ __('management.people.create_person.sections.address.country') }}
+                            {{ __('buergerfrs.country.country') }}
                         </x-ui.tooltip.trigger>
                     </flux:input.group.prefix>
                     @if ($editingField === 'addressCountryId')

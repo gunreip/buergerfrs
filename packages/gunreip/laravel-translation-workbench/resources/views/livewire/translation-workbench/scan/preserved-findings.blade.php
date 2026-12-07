@@ -14,7 +14,7 @@
             {{-- Table Header Column Finding --}}
             <flux:table.column>
                 <flux:callout.heading>
-                    {{ __('Finding') }}
+                    {{ __('translation-workbench.finding.finding') }}
                 </flux:callout.heading>
             </flux:table.column>
             {{-- Table Header Column Position --}}
@@ -81,7 +81,7 @@
                     {{-- Table Body Row Column Current status / key --}}
                     <flux:table.cell class="whitespace-normal break-all">
                         <flux:callout.text>
-                            {{ $preserved['status'] === 'obsolete' ? __('Archived') : __('translation-workbench.active.active') }} ·
+                            {{ $preserved['status'] === 'obsolete' ? __('translation-workbench.archived.archived') : __('translation-workbench.active.active') }} ·
                             {{ $preserved['full_name'] ?? __('No active key assignment') }}
                         </flux:callout.text>
                     </flux:table.cell>

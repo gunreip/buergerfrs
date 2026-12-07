@@ -42,7 +42,18 @@ assert.equal(await page.locator('ui-toast-group').evaluate(el=>!!el.closest('dia
 const afterDetach = await page.locator('[data-flux-toast-dialog]').boundingBox();
 assert.ok(Math.abs(beforeDetach.x-afterDetach.x)<2 && Math.abs(beforeDetach.y-afterDetach.y)<2, 'Toast must keep its viewport position after host restoration');
 await page.locator('[data-flux-toast-action-button]').click();await page.waitForFunction(()=>document.activeElement.id==='reason');assert.equal(await page.locator('dialog').evaluate(el=>el.open),true);
+await page.evaluate(() => document.dispatchEvent(new CustomEvent('toast-show', {detail: {
+    duration: 0, slots: {heading: 'Dismiss this field error'}, dataset: {variant: 'danger', noticeId: 'dismiss-test'},
+}})));
+const dismissToast = page.locator('[data-notice-id="dismiss-test"]');
+await dismissToast.locator('ui-close button').click();
+await dismissToast.waitFor({state: 'detached'});
+assert.equal(await page.locator('dialog').evaluate(el => el.open), true, 'Dismissing a toast must leave the modal open');
 await page.locator('#close').click();await page.waitForTimeout(200);assert.equal(await page.locator('ui-toast-group').evaluate(el=>!!el.closest('dialog')),false);assert.deepEqual(errors,[]);console.log('PASS: physical toast click focuses input, modal stays open, host restored on close');
+
+await page.evaluate(() => document.querySelector('dialog').showModal());
+await page.mouse.click(10, 10);
+await page.locator('dialog').waitFor({state: 'hidden'});
 
 await page.evaluate(() => {
     const dialog = document.querySelector('dialog');

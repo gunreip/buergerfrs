@@ -60,7 +60,7 @@
             color="purple"
             variant="subtle"
         >
-            {{ __('admin.translation_list.modal_history.event') }}: {{ $eventFilter }}
+            {{ __('translation-workbench.event.event') }}: {{ $eventFilter }}
         </flux:badge>
     @endif
 

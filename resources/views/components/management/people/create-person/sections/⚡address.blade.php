@@ -25,13 +25,13 @@
             {{-- Address country --}}
             <flux:field class="col-span-2">
                 <x-ui.tooltip.trigger
-                    title="{{ __('management.people.create_person.sections.address.country') }}"
+                    title="{{ __('buergerfrs.country.country') }}"
                     field="addressCountryId"
                     text="{{ __('Please select the country for the address. This is important for correctly formatting the address and for any country-specific validations.') }}"
                     :required="$this->isRequiredField('addressCountryId')"
                 >
                     <flux:label for="create-person-address-country">
-                        {{ __('management.people.create_person.sections.address.country') }}
+                        {{ __('buergerfrs.country.country') }}
                         <x-ui.tooltip.badge-required :required="$this->isRequiredField('addressCountryId')" />
                     </flux:label>
                 </x-ui.tooltip.trigger>

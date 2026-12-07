@@ -9,7 +9,7 @@
     </dl>
     <flux:table container:class="mt-3 max-h-64 overflow-auto">
         <flux:table.columns>
-            <flux:table.column>{{ __('Finding') }}</flux:table.column>
+            <flux:table.column>{{ __('translation-workbench.finding.finding') }}</flux:table.column>
             <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
             <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
         </flux:table.columns>
@@ -34,5 +34,5 @@
             {{ __('Separate without copying values') }}
         </flux:button>
     @endif
-    <flux:error name="translationKeyValue" />
+
 </flux:callout>

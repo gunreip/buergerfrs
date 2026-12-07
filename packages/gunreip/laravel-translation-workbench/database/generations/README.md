@@ -1,9 +1,11 @@
 # Versionierte Arbeitsgeneration
 
-Aktueller Installationsstand: **Version 2**. Sie verwendet die unveränderten
-Definitionen aus `v1/` und ergänzt `v2/name-inventory.sql`. Vorhandene
-Version-1-Schemata werden nicht automatisch umgeschrieben oder als Version 2
-registriert; `verify()` weist einen abweichenden Versionsstand zurück.
+Aktueller Installationsstand: **Version 4**. Die Dateiprüfsummen der
+vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata der
+Versionen 2 und 3 anhand ihrer jeweiligen Manifestdateien. Der explizite
+Befehl `php artisan translation-workbench:upgrade-scan-schema --apply`
+ergänzt die fehlenden Schemaänderungen. Version 4 fügt Indizes für die
+Zuordnungshistorie und die Scan-Bestätigung je Fundstelle hinzu.
 
 `v1/` ist die zentrale PostgreSQL-Schemagrundlage der neuen Arbeitsgeneration.
 Sie ist **nicht** als automatisch laufende Laravel-Migration registriert.

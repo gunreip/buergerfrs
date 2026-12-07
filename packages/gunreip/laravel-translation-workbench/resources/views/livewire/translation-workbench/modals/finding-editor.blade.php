@@ -89,7 +89,7 @@
                         variant="outline"
                         wire:click="openWorkflowStatus({{ $selected }})"
                     >
-                        {{ __('Workflow status') }}
+                        {{ __('translation-workbench.workflow.workflow_status') }}
                     </flux:button>
                 </flux:button.group>
             </div>
@@ -401,7 +401,7 @@
 
                                     @if (empty($finding['suggested_key']))
                                         <flux:error>
-                                            {{ __('Capture inconsistency: this finding has no suggested key.') }}
+                                            {{ __('translation-workbench.finding.capture_inconsistency_this_finding_has_no_suggested_key') }}
                                         </flux:error>
                                     @endif
                                 </flux:field>
@@ -613,6 +613,10 @@
                                             class="ms-auto flex shrink-0 items-center gap-2"
                                             x-data
                                         >
+                                            @include(
+                                                'translation-workbench::livewire.translation-workbench.shared.translation-character-count',
+                                                ['field' => 'sourceLanguageValue']
+                                            )
                                             @if (($context['sourceText'] ?? ($finding['raw_literal'] ?? ($finding['suggested_literal'] ?? null))) !== null)
                                                 <flux:tooltip
                                                     :content="($context['sourceText'] ?? null) !== null ? __(
@@ -659,6 +663,7 @@
                                         wire:model="sourceLanguageValue"
                                         :placeholder="__('No English source text captured.')"
                                     />
+                                    {{-- @include('translation-workbench::livewire.translation-workbench.shared.translation-character-count', ['field' => 'sourceLanguageValue']) --}}
                                 </flux:field>
 
                                 <flux:field>
@@ -673,7 +678,6 @@
                                                             circle
                                                         />
                                                         {{ __('Target language') }}
-                                                        {{-- {{ __('Target language') }} · {{ $locale }} --}}
                                                     </flux:callout.text>
                                                 </flux:label>
                                                 <x-translation-workbench::ui.common.tooltip-content
@@ -707,6 +711,10 @@
                                                 }
                                             }"
                                         >
+                                            @include(
+                                                'translation-workbench::livewire.translation-workbench.shared.translation-character-count',
+                                                ['field' => 'value']
+                                            )
                                             <span
                                                 class="flex items-center"
                                                 x-cloak
@@ -792,7 +800,10 @@
                                         rows="3"
                                         :disabled="$finding['status'] !== 'active'"
                                     />
-
+                                    {{-- @include(
+                                        'translation-workbench::livewire.translation-workbench.shared.translation-character-count',
+                                        ['field' => 'value']
+                                    ) --}}
                                 </flux:field>
                             </flux:callout>
 
@@ -1410,10 +1421,10 @@
                                         <flux:table.column class="w-32">
                                             <flux:tooltip>
                                                 <flux:callout.heading class="ml-2">
-                                                    {{ __('Finding ID') }}
+                                                    {{ __('translation-workbench.finding.finding_id') }}
                                                 </flux:callout.heading>
                                                 <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('Finding ID')"
+                                                    :heading="__('translation-workbench.finding.finding_id')"
                                                     :text="__('The unique identifier of the finding.')"
                                                 />
                                             </flux:tooltip>
@@ -1538,10 +1549,10 @@
                                         <flux:table.column>
                                             <flux:tooltip>
                                                 <flux:callout.heading class="ml-2">
-                                                    {{ __('Event') }}
+                                                    {{ __('translation-workbench.event.event') }}
                                                 </flux:callout.heading>
                                                 <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('Event')"
+                                                    :heading="__('translation-workbench.event.event')"
                                                     :text="__(
                                                         'The type of event that occurred for this finding and its current key.',
                                                     )"
@@ -1624,7 +1635,7 @@
                                                         label-width="7rem"
                                                     >
                                                         <x-translation-workbench::ui.common.details.item
-                                                            :label="__('Event')"
+                                                            :label="__('translation-workbench.event.event')"
                                                             :item="__(
                                                                 [
                                                                     'source_rewrite_reconciled' =>

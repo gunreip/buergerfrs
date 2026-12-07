@@ -125,7 +125,7 @@
                                                 size="sm"
                                                 color="sky"
                                             >
-                                                {{ __('Dry run') }}
+                                                {{ __('translation-workbench.run.dry_run') }}
                                             </flux:badge>
                                         @endif
                                     </div>

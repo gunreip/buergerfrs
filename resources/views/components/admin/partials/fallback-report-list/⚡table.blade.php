@@ -5,7 +5,7 @@
 
     {{-- Card Header --}}
     <x-ui.headers.card
-        :title="__('layouts.sidebar.administration.fallback_reports')"
+        :title="__('buergerfrs.fallback.fallback_reports')"
         :description="__(
             'List of technical fallback events such as missing icons, missing config values or other recoverable UI fallbacks.',
         )"

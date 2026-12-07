@@ -13,9 +13,13 @@ const markup = execFileSync('php', ['-r', `
     @include("translation-workbench::livewire.translation-workbench.shared.submit-drafts")
     <div id="source-placeholders">
         @include("translation-workbench::livewire.translation-workbench.shared.translation-placeholders", ["field" => "sourceLanguageValue"])
+        <flux:textarea x-model="state.sourceLanguageValue" />
+        @include("translation-workbench::livewire.translation-workbench.shared.translation-character-count", ["field" => "sourceLanguageValue"])
     </div>
     <div id="target-placeholders">
         @include("translation-workbench::livewire.translation-workbench.shared.translation-placeholders", ["field" => "value"])
+        <flux:textarea x-model="state.value" />
+        @include("translation-workbench::livewire.translation-workbench.shared.translation-character-count", ["field" => "value"])
     </div>
 </flux:modal>
 <flux:toast.group><flux:toast /></flux:toast.group>
@@ -84,4 +88,16 @@ assert.deepEqual(await badges('target', 'Matching placeholder'), [':line', ':col
 assert.deepEqual(await badges('target', 'Missing source placeholder'), []);
 assert.deepEqual(errors, []);
 console.log('PASS: adjacent placeholders render individually and missing badges clear after editing');
+
+const sourceCount = page.locator('[data-translation-character-count="sourceLanguageValue"]');
+const targetCount = page.locator('[data-translation-character-count="value"]');
+await page.locator('#source-placeholders textarea').fill('e\u0301👩🏽‍💻\nA');
+assert.equal(await sourceCount.textContent(), '4');
+await page.locator('#target-placeholders textarea').fill('');
+assert.equal(await targetCount.textContent(), '0');
+await change({value: 'e\u0301👩🏽‍💻\nA'});
+assert.equal(await targetCount.textContent(), '4');
+assert.equal(await sourceCount.textContent(), '4');
+assert.deepEqual(errors, []);
+console.log('PASS: character counts react to input and draft updates and count combined Unicode characters');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

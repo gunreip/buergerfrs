@@ -237,7 +237,7 @@
                                     <code>2.75rem</code>
                                 </flux:table.cell>
                                 <flux:table.cell class="wrap-break-word whitespace-normal align-top">
-                                    {{ __('Radius of the two arcs in each case route.') }}
+                                    {{ __('translation-workbench.literal.radius_of_the_two_arcs_in_each_case_route') }}
                                 </flux:table.cell>
                             </flux:table.row>
                             <flux:table.row>

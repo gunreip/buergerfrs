@@ -209,7 +209,7 @@
                                     · {{ __('Obsolete') }} {{ number_format($obsoleteCount) }}
                                 @endif
                                 @if ($deletedCount > 0)
-                                    · {{ __('Deleted') }} {{ number_format($deletedCount) }}
+                                    · {{ __('translation-workbench.deleted.deleted') }} {{ number_format($deletedCount) }}
                                 @endif
                             </flux:badge>
                         @empty

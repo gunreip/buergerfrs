@@ -30,7 +30,7 @@
         </flux:field>
 
         <flux:field class="col-span-10 md:col-span-2">
-            <flux:label>{{ __('Namespace') }}</flux:label>
+            <flux:label>{{ __('translation-workbench.namespace.namespace') }}</flux:label>
             <flux:input.group>
                 <flux:input.group.prefix>
                     <flux:icon.folder-tree />
@@ -149,7 +149,7 @@
                     <x-ui.input.select-option
                         value="dynamic"
                         icon="zap"
-                    >{{ __('Dynamic') }}</x-ui.input.select-option>
+                    >{{ __('translation-workbench.dynamic.dynamic') }}</x-ui.input.select-option>
                     <x-ui.input.select-option
                         value="dynamic_multi"
                         icon="list-checks"

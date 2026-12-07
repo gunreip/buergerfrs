@@ -14,7 +14,6 @@
         </flux:button>
     </div> --}}
 
-    <flux:error name="selectedPublicationRevisions" />
 
 
     @include('translation-workbench::livewire.translation-workbench.tabs.publication.table')

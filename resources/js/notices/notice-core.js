@@ -51,6 +51,17 @@ document.addEventListener('livewire:navigating', () => clearNotices());
 // A visible popover outside a modal dialog is still inert. Keep the Flux host
 // inside the active dialog so real pointer/keyboard actions reach its buttons.
 const toastHomes = new Map();
+const guardedToastHosts = new WeakSet();
+
+function guardToastClicks(host) {
+    if (guardedToastHosts.has(host)) return;
+    guardedToastHosts.add(host);
+    host.addEventListener('click', event => {
+        if (event.composedPath().some(element => element instanceof Element && element.matches('[data-flux-toast-dialog]'))) {
+            event.stopPropagation();
+        }
+    });
+}
 
 function finishFadingToasts(host) {
     // Moving the host can cancel Flux's exit transition before transitionend.
@@ -69,6 +80,7 @@ function placeToastHosts() {
         }
     }
     for (const host of document.querySelectorAll('ui-toast-group')) {
+        guardToastClicks(host);
         if (!toastHomes.has(host)) {
             const home = document.createComment('Toast host');
             host.before(home);
@@ -92,6 +104,12 @@ function placeToastHosts() {
     }
 }
 window.addEventListener('toast-show', placeToastHosts, true);
+document.addEventListener('close', event => {
+    if (!(event.target instanceof HTMLDialogElement)) return;
+    const modal = event.target.closest('ui-modal[data-workbench-notice-form]');
+    const component = modal?.closest('[wire\\:id]');
+    if (component) clearNotices('workbench-form:' + component.getAttribute('wire:id') + ':' + modal.dataset.workbenchNoticeForm);
+}, true);
 new MutationObserver(records => {
     if (records.some(record => record.target instanceof HTMLDialogElement
         || [...record.removedNodes].some(node => node instanceof Element && (node.matches('dialog, ui-toast-group') || node.querySelector('dialog, ui-toast-group'))))) placeToastHosts();

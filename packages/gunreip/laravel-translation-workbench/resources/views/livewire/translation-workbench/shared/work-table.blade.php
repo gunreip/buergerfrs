@@ -8,12 +8,6 @@
         'complete' => __('Completed according to saved records'),
         'archived' => __('No active linked findings'),
     ];
-    $automaticWorkflowEligible =
-        $showAutomaticWorkflow ?? false
-            ? collect($workRows)
-                ->filter(fn($work) => $work['finding_id'] && !in_array($work['step'], ['archived', 'complete'], true))
-                ->keyBy('key_id')
-            : collect();
 @endphp
 
 {{-- Table --}}
@@ -27,10 +21,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading class="ml-2">
-                    {{ __('Key ID') }}
+                    {{ __('translation-workbench.key.key_id') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Key ID')"
+                    :heading="__('translation-workbench.key.key_id')"
                     :text="__(
                         'Database ID of the assigned translation key. Findings that share a key have the same Key ID.',
                     )"
@@ -234,7 +228,6 @@
                 @if ($showAutomaticWorkflow ?? false)
                     <flux:table.cell align="center">
                         <flux:checkbox
-                            wire:model.live="automaticWorkflowKeys"
                             :value="(string) $work['key_id']"
                             :aria-label="__('Include key #:key in the automatic workflow', ['key' => $work['key_id']])"
                             :disabled="!$automaticWorkflowEligible->has($work['key_id'])"
@@ -252,12 +245,12 @@
                                 wire:click="openWorkflowStatus({{ (int) $work['finding_id'] }})"
                                 wire:loading.attr="disabled"
                                 :disabled="!$work['finding_id']"
-                                :aria-label="__('Workflow status')"
+                                :aria-label="__('translation-workbench.workflow.workflow_status')"
                             >
                                 <flux:icon.queue-list size="5" />
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Workflow status')"
+                                :heading="__('translation-workbench.workflow.workflow_status')"
                                 :text="__(
                                     'View completed and outstanding steps for this finding and its assigned translation key.',
                                 )"
@@ -285,7 +278,7 @@
                                 wire:target="resumeWork"
                                 :disabled="!$work['finding_id']"
                             >
-                                {{ empty($work['open_publication']) && empty($work['open_source']) && in_array($work['step'], ['complete', 'archived'], true) ? __('Workflow status') : __('Continue working') }}
+                                {{ empty($work['open_publication']) && empty($work['open_source']) && in_array($work['step'], ['complete', 'archived'], true) ? __('translation-workbench.workflow.workflow_status') : __('Continue working') }}
                             </flux:button>
                         </flux:button.group>
                     </div>

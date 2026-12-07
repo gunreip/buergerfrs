@@ -27,7 +27,7 @@
         >
             @if ($sourceReplacementGroup === [])
                 <div class="group-has-data-source-all-assigned/replacement:block hidden">
-                    <flux:callout.heading>{{ __('Current selection') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.selection.current_selection') }}</flux:callout.heading>
                     <flux:callout.text>{{ __('All matching findings already use their assigned key in source.') }}
                     </flux:callout.text>
                     <div class="group-has-data-source-awaiting-scan/replacement:block hidden">
@@ -36,7 +36,7 @@
                     </div>
                 </div>
                 <div class="group-has-data-source-list-empty/replacement:block hidden">
-                    <flux:callout.heading>{{ __('Current selection') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.selection.current_selection') }}</flux:callout.heading>
                     <flux:callout.text>{{ __('No findings match the current filters.') }}</flux:callout.text>
                 </div>
             @endif
@@ -46,14 +46,14 @@
             ])>
                 @if ($sourceReplacementGroup !== [])
                     <flux:callout.heading>
-                        {{ __('Current selection') }}
+                        {{ __('translation-workbench.selection.current_selection') }}
                         <flux:icon.dot class="size-6" />
-                        {{ __('Key ID') }}
+                        {{ __('translation-workbench.key.key_id') }}
                         #{{ $sourceReplacementGroup['key_id'] }}
                     </flux:callout.heading>
                 @else
                     <flux:callout.heading>
-                        {{ __('Current selection') }}
+                        {{ __('translation-workbench.selection.current_selection') }}
                         <flux:callout.text class="uppercase">
                             {{ __('No selection performed') }}
                         </flux:callout.text>
@@ -157,9 +157,7 @@
 
     @include('translation-workbench::livewire.translation-workbench.tabs.source-replacement.filters')
 
-    <flux:error name="sourceReplacementGroup" />
 
-    <flux:error name="sourcePreview" />
 
     @include('translation-workbench::livewire.translation-workbench.tabs.source-replacement.group-check')
 

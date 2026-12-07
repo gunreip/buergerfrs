@@ -20,7 +20,7 @@
             <x-ui.button.show-hide
                 size="xs"
                 state="showMeta"
-                show-label="{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.show_overview') }}"
+                show-label="{{ __('translation-workbench.overview.show_overview') }}"
                 hide-label="{{ __('Hide overview') }}"
             />
         </div>
@@ -274,7 +274,7 @@
                                 color="sky"
                                 variant="subtle"
                             >
-                                {{ __('admin.translation_list.modal.namespace') }}: {{ $namespaceFilter }}
+                                {{ __('translation-workbench.namespace.namespace') }}: {{ $namespaceFilter }}
                             </flux:badge>
                         @endif
 

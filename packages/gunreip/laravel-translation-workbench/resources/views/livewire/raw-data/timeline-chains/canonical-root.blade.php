@@ -45,7 +45,7 @@
                         {{ __('translation-workbench.translation.translation_key') }}
                     </flux:table.column>
                     <flux:table.column>
-                        {{ __('Event') }}
+                        {{ __('translation-workbench.event.event') }}
                     </flux:table.column>
                     <flux:table.column>
                         {{ __('State') }}

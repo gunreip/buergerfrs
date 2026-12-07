@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="workflow-status"
     class="w-full max-w-4xl"
     name="workbench-workflow-status"
     wire:model="workflowStatusOpen"
@@ -11,7 +12,7 @@
                 size="xl"
             >
                 <flux:icon.workflow class="size-8 shrink-0" />
-                {{ __('Workflow status') }}
+                {{ __('translation-workbench.workflow.workflow_status') }}
             </flux:heading>
             @if (($workflowStatus['shared']['shared'] ?? 0) > 1)
                 <flux:badge
@@ -26,7 +27,6 @@
             @endif
         </div>
 
-        <flux:error name="workflowStatus" />
 
         @if ($workflowStatus)
             <flux:callout
@@ -37,7 +37,7 @@
                 <x-translation-workbench::ui.common.details class="mt-3">
                     <x-translation-workbench::ui.common.details.item
                         class="tabular-nums"
-                        :label="__('Finding ID')"
+                        :label="__('translation-workbench.finding.finding_id')"
                         :item="'#' . $workflowStatus['finding']['id']"
                     />
 

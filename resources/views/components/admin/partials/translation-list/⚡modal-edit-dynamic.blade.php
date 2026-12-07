@@ -116,7 +116,7 @@
 
                     <div class="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-sm">
                         <div>
-                            <span class="font-semibold">{{ __('admin.translation_list.modal.namespace') }}:</span>
+                            <span class="font-semibold">{{ __('translation-workbench.namespace.namespace') }}:</span>
                             <span class="ml-2">{{ $editingTranslationKey->namespace ?: '—' }}</span>
                         </div>
 

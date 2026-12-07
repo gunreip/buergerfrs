@@ -64,14 +64,11 @@ final class SourcePositionGroup
                 return [];
             }
             $occupants = $occupied[$position] ?? [];
-            $slice = array_slice($lines, max(0, $capture['source_line'] - 2), 3, true);
-            $nonBlank = array_filter($slice, static fn ($text) => trim($text) !== '');
-            $indent = $nonBlank === [] ? 0 : min(array_map(static fn ($text) => strspn($text, " \t"), $nonBlank));
             $current[$position] = ['line' => $capture['source_line'], 'column' => $capture['source_column'],
                 'context' => $capture['source_context']['context'],
-                'lines' => SourceOccurrenceCheck::previewLines(
-                    $slice, $capture['source_line'], $capture['source_column'], strlen($capture['raw_expression'] ?? ''), $indent,
-                ),
+                'attribute_name' => $capture['source_context']['blade_attribute']['name'] ?? null,
+                'field_binding' => $capture['source_context']['blade_attribute']['model'] ?? null,
+                'lines' => self::previewLines($lines, $capture['source_line'], $capture['source_column'], $capture['raw_expression']),
                 'occupants' => array_column($occupants, 'id'),
                 'confirmed' => array_column(array_filter($occupants, fn ($other) => $other['expression'] === $capture['raw_expression']), 'id')];
         }
@@ -102,7 +99,7 @@ final class SourcePositionGroup
         $history = collect((new FindingCaptureHistory($this->db))->forFindings(array_column($group['stored'], 'id')))
             ->groupBy('root');
         foreach ($group['stored'] as &$record) {
-            $record['snippet'] = null;
+            $record['lines'] = [];
             foreach ($history->get($record['id'], []) as $capture) {
                 $hash = $capture['capture_hash'];
                 if (! $hash) {
@@ -112,12 +109,20 @@ final class SourcePositionGroup
                     $snapshots[$hash] = $versions->lines($hash);
                 }
                 $lines = $snapshots[$hash];
-                if ($lines !== null && isset($lines[$capture['source_line'] - 1])) {
-                    $record['snippet'] = self::snippet($lines, $capture['source_line']);
-                    $record['snippet_finding'] = (int) $capture['id'];
-                    $record['snippet_position'] = $capture['source_line'].':'.$capture['source_column'];
-                    break;
+                $line = (int) $capture['source_line'];
+                $column = (int) $capture['source_column'];
+                $expression = $capture['raw_expression'];
+                if ($lines === null || !isset($lines[$line - 1]) || $column < 1 || $expression === '') {
+                    continue;
                 }
+                $captured = implode("\n", array_slice($lines, $line - 1, substr_count($expression, "\n") + 1));
+                if (substr($captured, $column - 1, strlen($expression)) !== $expression) {
+                    continue;
+                }
+                $record['lines'] = self::previewLines($lines, $line, $column, $expression);
+                $record['snippet_finding'] = (int) $capture['id'];
+                $record['snippet_position'] = $line.':'.$column;
+                break;
             }
         }
         unset($record);
@@ -125,14 +130,13 @@ final class SourcePositionGroup
         return $group;
     }
 
-    private static function snippet(array $lines, int $line): string
+    private static function previewLines(array $lines, int $line, int $column, string $expression): array
     {
-        $slice = array_slice($lines, max(0, $line - 2), 3, true);
+        $first = max(0, $line - 2);
+        $slice = array_slice($lines, $first, $line - $first + 1 + substr_count($expression, "\n"), true);
+        $nonBlank = array_filter($slice, static fn ($text) => trim($text) !== '');
+        $indent = $nonBlank === [] ? 0 : min(array_map(static fn ($text) => strspn($text, " \t"), $nonBlank));
 
-        return implode("\n", array_map(
-            static fn ($index, $text) => ($index + 1).' │ '.$text,
-            array_keys($slice),
-            $slice,
-        ));
+        return SourceOccurrenceCheck::previewLines($slice, $line, $column, strlen($expression), $indent);
     }
 }

@@ -114,13 +114,238 @@ class GenerationPublisher
                 }
                 $after = (new TranslationFileEditor)->sort($before);
                 $changed = $after !== $before;
+                $beforeHash = hash('sha256', $before);
                 if ($changed) {
-                    $this->write($path, $after, hash('sha256', $before));
+                    $this->write($path, $after, $beforeHash);
                 }
 
                 return ['directory' => $this->directory, 'path' => $path, 'actor' => $actor,
-                    'sha256' => hash('sha256', $after), 'changed' => $changed];
+                    'before_sha256' => $beforeHash, 'sha256' => hash('sha256', $after), 'changed' => $changed];
             });
+    }
+
+    public function reviewLanguageFileRemoval(string $path): array
+    {
+        return $this->languageFileRemovalEvidence($path, $this->path($path));
+    }
+
+    public function reviewLanguageEntryRemoval(string $path, array $keys): array
+    {
+        return $this->languageEntryRemovalEvidence($path, $keys, $this->bytes($path));
+    }
+
+    public function removeLanguageEntries(string $operation, string $path, array $keys, string $hash, string $scan, int $actor, string $reason, string $reasonLocale): array
+    {
+        $this->actor($actor, $reason);
+        if (!Str::isUuid($operation) || mb_strlen($reason) > 2000 || !preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D', $reasonLocale)) {
+            throw new RuntimeException(__('The removal request or its reason is invalid.'));
+        }
+        $target = $this->path($path);
+        $archivePath = '.removed/.workbench-removed-'.$operation.'.bak';
+        $archive = $this->directory.'/'.$archivePath;
+        $original = $afterHash = null;
+        $written = false;
+        $payload = [$this->directory, $path, $keys, $hash, $scan, $actor, $reason, $reasonLocale];
+
+        try {
+            return (new BaselineOperation($this->db))->run($operation, 'language_entries_removed', $payload,
+                function () use ($path, $target, $keys, $hash, $scan, $actor, $reason, $reasonLocale, $archivePath, $archive, &$original, &$afterHash, &$written) {
+                    $this->q('SELECT pg_advisory_xact_lock(hashtextextended(?,0))', ['publication-file:'.$target]);
+                    $this->db->exec('LOCK TABLE translation_workbench_findings, translation_workbench_key_findings,
+                        translation_workbench_scan_runs, translation_workbench_key_names IN SHARE MODE');
+                    if ($reserved = $this->q('SELECT run_id FROM translation_workbench_file_reservations WHERE path=?', [$path])->fetchColumn()) {
+                        throw new PublicationFileReserved($reserved, $path);
+                    }
+                    clearstatcache();
+                    $directory = dirname($archive);
+                    if (is_link($directory) || is_link($archive) || (file_exists($archive) && !is_file($archive))) {
+                        throw new RuntimeException(__('The language file backup location is unavailable.'));
+                    }
+                    $current = $this->bytes($path);
+                    $original = is_file($archive) ? file_get_contents($archive) : $current;
+                    if (!is_string($original) || $current === null || hash('sha256', $original) !== $hash) {
+                        throw new RuntimeException(__('The file, source usage, or scan changed. Review the removal again.'));
+                    }
+                    $review = $this->languageEntryRemovalEvidence($path, $keys, $original);
+                    if (!$review['ready'] || $review['scan'] !== $scan) {
+                        throw new RuntimeException($review['blocker'] ?? __('The file, source usage, or scan changed. Review the removal again.'));
+                    }
+                    $afterHash = hash('sha256', $review['bytes']);
+                    if ($current === $original) {
+                        $this->backupLanguageEntries($target, $archive, $original);
+                        $this->write($path, $review['bytes'], $hash);
+                        $written = true;
+                    } elseif ($current !== $review['bytes']) {
+                        throw new RuntimeException(__('The file, source usage, or scan changed. Review the removal again.'));
+                    }
+
+                    return ['directory' => $this->directory, 'path' => $path, 'archive' => $archivePath,
+                        'sha256' => $hash, 'after_sha256' => $afterHash, 'scan' => $scan, 'actor' => $actor, 'reason' => $reason,
+                        'reason_locale' => $reasonLocale, 'entries' => $review['entries']];
+                });
+        } catch (Throwable $error) {
+            if ($written) {
+                try {
+                    $this->write($path, $original, $afterHash);
+                } catch (Throwable $restoreError) {
+                    report($restoreError);
+                }
+            }
+            throw $error;
+        }
+    }
+
+    private function backupLanguageEntries(string $target, string $archive, string $original): void
+    {
+        if (is_file($archive)) {
+            return;
+        }
+        $directory = dirname($archive);
+        if ((!is_dir($directory) && !@mkdir($directory, 0777) && !is_dir($directory)) || is_link($directory)) {
+            throw new RuntimeException(__('The language file backup location is unavailable.'));
+        }
+        $temp = ReplacementFileAccess::temporary($archive, '.backup-');
+        try {
+            if (@file_put_contents($temp, $original) !== strlen($original)) {
+                throw new RuntimeException(__('The language file backup could not be written.'));
+            }
+            ReplacementFileAccess::permissions($temp, $target);
+            if (!@link($temp, $archive)) {
+                throw new RuntimeException(__('The language file backup could not be written.'));
+            }
+        } finally {
+            unlink($temp);
+        }
+    }
+
+    private function languageEntryRemovalEvidence(string $path, array $keys, ?string $original): array
+    {
+        if (!preg_match('~^(?!vendor/)([A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*)/([A-Za-z0-9_-]+)\.php$~D', $path, $parts)
+            || $original === null) {
+            throw new RuntimeException(__('Only readable project PHP language files can be reviewed for entry removal.'));
+        }
+        if ($keys === [] || !array_is_list($keys) || array_filter($keys, 'is_string') !== $keys
+            || count(array_unique($keys)) !== count($keys)) {
+            throw new RuntimeException(__('Select the translation keys to remove.'));
+        }
+        $plan = (new TranslationFileEditor)->removeEntries($original, $parts[2], $keys);
+        $active = $this->hasActiveLanguageKeyUsage($parts[2], $keys);
+        $freshness = app(ScanResultFreshness::class)->inspect();
+
+        return $plan + ['locale' => $parts[1], 'sha256' => hash('sha256', $original), 'scan' => $freshness['run'] ?? null,
+            'completed_at' => $freshness['completed_at'] ?? null, 'ready' => !$active && $freshness['reusable'],
+            'blocker' => $active ? __('A selected translation key or its parent group still has active source usage.')
+                : ($freshness['reusable'] ? null : $freshness['reason'])];
+    }
+
+    public function removeLanguageFile(string $operation, string $path, string $hash, string $scan, int $actor, string $reason, ?string $reasonLocale = null): array
+    {
+        $this->actor($actor, $reason);
+        if (!Str::isUuid($operation) || mb_strlen($reason) > 2000) {
+            throw new RuntimeException(__('The removal request or its reason is invalid.'));
+        }
+        if ($reasonLocale !== null && !preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D', $reasonLocale)) {
+            throw new RuntimeException(__('Choose a valid input language.'));
+        }
+        $payload = [$this->directory, $path, $hash, $scan, $actor, $reason];
+        if ($reasonLocale !== null) {
+            $payload[] = $reasonLocale;
+        }
+        $target = $this->path($path);
+        $archiveDirectory = $this->directory.'/.removed';
+        $archiveName = '.workbench-removed-'.$operation.'.bak';
+        $archive = $archiveDirectory.'/'.$archiveName;
+        $moved = false;
+        try {
+            return (new BaselineOperation($this->db))->run($operation, 'language_file_removed',
+                $payload,
+                function () use ($path, $hash, $scan, $actor, $reason, $reasonLocale, $target, $archiveDirectory, $archiveName, &$archive, &$moved) {
+                    $this->q('SELECT pg_advisory_xact_lock(hashtextextended(?,0))', ['publication-file:'.$target]);
+                    $this->db->exec('LOCK TABLE translation_workbench_findings, translation_workbench_key_findings,
+                        translation_workbench_scan_runs, translation_workbench_key_names IN SHARE MODE');
+                    if ($reserved = $this->q('SELECT run_id FROM translation_workbench_file_reservations WHERE path=?', [$path])->fetchColumn()) {
+                        throw new PublicationFileReserved($reserved, $path);
+                    }
+                    clearstatcache();
+                    if (is_link($archiveDirectory) || (file_exists($archiveDirectory) && !is_dir($archiveDirectory))) {
+                        throw new RuntimeException(__('The language file could not be moved to its backup location.'));
+                    }
+                    // A retry can finish an interrupted request after its atomic move.
+                    if (!file_exists($target) && !file_exists($archive) && !is_link($archive)) {
+                        $legacyArchive = dirname($target).'/'.$archiveName;
+                        if (is_file($legacyArchive) && !is_link($legacyArchive)) {
+                            $archive = $legacyArchive;
+                        }
+                    }
+                    $archived = !file_exists($target) && is_file($archive) && !is_link($archive);
+                    $review = $this->languageFileRemovalEvidence($path, $archived ? $archive : $target);
+                    if (!$review['ready'] || $review['scan'] !== $scan || $review['sha256'] !== $hash) {
+                        throw new RuntimeException(__('The file, source usage, or scan changed. Review the removal again.'));
+                    }
+                    if (!$archived) {
+                        if ((!is_dir($archiveDirectory) && !@mkdir($archiveDirectory, 0777) && !is_dir($archiveDirectory))
+                            || is_link($archiveDirectory) || file_exists($archive) || is_link($archive)
+                            || $this->hash($path) !== $hash || !@rename($target, $archive)) {
+                            throw new RuntimeException(__('The language file could not be moved to its backup location.'));
+                        }
+                        $moved = true;
+                        if (function_exists('opcache_invalidate')) {
+                            opcache_invalidate($target, true);
+                        }
+                    }
+
+                    return ['directory' => $this->directory, 'path' => $path, 'archive' => substr($archive, strlen($this->directory) + 1),
+                        'sha256' => $hash, 'scan' => $scan, 'actor' => $actor, 'reason' => $reason,
+                        'reason_locale' => $reasonLocale, 'key_count' => count($review['keys'])];
+                });
+        } catch (Throwable $error) {
+            if ($moved) {
+                if (@link($archive, $target)) {
+                    @unlink($archive);
+                } else {
+                    report(new RuntimeException('Language file removal backup could not be restored: '.$archive, previous: $error));
+                }
+            }
+            throw $error;
+        }
+    }
+
+    private function languageFileRemovalEvidence(string $path, string $source): array
+    {
+        if (!preg_match('~^(?!vendor/)([A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*)/([A-Za-z0-9_-]+)\.php$~D', $path, $parts)
+            || in_array($parts[2], config('translation-workbench.allowed_first_translation_key_segments', []), true)
+            || !is_file($source) || is_link($source) || ($hash = hash_file('sha256', $source)) === false) {
+            throw new RuntimeException(__('Only readable legacy PHP language files can be reviewed for removal.'));
+        }
+        [, $locale, $group] = $parts;
+        $keys = array_column((new BaselineValueReader)->phpFile($source, $locale, $group, $hash), 'key');
+        $active = $this->hasActiveLanguageKeyUsage($group, $keys);
+        $freshness = app(ScanResultFreshness::class)->inspect();
+
+        return ['sha256' => $hash, 'keys' => $keys, 'scan' => $freshness['run'] ?? null,
+            'completed_at' => $freshness['completed_at'] ?? null, 'ready' => !$active && $freshness['reusable'],
+            'blocker' => $active ? __('The file still has active source usage.') : ($freshness['reusable'] ? null : $freshness['reason'])];
+    }
+
+    private function hasActiveLanguageKeyUsage(string $group, array $keys): bool
+    {
+        $lookup = [$group => true];
+        foreach ($keys as $key) {
+            while (!isset($lookup[$key])) {
+                $lookup[$key] = true;
+                $key = substr($key, 0, strrpos($key, '.'));
+            }
+        }
+        return (bool) $this->q("WITH relevant_keys AS (SELECT jsonb_array_elements_text(?::jsonb) AS name)
+            SELECT EXISTS (
+            SELECT 1 FROM translation_workbench_findings f
+            LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+            LEFT JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
+            WHERE f.status='active' AND (
+                f.raw_source_code_literal IN (SELECT name FROM relevant_keys)
+                OR (n.namespace='' AND n.full_name IN (SELECT name FROM relevant_keys))
+            )
+        )", [json_encode(array_keys($lookup), JSON_THROW_ON_ERROR)])->fetchColumn();
     }
 
     public function publish(string $run, string $expected, ?callable $fault = null): array
@@ -289,21 +514,27 @@ class GenerationPublisher
     private function destination(array $context): array
     {
         if ($context['namespace'] !== '') {
-            throw new RuntimeException('Namespace publication requires an explicit loader-root mapping');
+            throw new RuntimeException($this->publicationRevisionLabel($context).' '.__('Namespace “:namespace” requires an explicit loader-root mapping.', ['namespace' => $context['namespace']]));
         }
         if ($issue = TranslationKeySegments::configured()->publicationIssue($context['full_name'])) {
-            throw new InvalidPublicationKey($issue['heading'], __('Revision #:revision (:locale) · :key', [
-                'revision' => $context['revision_id'], 'locale' => $context['locale'], 'key' => $context['full_name'],
-            ]).' '.$issue['hint'].' '.__('Update the key assignment in Edit finding.'), (int) $context['key_id']);
+            throw new InvalidPublicationKey($issue['heading'],
+                $this->publicationRevisionLabel($context).' '.$issue['hint'].' '.__('Update the key assignment in Edit finding.'),
+                (int) $context['key_id']);
         }
         return $this->fileEntry($context);
     }
 
+    private function publicationRevisionLabel(array $context): string
+    {
+        return __('Revision #:revision (:locale) · :key', [
+            'revision' => $context['revision_id'], 'locale' => $context['locale'], 'key' => $context['full_name'],
+        ]);
+    }
+
     private function fileEntry(array $context): array
     {
-        if (! preg_match('/^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*$/D', $context['locale'])
-            || ! preg_match('/^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z_][A-Za-z0-9_-]*){2,}$/D', $context['full_name'])) {
-            throw new RuntimeException('Unsupported publication key or locale');
+        if (! preg_match('/^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)*$/D', $context['locale'])) {
+            throw new RuntimeException($this->publicationRevisionLabel($context).' '.__('This locale cannot be used as a language directory name.'));
         }
         $name = $context['kind'] === 'option'
             ? TranslationWorkbenchOption::key($context['full_name'], $context['option_identity'])

@@ -17,7 +17,7 @@
             <x-ui.button.show-hide
                 size="xs"
                 state="showMeta"
-                show-label="{{ __('Show overview') }}"
+                show-label="{{ __('translation-workbench.overview.show_overview') }}"
                 hide-label="{{ __('Hide overview') }}"
             />
         </div>

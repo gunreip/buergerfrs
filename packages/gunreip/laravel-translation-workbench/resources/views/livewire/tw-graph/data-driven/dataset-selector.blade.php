@@ -12,15 +12,16 @@
         <div class="grid grid-cols-4 gap-3">
 
             <flux:input.group>
-                <flux:select wire:model="datasetIdType" :aria-label="__('ID type')">
+                <flux:select wire:model.live="datasetIdType" :invalid="$errors->has('datasetIdType')" :aria-label="__('ID type')">
                     <flux:select.option value="dataset">{{ __('Dataset ID') }}</flux:select.option>
-                    <flux:select.option value="finding">{{ __('Finding ID') }}</flux:select.option>
-                    <flux:select.option value="key">{{ __('Key ID') }}</flux:select.option>
+                    <flux:select.option value="finding">{{ __('translation-workbench.finding.finding_id') }}</flux:select.option>
+                    <flux:select.option value="key">{{ __('translation-workbench.key.key_id') }}</flux:select.option>
                 </flux:select>
 
                 <flux:input
                     {{-- type="number" --}}
-                    wire:model="datasetIdInput"
+                    wire:model.live.debounce.300ms="datasetIdInput"
+                    :invalid="$errors->has('datasetIdInput')"
                     {{-- min="1" --}}
                     {{-- step="1" --}}
                     clearable
@@ -43,8 +44,6 @@
                     {{ __('Load dataset') }}
                 </flux:button>
             </flux:input.group>
-            <flux:error name="datasetIdInput" />
-            <flux:error name="datasetIdType" />
 
             @if (!empty($datasetHistory))
                 <div class="col-span-2 w-full">

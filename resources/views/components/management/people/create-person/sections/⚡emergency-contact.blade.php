@@ -101,13 +101,13 @@
             {{-- Emergency contact phone --}}
             <flux:field>
                 <x-ui.tooltip.trigger
-                    title="{{ __('Phone') }}"
+                    title="{{ __('buergerfrs.phone.phone') }}"
                     field="emergencyContactPhone"
                     text="{{ __('Please enter the phone number of the emergency contact. This is important for correctly identifying the person\'s emergency contact and for any phone-specific validations.') }}"
                     :required="$this->isRequiredField('emergencyContactPhone')"
                 >
                     <flux:label for="create-person-emergency-contact-phone">
-                        {{ __('Phone') }}
+                        {{ __('buergerfrs.phone.phone') }}
                         <x-ui.tooltip.badge-required :required="$this->isRequiredField('emergencyContactPhone')" />
                     </flux:label>
                 </x-ui.tooltip.trigger>

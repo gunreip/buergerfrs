@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="shared-findings"
     class="max-w-9/10 w-full"
     name="workbench-shared-findings"
     wire:model="sharedOpen"
@@ -101,8 +102,6 @@
                 </flux:callout>
             @endif
 
-            <flux:error name="sharedAssignment" />
-            <flux:error name="sharedSelection" />
 
             <flux:callout color="amber">
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -146,7 +145,7 @@
                                 wire:click="sortSharedFindings('finding')"
                             >
                                 <flux:callout.text class="ml-2">
-                                    {{ __('Finding') }}
+                                    {{ __('translation-workbench.finding.finding') }}
                                 </flux:callout.text>
                             </flux:table.column>
                             {{-- Table Header Column Literal --}}
@@ -408,17 +407,12 @@
                                 </flux:tooltip>
                             @endunless
 
-                            <flux:error
-                                class="mt-0! min-w-0 truncate"
-                                name="sharedReason"
-                                :title="$errors->first('sharedReason')"
-                            />
-
                             <flux:select
                                 variant="listbox"
                                 searchable
                                 clearable
                                 wire:model.live="sharedReason"
+                                :invalid="$errors->has('sharedReason')"
                                 :disabled="!$canAddSharedFindings"
                                 x-data="{ reasonSearch: '' }"
                             >

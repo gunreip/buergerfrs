@@ -66,7 +66,7 @@
                 <flux:select.option value="finding">{{ __('Finding history') }}</flux:select.option>
             </flux:select>
             @if ($graphScope === 'finding')
-                <flux:select wire:model.live="graphFindingId" :label="__('Finding ID')" class="max-w-xs">
+                <flux:select wire:model.live="graphFindingId" :label="__('translation-workbench.finding.finding_id')" class="max-w-xs">
                     <flux:select.option value="">{{ __('Root finding') }} #{{ $mainRow['root_finding_id'] }}</flux:select.option>
                     @foreach ($findingIds as $findingOption)
                         <flux:select.option :value="$findingOption">Finding #{{ $findingOption }}</flux:select.option>

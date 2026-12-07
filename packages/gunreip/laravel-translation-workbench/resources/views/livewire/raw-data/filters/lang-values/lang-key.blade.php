@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/lang-values/lang-key.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Lang key') }}</flux:label>
+    <flux:label>{{ __('translation-workbench.key.lang_key') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.key-round />

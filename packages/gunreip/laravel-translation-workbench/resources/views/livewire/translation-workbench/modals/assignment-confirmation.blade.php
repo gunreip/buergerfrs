@@ -8,6 +8,7 @@
 @endphp
 {{-- TODO: Modal width!!! --}}
 <flux:modal
+    data-workbench-notice-form="assignment-confirmation"
     class="w-full max-w-5xl"
     name="generation-assignment-confirmation"
     wire:model="confirmOpen"
@@ -50,7 +51,7 @@
                 <x-translation-workbench::ui.common.details>
                     <x-translation-workbench::ui.common.details.item
                         class="break-all"
-                        :label="__('Finding ID')"
+                        :label="__('translation-workbench.finding.finding_id')"
                         :item="'#' . $selected"
                     />
                 </x-translation-workbench::ui.common.details>
@@ -106,7 +107,6 @@
         >
         </flux:callout>
 
-        <flux:error name="assignment" />
 
         <div class="flex justify-end">
             <flux:button.group>

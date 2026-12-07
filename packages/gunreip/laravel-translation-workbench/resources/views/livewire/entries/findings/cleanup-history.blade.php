@@ -11,7 +11,7 @@
     >
         <flux:callout.heading>
             <span class="inline-flex items-center gap-2">
-                <span>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.cleanup_history') }}</span>
+                <span>{{ __('translation-workbench.history.cleanup_history') }}</span>
                 <flux:badge
                     size="sm"
                     color="{{ $cleanupRows->isEmpty() ? 'zinc' : 'green' }}"
@@ -31,15 +31,15 @@
         <flux:table.columns>
             {{-- Table Column Event --}}
             <flux:table.column class="w-24">
-                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.event') }}
+                {{ __('translation-workbench.event.event') }}
             </flux:table.column>
             {{-- Table Column Locales --}}
             <flux:table.column class="w-28">
-                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.locales') }}
+                {{ __('translation-workbench.locales.locales') }}
             </flux:table.column>
             {{-- Table Column Namespace --}}
             <flux:table.column class="w-36">
-                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.namespace') }}
+                {{ __('translation-workbench.namespace.namespace') }}
             </flux:table.column>
             {{-- Table Column Translation Key --}}
             <flux:table.column>
@@ -47,11 +47,11 @@
             </flux:table.column>
             {{-- Table Column Outcome --}}
             <flux:table.column>
-                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.outcome') }}
+                {{ __('translation-workbench.outcome.outcome') }}
             </flux:table.column>
             {{-- Table Column Lang Key --}}
             <flux:table.column>
-                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.lang_key') }}
+                {{ __('translation-workbench.key.lang_key') }}
             </flux:table.column>
             {{-- Table Column Removed Value --}}
             <flux:table.column>
@@ -80,7 +80,7 @@
                                     size="sm"
                                     color="amber"
                                 >
-                                    {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.derived') }}
+                                    {{ __('translation-workbench.derived.derived') }}
                                 </flux:badge>
                             @else
                                 @foreach ($row['event_ids'] as $eventId)
@@ -130,7 +130,7 @@
 
                             @if ($row['moved_to_translation_key'])
                                 <div class="wrap-anywhere max-w-lg text-wrap text-xs text-sky-600 dark:text-sky-400">
-                                    <span class="font-medium">{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.moved_to') }}:</span>
+                                    <span class="font-medium">{{ __('translation-workbench.moved.moved_to') }}:</span>
                                     <span class="font-mono">{{ $row['moved_to_translation_key'] }}</span>
                                 </div>
                             @endif
@@ -143,7 +143,7 @@
                                 size="sm"
                                 color="{{ $row['outcome'] === 'moved' ? 'sky' : 'green' }}"
                             >
-                                {{ $row['outcome'] === 'moved' ? __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.moved') : __('ui.remove.removed.removed') }}
+                                {{ $row['outcome'] === 'moved' ? __('translation-workbench.moved.moved') : __('ui.remove.removed.removed') }}
                             </flux:badge>
                         </div>
                     </flux:table.cell>
@@ -173,7 +173,7 @@
                                                 size="sm"
                                                 color="zinc"
                                             >
-                                                {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.array_value') }}
+                                                {{ __('translation-workbench.value.array_value') }}
                                                 ({{ number_format(count($localeRow['old_value'])) }})
                                             </flux:badge>
                                         @else

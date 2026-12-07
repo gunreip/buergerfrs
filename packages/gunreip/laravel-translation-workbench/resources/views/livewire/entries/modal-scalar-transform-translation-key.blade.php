@@ -88,7 +88,7 @@
                 <flux:callout.heading>{{ __('Current target path') }}</flux:callout.heading>
                 <flux:callout.text>
                     <div class="wrap-anywhere font-mono">
-                        {{ $targetPath ?: __('Empty') }}
+                        {{ $targetPath ?: __('buergerfrs.empty.empty') }}
                     </div>
                 </flux:callout.text>
             </flux:callout>

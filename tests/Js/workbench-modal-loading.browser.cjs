@@ -4,16 +4,69 @@ const fs = require('fs');
 const assert = require('assert/strict');
 const { execFileSync } = require('child_process');
 const root = require('path').resolve(__dirname, '../..');
-const markup = execFileSync('php', ['-r', `require 'vendor/autoload.php'; $app=require 'bootstrap/app.php'; $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); echo Illuminate\\Support\\Facades\\Blade::render('<flux:modal name="loading-test" class="w-full max-w-xl"><x-translation-workbench::ui.common.modal-loading :labels="$labels" :immediate="$immediate" /><div id="content" class="h-64"><flux:heading>Editor</flux:heading><flux:button id="save">Save</flux:button></div></flux:modal><flux:modal name="fallback-test"><x-translation-workbench::ui.common.modal-loading target="createWorkflowReason" /></flux:modal>', ['labels' => ['saveDraft' => 'Saving draft', 'confirmAssignment' => 'Checking assignment', 'selectedSubLanguages' => 'Loading variants'], 'immediate' => ['saveDraft', 'confirmAssignment']]);`], { cwd: root, encoding: 'utf8' });
+const markup = execFileSync('php', ['-r', `
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
+$app->setLocale('en');
+view()->share('errors', new Illuminate\\Support\\ViewErrorBag);
+echo Illuminate\\Support\\Facades\\Blade::render(<<<'BLADE'
+<flux:modal name="loading-test" class="w-full max-w-xl">
+    <x-translation-workbench::ui.common.modal-loading :labels="$labels" :immediate="$immediate" />
+    <div id="content" class="h-64">
+        <flux:heading>Editor</flux:heading>
+        <input id="reason" wire:model.live="reason">
+        <flux:button id="save" wire:click="saveDraft">Save</flux:button>
+        <flux:button id="review" wire:click="confirmAssignment">Review</flux:button>
+        <flux:select x-data="{ reasonSearch: '' }" variant="listbox" searchable placeholder="Choose a reason">
+            <x-slot name="search"><flux:select.search x-model="reasonSearch" /></x-slot>
+            <flux:select.option.create wire:click="openWorkflowReason('sourcePositionReason', reasonSearch)" wire:target="openWorkflowReason">
+                Create a reason
+            </flux:select.option.create>
+        </flux:select>
+    </div>
+    <flux:toast.group position="top end" expanded><flux:toast /></flux:toast.group>
+</flux:modal>
+<flux:modal name="fallback-test" wire:model="workflowReasonOpen">
+    <x-translation-workbench::ui.common.modal-loading target="createWorkflowReason" />
+</flux:modal>
+BLADE, [
+    'labels' => ['saveDraft' => 'Saving draft', 'confirmAssignment' => 'Checking assignment',
+        'selectedSubLanguages' => 'Loading variants', 'openWorkflowReason' => 'Loading workflow reasons'],
+    'immediate' => ['saveDraft', 'confirmAssignment', 'openWorkflowReason'],
+]);
+`], { cwd: root, encoding: 'utf8' });
+async function expectRequest(requests) {
+    for (let attempt = 0; attempt < 100 && !requests.length; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.ok(requests.length, 'Expected a Livewire request');
+}
 (async () => {
     const browser = await chromium.launch({ headless: true });
     try {
         const page = await browser.newPage();
+        page.setDefaultTimeout(6000);
         const manifest = JSON.parse(fs.readFileSync(root + '/public/build/manifest.json'));
-        await page.route('https://loading.test/**', route => {
+        const requests = [];
+        const snapshot = JSON.stringify({ data: { reason: '', workflowReasonOpen: false }, memo: { id: 'loading-fixture', name: 'loading-fixture', children: [] } });
+        const component = `<main x-data="{}" wire:id="loading-fixture" wire:snapshot='${snapshot}' wire:effects="{}">${markup}</main>`;
+        await page.route('https://loading.test/**', async route => {
             const name = new URL(route.request().url()).pathname;
+            if (name === '/update') {
+                const payload = route.request().postDataJSON();
+                await new Promise(resolve => requests.push({ payload, resolve }));
+                return route.fulfill({ json: { components: payload.components.map(entry => {
+                    const updated = JSON.parse(entry.snapshot);
+                    Object.assign(updated.data, entry.updates);
+                    if (entry.calls.some(call => call.method === 'openWorkflowReason')) {
+                        updated.data.workflowReasonOpen = true;
+                    }
+                    return { snapshot: JSON.stringify(updated), effects: { html: component, returns: entry.calls.map(() => null) } };
+                }), assets: [] } });
+            }
             const files = { '/app.css': 'public/build/' + manifest['resources/css/app.css'].file, '/flux.js': 'vendor/livewire/flux-pro/dist/flux.js', '/livewire.js': 'vendor/livewire/livewire/dist/livewire.js' };
-            return route.fulfill(files[name] ? { contentType: name.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(root + '/' + files[name], 'utf8') } : { contentType: 'text/html; charset=utf-8', body: `<html><head><link rel="stylesheet" href="/app.css"></head><body>${markup}<script src="/flux.js"></script><script src="/livewire.js" data-csrf="test" data-update-uri="/update"></script><script>Livewire.interceptMessage = callback => { window.trackLoading = callback; return () => {}; }; Livewire.interceptAction = callback => { window.trackAction = callback; return () => {}; };</script></body></html>` });
+            return route.fulfill(files[name] ? { contentType: name.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(root + '/' + files[name], 'utf8') } : { contentType: 'text/html; charset=utf-8', body: `<html><head><link rel="stylesheet" href="/app.css"></head><body>${name === '/real-actions' ? component : markup}<script src="/flux.js"></script><script src="/livewire.js" data-csrf="test" data-update-uri="/update"></script>${name === '/real-actions' ? '' : '<script>Livewire.interceptMessage = callback => { window.trackLoading = callback; return () => {}; }; Livewire.interceptAction = callback => { window.trackAction = callback; return () => {}; };</script>'}</body></html>` });
         });
         await page.goto('https://loading.test/');
         const dialog = page.locator('dialog[data-modal="loading-test"]');
@@ -30,6 +83,9 @@ const markup = execFileSync('php', ['-r', `require 'vendor/autoload.php'; $app=r
         const before = await page.locator('#content').boundingBox();
         // Apply precisely the classes toggled by wire:loading; avoid any server write.
         await loader.evaluate(el => { el.classList.remove('hidden'); el.classList.add('block'); });
+        await page.waitForFunction(() => document.querySelector('#content').inert);
+        assert.equal(await dialog.locator('ui-toast-group').evaluate(host => host.inert), false,
+            'Loading must leave the toast controls available');
         const result = await loader.evaluate(el => {
             const overlay = el.getBoundingClientRect();
             const content = document.querySelector('#content').getBoundingClientRect();
@@ -38,7 +94,7 @@ const markup = execFileSync('php', ['-r', `require 'vendor/autoload.php'; $app=r
                 overlay: overlay.toJSON(), content: content.toJSON(), dialogStyle: el.closest('dialog').getAttribute('style'), style: el.getAttribute('style') };
         });
         assert.ok(result.inside && result.covers && result.onTop, JSON.stringify(result));
-        assert.equal(result.targets, 'saveDraft, confirmAssignment, selectedSubLanguages');
+        assert.equal(result.targets, 'saveDraft, confirmAssignment, selectedSubLanguages, openWorkflowReason');
         assert.deepEqual(await page.locator('#content').boundingBox(), before, 'Loading must not shift content');
         const labels = await loader.evaluate(async overlay => {
             const label = overlay.querySelector('[x-text="loadingText"]');
@@ -165,6 +221,62 @@ const markup = execFileSync('php', ['-r', `require 'vendor/autoload.php'; $app=r
         const fallbackBackground = await fallbackCard.evaluate(background);
         assert.notEqual(fallbackBackground, 'rgba(0, 0, 0, 0)');
         assert.equal(fallbackBackground, await loader.locator('[data-lazy-indicator-card]').evaluate(background));
-        console.log('PASS: modal loading labels and scroll/resize coverage, including click blocking after a morph');
+        await page.goto('https://loading.test/real-actions');
+        await dialog.evaluate(el => el.showModal());
+        const reason = dialog.locator('#reason');
+        for (const [id, action, label] of [
+            ['save', 'saveDraft', 'Saving draft'],
+            ['review', 'confirmAssignment', 'Checking assignment'],
+        ]) {
+            await reason.fill(action);
+            await expectRequest(requests);
+            const update = requests.shift();
+            assert.deepEqual(update.payload.components[0].updates, { reason: action });
+            const button = dialog.locator('#' + id);
+            await button.evaluate(el => {
+                el.addEventListener('click', () => {
+                    el.dataset.loadingAtClick = String(el.closest('dialog')
+                        .hasAttribute('data-workbench-immediate-loading'));
+                }, { capture: true, once: true });
+            });
+            await button.click();
+
+            assert.equal(await button.getAttribute('data-loading-at-click'), 'true');
+            await loader.waitFor({ state: 'visible', timeout: 1000 });
+            assert.equal(await loader.locator('[x-text="loadingText"]').textContent(), label);
+            assert.equal(requests.length, 0, 'The action must still be queued behind the live field update');
+            update.resolve();
+
+            await expectRequest(requests);
+            const click = requests.shift();
+            assert.equal(click.payload.components[0].calls[0].method, action);
+            assert.equal(await loader.isVisible(), true, 'The loader must survive the preceding response morph');
+            assert.equal(await loader.locator('[x-text="loadingText"]').textContent(), label);
+            click.resolve();
+            await loader.waitFor({ state: 'hidden' });
+            assert.equal(await dialog.locator('#content').evaluate(el => el.inert), false);
+        }
+        await dialog.locator('[data-flux-select-button]').click();
+        await dialog.locator('[data-flux-select-search] input, input[data-flux-select-search]').fill('Position verified');
+        const create = dialog.getByText('Create a reason', { exact: true });
+        await create.evaluate(el => {
+            const option = el.closest('[data-flux-option-create]');
+            option.addEventListener('click', () => {
+                option.dataset.loadingAtClick = String(option.closest('dialog').hasAttribute('data-workbench-immediate-loading'));
+            }, { capture: true, once: true });
+        });
+        await create.click();
+        assert.equal(await create.evaluate(el => el.closest('[data-flux-option-create]').dataset.loadingAtClick), 'true');
+        await expectRequest(requests);
+        const opening = requests.shift();
+        assert.deepEqual(opening.payload.components[0].calls[0].params, ['sourcePositionReason', 'Position verified']);
+        await loader.waitFor({ state: 'visible' });
+        assert.equal(await loader.locator('[x-text="loadingText"]').textContent(), 'Loading workflow reasons');
+        assert.equal(await fallbackModal.isVisible(), false);
+        opening.resolve();
+        await fallbackModal.waitFor({ state: 'visible' });
+        await loader.waitFor({ state: 'hidden' });
+
+        console.log('PASS: modal loading covers scrolled dialogs and real clicks show feedback before queued Livewire actions are sent');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error.message); process.exit(1); });

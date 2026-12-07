@@ -1,6 +1,9 @@
 <?php
 
 use Gunreip\TranslationWorkbench\Generation\SourceOccurrenceCheck;
+use Tests\TestCase;
+
+uses(TestCase::class);
 
 it('distinguishes position evidence without assigning a successor', function () {
     $check = new SourceOccurrenceCheck;
@@ -19,6 +22,35 @@ it('handles CRLF byte positions and missing expressions', function () {
     $check = new SourceOccurrenceCheck;
     expect($check->compare(['raw_expression' => 'abc', 'source_line' => 2, 'source_column' => 3], "x\r\n  abc")['state'])->toBe('position_confirmed')
         ->and($check->compare(['raw_expression' => '', 'source_line' => 0, 'source_column' => 0], 'abc')['state'])->toBe('expression_missing');
+});
+
+it('finds moved calls when formatting splits their replacement arguments across lines', function () {
+    $root = sys_get_temp_dir().'/source-format-'.bin2hex(random_bytes(6));
+    mkdir($root);
+    $path = 'example.blade.php';
+    $original = <<<'PHP'
+        __('ui.findings.open', ['key' => $entry['key']])
+        PHP;
+    $reformatted = str_replace(', [', ",\n    [", $original);
+    file_put_contents($root.'/'.$path, "\n<x-example :aria-label=\"$reformatted\" />\n"
+        ."<x-example :aria-label=\"$reformatted\" />\n"
+        ."{{-- <x-example :aria-label=\"$reformatted\" /> --}}\n");
+    try {
+        $finding = [
+            'path' => $path, 'source_line' => 1, 'source_column' => 23,
+            'raw_expression' => $original, 'raw_source_code_literal' => 'ui.findings.open', 'raw_literal' => null,
+        ];
+        $comparison = (new SourceOccurrenceCheck)->inspect($finding, $root, includeChangedCalls: true);
+
+        expect($comparison['state'])->toBe('changed_matches')
+            ->and(array_column($comparison['positions'], 'line'))->toBe([2, 4])
+            ->and(array_column($comparison['positions'], 'column'))->toBe([25, 25])
+            ->and(array_column($comparison['positions'], 'change'))->toBe(['reformatted', 'reformatted'])
+            ->and(array_column($comparison['positions'], 'expression'))->toBe([$reformatted, $reformatted]);
+    } finally {
+        unlink($root.'/'.$path);
+        rmdir($root);
+    }
 });
 
 it('checks a source replacement group including shared files and unavailable sources without writes', function () {

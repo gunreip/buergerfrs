@@ -2,7 +2,7 @@
     <x-slot name="keyId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Key ID')"
+                :heading="__('translation-workbench.key.key_id')"
                 :text="__('Show publication tasks for this exact translation key ID. Enter the database ID of the key, not a finding or revision ID. Clear the field to show all keys.')"
             />
             <flux:input.group>
@@ -14,7 +14,7 @@
                     copyable
                     inputmode="numeric"
                     wire:model.live.debounce.300ms="publicationKeyId"
-                    :placeholder="__('Key ID')"
+                    :placeholder="__('translation-workbench.key.key_id')"
                 />
             </flux:input.group>
         </flux:field>

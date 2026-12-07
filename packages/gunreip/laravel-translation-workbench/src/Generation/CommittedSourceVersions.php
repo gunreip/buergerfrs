@@ -14,13 +14,6 @@ final class CommittedSourceVersions
 
     public function __construct(private string $root, private string $path) {}
 
-    public function headSnapshot(): array
-    {
-        $bytes = $this->git(['cat-file', 'blob', 'HEAD:'.$this->path]);
-
-        return $bytes === null ? [] : ['hash' => hash('sha256', $bytes), 'lines' => explode("\n", $bytes)];
-    }
-
     public function lines(string $hash): ?array
     {
         if ($this->blobs === null) {

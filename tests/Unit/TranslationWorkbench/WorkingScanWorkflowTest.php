@@ -55,6 +55,28 @@ it('requires a fresh confirmation when a background scan finds a changed preview
         ->and($coordinator->status($id, 7)['preview']['fingerprint'])->toBe('fresh');
 });
 
+it('saves a direct background scan under the ID used to track its results', function () {
+    config(['cache.default' => 'array']);
+    $coordinator = new ScanRunCoordinator;
+    $id = (string) Str::uuid();
+    $target = ['database' => 'isolated'];
+    Cache::put($coordinator->key($id), [
+        'actor' => 7, 'target' => $target, 'state' => 'queued_apply', 'direct_save' => true,
+    ], 60);
+    Auth::shouldReceive('onceUsingId')->with(7)->once()->andReturn(true);
+    $access = Mockery::mock(TranslationWorkbenchEditorAccess::class);
+    $access->shouldReceive('authorize')->once();
+    app()->instance(TranslationWorkbenchEditorAccess::class, $access);
+    $service = Mockery::mock(WorkingScanService::class);
+    $service->shouldReceive('target')->once()->andReturn($target);
+    $service->shouldReceive('scanAndSave')->once()->with($target, 7, Mockery::type('callable'), $id)
+        ->andReturn(['state' => 'complete', 'result' => ['scan' => $id], 'counts' => []]);
+
+    (new RunWorkbenchScan($id, true))->handle($service, $coordinator);
+
+    expect($coordinator->status($id, 7))->toMatchArray(['state' => 'complete', 'result' => ['scan' => $id]]);
+});
+
 it('reports file-based scan progress without changing the reconciliation plan', function () {
     $directory = storage_path('framework/testing/scan-progress-'.uniqid());
     Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
@@ -284,15 +306,15 @@ it('distinguishes displaced Blade echoes that share both neighbours by unique pr
     }
 });
 
-it('pairs repeated moved calls by their distinct captured Blade contexts', function () {
+it('pairs repeated moved calls by their distinct captured Blade contexts', function (string $context, string $markup) {
     $directory = storage_path('framework/testing/scan-blade-context-'.uniqid());
     Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
     try {
         $path = substr($directory, strlen(base_path()) + 1).'/file.blade.php';
-        file_put_contents(base_path($path), "<x-example :heading=\"__('Compare source')\" />\n{{ __('Compare source') }}");
+        file_put_contents(base_path($path), $markup."\n{{ __('Compare source') }}");
         config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
         $old = [];
-        foreach (['blade_echo', 'blade_bound_attribute'] as $index => $role) {
+        foreach (['blade_echo', $context] as $index => $role) {
             $old[] = ['id' => $index + 1, 'source_line' => 10 + $index, 'source_column' => 4,
                 'raw_expression' => "__('Compare source')", 'path' => $path, 'captured_context' => $role];
         }
@@ -300,7 +322,8 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
         $planner = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
         $moves = $planner->build($scanner, [$path], $old)['files'][$path]['moved'];
         expect(array_column(array_column($moves, 'capture'), 'source_line'))->toBe([2, 1])
-            ->and(array_column(array_column($moves, 'evidence'), 'method'))->toBe(['blade_context', 'blade_context']);
+            ->and(array_column(array_column($moves, 'evidence'), 'method'))->toBe(['blade_context', 'blade_context'])
+            ->and(array_column(array_column($moves, 'evidence'), 'context'))->toBe(['blade_echo', $context]);
         $old[1]['captured_context'] = 'blade_echo';
         $file = $planner->build($scanner, [$path], $old)['files'][$path];
         expect($file['moved'])->toBe([])->and($file['preserved'])->toBe([1, 2]);
@@ -312,7 +335,10 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
     } finally {
         Illuminate\Support\Facades\File::deleteDirectory($directory);
     }
-});
+})->with([
+    'bound attribute' => ['blade_bound_attribute', "<x-example :heading=\"__('Compare source')\" />"],
+    'foreach expression' => ['blade_loop_foreach', "@foreach ([__('Compare source')] as \$label) @endforeach"],
+]);
 
 it('matches placeholders to their fields when identical calls swap positions', function () {
     $directory = storage_path('framework/testing/scan-bindings-'.uniqid());

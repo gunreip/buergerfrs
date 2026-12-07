@@ -257,7 +257,7 @@
         >
             <flux:callout.heading icon="eye">{{ __('FOR with SWITCH — Preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
-                {{ __('Both previews show the same FOR with SWITCH in left and right layouts. Follow the FOR TRUE route into the SWITCH. Each CASE or DEFAULT action reaches the common output before index increases. The return then leads to the FOR condition, while its FALSE exit reaches the summary. CASE BREAK does not terminate the FOR. The longer condition stem explicitly reserves room for all SWITCH lanes.') }}
+                {{ __('translation-workbench.literal.both_previews_show_the_same_for_with_switch_in_left_and_right_layouts_follow_the_for') }}
             </flux:callout.text>
             <x-translation-workbench::ui.tw-graph.preview-tools
                 :dev="$dev ?? true"

@@ -1,4 +1,3 @@
-<flux:error name="publication" />
 
 @if ($publications)
     <flux:callout

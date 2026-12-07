@@ -59,7 +59,7 @@
                 </div>
                 <div class="text-right text-xs text-zinc-500 dark:text-zinc-400">
                     @if ($historyEvent->id)
-                        {{ __('admin.translation_list.modal_history.event') }}
+                        {{ __('translation-workbench.event.event') }}
                         #{{ $historyEvent->id }}
                     @else
                         {{ __('Derived baseline') }}

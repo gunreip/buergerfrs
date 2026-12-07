@@ -72,22 +72,22 @@ class TabStatusDot extends Component
     public function statusLabel(?string $status = null): string
     {
         return match ($status ?? $this->status()) {
-            'error' => __('view.components.ui.form.tab_status_dot.validation_errors'),
-            'missing-required' => __('view.components.ui.form.tab_status_dot.missing_required_fields'),
+            'error' => __('buergerfrs.errors.validation_errors'),
+            'missing-required' => __('buergerfrs.fields.missing_required_fields'),
             'complete' => __('translation-workbench.complete.complete'),
-            'partial' => __('view.components.ui.form.tab_status_dot.partially_filled'),
-            default => __('view.components.ui.form.tab_status_dot.empty'),
+            'partial' => __('buergerfrs.partially.partially_filled'),
+            default => __('buergerfrs.empty.empty'),
         };
     }
 
     public function statusDescription(?string $status = null): string
     {
         return match ($status ?? $this->status()) {
-            'error' => __('view.components.ui.form.tab_status_dot.this_tab_contains_validation_errors'),
-            'missing-required' => __('view.components.ui.form.tab_status_dot.required_fields_are_missing'),
-            'complete' => __('view.components.ui.form.tab_status_dot.all_relevant_fields_are_filled'),
-            'partial' => __('view.components.ui.form.tab_status_dot.some_fields_are_filled'),
-            default => __('view.components.ui.form.tab_status_dot.no_relevant_field_is_filled'),
+            'error' => __('buergerfrs.tab.this_tab_contains_validation_errors'),
+            'missing-required' => __('buergerfrs.fields.required_fields_are_missing'),
+            'complete' => __('buergerfrs.fields.all_relevant_fields_are_filled'),
+            'partial' => __('buergerfrs.fields.some_fields_are_filled'),
+            default => __('buergerfrs.field.no_relevant_field_is_filled'),
         };
     }
 

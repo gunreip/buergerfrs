@@ -64,6 +64,9 @@ try {
     $check($editor->inspect($one, 'en')['finding']['key_id'] == $key, 'Assignment not visible');
     $reject(fn () => $editor->sourcePreview($one, $key, 999999, 'en'), 'assignment changed');
     $editor->assign($two, $key, null, 7, 'Shared translation');
+    $fileKeyFindings = $editor->page('ui.button.example', '', 'active', 1, exactFileKey: true);
+    $check(array_map('intval', array_column($fileKeyFindings->items(), 'id')) === [$two, $one], 'File key filter must include all exact current assignments');
+    $check($editor->page('ui.button', '', 'active', 1, exactFileKey: true)->total() === 0, 'File key filter must exclude partial matches');
     $check($editor->assignmentReasons() === ['Shared translation', 'Create first key'], 'Assignment reasons include saved assignments in recent-first order');
     $translationPage = $editor->translationTasks('', 9999, 10, 'findings', 'desc');
     $check($translationPage->total() === 1 && $translationPage->currentPage() === 1, 'Translation pagination did not count shared keys or clamp the page');
@@ -98,6 +101,19 @@ try {
     $check($ids($editor->page('', (string) $one, 'active', 1, 'key', 'asc')) === [$one], 'Sorting lost the ID filter');
     $reject(fn () => $editor->page('', '', 'all', 1, 'id; DROP TABLE x', 'asc'), 'Invalid findings sort');
     $reject(fn () => $editor->page('', '', 'all', 1, 'id', 'desc; SELECT 1'), 'Invalid findings sort');
+    $db->rollBack();
+
+    $db->beginTransaction();
+    foreach (['ui.bu_extra.leaf', 'ui.bu_other.leaf', 'ui.bug.extra', 'ui.button.ExampleUpper'] as $name) {
+        $id = $q('INSERT INTO translation_workbench_keys DEFAULT VALUES RETURNING id')->fetchColumn();
+        $q('INSERT INTO translation_workbench_key_names(key_id,full_name) VALUES(?,?)', [$id, $name]);
+    }
+    $check($editor->assignmentKeyChildren('ui.', 'bu_', 26) === ['ui.bu_extra.', 'ui.bu_other.'], 'Assignment search must treat an underscore as a literal');
+    $check($editor->assignmentKeyChildren('ui.', 'bu_', 1) === ['ui.bu_extra.'], 'Assignment search must apply its limit to ordered distinct segments');
+    $check($editor->assignmentKeyChildren('ui.', 'button.', 26) === ['ui.button.'], 'A trailing dot must match the existing branch itself');
+    $check($editor->assignmentKeyChildren('ui.', 'but.', 26) === [], 'A trailing dot must not match branches with a longer name');
+    $check($editor->assignmentKeyChildren('ui.button.', 'example.', 26) === [], 'A leaf must not be offered as a branch');
+    $check($editor->assignmentKeyChildren('ui.button.', 'Ex', 26) === ['ui.button.ExampleUpper'], 'Assignment search must retain leaf case and omit the trailing dot');
     $db->rollBack();
 
     $before = $q('SELECT count(*) FROM translation_workbench_events')->fetchColumn();

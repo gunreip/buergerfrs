@@ -1,6 +1,7 @@
 <flux:modal
     class="md:w-lxl"
     name="workbench-create-change-reason"
+    data-workbench-notice-form="change-reason"
     wire:model="changeReasonOpen"
 >
     <x-translation-workbench::ui.common.modal-loading target="createChangeReason" />
@@ -9,16 +10,16 @@
         wire:submit="createChangeReason"
     >
         <div class="-mt-1 flex items-start justify-between gap-3 pe-6">
-            <flux:callout.heading
+            <flux:heading
                 class="flex items-center gap-2"
                 size="xl"
             >
                 <flux:icon.pencil-line
                     class="shrink-0"
-                    size="sm"
+                    size="lg"
                 />
                 {{ __('Create a translation reason') }}
-            </flux:callout.heading>
+            </flux:heading>
             <x-translation-workbench::ui.common.input-language-selector
                 class="shrink-0"
                 wire:model.live="newChangeReasonLocale"
@@ -34,22 +35,25 @@
         <flux:callout
             class="mb-2"
             color="sky"
+            icon="pencil-line"
+            heading="{{ __('translation-workbench.translation.create_a_translation_reason') }}"
         >
             <flux:field>
                 <flux:label>
-                    {{ __('Reason for a translation change') }}
+                    <flux:callout.text>
+                        {{ __('Reason for a translation change') }}
+                    </flux:callout.text>
                 </flux:label>
                 <flux:textarea
                     class="min-h-12"
                     :id="'change-reason-text-'.$this->getId()"
                     wire:key="change-reason-input-{{ $newChangeReasonLocale }}"
-                    wire:model="newChangeReason"
+                    wire:model.live.debounce.300ms="newChangeReason"
+                    :invalid="$errors->has('newChangeReason')"
                     :lang="$newChangeReasonLocale"
                     spellcheck="true"
                     rows="3"
                 />
-
-                <flux:error name="newChangeReason" />
 
             </flux:field>
         </flux:callout>

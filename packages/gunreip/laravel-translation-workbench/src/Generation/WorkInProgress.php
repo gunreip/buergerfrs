@@ -18,10 +18,42 @@ final class WorkInProgress
         return (int) $this->query($sql.' SELECT count(*) FROM tasks'.self::OPEN, $params)->fetchColumn();
     }
 
+    public function migratingSourceKeys(array $sourceKeys, string $target): array
+    {
+        if ($sourceKeys === []) {
+            return [];
+        }
+
+        [$sql, $params] = $this->tasks($target, null, migrationSourceKeys: $sourceKeys);
+
+        return $this->query($sql.' SELECT DISTINCT c.source_key
+            FROM tasks JOIN migration_candidates c USING (key_id)'.self::OPEN."
+            AND c.source_key <> CASE WHEN namespace='' THEN full_name ELSE namespace||'::'||full_name END",
+            $params)->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function findingIds(array $findingIds, string $target): array
+    {
+        if ($findingIds === []) {
+            return [];
+        }
+
+        [$sql, $params] = $this->tasks($target, null, findingIds: $findingIds);
+
+        return $this->query($sql.' SELECT DISTINCT active.id FROM active
+            JOIN requested_findings ON requested_findings.id=active.id
+            WHERE active.key_id IN (SELECT key_id FROM tasks'.self::OPEN.')
+            ORDER BY active.id', $params)->fetchAll(PDO::FETCH_COLUMN);
+    }
+
     public function page(string $target, ?int $actor, string $search, int $page, int $perPage = 25, bool $caseSensitive = false, bool $wholeWord = false, string $findingId = '', string $keyId = ''): LengthAwarePaginator
     {
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
-        [$sql, $params] = $this->tasks($target, $actor);
+        $keyId = trim($keyId);
+        if ($keyId !== '' && (!ctype_digit($keyId) || strlen($keyId) > 18)) {
+            return new LengthAwarePaginator([], 0, $perPage, 1, ['pageName' => 'workPage']);
+        }
+        [$sql, $params] = $this->tasks($target, $actor, $keyId === '' ? null : (int) $keyId);
         $where = self::OPEN;
         if (trim($search) !== '') {
             [$operator, $pattern] = FindingSearch::condition($search, $caseSensitive, $wholeWord);
@@ -32,16 +64,15 @@ final class WorkInProgress
                 WHERE search_link.key_id=tasks.key_id AND search_file.path {$operator} ?))";
             array_push($params, $pattern, $pattern);
         }
-        foreach (['finding' => $findingId, 'key' => $keyId] as $kind => $id) {
-            if (trim($id) === '') continue;
-            $id = trim($id);
-            if (! ctype_digit($id) || strlen($id) > 18) {
+        $findingId = trim($findingId);
+        if ($findingId !== '') {
+            if (!ctype_digit($findingId) || strlen($findingId) > 18) {
                 $where .= ' AND FALSE';
             } else {
-                $where .= $kind === 'key' ? ' AND tasks.key_id=?' : ' AND EXISTS (
+                $where .= ' AND EXISTS (
                     SELECT 1 FROM translation_workbench_key_findings id_link
                     WHERE id_link.key_id=tasks.key_id AND id_link.finding_id=?)';
-                $params[] = $id;
+                $params[] = $findingId;
             }
         }
         // Evaluate the workflow once for both the total and the requested page.
@@ -69,17 +100,54 @@ final class WorkInProgress
 
     public function find(int $key, string $target): ?array
     {
-        [$sql, $params] = $this->tasks($target, null);
-        $row = $this->query($sql.' SELECT * FROM tasks WHERE key_id=?', [...$params, $key])->fetch(PDO::FETCH_ASSOC);
+        [$sql, $params] = $this->tasks($target, null, $key);
+        $row = $this->query($sql.' SELECT * FROM tasks', $params)->fetch(PDO::FETCH_ASSOC);
 
         return $row ?: null;
     }
 
-    private function tasks(string $target, ?int $actor): array
+    private function tasks(string $target, ?int $actor, ?int $key = null, array $migrationSourceKeys = [], array $findingIds = []): array
     {
         $params = [$target, $actor];
+        $keyInput = $migrationCandidates = $requestedFindings = $lastWorkFilter = $reviewFilter = '';
+        if ($key !== null) {
+            $params[] = $key;
+            $keyInput = ', ?::bigint AS requested_key';
+            $lastWorkFilter = ' WHERE key_id=(SELECT requested_key FROM input)';
+            $reviewFilter = ' AND s.key_id=(SELECT requested_key FROM input)';
+        }
+        if ($migrationSourceKeys !== []) {
+            $params[] = json_encode($migrationSourceKeys, JSON_THROW_ON_ERROR);
+            $migrationCandidates = <<<'SQL'
+                , migration_candidates AS (
+                    SELECT DISTINCT f.raw_source_code_literal AS source_key, l.key_id
+                    FROM translation_workbench_findings f
+                    JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+                    WHERE f.status='active'
+                        AND f.raw_source_code_literal IN (SELECT jsonb_array_elements_text(?::jsonb))
+                )
+                SQL;
+            $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM migration_candidates)';
+        }
+        if ($findingIds !== []) {
+            $params[] = json_encode($findingIds, JSON_THROW_ON_ERROR);
+            $requestedFindings = <<<'SQL'
+                , requested_findings AS (
+                    SELECT value::bigint AS id FROM jsonb_array_elements_text(?::jsonb)
+                ), requested_keys AS (
+                    SELECT DISTINCT l.key_id FROM requested_findings f
+                    JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+                )
+                SQL;
+            $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM requested_keys)';
+            $reviewFilter = ' AND s.key_id IN (SELECT key_id FROM requested_keys)';
+        }
         $sql = <<<'SQL'
-            WITH input AS (SELECT ?::text AS target, ?::bigint AS actor), manual AS (
+            WITH input AS (SELECT ?::text AS target, ?::bigint AS actor
+            SQL.$keyInput.<<<'SQL'
+            )
+            SQL.$migrationCandidates.$requestedFindings.<<<'SQL'
+            , manual AS (
                 SELECT e.* FROM translation_workbench_events e
                 WHERE e.actor_id IS NOT NULL AND e.event_type IN (
                     'key_assigned','key_created_and_assigned','value_changed','revision_submitted',
@@ -114,7 +182,10 @@ final class WorkInProgress
                         AND ((SELECT actor FROM input) IS NULL OR o.result->>'actor'=(SELECT actor::text FROM input))
             ), last_work AS (
                 SELECT DISTINCT ON (key_id) key_id,id AS event_id,occurred_at,actor_id
-                FROM event_keys ORDER BY key_id,occurred_at DESC,id DESC
+                FROM event_keys
+            SQL.$lastWorkFilter.<<<'SQL'
+
+                ORDER BY key_id,occurred_at DESC,id DESC
             -- Evaluate confirmations once and use the small operation receipt, not the large scan JSON.
             ), active AS MATERIALIZED (
                 SELECT l.key_id,f.id,f.raw_source_code_literal,
@@ -137,7 +208,7 @@ final class WorkInProgress
                     count(*) FILTER (WHERE NOT scanned) AS scan_pending
                 FROM active GROUP BY key_id
             ), pending AS (
-            SQL.ReviewWorklist::PENDING.'), approved AS ('.ReviewWorklist::APPROVED.'), published AS ('.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
+            SQL.ReviewWorklist::PENDING.$reviewFilter.'), approved AS ('.ReviewWorklist::APPROVED.$reviewFilter.'), published AS ('.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
             ), languages AS (
                 SELECT key_id,'en' AS locale FROM last_work
                 UNION SELECT key_id,(SELECT target FROM input) FROM last_work

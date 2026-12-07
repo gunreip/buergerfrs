@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/timeline-events/key-id.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Key ID') }}</flux:label>
+    <flux:label>{{ __('translation-workbench.key.key_id') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.key-round />

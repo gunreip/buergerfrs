@@ -16,7 +16,7 @@
                 value="all"
                 icon="key"
             >
-                {{ $keysNamespace === 'all' || $keysGroup === 'all' ? __('Select namespace and group first') : __('All translation keys') }}
+                {{ $keysNamespace === 'all' || $keysGroup === 'all' ? __('Select namespace and group first') : __('translation-workbench.translation.all_translation_keys') }}
             </x-ui.input.select-option>
 
             @foreach ($keyOptions['translation_keys'] ?? [] as $translationKey)

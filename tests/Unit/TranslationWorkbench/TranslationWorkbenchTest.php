@@ -6,6 +6,8 @@ use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
+use Gunreip\TranslationWorkbench\Generation\TranslationFileInventory;
+use Gunreip\TranslationWorkbench\Livewire\TabCounters;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -44,18 +46,12 @@ function translationWorkbenchFixture(): array
     $editor->shouldReceive('recentScans')->andReturn([])->byDefault();
     $editor->shouldReceive('recentWork')->andReturn([])->byDefault();
     $editor->shouldReceive('workTasks')->andReturn(new LengthAwarePaginator([], 0, 25))->byDefault();
+    $editor->shouldReceive('inProgressFindingIds')->andReturn([])->byDefault();
     $editor->shouldReceive('scanCategoryCounts')->andReturn([])->byDefault();
     $editor->shouldReceive('scanRequirementSummary')->andReturn(['required' => false, 'findings' => 0, 'files' => 0, 'examples' => []])->byDefault();
     $editor->shouldReceive('scanUsageReasons')->andReturn([])->byDefault();
     $editor->shouldReceive('page')->andReturn(new LengthAwarePaginator([], 0, 25))->byDefault();
-    $editor->shouldReceive('tabCounts')->andReturn([])->byDefault();
     $editor->shouldReceive('totals')->andReturn(['database' => 'fixture', 'active' => 1, 'archived' => 0, 'keys' => 1, 'revisions' => 0]);
-    $editor->shouldReceive('assignmentKeyChildren')->andReturnUsing(static fn ($prefix) => match ($prefix) {
-        '' => array_map(static fn ($root) => $root.'.', config('translation-workbench.allowed_first_translation_key_segments', [])),
-        'ui.' => ['ui.button.'],
-        'ui.button.' => ['ui.button.save'],
-        default => [],
-    })->byDefault();
     $editor->shouldReceive('keys')->andReturn([['key_id' => 8, 'namespace' => '', 'full_name' => 'ui.button.save']]);
     app()->instance(GenerationEditor::class, $editor);
     $row = ['id' => 11, 'path' => 'example.blade.php', 'source_line' => 2, 'source_column' => 3, 'raw_expression' => "__('<script>test</script>')", 'status' => 'active', 'predecessor_id' => null, 'key_id' => 8, 'link_id' => 4, 'full_name' => 'ui.button.save', 'raw_source_code_literal' => 'ui.button.save', 'raw_literal' => null, 'suggested_literal' => 'Save', 'suggested_key' => 'fixture.original.save'];
@@ -63,6 +59,60 @@ function translationWorkbenchFixture(): array
 
     return [$editor, $context];
 }
+
+it('renders and filters the workbench without calculating its tab counts', function () {
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldNotReceive('tabCounts');
+
+    Livewire::test(TranslationWorkbench::class)
+        ->assertSeeHtml('data-workbench-tab-counters')
+        ->assertSeeHtml('wire:key="tab-count-translation-files-default"')
+        ->assertSeeHtml('wire:key="tab-count-translation-files-amber"')
+        ->set('search', 'Save')
+        ->set('tab', 'in-progress')
+        ->set('workOnlyMine', false)
+        ->assertHasNoErrors();
+});
+
+it('refreshes tab counts in a separate request using the chosen work scope', function (?int $actor) {
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $counts = ['in-progress' => 3, 'source-issues' => 0, 'translation-files' => 2, 'translation-files-warning' => 2];
+    $editor->shouldReceive('tabCounts')->once()->with('de', $actor, '')->andReturn($counts);
+
+    $component = Livewire::test(TabCounters::class, ['target' => 'de', 'onlyMine' => $actor !== null, 'testToken' => ''])
+        ->assertSeeHtml('wire:init="refreshCounts"');
+    $dom = \Dom\HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $snapshot = json_decode($dom->querySelector('[data-workbench-tab-counters]')->getAttribute('wire:snapshot'), true, flags: JSON_THROW_ON_ERROR);
+    expect($snapshot['memo']['isolate'])->toBeTrue();
+
+    $component->call('refreshCounts')
+        ->assertDispatched('workbench-tab-counts-updated', counts: $counts, onlyMine: $actor !== null, testToken: '');
+})->with([[7], [null]]);
+
+it('counts allowed project language files and flags files requiring attention', function () {
+    config(['translation-workbench.allowed_first_translation_key_segments' => ['ui']]);
+    $filesystem = new \Illuminate\Filesystem\Filesystem;
+    $root = sys_get_temp_dir().'/tw-language-files-'.\Illuminate\Support\Str::uuid();
+    $inventory = new TranslationFileInventory;
+
+    try {
+        $filesystem->ensureDirectoryExists($root.'/de');
+        $filesystem->ensureDirectoryExists($root.'/en');
+        $filesystem->put($root.'/de/ui.php', "<?php return ['save' => 'Speichern'];");
+        $filesystem->put($root.'/en/ui.php', "<?php return ['save' => 'Save'];");
+        expect($inventory->statusCounts($root))->toBe(['allowed' => 2, 'warning' => 0]);
+
+        $filesystem->put($root.'/de/legacy.php', "<?php return ['save' => 'Speichern'];");
+        $filesystem->put($root.'/en/ui.php', '<?php return ');
+        $filesystem->put($root.'/de.json', '{"Save":"Speichern"}');
+        expect($inventory->statusCounts($root))->toBe(['allowed' => 1, 'warning' => 3]);
+    } finally {
+        $filesystem->deleteDirectory($root);
+    }
+});
 
 it('shows the publication issue beside the currently assigned key', function () {
     [$editor, $context] = translationWorkbenchFixture();
@@ -128,7 +178,9 @@ it('requires a confirmed valid assignment context and displays a stale assignmen
     expect($overlay->getAttribute('wire:target'))->toBe('assign')
         ->and(json_decode($overlay->getAttribute('data-loading-labels'), true))->toBe(['assign' => __('Saving translation key assignment …')])
         ->and($overlay->querySelector('[x-text="loadingText"]'))->not->toBeNull();
-    $component->call('assign')->assertHasErrors('assignment')->assertSee('The key assignment changed.')
+    $component->call('assign')->assertHasErrors('assignment')
+        ->assertDispatched('toast-show', fn ($event, $params) =>
+            $params['dataset']['variant'] === 'danger' && $params['slots']['text'] === 'The key assignment changed.')
         ->assertNotDispatched('toast-show', fn ($event, $params) => ($params['dataset']['variant'] ?? '') === 'success');
 });
 
@@ -187,7 +239,8 @@ it('keeps a stale confirmation open with an error and permits explicit revocatio
     $editor->shouldReceive('review')->once()->with(19, str_repeat('a', 64), false, 7, 'Recheck this value')->andThrow(new RuntimeException('Review context changed'));
     Livewire::test(TranslationWorkbench::class)->call('open', 11)->assertSee('Revoke approval')->call('confirmReview', false)
         ->set('reviewReason', 'Recheck this value')->call('review')->assertHasErrors('review')->assertSet('reviewOpen', true)
-        ->assertSee('Review context changed');
+        ->assertDispatched('toast-show', fn ($event, $params) =>
+            $params['dataset']['variant'] === 'danger' && $params['slots']['text'] === 'Review context changed');
 });
 
 function generationPublicationFixture(): array
@@ -483,21 +536,29 @@ it('shows when a statistics link refers to an unavailable scan', function () {
 
     Livewire::withQueryParams(['scan' => $run, 'scan_category' => 'moved'])->test(TranslationWorkbench::class)
         ->assertSet('scanOpen', false)
-        ->assertSee('Scan not found.');
+        ->assertDispatched('toast-show', fn ($event, $params) =>
+            $params['dataset']['variant'] === 'danger' && $params['slots']['text'] === 'Scan not found.');
 });
 
 
-it('loads current shared candidate status for findings on the scan result page', function () {
+it('shows current shared and in-progress statuses for new scan results', function () {
     [$editor] = translationWorkbenchFixture();
     $editor->shouldReceive('scanPage')->with('scan-id', 'created', 1)->andReturn(new LengthAwarePaginator([
         ['id' => 999, 'predecessor' => null, 'path' => 'new.blade.php', 'source_line' => 2],
-    ], 1, 25, 1, ['pageName' => 'scanResultsPage']));
+        ['id' => 1000, 'predecessor' => null, 'path' => 'other.blade.php', 'source_line' => 3],
+    ], 2, 25, 1, ['pageName' => 'scanResultsPage']));
     $editor->shouldReceive('sharedSummaries')->withArgs(fn ($ids) => in_array(999, $ids, true))
         ->andReturn([999 => ['candidates' => 3, 'shared' => 0]]);
+    $editor->shouldReceive('inProgressFindingIds')->once()->with([999, 1000], 'de')->andReturn([999]);
 
-    Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')
+    $component = Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')
         ->assertSee('Current shared status')->assertSee('Shared candidate')
         ->assertSeeHtml('wire:click="open(999)"');
+
+    $dom = \Dom\HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $findingRow = fn (int $id) => $dom->querySelector('[wire\\:click="open('.$id.')"]')->closest('tr');
+    expect($findingRow(999)->textContent)->toContain(__('In progress'))
+        ->and($findingRow(1000)->textContent)->not->toContain(__('In progress'));
 });
 
 it('changes the scan page size independently and resets its page', function () {
@@ -886,33 +947,49 @@ it('offers segments in the assignment select without extra navigation or writes'
         ->assertDontSee('Use this translation key')
         ->assertDontSee('This starting key does not meet the assignment rules.')
         ->assertSet('assignmentKey', 'ui.button.save');
-    expect($component->instance()->assignmentKeyOptions())->toBe(['ui.', 'admin.', 'reports.']);
-    $component->set('assignmentKey', 'ui.')->assertSee('Incomplete translation key')->assertDontSee('New translation key');
-    $component->assertSeeHtml('assignment-key-group-ui.')->assertSeeHtml('value="ui.button."');
-    expect($component->html())->toMatch('/>\s*button\.\s*<\//');
-    expect($component->instance()->assignmentKeyOptions())->toBe(['ui.button.']);
-    $component->set('assignmentKey', 'ui.button.')->assertSee('Incomplete translation key')->assertDontSee('New translation key');
-    $component->assertSeeHtml('assignment-key-group-ui.button.')->assertSeeHtml('value="ui.button.save"');
-    expect($component->html())->toMatch('/>\s*save\s*<\//');
-    expect($component->instance()->assignmentKeyOptions())->toBe(['ui.button.save']);
-    $component->call('searchAssignmentKeyOptions', 'adm')->assertSet('assignmentKeySearch', 'adm');
+    $component->set('assignmentKey', 'ui.')->assertSee('Incomplete translation key')->assertDontSee('New translation key')
+        ->call('searchAssignmentKeyOptions', 'ui.')
+        ->call('searchAssignmentKeyOptions', 'ui.b');
     expect($component->effects)->not->toHaveKey('html');
-    expect($component->effects['returns'][0])->toContain('<ui-option', 'value="admin."')->not->toContain('<option');
-    $component->set('assignmentKeySearch', 'adm');
-    expect($component->instance()->assignmentKeyOptions())->toBe(['admin.']);
-    $component->set('assignmentKeySearch', 'ui.button.sa');
-    expect($component->instance()->assignmentKeyOptions())->toBe(['ui.button.save']);
-    $component->set('assignmentKey', 'ui.button.save')->assertSet('assignmentKeySearch', '')
+    expect($component->effects['returns'][0])->toBe('');
+
+    $editor->shouldReceive('assignmentKeyChildren')->once()->with('ui.', 'bu', 26)->andReturn(['ui.button.']);
+    $component->call('searchAssignmentKeyOptions', 'ui.bu');
+    expect($component->effects['returns'][0])->toContain('<ui-option', 'value="ui.button."')->toMatch('/>\s*button\.\s*<\//');
+
+    $editor->shouldReceive('assignmentKeyChildren')->once()->with('ui.', 'button.', 26)->andReturn(['ui.button.']);
+    $component->call('searchAssignmentKeyOptions', 'ui.button.');
+    expect($component->effects['returns'][0])->toContain('value="ui.button."')->not->toContain('value="ui.button.save"');
+
+    $component->set('assignmentKey', 'ui.button.')->assertSee('Incomplete translation key')->assertDontSee('New translation key')
+        ->call('searchAssignmentKeyOptions', 'ui.button.s');
+    expect($component->effects['returns'][0])->toBe('');
+
+    $editor->shouldReceive('assignmentKeyChildren')->once()->with('ui.button.', 'sa', 26)->andReturn(['ui.button.save']);
+    $component->call('searchAssignmentKeyOptions', 'ui.button.sa');
+    expect($component->effects['returns'][0])->toContain('value="ui.button.save"')->toMatch('/>\s*save\s*<\//');
+
+    $editor->shouldReceive('assignmentKeyChildren')->once()->with('ui.button.', 'ke', 26)->andReturn(
+        array_map(static fn ($n) => 'ui.button.key'.str_pad((string) $n, 2, '0', STR_PAD_LEFT), range(1, 26)),
+    );
+    $component->call('searchAssignmentKeyOptions', 'ui.button.ke');
+    expect($component->effects['returns'][0])->toContain('ui.button.key25', __('Type more characters to narrow the results.'))
+        ->not->toContain('ui.button.key26');
+
+    $component->set('assignmentKey', 'ui.button.save')
         ->assertSee('Assigned key')->assertDontSee('Incomplete translation key')
         ->call('openTranslationKey', 'reports.new.Report')
         ->call('createTranslationKey')->assertHasNoErrors()->assertSet('assignmentKey', 'reports.new.Report')
         ->assertSet('context.finding.suggested_key', 'fixture.original.save');
 });
 
-it('appends the suggested leaf to the draft without its collision ordinal', function ($suggested, $literal, $prefix, $expected) {
+it('appends the suggested leaf to the draft without generated suffixes', function ($suggested, $literal, $prefix, $expected) {
     [$editor, $context] = translationWorkbenchFixture();
     $context['finding']['suggested_key'] = $suggested;
     $context['finding']['raw_literal'] = $literal;
+    if ($literal === null) {
+        $context['finding']['raw_source_code_literal'] = $suggested;
+    }
     $editor->shouldReceive('inspect')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('openTranslationKey')
@@ -941,6 +1018,8 @@ it('appends the suggested leaf to the draft without its collision ordinal', func
     ['fixture.use_run_scan_to_preview_changes_and_then_save_the_checked_scan_results_source_replace_a0989b7a90_2', 'Use Run scan to preview changes and then save the checked scan results. Source replacement remains blocked for affected files until the discrepancy is resolved.', 'ui.help', 'ui.help.use_run_scan_to_preview_changes_and_then_save_the_checked_scan_results_source_replace'],
     ['fixture.color_a0989b7a90', 'Color a0989b7a90', 'ui.help', 'ui.help.color_a0989b7a90'],
     ['fixture.step_2_3', 'Step 2', 'ui.button', 'ui.button.step_2'],
+    ['fixture.inspect_and_reset_a06c4c2605', null, 'ui.help', 'ui.help.inspect_and_reset'],
+    ['fixture.inspect_and_reset_a06c4c2605fe_2', 'Inspect and reset', 'ui.help', 'ui.help.inspect_and_reset'],
 ]);
 
 it('stages a new select key without writing and keeps cancelled or invalid proposals out of the assignment', function () {
@@ -1000,7 +1079,7 @@ it('starts translation in the active target and permits only its configured subl
     $editor->shouldNotReceive('saveDrafts');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSet('locale', 'de')->assertSet('loadedLocale', 'de')
-        ->assertSee('Source language')->assertSee('Active target language')
+        ->assertSee('Source language')->assertSee(__('Target language'))
         ->set('locale', 'de-AT')->assertHasNoErrors()->assertSet('loadedLocale', 'de-AT')
         ->set('locale', 'fr')->assertHasErrors('locale')->assertSet('loadedLocale', 'de-AT')
         ->set('locale', 'en')->assertHasErrors('locale')
@@ -1290,7 +1369,8 @@ it('requires a reviewed shared assignment before writing any links', function ()
     $editor->shouldNotReceive('assignShared');
     Livewire::test(TranslationWorkbench::class)
         ->call('assignSharedFindings')
-        ->assertHasErrors('sharedAssignment');
+        ->assertHasErrors('sharedAssignment')
+        ->assertNotDispatched('buergerfrs:remove-notice');
 });
 
 it('returns to the finding editor after confirming shared assignment and preserves unsaved drafts', function () {
@@ -1320,6 +1400,7 @@ it('returns to the finding editor after confirming shared assignment and preserv
         ->assertSet('editorOpen', true)->assertSet('selected', 11)
         ->assertSet('value', 'Unsaved translation')->assertSet('sourceLanguageValue', 'Unsaved source')
         ->assertSet('sharedSelection', [])->assertSet('sharedAssignmentPlan', [])
+        ->assertDispatched('buergerfrs:remove-notice', id: 'workbench-response:'.$component->id().':assignSharedFindings')
         ->assertDispatched('toast-show', fn ($event, $params) =>
             $params['dataset']['variant'] === 'success'
             && $params['slots']['text'] === 'Findings linked: 1 · Key record #8.');
@@ -1679,11 +1760,11 @@ it('renders an executable create-reason action and opens the workflow reason mod
     @$dom->loadHTML($component->html());
     $xpath = new DOMXPath($dom);
     $actions = [];
-    foreach ($xpath->query('//*[@*[name()="x-on:click"]]') as $node) {
-        $action = $node->getAttribute('x-on:click');
+    foreach ($xpath->query('//*[@*[name()="wire:click"]]') as $node) {
+        $action = $node->getAttribute('wire:click');
         if (str_contains($action, 'openWorkflowReason')) $actions[] = $action;
     }
-    expect($actions)->toContain("\$wire.openWorkflowReason('reviewReason', reasonSearch)");
+    expect($actions)->toContain("openWorkflowReason('reviewReason', reasonSearch)");
     foreach ($actions as $action) {
         expect($action)->not->toContain('@js', '$reasonField');
     }
@@ -1793,6 +1874,7 @@ it('shows and clears assignment errors independently for the key and reason sele
             && $params['duration'] === 0
             && $params['slots']['text'] === $message
             && $params['action']['event'] === 'workbench-editor-error-focus'
+            && $params['action']['dismiss'] === false
             && $params['action']['params']['target'] === $field
             && $params['action']['params']['finding'] === 11);
     }
@@ -1858,7 +1940,15 @@ it('keeps reason-modal validation in its own modal rather than directing to the 
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->call('openChangeReason')->set('newChangeReason', '')
         ->call('createChangeReason')->assertHasErrors('newChangeReason')
-        ->assertNotDispatched('toast-show');
+        ->assertDispatched('toast-show', fn ($event, $params) =>
+            $params['dataset']['variant'] === 'danger'
+            && str_ends_with($params['dataset']['noticeId'], ':change-reason:newChangeReason')
+            && ! isset($params['action']))
+        ->set('newChangeReason', 'x')->assertHasErrors('newChangeReason')->assertNotDispatched('toast-show')
+        ->set('newChangeReason', 'Corrected text')->assertHasNoErrors('newChangeReason')
+        ->assertDispatched('toast-show', fn ($event, $params) =>
+            $params['dataset']['variant'] === 'success'
+            && str_ends_with($params['dataset']['replaceNoticeId'], ':change-reason:newChangeReason'));
 });
 
 
@@ -1977,11 +2067,15 @@ it('rejects an empty publication selection without opening a preview', function 
 it('opens the completed tab with workflow history for each finding', function () {
     [$editor] = translationWorkbenchFixture();
     $editor->shouldReceive('latestWorkingEventId')->andReturn(42);
-    $editor->shouldReceive('sourceReplacementPage')->with('', 1, 25, 'finding', 'asc', false, false, '', '', true, 'de', false)
+    $editor->shouldReceive('sourceReplacementPage')->with('', 1, 25, 'finding', 'asc', false, false, '', '', true, 'de', false, '', false, false)
         ->andReturn(new LengthAwarePaginator([['id' => 101, 'key_id' => 8, 'full_name' => 'ui.button.save',
-            'path' => 'example.blade.php', 'source_line' => 2, 'source_column' => 3]], 1, 25));
+            'path' => 'example.blade.php', 'source_line' => 2, 'source_column' => 3,
+            'published_translations' => [['locale' => 'de', 'value' => 'Speichern']]]], 1, 25));
     $panel = Livewire::test(TranslationWorkbench::class)->set('tab', 'completed')
+        ->assertSee('Published translation text')->assertSeeHtml('wire:model.live.debounce.300ms="completedTranslationSearch"')
+        ->assertSee('Speichern')->assertSeeHtml('lang="de"')->assertSeeHtml('data-country="DE"')->assertSeeHtml('alt="de"')
         ->assertSee('#101')->assertSee('ui.button.save')->assertSeeHtml('$parent.openWorkflowStatus(101)')
+        ->assertSee(__('translation-workbench.finding.edit_finding'))->assertSeeHtml('wire:click="$parent.open(101)"')
         ->assertDontSeeHtml('$parent.previewSelectedSource(101)');
     // A real parent refresh hydrates reactive props on the already mounted child.
     $dom = \Dom\HTMLDocument::createFromString($panel->effects['html'], LIBXML_NOERROR);
@@ -2121,16 +2215,55 @@ it('opens the unresolved finding from source issues without selecting the affect
     ]);
     Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')
         ->assertSee('Several matching occurrences')
+        ->assertSee('All observations (1)')->assertSee('Multiple candidates (1)')->assertSee('Duplicate finding (0)')
         ->assertSeeInOrder([__('Finding ID'), '#24729', __('Key ID'), '#1555'])
         ->set('sourceIssueFilters.finding', '24729')->set('sourceIssueFilters.key', '1555')
         ->set('sourceIssueSearch', 'compare')->call('toggleTextSearchOption', 'sourceIssueSearch', 'word')
         ->set('sourceIssueFilters.observation', 'ambiguous')->assertSee('#24729')
         ->call('toggleTextSearchOption', 'sourceIssueSearch', 'case')->assertSee('No source issues match these filters.')
+        ->assertSee('All observations (0)')->assertSee('Multiple candidates (0)')
         ->set('sourceIssueSearch', '')->assertSee('#24729')
         ->set('sourceIssueFilters.observation', 'duplicate')->assertSee('No source issues match these filters.')
+        ->assertSee('Multiple candidates (1)')
         ->set('sourceIssueFilters.observation', '')
         ->call('openSourceIssue', 24227)->assertSet('sourceComparisonOpen', true)
         ->assertSet('sourceComparison.finding.id', 24227)->assertSet('sourceReplacementGroup', []);
+});
+
+it('selects eligible source issues across pages and archives only still valid findings after confirmation', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $cases = array_map(function ($id) use ($context) {
+        $finding = ['id' => $id, 'reason' => 'missing', 'key_id' => $id === 1 ? 8 : null] + $context['finding'];
+        $finding['observations'] = [$id === 12 ? 'moved' : 'expression_missing' => 1];
+
+        return $finding;
+    }, range(1, 12));
+    $editor->shouldReceive('sourceIssues')->andReturnUsing(fn () => $cases);
+    $editor->shouldReceive('describeSourceIssueRows')->andReturnUsing(fn ($rows) => $rows);
+    foreach ([1, 11] as $id) {
+        $editor->shouldReceive('sourceReplacementComparison')->once()->with($id, null)->andReturn([
+            'finding' => $cases[$id - 1],
+            'decision' => ['can_remove' => true, 'evidence' => ['state' => 'expression_missing'], 'fingerprint' => 'capture-'.$id],
+        ]);
+    }
+    $editor->shouldReceive('applySourcePositionDecision')->once()
+        ->with(Mockery::type('string'), 1, 8, 'capture-1', 'removed', 7, 'Confirmed removal')->andReturn(['removed' => [1]]);
+    $editor->shouldReceive('applySourcePositionDecision')->once()
+        ->with(Mockery::type('string'), 11, null, 'capture-11', 'removed', 7, 'Confirmed removal')->andThrow(new RuntimeException('Source changed'));
+
+    Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')->set('sourceIssueFilters.perPage', 10)
+        ->call('toggleAllSourceIssues')->assertSet('selectedSourceIssues', array_map('strval', range(1, 11)))
+        ->call('toggleAllSourceIssues')->assertSet('selectedSourceIssues', [])
+        ->call('toggleSourceIssue', 1)->call('toggleSourceIssue', 11)
+        ->call('prepareSourceIssueArchive')->assertSet('sourceIssueArchiveOpen', true)->assertSee('Archive selected findings (2)')
+        ->set('sourceIssueArchiveReason', 'Confirmed removal')
+        ->call('applySourceIssueArchive')->assertHasErrors('sourceIssueArchiveConfirmed')
+        ->set('sourceIssueArchiveConfirmed', true)->call('applySourceIssueArchive')->assertHasNoErrors()
+        ->assertSet('sourceIssueArchiveOpen', false)->assertSet('selectedSourceIssues', ['11'])
+        ->assertDispatched('toast-show', fn ($event, $params) => str_contains($params['slots']['text'], '#11'));
 });
 
 it('opens a read-only source comparison only for findings in the selected key group', function () {
@@ -2240,9 +2373,11 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
         ]],
         'decision' => ['fingerprint' => 'reviewed-group', 'can_move' => true, 'can_remove' => false, 'occupied' => ['12:19' => [['id' => 710, 'expression' => $expression]]], 'group' => [
             'stored' => [
-                ['id' => 609, 'key_id' => null, 'source_line' => 10, 'source_column' => 8, 'confirmed' => false, 'snippet' => "10 │ <h2>{{ $expression }}</h2>"],
-                ['id' => 710, 'key_id' => null, 'source_line' => 12, 'source_column' => 19, 'confirmed' => true, 'snippet' => "12 │ :placeholder=\"$expression\""],
-                ['id' => 711, 'key_id' => null, 'source_line' => 16, 'source_column' => 8, 'confirmed' => false, 'snippet' => "16 │ <span>{{ $expression }}</span>"],
+                ['id' => 609, 'key_id' => null, 'source_line' => 10, 'source_column' => 8, 'confirmed' => false,
+                    'lines' => [['number' => 10, 'focus' => true, 'before' => '<h2>{{ ', 'match' => $expression, 'after' => ' }}</h2>']]],
+                ['id' => 710, 'key_id' => 32, 'source_line' => 12, 'source_column' => 19, 'confirmed' => true,
+                    'captured_at' => '2026-11-12T18:56:00+01:00'],
+                ['id' => 711, 'key_id' => null, 'source_line' => 16, 'source_column' => 8, 'confirmed' => false],
             ],
             'current' => [
                 '8:15' => ['line' => 8, 'column' => 15, 'context' => 'blade_bound_attribute',
@@ -2263,7 +2398,7 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
         'decision' => ['can_move' => true, 'can_remove' => true, 'occupied' => ['8:15' => [['id' => 712]], '12:19' => [['id' => 710]]], 'group' => [
             'fully_covered' => true,
             'stored' => [
-                ['id' => 711, 'key_id' => null, 'source_line' => 16, 'source_column' => 8, 'confirmed' => false, 'snippet' => "16 │ <span>{{ $expression }}</span>"],
+                ['id' => 711, 'key_id' => null, 'source_line' => 16, 'source_column' => 8, 'confirmed' => false],
             ],
             'current' => [
                 '8:15' => ['line' => 8, 'column' => 15, 'context' => 'blade_bound_attribute', 'snippet' => $expression, 'occupants' => [712], 'confirmed' => [712]],
@@ -2271,7 +2406,7 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
             ],
         ]],
     ]);
-    Livewire::test(TranslationWorkbench::class)
+    $comparison = Livewire::test(TranslationWorkbench::class)
         ->call('openScanWorkflow')->set('scanPositionPath', 'example.blade.php')
         ->assertSee('Compare occurrences')
         ->call('openScanPositionComparison', 710)->assertSet('sourceComparisonOpen', false)
@@ -2282,10 +2417,49 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
         ->assertSeeHtml('text-green-950">'.e($expression).'</mark>')
         ->assertSeeHtml('wire:click="inspectCompetingSourceFinding(711)"')
         ->assertDontSeeHtml('wire:click="inspectCompetingSourceFinding(710)"')
-        ->assertDontSeeHtml('<h2>{{')->assertSeeHtml('selectSourcePosition(8, 15)')
+        ->assertDontSeeHtml('<h2>{{')->assertSeeHtml('selectSourcePosition(8, 15)');
+    $modal = \Dom\HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR);
+    $dialog = $modal->querySelector('dialog[data-modal="source-comparison"]');
+    expect($dialog->querySelectorAll('mark')->length)->toBe(4)
+        ->and($dialog->textContent)->toContain('Only the captured expression is available.')
+        ->and($dialog->querySelectorAll('mark')->item(2)->parentElement->textContent)->toBe('16'.$expression);
+    $pathLabels = array_filter(iterator_to_array($dialog->querySelectorAll('code')),
+        fn ($code) => trim($code->textContent) === 'example.blade.php');
+    expect($pathLabels)->toHaveCount(2);
+    $cards = [];
+    foreach (['10:8', '8:15', '12:19'] as $position) {
+        $links = $dialog->querySelectorAll('dd a[href$="/example.blade.php:'.$position.'"]');
+        $coordinateLinks = array_values(array_filter(iterator_to_array($links),
+            fn ($link) => trim($link->closest('dd')->firstElementChild->textContent) === $position));
+        expect($coordinateLinks)->toHaveCount($position === '12:19' ? 2 : 1);
+        $cards[$position] = $coordinateLinks[array_key_last($coordinateLinks)]->closest('dl');
+    }
+    $labels = fn ($card) => array_map(fn ($label) => trim($label->textContent), iterator_to_array($card->querySelectorAll('dt')));
+    $storedLabels = $labels($cards['10:8']);
+    $currentLabels = $labels($cards['8:15']);
+    expect($storedLabels)->toContain(__('Position captured by scan at').':')
+        ->and($currentLabels)->toContain(__('Occurrence captured at').':')
+        ->and(array_values(array_diff($storedLabels, [__('Position captured by scan at').':'])))
+        ->toBe(array_values(array_diff($currentLabels, [__('Occurrence captured at').':'])))
+        ->and($cards['12:19']->textContent)->toContain('#32');
+    $observedAt = $comparison->get('sourceComparison')['observed_at'];
+    expect($observedAt)->not->toBeEmpty()
+        ->and($cards['8:15']->querySelector('time[datetime]')->getAttribute('datetime'))
+        ->toBe(\Carbon\CarbonImmutable::parse($observedAt)->timezone(config('buergerfrs_formats.date_time.timezone', config('app.timezone')))->toIso8601String())
+        ->and($cards['12:19']->querySelector('time[datetime]')->getAttribute('datetime'))
+        ->toBe($cards['8:15']->querySelector('time[datetime]')->getAttribute('datetime'));
+
+    $comparison
         ->call('returnToScanPositions')->assertSet('sourceComparisonOpen', false)->assertSet('scanWorkflowOpen', true)
         ->call('openScanPositionComparison', 609)
-        ->call('selectSourcePosition', 8, 15)->assertSet('sourcePositionTarget', '8:15')->assertSet('sourcePositionConfirmed', false)
+        ->call('selectSourcePosition', 8, 15)->assertSet('sourcePositionTarget', '8:15')->assertSet('sourcePositionConfirmed', false);
+    $selectedDialog = \Dom\HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR)
+        ->querySelector('dialog[data-modal="source-comparison"]');
+    $highlightedRows = array_map(fn ($mark) => $mark->parentElement->textContent,
+        iterator_to_array($selectedDialog->querySelectorAll('mark')));
+    expect($highlightedRows)->toContain('16'.$expression, '8:heading="'.$expression.'"');
+
+    $comparison
         ->set('sourcePositionReason', 'Checked the former heading')->set('sourcePositionConfirmed', true)
         ->call('applySourcePositionDecision')->assertHasNoErrors()
         ->assertSet('sourceComparisonOpen', true)->assertSet('sourceComparison.finding.id', 711)
@@ -2315,7 +2489,7 @@ it('shows planned moves instead of manual choices in the source comparison', fun
     ]);
     Livewire::test(TranslationWorkbench::class)->call('openSourceIssue', 609)
         ->assertSee('Moves detected (2)')
-        ->assertSee('#609 · 10:8 → 8:15')->assertSee('#710 · 14:19 → 12:19')
+        ->assertSeeInOrder(['#609', '10:8', '8:15', '#710', '14:19', '12:19'])
         ->assertSee('No active finding here')->assertSee('Move finding #609 here on save')
         ->assertSee('New occurrence — create finding on save')->assertDontSee('Select this occurrence')
         ->assertDontSee('Ambiguous matches')->assertDontSee('Choose a decision')
@@ -2342,7 +2516,7 @@ it('checks the complete source replacement selection and clears stale results', 
     expect($html)->toContain('3 findings checked', 'openSourceComparison(99)');
 });
 
-it('requires an explicit confirmed source position decision and releases the group after applying it', function () {
+it('requires an explicit confirmed source position decision and releases the group after applying it', function (bool $multipleMatches) {
     [$editor] = translationWorkbenchFixture();
     $user = new User;
     $user->id = 7;
@@ -2350,36 +2524,85 @@ it('requires an explicit confirmed source position decision and releases the gro
     $editor->shouldReceive('sourceReplacementGroup')->with(609)->andReturn([
         'key_id' => 1538, 'full_name' => 'ui.table.header.reason', 'finding_ids' => [609, 20483],
     ]);
+    $positions = [['line' => 705, 'column' => 130]];
+    if ($multipleMatches) {
+        $positions[] = ['line' => 710, 'column' => 12];
+    }
     $editor->shouldReceive('sourceReplacementComparison')->with(609, 1538)->andReturn([
         'finding' => ['id' => 609, 'key_id' => 1538, 'full_name' => 'ui.table.header.reason', 'path' => 'example.php',
             'source_line' => 683, 'source_column' => 130, 'raw_expression' => "__('Reason')"],
-        'check' => ['state' => 'possible_move', 'detail' => 'Possible move.', 'positions' => [['line' => 705, 'column' => 130], ['line' => 710, 'column' => 12]],
+        'check' => ['state' => 'possible_move', 'detail' => 'Possible move.', 'positions' => $positions,
             'contexts' => [['line' => 705, 'column' => 130]]],
-        'decision' => ['fingerprint' => 'reviewed-fingerprint', 'can_move' => true, 'can_remove' => false],
+        'decision' => ['fingerprint' => 'reviewed-fingerprint', 'can_move' => true, 'can_remove' => true],
     ]);
     $editor->shouldReceive('applySourcePositionDecision')->once()
         ->withArgs(fn ($operation, $finding, $key, $expected, $decision, $actor, $reason) =>
             \Illuminate\Support\Str::isUuid($operation) && $finding === 609 && $key === 1538
             && $expected === 'reviewed-fingerprint' && $decision === 'moved' && $actor > 0 && $reason === 'Confirmed the moved call.')
         ->andReturn(['key' => 1538, 'successors' => [['predecessor' => 609, 'successor' => 22000]]]);
-    Livewire::test(TranslationWorkbench::class)
+    $removalReason = __('Confirmed that the occurrence was removed, not moved or renamed.');
+    $editor->shouldReceive('workflowReasons')->with('source_position_moved')->andReturn(['Earlier move reason', $removalReason]);
+    $editor->shouldReceive('workflowReasons')->with('source_position_removed')->andReturn(['Earlier removal reason']);
+    $comparison = Livewire::test(TranslationWorkbench::class)
         ->call('selectSourceReplacementGroup', 609)->call('openSourceComparison', 609)
-        ->assertSee('Reason for source finding decision')->assertSee('Confirmed move')
+        ->assertSee('Reason for source finding decision')->assertSee('Confirmed move');
+    $isConfirmationDisabled = static function () use ($comparison): bool {
+        $html = \Dom\HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR);
+        return $html->querySelector('[wire\\:model\\.live="sourcePositionConfirmed"]')->hasAttribute('disabled');
+    };
+    expect($isConfirmationDisabled())->toBeTrue();
+    $comparison->set('sourcePositionConfirmed', true)->assertSet('sourcePositionConfirmed', false)
         ->call('applySourcePositionDecision')->assertHasErrors(['sourcePositionChoice', 'sourcePositionReason', 'sourcePositionConfirmed'])
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'danger')
-        ->call('$refresh')->assertSee('Decision not saved')
-        ->assertSeeHtml('selectSourcePosition(705, 130)')
-        ->call('selectSourcePosition', 705, 130)->assertSet('sourcePositionTarget', '705:130')
-        ->assertSet('sourcePositionChoice', 'moved')->assertSet('sourcePositionConfirmed', false)
-        ->assertSee('Selected position')->assertDispatched('toast-show', fn ($event, $params) =>
-            $params['slots']['heading'] === 'Position selected' && str_contains($params['slots']['text'], '705:130'))
-        ->set('sourcePositionReason', 'Confirmed the moved call.')
+        ->assertDispatched('toast-show', fn ($event, $params) => str_ends_with($params['dataset']['noticeId'], ':sourcePositionConfirmed'))
+        ->call('$refresh')->assertHasErrors(['sourcePositionChoice', 'sourcePositionReason', 'sourcePositionConfirmed'])
+        ->set('sourcePositionChoice', 'moved');
+    expect($isConfirmationDisabled())->toBeTrue();
+    if ($multipleMatches) {
+        $comparison->set('sourcePositionReason', 'Checked the code');
+        expect($isConfirmationDisabled())->toBeTrue();
+        $comparison->assertSeeHtml('selectSourcePosition(705, 130)')->assertDontSee('683:130 → 705:130')
+            ->call('selectSourcePosition', 705, 130)->assertSet('sourcePositionTarget', '705:130')
+            ->assertSet('sourcePositionChoice', 'moved')->assertSet('sourcePositionConfirmed', false)
+            ->assertSee('Selected position')->assertDispatched('toast-show', fn ($event, $params) =>
+                $params['slots']['heading'] === 'Position selected' && str_contains($params['slots']['text'], '705:130'));
+    } else {
+        $comparison->assertDontSeeHtml('selectSourcePosition(705, 130)')->assertSet('sourcePositionTarget', '');
+    }
+    $comparison->assertSee('Position change')->assertSee('683:130 → 705:130')
+        ->assertSee('Earlier move reason')->assertDontSee($removalReason)
+        ->call('openWorkflowReason', 'sourcePositionReason', 'Confirmed the moved call.')
+        ->assertSet('newWorkflowReasonCategory', 'source_position_moved')
+        ->assertSee('Archived as removed')->assertSee('Archived as duplicate')
+        ->call('createWorkflowReason')->assertSet('sourcePositionReason', 'Confirmed the moved call.')
+        ->call('openWorkflowReason', 'sourcePositionReason', 'Source occurrence no longer exists.')
+        ->set('newWorkflowReasonCategory', 'publication')
+        ->call('createWorkflowReason')->assertHasErrors('newWorkflowReasonCategory')
+        ->set('newWorkflowReasonCategory', 'source_position_removed')
+        ->call('createWorkflowReason')->assertHasNoErrors()
+        ->assertSet('sourcePositionChoice', 'moved')->assertSet('sourcePositionReason', 'Confirmed the moved call.')
+        ->assertDontSee('Source occurrence no longer exists.')
+        ->set('sourcePositionChoice', 'removed')->assertSet('sourcePositionReason', '')
+        ->assertSee($removalReason)->assertSee('Earlier removal reason')->assertSee('Source occurrence no longer exists.')
+        ->assertDontSee('Earlier move reason')->assertDontSee('Confirmed the moved call.')
+        ->set('sourcePositionChoice', 'moved')->assertSee('Confirmed the moved call.')
+        ->set('sourcePositionReason', 'Confirmed the moved call.');
+    expect($isConfirmationDisabled())->toBeFalse();
+    $comparison->set('sourcePositionConfirmed', true)->assertSet('sourcePositionConfirmed', true)
+        ->set('sourcePositionReason', '')->assertSet('sourcePositionConfirmed', false);
+    expect($isConfirmationDisabled())->toBeTrue();
+    $comparison->set('sourcePositionReason', 'Confirmed the moved call.');
+    if ($multipleMatches) {
+        $comparison->set('sourcePositionConfirmed', true)->set('sourcePositionTarget', '710:12')
+            ->assertSet('sourcePositionConfirmed', false)->set('sourcePositionTarget', '705:130');
+    }
+    $comparison
         ->set('sourcePositionConfirmed', true)->call('applySourcePositionDecision')
         ->assertHasNoErrors()->assertSet('sourceComparisonOpen', false)->assertSet('sourceReplacementGroup', [])
         ->assertDispatched('toast-show', fn ($event, $params) =>
             $params['dataset']['variant'] === 'success'
             && $params['slots']['text'] === 'Finding #609 archived; successor #22000 created with the same suggested key and translation key assignment.');
-});
+})->with(['one matching position' => [false], 'multiple matching positions' => [true]]);
 
 it('opens a source replacement preview directly for a selected group and clears it on release', function () {
     [$editor] = translationWorkbenchFixture();
@@ -2567,6 +2790,18 @@ it('shows scan requirements in the overview before opening a source preview', fu
         ->call('refreshScanRequirement')->assertHasNoErrors();
 });
 
+it('shows manual source review and the last saved scan in the collapsed overview', function () {
+    app()->setLocale('en');
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('scanRequirementSummary')->andReturn([
+        'required' => false, 'findings' => 0, 'files' => 0, 'examples' => [], 'review_findings' => 2,
+        'last_scan_at' => '2026-12-01 09:00:00+00',
+    ]);
+    Livewire::test(TranslationWorkbench::class)->assertSet('overviewOpen', false)
+        ->assertSee('Source review pending')->assertSee('Last saved regular scan')->assertSeeHtml('2026-12-01T')
+        ->assertDontSee('New scan required')->assertSeeHtml("\$set('tab', 'source-issues')");
+});
+
 
 it('opens the scan workflow and confirms only a completed server preview', function () {
     translationWorkbenchFixture();
@@ -2635,21 +2870,55 @@ it('polls scan progress independently until the workbench needs the phase result
     $panel->call('refreshProgress')->assertDispatched('scan-phase-ended')->assertDontSeeHtml('wire:poll.500ms');
 });
 
-it('opens unchanged recent scan results without starting a scan', function () {
+it('offers separate actions for the last saved scan and a new scan', function () {
     [$editor] = translationWorkbenchFixture();
+    config(['translation-workbench.scan_result_max_age_minutes' => 120]);
+    $this->freezeSecond();
+    $editor->shouldReceive('scanRequirementSummary')->andReturn([
+        'required' => false, 'last_scan_id' => 'recent-run', 'last_scan_at' => now()->subMinutes(119)->toIso8601String(),
+    ]);
     $editor->shouldReceive('scanPage')->with('recent-run', 'created', 1)->andReturn(new LengthAwarePaginator([], 0, 25));
-    $freshness = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class);
-    $freshness->shouldReceive('inspect')->once()->andReturn(['reusable' => true, 'run' => 'recent-run', 'expires' => time() + 60]);
-    app()->instance(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class, $freshness);
-    Livewire::test(TranslationWorkbench::class)->call('openCurrentScan')->assertHasNoErrors()
-        ->assertSet('selectedScan', 'recent-run')->assertSet('scanOpen', true)->assertSet('scanWorkflowOpen', false)
-        ->assertSee(__('translation-workbench.buttons.open_last_scan'))->assertSeeHtml('wire:click="openCurrentScan"');
+    $component = Livewire::test(TranslationWorkbench::class)
+        ->assertSee(__('Open last scan'))
+        ->assertSee(__('Run new scan'))->assertSeeHtml('wire:click="openNewSourceScan"');
+    $document = new DOMDocument;
+    @$document->loadHTML('<?xml encoding="UTF-8">'.$component->html());
+    $xpath = new DOMXPath($document);
+    expect($xpath->query('//button[@*[name()="wire:click" and .="openLastScan"] and not(@disabled)]')->length)->toBe(4);
+    $component->call('openLastScan')->assertHasNoErrors()
+        ->assertSet('selectedScan', 'recent-run')->assertSet('scanOpen', true)->assertSet('scanWorkflowOpen', false);
+});
+
+it('disables the last scan shortcuts at the configured age limit', function () {
+    [$editor] = translationWorkbenchFixture();
+    config(['translation-workbench.scan_result_max_age_minutes' => 90]);
+    $this->freezeSecond();
+    $editor->shouldReceive('scanRequirementSummary')->andReturn([
+        'required' => false, 'last_scan_id' => 'old-run', 'last_scan_at' => now()->subMinutes(89)->toIso8601String(),
+    ]);
+    $component = Livewire::test(TranslationWorkbench::class);
+    $this->travel(1)->minute();
+
+    $component->call('openLastScan')
+        ->assertDispatched('toast-show', fn ($event, $params) => $params['slots']['text'] ===
+            __('The last scan has reached the configured age limit.'))
+        ->assertSet('scanOpen', false)
+        ->assertSet('scanWorkflowOpen', false);
+
+    $document = new DOMDocument;
+    @$document->loadHTML('<?xml encoding="UTF-8">'.$component->html());
+    $xpath = new DOMXPath($document);
+    expect($xpath->query('//button[@*[name()="wire:click" and .="openLastScan"] and @disabled]')->length)->toBe(4)
+        ->and($xpath->query('//button[@*[name()="wire:click" and .="openNewSourceScan"] and not(@disabled)]')->length)->toBe(4);
+
+    $editor->shouldReceive('scanPage')->with('old-run', 'created', 1)->andReturn(new LengthAwarePaginator([], 0, 25));
+    $component->call('openScan', 'old-run')->assertSet('scanOpen', true)->assertSet('selectedScan', 'old-run');
 });
 
 it('opens a new scan when finding positions need checking despite a reusable file inventory', function () {
     app()->setLocale('en');
     [$editor] = translationWorkbenchFixture();
-    $editor->shouldReceive('scanRequirementSummary')->andReturn(['required' => true, 'examples' => []]);
+    $editor->shouldReceive('scanRequirementSummary')->andReturn(['required' => true, 'examples' => [], 'last_scan_id' => 'recent-run']);
     $freshness = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class);
     $freshness->shouldReceive('inspect')->once()->andReturn(['reusable' => true, 'run' => 'recent-run', 'expires' => time() + 60]);
     app()->instance(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class, $freshness);
@@ -2658,15 +2927,16 @@ it('opens a new scan when finding positions need checking despite a reusable fil
     app()->instance(\Gunreip\TranslationWorkbench\Generation\WorkingScanService::class, $service);
 
     Livewire::test(TranslationWorkbench::class)->call('refreshScanFreshness')
-        ->assertSee('New scan required')->assertSee(__('translation-workbench.buttons.run_new_scan'))
-        ->assertDontSee(__('translation-workbench.buttons.open_last_scan'))
+        ->assertSee('New scan required')->assertSee(__('Run new scan'))
+        ->assertSee(__('Open last scan'))
         ->assertSeeHtml('wire:click="openNewSourceScan"')
         ->call('openNewSourceScan')->assertHasNoErrors()->assertSet('scanOpen', false)
         ->assertSet('scanWorkflowOpen', true)->assertSet('scanWorkflow.state', 'idle');
 });
 
 it('rechecks scan freshness on click instead of trusting the previous button state', function () {
-    translationWorkbenchFixture();
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('scanRequirementSummary')->andReturn(['required' => false, 'last_scan_id' => 'recent-run']);
     session()->forget('workbench.scan_workflow');
     $freshness = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class);
     $freshness->shouldReceive('inspect')->twice()->andReturn(
@@ -2677,9 +2947,9 @@ it('rechecks scan freshness on click instead of trusting the previous button sta
     $service = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\WorkingScanService::class);
     $service->shouldReceive('target')->once()->andReturn(['database' => 'fixture', 'schema' => 'fixture', 'paths' => []]);
     app()->instance(\Gunreip\TranslationWorkbench\Generation\WorkingScanService::class, $service);
-    Livewire::test(TranslationWorkbench::class)->call('refreshScanFreshness')->assertSee(__('translation-workbench.buttons.open_last_scan'))
+    Livewire::test(TranslationWorkbench::class)->call('refreshScanFreshness')->assertSee(__('Open last scan'))
         ->call('openCurrentScan')->assertHasNoErrors()->assertSet('scanOpen', false)->assertSet('scanWorkflowOpen', true)
-        ->assertSee(__('translation-workbench.buttons.run_new_scan'))->assertSee('Source files changed.');
+        ->assertSee(__('Run new scan'))->assertSee('Source files changed.');
 });
 
 it('lists confirmed scan findings and displays counts for every result category', function () {
@@ -2856,11 +3126,11 @@ it('confirms selected work before starting an automatic run and restores its res
     app()->instance(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class, $automatic);
 
     $component = Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
-        ->assertSeeHtml('wire:model.live="automaticWorkflowKeys"')
+        ->assertSeeHtml('wire:model.live.self="automaticWorkflowKeys"')
         ->call('startAutomaticWorkflow')->assertHasErrors('automaticWorkflow')
         ->set('automaticWorkflowKeys', ['8'])->call('prepareAutomaticWorkflow')
         ->assertHasNoErrors()->assertSet('automaticWorkflowOpen', true)
-        ->assertSet('automaticWorkflowApplySource', false)->assertSee('Also replace source code');
+        ->assertSet('automaticWorkflowApplySource', true)->assertSee('Also replace source code');
 
     $dom = new DOMDocument;
     @$dom->loadHTML($component->html());
@@ -2881,7 +3151,7 @@ it('confirms selected work before starting an automatic run and restores its res
     $automatic->shouldReceive('start')->with($id, $items, 7, true)->once();
     $automatic->shouldReceive('run')->with($id, 7)->once()->andReturn($result);
     $automatic->shouldReceive('status')->with($id, 7)->twice()->andReturn($result);
-    $component->set('automaticWorkflowApplySource', true)->call('startAutomaticWorkflow')
+    $component->call('startAutomaticWorkflow')
         ->assertHasNoErrors()->assertSet('automaticWorkflowOpen', false)
         ->assertSet('automaticWorkflowKeys', [])->assertSee('Preview ready')
         ->assertSeeHtml('wire:click="openAutomaticSourcePreview(8)"');
@@ -2893,6 +3163,100 @@ it('confirms selected work before starting an automatic run and restores its res
     session()->put('workbench.automatic-draft', ['id' => $id, 'items' => $items]);
     Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
         ->assertSet('automaticWorkflowRun', $id)->assertSee('Preview ready');
+});
+
+it('saves one background follow-up scan when automatic source processing leaves a scan required', function () {
+    app()->setLocale('en');
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $id = (string) \Illuminate\Support\Str::uuid();
+    session()->put('workbench.automatic-run', $id);
+    session()->put('workbench.scan_workflow', 'manual-preview');
+
+    $required = false;
+    $editor->shouldReceive('scanRequirementSummary')->andReturnUsing(function () use (&$required) {
+        return ['required' => $required, 'examples' => [], 'review_findings' => $required ? 0 : 1];
+    });
+    $run = [
+        'applySource' => true,
+        'selection' => [['key' => 8, 'name' => 'ui.button.save', 'error' => null, 'revisions' => []]],
+        'outcomes' => [8 => ['state' => 'complete', 'message' => 'Source replaced']],
+    ];
+    $automatic = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class);
+    $automatic->shouldReceive('status')->with($id, 7)->twice()->andReturn($run);
+    $automatic->shouldReceive('run')->with($id, 7)->times(3)->andReturn($run);
+    app()->instance(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class, $automatic);
+
+    // The test cache is shared by this simulated worker and component.
+    config(['cache.default' => 'follow-up-fixture', 'cache.stores.follow-up-fixture' => ['driver' => 'array']]);
+    $target = ['database' => 'fixture'];
+    $service = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\WorkingScanService::class);
+    $service->shouldReceive('target')->once()->andReturn($target);
+    app()->instance(\Gunreip\TranslationWorkbench\Generation\WorkingScanService::class, $service);
+    $freshness = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class);
+    $freshness->shouldReceive('inspect')->once()->andReturn(['reusable' => false]);
+    app()->instance(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class, $freshness);
+    $saved = false;
+    $editor->shouldReceive('hasSavedRegularScan')->andReturnUsing(function () use (&$saved) {
+        return $saved;
+    });
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $component = Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
+        ->call('resumeAutomaticWorkflow')->assertSet('automaticWorkflowFollowUp', []);
+    \Illuminate\Support\Facades\Queue::assertNothingPushed();
+    $required = true;
+    $component->call('resumeAutomaticWorkflow')->assertHasNoErrors()
+        ->assertSet('automaticWorkflowFollowUp.state', 'queued_apply')
+        ->assertSee('The regular scan is queued.')->assertSee('New scan required')
+        ->call('resumeAutomaticWorkflow')->assertSet('automaticWorkflowFollowUp.state', 'queued_apply');
+    \Illuminate\Support\Facades\Queue::assertPushed(\Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan::class, 1);
+    $job = \Illuminate\Support\Facades\Queue::pushed(\Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan::class)->sole();
+    expect($job->apply)->toBeTrue()->and($job->connection)->toBe('background')
+        ->and(session('workbench.scan_workflow'))->toBe('manual-preview');
+
+    $coordinator = app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class);
+    $coordinator->store($job->run, ['actor' => 7, 'state' => 'complete', 'result' => ['scan' => $job->run]]);
+    $required = false;
+    $component->call('pollAutomaticWorkflowFollowUp')->assertSet('automaticWorkflowFollowUp.state', 'complete')
+        ->assertDispatched('workbench-tab-counts-invalidated')->assertSee('The regular scan results have been saved.')
+        ->assertDontSee('New scan required')->assertSee('Source review pending');
+    $editor->shouldReceive('scanPage')->andReturn(new LengthAwarePaginator([], 0, 25));
+    $component->call('openAutomaticWorkflowScanResults')->assertHasNoErrors()
+        ->assertSet('scanOpen', true)->assertSet('selectedScan', $job->run);
+
+    \Illuminate\Support\Facades\Cache::forget($coordinator->key($job->run));
+    $saved = true;
+    Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
+        ->assertSet('automaticWorkflowFollowUp.result.scan', $job->run);
+});
+
+it('links the automatic workflow warning to the blocked publication results', function () {
+    app()->setLocale('en');
+    translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $id = (string) \Illuminate\Support\Str::uuid();
+    session()->put('workbench.automatic-run', $id);
+    $automatic = Mockery::mock(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class);
+    $items = [['key' => 8, 'name' => 'ui.button.save', 'error' => null, 'revisions' => []]];
+    $automatic->shouldReceive('status')->with($id, 7)->once()->andReturn(['selection' => $items]);
+    $automatic->shouldReceive('run')->with($id, 7)->once()->andReturn([
+        'selection' => $items,
+        'outcomes' => [8 => ['state' => 'blocked', 'stage' => 'publication', 'message' => 'Publication fixture error']],
+    ]);
+    app()->instance(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class, $automatic);
+
+    Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
+        ->call('resumeAutomaticWorkflow')
+        ->assertDispatched('toast-show', fn ($event, $params) =>
+            $params['dataset']['variant'] === 'warning'
+            && str_contains($params['slots']['text'], 'Blocked entries: 1')
+            && $params['action']['event'] === 'workbench-open-automatic-workflow-results')
+        ->assertSeeInOrder(['Last workflow results', 'Blocked', 'Publication', 'Publication fixture error']);
 });
 
 it('shows the last automatic run and current scan confirmation even when there is no work left', function () {
@@ -2911,8 +3275,8 @@ it('shows the last automatic run and current scan confirmation even when there i
         'last_executed_at' => $executedAt,
         'outcomes' => [8 => ['state' => 'complete', 'source_replaced' => true, 'message' => 'Old scan reminder']],
         'source_scan' => ['pending' => false, 'files' => [
-            'confirmed.php' => ['state' => 'confirmed'],
             'blocked.php' => ['state' => 'blocked', 'reason' => 'Scoped scan fixture reason'],
+            'confirmed.php' => ['state' => 'confirmed'],
         ]],
     ]);
     app()->instance(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class, $automatic);
@@ -2923,20 +3287,24 @@ it('shows the last automatic run and current scan confirmation even when there i
 
     $component = Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
         ->assertSet('automaticWorkflowLastExecutedAt', $executedAt)
-        ->assertSee('Last automatic workflow run')->assertSee('No manually edited work items match this selection.')
-        ->assertSee('Targeted source scan')->assertSee('confirmed.php')->assertSee('blocked.php')
-        ->assertSee('Scoped scan fixture reason')
-        ->assertSee('Scan required')->assertSee(__('translation-workbench.buttons.run_new_scan'))
+        ->assertSeeHtmlInOrder(['Last workflow results', 'data-modal="workbench-automatic-workflow-results"', 'Last automatic workflow run'])
+        ->assertSee('No manually edited work items match this selection.')
+        ->assertSeeInOrder([
+            'Targeted source scan confirmed', 'confirmed.php',
+            'Targeted source scan blocked', 'blocked.php', 'Scoped scan fixture reason',
+        ])
+        ->assertDontSee('Targeted source scan pending')
+        ->assertSee('Scan required')->assertSeeHtml('wire:key="automatic-workflow-new-scan"')
         ->assertSee('The updated positions are awaiting scan confirmation.')->assertDontSee('Old scan reminder');
 
     $sourceStatus = 'source_changed';
     $component->call('$refresh')->assertSee('Source moved or changed')
-        ->assertSee(__('translation-workbench.buttons.run_new_scan'));
+        ->assertSeeHtml('wire:key="automatic-workflow-new-scan"');
 
     $sourceStatus = 'confirmed';
     $component->call('$refresh')->assertSet('automaticWorkflowLastExecutedAt', $executedAt)
         ->assertSee('Source okay')->assertSee('The updated positions are confirmed by a saved scan.')
-        ->assertDontSee(__('translation-workbench.buttons.run_new_scan'))
+        ->assertDontSeeHtml('wire:key="automatic-workflow-new-scan"')
         ->assertDontSee('The updated positions are awaiting scan confirmation.');
 });
 
@@ -3000,6 +3368,259 @@ it('reports a missing batch review reason by toast and keeps the field invalid',
             $params['slots']['heading'] === __('Required reason is missing')
             && $params['slots']['text'] === __('Choose a reason for the review decision.')
         );
+});
+
+it('reviews only the selected language file and opens its active key findings', function () {
+    app()->setLocale('en');
+    [$editor] = translationWorkbenchFixture();
+    $file = static fn ($locale, $keys) => [
+        'path' => lang_path("$locale/legacy.php"), 'relative' => "$locale/legacy.php", 'group' => 'legacy',
+        'namespace' => '', 'locale' => $locale, 'status' => 'migration', 'error' => null,
+        'used' => count(array_filter($keys, fn ($key) => $key['findings'] > 0)), 'keys' => $keys,
+    ];
+    $entry = static fn ($key, $value, $findings = 0, $archived_findings = 0) => compact('key', 'value', 'findings', 'archived_findings');
+    $editor->shouldReceive('translationFileInventory')->andReturn([
+        $file('en', [
+            $entry('legacy.button.save', 'Save the entry', 2, 1),
+            $entry('legacy.only_en', '', 0, 3),
+        ]),
+        $file('de-at', [
+            $entry('legacy.button.save', 'Eintrag speichern', 2, 1),
+            $entry('legacy.only_de_at', 'Zusatz', 3),
+            $entry('legacy.other_de_at', 'Weiterer Zusatz', 1),
+        ]),
+        $file('de', [
+            $entry('legacy.only_de', 'Ohne Fundstelle'),
+        ]),
+    ]);
+    $editor->shouldReceive('page')->withArgs(fn (...$args) => $args[0] === 'legacy.button.save'
+        && $args[2] === 'active' && $args[13] === true)
+        ->once()->andReturn(new LengthAwarePaginator([], 0, 25));
+    $editor->shouldReceive('migratingSourceKeys')->with(['legacy.button.save'], 'de')
+        ->andReturn(['legacy.button.save']);
+    $editor->shouldReceive('migratingSourceKeys')->with(['legacy.button.save', 'legacy.only_de_at', 'legacy.other_de_at'], 'de')
+        ->andReturn(['legacy.button.save']);
+
+    Livewire::test(TranslationWorkbench::class)
+        ->set('tab', 'translation-files')
+        ->set('fileFilters.locale', 'en')
+        ->assertSee('Review migration')
+        ->assertDontSeeHtml('data-modal="translation-file-migration"')
+        ->call('showTranslationFileMigration', 'en/legacy.php')
+        ->assertSeeHtml('data-modal="translation-file-migration"')
+        ->assertSee('lang/en/legacy.php')
+        ->assertSee('legacy.only_en')
+        ->assertDontSee('legacy.only_de_at')
+        ->assertDontSee('Save the entry')
+        ->assertViewHas('translationFileData', fn ($data) => $data['migration']['keys']->total() === 2
+            && $data['migration']['active_findings'] === 2)
+        ->assertSeeHtml('>In progress</')
+        ->assertViewHas('translationFileData', fn ($data) => $data['migration']['in_progress'] === ['legacy.button.save' => true])
+        ->assertSee('The full translation key stored in the selected language file.')
+        ->assertSee('Click the count to open those findings.')
+        ->call('sortTranslationFileMigration', 'findings')
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'findings') === [0, 2])
+        ->call('sortTranslationFileMigration', 'findings')
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'findings') === [0, 2])
+        ->call('sortTranslationFileMigration', 'key')
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'key') === ['legacy.button.save', 'legacy.only_en'])
+        ->call('sortTranslationFileMigration', 'key')
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'key') === ['legacy.only_en', 'legacy.button.save'])
+        ->assertSeeHtml('wire:model.live="translationFileMigrationOnlyActive"')
+        ->call('setPage', 2, 'translationFileMigrationPage')
+        ->set('translationFileMigrationOnlyActive', true)
+        ->assertSet('paginators.translationFileMigrationPage', 1)
+        ->assertDontSee('legacy.only_en')
+        ->assertViewHas('translationFileData', fn ($data) => $data['migration']['total_keys'] === 2
+            && $data['migration']['active_findings'] === 2
+            && $data['migration']['keys']->total() === 1
+            && array_column($data['migration']['keys']->items(), 'key') === ['legacy.button.save'])
+        ->set('translationFileMigrationOnlyActive', false)
+        ->assertSee('legacy.only_en')
+        ->assertViewHas('translationFileData', fn ($data) => $data['migration']['keys']->total() === 2)
+        ->call('showTranslationFileMigration', 'de/legacy.php')
+        ->set('translationFileMigrationOnlyActive', true)
+        ->assertSee('No translation keys with active findings in this file.')
+        ->assertViewHas('translationFileData', fn ($data) => $data['migration']['total_keys'] === 1
+            && $data['migration']['keys']->total() === 0)
+        ->set('translationFileMigrationOpen', false)
+        ->assertDontSeeHtml('data-modal="translation-file-migration"')
+        ->call('showTranslationFileMigration', 'de-at/legacy.php')
+        ->assertSet('translationFileMigrationSort', null)
+        ->assertSet('translationFileMigrationOnlyActive', false)
+        ->assertSee('lang/de-at/legacy.php')
+        ->assertSee('legacy.only_de_at')
+        ->assertDontSee('legacy.only_en')
+        ->assertViewHas('translationFileData', fn ($data) => $data['migration']['active_findings'] === 6)
+        ->set('translationFileMigrationOnlyActive', true)
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'key')
+            === ['legacy.only_de_at', 'legacy.other_de_at', 'legacy.button.save'])
+        ->call('sortTranslationFileMigration', 'key')
+        ->call('sortTranslationFileMigration', 'key')
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'key')
+            === ['legacy.other_de_at', 'legacy.only_de_at', 'legacy.button.save'])
+        ->set('translationFileMigrationOnlyActive', false)
+        ->call('sortTranslationFileMigration', 'findings')
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'findings') === [1, 3, 2])
+        ->call('sortTranslationFileMigration', 'findings')
+        ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'findings') === [3, 1, 2])
+        ->call('openFileKeyFindings', 'legacy.button.save')
+        ->assertSet('tab', 'findings')
+        ->assertSet('status', 'active')
+        ->assertSet('translationFileMigrationOpen', false);
+});
+
+it('requires confirmation and a reason before removing the reviewed language file', function () {
+    app()->setLocale('en');
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $editor->shouldReceive('translationFileInventory')->andReturn([[
+        'path' => lang_path('de/legacy.php'), 'relative' => 'de/legacy.php', 'group' => 'legacy',
+        'namespace' => '', 'locale' => 'de', 'status' => 'migration', 'error' => null, 'used' => 0,
+        'keys' => [['key' => 'legacy.example', 'value' => 'Beispiel', 'findings' => 0]],
+    ]]);
+    $publisher = app(GenerationPublisher::class);
+    $publisher->shouldReceive('reviewLanguageFileRemoval')->with('de/legacy.php')->once()->andReturn([
+        'ready' => true, 'keys' => ['legacy.example'], 'completed_at' => '2026-12-05 06:15:00+00',
+        'scan' => 'scan-fixture', 'sha256' => str_repeat('a', 64),
+    ]);
+    $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'translation-files')
+        ->assertSee('Review file removal')
+        ->call('reviewTranslationFileRemoval', 'de/legacy.php')
+        ->assertSee('legacy.example')
+        ->assertSee('Last saved regular scan')
+        ->assertSet('translationFileRemovalReasonLocale', 'de')
+        ->assertSeeHtml('data-flux-toggle')
+        ->assertSeeHtml('lang="de"')
+        ->call('removeTranslationFile')->assertSet('translationFileRemovalOpen', true)
+        ->set('translationFileRemovalConfirmed', true)
+        ->call('removeTranslationFile')->assertSet('translationFileRemovalOpen', true);
+    $publisher->shouldReceive('removeLanguageFile')->with(
+        $component->get('translationFileRemoval.operation'), 'de/legacy.php', str_repeat('a', 64), 'scan-fixture', 7, 'Migration verified', 'en',
+    )->once()->andReturn(['archive' => 'de/.workbench-removed-test.bak']);
+    $component->set('translationFileRemovalReason', 'Migration verified')
+        ->set('translationFileRemovalReasonLocale', 'en')
+        ->assertSet('translationFileRemovalReason', 'Migration verified')
+        ->assertSeeHtml('lang="en"')
+        ->call('removeTranslationFile')
+        ->assertSet('translationFileRemovalOpen', false)
+        ->assertDispatched('workbench-tab-counts-invalidated')
+        ->assertDispatched('toast-show');
+});
+
+it('reviews selected unused entries in one language file before applying their removal', function () {
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $entries = [
+        ['key' => 'ui.button.old', 'value' => 'Unused entry', 'findings' => 0],
+        ['key' => 'ui.button.active', 'value' => 'Active entry', 'findings' => 1],
+    ];
+    $editor->shouldReceive('translationFileInventory')->andReturnUsing(function () use (&$entries) {
+        return [['path' => lang_path('de/ui.php'), 'relative' => 'de/ui.php', 'group' => 'ui',
+            'namespace' => '', 'locale' => 'de', 'status' => 'allowed', 'error' => null, 'used' => 1, 'keys' => $entries]];
+    });
+    $publisher = app(GenerationPublisher::class);
+    $publisher->shouldReceive('reviewLanguageEntryRemoval')->once()->with('de/ui.php', ['ui.button.old'])->andReturn([
+        'entries' => [['key' => 'ui.button.old', 'value' => 'Unused entry']], 'locale' => 'de',
+        'ready' => true, 'sha256' => 'fixture-hash', 'scan' => 'fixture-scan', 'completed_at' => null, 'bytes' => 'internal',
+    ]);
+
+    $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'translation-files')
+        ->call('showTranslationFile', 'de/ui.php')
+        ->assertSeeHtml('data-flux-toggle')
+        ->assertSeeHtml('wire:model.live="translationFileKeysOnlyUnused"')
+        ->assertSee('Unused entry')->assertSee('Active entry')
+        ->set('translationFileKeysOnlyUnused', true)
+        ->assertSee('Unused entry')->assertDontSee('Active entry')
+        ->assertSeeHtml('data-flux-checkbox-group')
+        ->set('selectedTranslationFileKeys', ['ui.button.old'])
+        ->call('reviewTranslationFileEntryRemoval')
+        ->assertSet('translationFileRemovalOpen', true)
+        ->assertSet('translationFileRemoval.bytes', null)
+        ->assertSee('Review translation entry removal')
+        ->call('removeTranslationFile')->assertSet('translationFileRemovalOpen', true);
+    $publisher->shouldReceive('removeLanguageEntries')->once()->with(
+        $component->get('translationFileRemoval.operation'), 'de/ui.php', ['ui.button.old'],
+        'fixture-hash', 'fixture-scan', 7, 'Unused entry verified', 'de',
+    )->andReturnUsing(function () use (&$entries) {
+        array_shift($entries);
+
+        return ['archive' => '.removed/test.bak'];
+    });
+    $component->set('translationFileRemovalConfirmed', true)
+        ->set('translationFileRemovalReason', 'Unused entry verified')
+        ->call('removeTranslationFile')
+        ->assertSet('translationFileRemovalOpen', false)
+        ->assertSet('translationFileDetail', 'de/ui.php')
+        ->assertSet('selectedTranslationFileKeys', [])
+        ->assertDontSee('Unused entry');
+});
+
+it('loads package translation files only in their subtab and displays local overrides', function () {
+    app()->setLocale('en');
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('translationFileInventory')->twice()->andReturn([]);
+    $root = sys_get_temp_dir().'/tw-package-translations-'.\Illuminate\Support\Str::uuid();
+    $filesystem = app(\Illuminate\Filesystem\Filesystem::class);
+    $filesystem->ensureDirectoryExists($root.'/package/de');
+    $filesystem->ensureDirectoryExists($root.'/lang/vendor/a-workbench-package/de');
+    try {
+        $values = ['greeting' => 'Original package text', 'another' => 'Another package value'];
+        foreach (range(1, 25) as $index) {
+            $values['message_'.$index] = 'Additional value '.$index;
+        }
+        file_put_contents($root.'/package/de/messages.php', '<?php return '.var_export($values, true).';');
+        file_put_contents($root.'/lang/vendor/a-workbench-package/de/messages.php', "<?php return ['greeting' => 'Local override text'];");
+        $loader = app('translator')->getLoader();
+        $loader->addNamespace('a-workbench-package', $root.'/package');
+        $loader->addPath($root.'/lang');
+        $groups = app(\Gunreip\TranslationWorkbench\Foundation\PackageTranslationSources::class)->groups();
+        $sections = array_flip(array_map(fn ($group) => $group['name'], $groups));
+        expect($sections)->toHaveKeys(['spatie/laravel-backup', 'a-workbench-package']);
+
+        Livewire::test(TranslationWorkbench::class)
+            ->set('tab', 'translation-files')
+            ->assertSee('spatie/laravel-backup')
+            ->assertDontSee('backup::notifications')
+            ->assertDontSee('a-workbench-package::messages')
+            ->set('translationFilesSection', $sections['spatie/laravel-backup'])
+            ->assertSee('backup::notifications')
+            ->assertDontSee('a-workbench-package::messages')
+            ->set('translationFilesSection', $sections['a-workbench-package'])
+            ->assertSee('a-workbench-package::messages')
+            ->assertDontSee('backup::notifications')
+            ->assertViewHas('translationFileData', fn ($data) => $data === null)
+            ->set('translationFilesSection', 'project')
+            ->assertDontSee('a-workbench-package::messages');
+
+        Livewire::test(\Gunreip\TranslationWorkbench\Livewire\PackageTranslations::class, ['section' => $sections['a-workbench-package']])
+            ->assertDontSee('Original package text')
+            ->call('openDetails', '../messages.php')
+            ->assertSet('detailsOpen', false)
+            ->call('openDetails', hash('sha256', 'backup/de/notifications.php'))
+            ->assertSet('detailsOpen', false)
+            ->call('openDetails', hash('sha256', 'a-workbench-package/de/messages.php'))
+            ->assertSee('Original package text')
+            ->assertSee('Local override text')
+            ->assertSee('Another package value')
+            ->assertViewHas('entries', fn ($entries) => $entries->count() === 25 && $entries->total() === 27)
+            ->call('setPage', 2, 'packageTranslationKeysPage')
+            ->assertViewHas('entries', fn ($entries) => $entries->currentPage() === 2)
+            ->set('keysPerPage', 10)
+            ->assertViewHas('entries', fn ($entries) => $entries->currentPage() === 1 && $entries->count() === 10)
+            ->assertViewHas('files', fn ($files) => $files->perPage() === 25)
+            ->set('search', 'LOCAL OVERRIDE')
+            ->assertSee('a-workbench-package::messages.greeting')
+            ->assertDontSee('Another package value')
+            ->set('keysPerPage', 0)
+            ->assertSet('keysPerPage', 25);
+    } finally {
+        $filesystem->deleteDirectory($root);
+    }
 });
 
 it('browses language files and opens findings from a filtered file detail', function () {

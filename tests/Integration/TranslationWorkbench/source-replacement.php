@@ -54,26 +54,34 @@ try {
         }
     };
     (new WorkingGenerationSchema)->install($db, 'editor', 'current_generation_v2', (string) Str::uuid());
-    // Recreate a genuine v2 structure in an isolated schema and upgrade it without data writes.
+    // Recreate the previous catalog versions and test each upgrade path.
     $schemaManager = new WorkingGenerationSchema;
-    $legacyGeneration = (string) Str::uuid();
-    $schemaManager->install($db, 'editor', 'upgrade_fixture', $legacyGeneration);
-    $db->exec('SET search_path TO upgrade_fixture,pg_catalog');
     $baselineSql = file_get_contents($root.'/packages/gunreip/laravel-translation-workbench/database/generations/v1/baseline.sql');
     preg_match('/CREATE FUNCTION tw_capture_guard\(\).*?END \$\$;/s', $baselineSql, $guard);
     $check(isset($guard[0]), 'Original capture guard not found');
-    $db->exec(str_replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION', $guard[0]));
-    $db->exec('SET search_path TO pg_catalog');
     $hashMethod = new ReflectionMethod(WorkingGenerationSchema::class, 'catalogHash');
-    $hash = $hashMethod->invoke($schemaManager, $db, 'upgrade_fixture');
-    $db->exec('ALTER TABLE upgrade_fixture.workbench_generation DISABLE TRIGGER immutable_generation');
-    $stmt = $db->prepare("UPDATE upgrade_fixture.workbench_generation SET version=2, manifest=manifest-'v3/suggested-key-initialization.sql',catalog_sha256=?");
-    $stmt->execute([$hash]);
-    $db->exec('ALTER TABLE upgrade_fixture.workbench_generation ENABLE TRIGGER immutable_generation');
-    $check($schemaManager->verify($db, 'editor', 'upgrade_fixture', $legacyGeneration)['version'] === 2, 'Old schema is no longer readable');
-    $check($schemaManager->upgrade($db, 'editor', 'upgrade_fixture', $legacyGeneration)['changed'], 'Schema upgrade did not run');
-    $check($schemaManager->verify($db, 'editor', 'upgrade_fixture', $legacyGeneration)['version'] === 3, 'Upgraded catalog verification failed');
-    $check(!$schemaManager->upgrade($db, 'editor', 'upgrade_fixture', $legacyGeneration)['changed'], 'Repeated upgrade changed schema');
+    foreach ([2, 3] as $version) {
+        $schema = 'upgrade_fixture_'.$version;
+        $legacyGeneration = (string) Str::uuid();
+        $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
+        $db->exec("SET search_path TO $schema,pg_catalog");
+        $db->exec('DROP INDEX workbench_finding_link_history, workbench_finding_scan_history');
+        $manifest = "manifest-'v4/workflow-lookup-indexes.sql'";
+        if ($version === 2) {
+            $db->exec(str_replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION', $guard[0]));
+            $manifest .= "-'v3/suggested-key-initialization.sql'";
+        }
+        $db->exec('SET search_path TO pg_catalog');
+        $hash = $hashMethod->invoke($schemaManager, $db, $schema);
+        $db->exec("ALTER TABLE $schema.workbench_generation DISABLE TRIGGER immutable_generation");
+        $stmt = $db->prepare("UPDATE $schema.workbench_generation SET version=?, manifest=$manifest, catalog_sha256=?");
+        $stmt->execute([$version, $hash]);
+        $db->exec("ALTER TABLE $schema.workbench_generation ENABLE TRIGGER immutable_generation");
+        $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === $version, 'Old schema is no longer readable');
+        $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
+        $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === 4, 'Upgraded catalog verification failed');
+        $check(!$schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Repeated upgrade changed schema');
+    }
     $db->exec('CREATE TABLE public.translation_workbench_findings(id int PRIMARY KEY); INSERT INTO public.translation_workbench_findings VALUES(777)');
     $db->exec('SET search_path TO current_generation_v2,pg_catalog');
     $q = static function ($sql, $params = []) use ($db) {
@@ -784,6 +792,33 @@ try {
     $check($repeat['confirmed'] === 1 && !$repeat['created'] && !$repeat['moved'] && !$repeat['removed'],
         'The unchanged repeat confirms the moved call without creating another finding');
 
+    $scope = ['moved-reformatted-tooltip.blade.php'];
+    $path = $dir.'/'.$scope[0];
+    $before = "<x-example\n    :text=\"__(\n        '$keyName',\n    )\"\n/>";
+    $after = "<x-example\n        :text=\"__(\n            '$keyName'\n        )\"\n    />";
+    file_put_contents($path, $before);
+    $initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7);
+    [$id] = $initial['created'];
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$id, $moveKey]);
+
+    file_put_contents($path, "\n".$after."\n".$after);
+    $plan = $rescan->prepare($scope, $languageEvidence)['plan']['files'][$scope[0]];
+    $check(!$plan['moved'] && !$plan['created'] && $plan['preserved'] === [$id],
+        'Equivalent reformatted calls must stay open when the destination is ambiguous');
+
+    file_put_contents($path, "\n".$after);
+    $request = $rescan->prepare($scope, $languageEvidence);
+    $plan = $request['plan']['files'][$scope[0]];
+    $check(!$plan['created'] && !$plan['removed'] && array_column($plan['moved'], 'predecessor') === [$id]
+        && $plan['moved'][0]['evidence'] === ['method' => 'reformatted_move', 'from' => '2:12', 'to' => '3:16'],
+        'A moved tooltip with only indentation and a trailing comma changed must be reconciled in one scan');
+    $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $check($q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL',
+        [$result['moved'][0]['successor']])->fetchColumn() === $moveKey, 'The reformatted successor must retain its key assignment');
+    $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7);
+    $check($repeat['confirmed'] === 1 && !$repeat['moved'] && !$repeat['created'] && !$repeat['removed'],
+        'A second scan must only confirm the reformatted successor');
+
     $scope = ['reordered-blade-labels.blade.php'];
     $path = $dir.'/'.$scope[0];
     $label = "__('Repeated label')";
@@ -823,6 +858,13 @@ try {
     unlink($dir.'/decision-removed.php');
     $plan = $decisions->prepare($removedId, $moveKey);
     $decisions->apply((string) Str::uuid(), $removedId, $moveKey, $plan['fingerprint'], 'removed', 7, 'Confirmed removal');
+    $moveReasons = $editor->workflowReasons('source_position_moved');
+    $check(in_array('Checked the surrounding code', $moveReasons, true)
+        && !in_array('Confirmed removal', $moveReasons, true)
+        && !in_array('Verified both captures', $moveReasons, true)
+        && $editor->workflowReasons('source_position_removed') === ['Confirmed removal']
+        && $editor->workflowReasons('source_position_duplicate') === ['Verified both captures'],
+        'Source position reason history must stay scoped to the recorded decision');
     $check($q('SELECT status FROM translation_workbench_findings WHERE id=?', [$removedId])->fetchColumn() === 'obsolete', 'Removal did not archive finding');
     $check((int) $q('SELECT count(*) FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$removedId])->fetchColumn() === 0, 'Removal left current link');
     $check((int) $q('SELECT count(*) FROM translation_workbench_keys WHERE id=?', [$moveKey])->fetchColumn() === 1, 'Removal deleted shared key');
@@ -862,7 +904,15 @@ try {
     $editor->review($ctx['revision']['id'], $ctx['review']['fingerprint'], true, 7, 'Review batch');
     $noopId = array_pop($batchIds);
     $check($editor->remainingSourceGroupIds($batchKey) === $batchIds, 'Already assigned occurrences must be excluded from the selection');
+    $db->measureStatements = true;
+    $db->preparedStatements = [];
     $batchPreview = $writer->previewBatch($batchKey, $batchIds);
+    $db->measureStatements = false;
+    $historyQueries = array_filter(array_keys($db->preparedStatements), static fn (string $sql) =>
+        str_contains($sql, 'SELECT id,result,completed_at FROM translation_workbench_operations')
+        || str_contains($sql, 'SELECT id,event_type,actor_id,reason,occurred_at,details FROM translation_workbench_events')
+        || str_contains($sql, 'SELECT p.id,p.state FROM translation_workbench_publication_runs'));
+    $check($historyQueries === [], 'Batch preview loaded finding history or publication details');
     $check($batchPreview['ready'] && count($batchPreview['items']) === 3, 'Batch preview lost selected findings');
     $check(count(array_filter($batchPreview['items'], fn ($item) => $item['already_set'])) === 0, 'No-op was selectable');
     $reject(fn () => $writer->previewBatch($batchKey, [$batchIds[0]]), 'key group changed');

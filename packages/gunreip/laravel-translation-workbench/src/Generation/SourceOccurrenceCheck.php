@@ -136,9 +136,10 @@ final class SourceOccurrenceCheck
         $changed = [];
         $file['calls'] ??= app(TranslationWorkbenchScanner::class)->scanSource($finding['path'], $file['bytes']);
         foreach ($file['calls'] as $item) {
-            if ($item->functionName !== $function || $item->rawExpression === $finding['raw_expression']) {
+            if ($item->functionName !== $function) {
                 continue;
             }
+            // The scanner normalizes whitespace. Compare the original bytes from the capture.
             $capture = $file['captures'][$item->meta['source_offset']] ??= $adapter->capture($item, $file['bytes'], $file['sha256'], []);
             if ($capture['raw_source_code_literal'] === $finding['raw_source_code_literal']
                 && $capture['raw_literal'] === $finding['raw_literal']

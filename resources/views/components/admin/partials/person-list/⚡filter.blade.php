@@ -82,7 +82,7 @@
                     :title="__('admin.partials.person_list.filter.filter_by_client')"
                     :text="__('Select a client to filter the list of persons.')"
                 >
-                    {{ __('layouts.sidebar.management.client') }}
+                    {{ __('buergerfrs.client.client') }}
                 </x-ui.tooltip.trigger>
             </flux:label>
 

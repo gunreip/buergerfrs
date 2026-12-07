@@ -147,7 +147,7 @@
                 variant="subtle"
                 color="indigo"
             >
-                {{ __('Classification') }}: {{ $classification }}
+                {{ __('translation-workbench.classification.classification') }}: {{ $classification }}
             </flux:badge>
         @endif
 

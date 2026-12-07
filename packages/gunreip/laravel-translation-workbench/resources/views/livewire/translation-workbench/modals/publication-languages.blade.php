@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="publication-languages"
     class="w-full max-w-6xl"
     name="workbench-publication-languages"
     wire:model="publicationSelectionOpen"
@@ -42,7 +43,6 @@
                 'reasonSearchId' => 'publication-reason-search-' . $this->getId(),
             ])
 
-            <flux:error name="publication" />
 
             <div class="flex justify-end gap-3">
                 <flux:button.group>
@@ -67,7 +67,7 @@
                         :disabled="$publicationLocales === []"
                         wire:loading.attr="disabled"
                     >
-                        {{ __('Prepare publication preview') }}
+                        {{ __('translation-workbench.publication.prepare_publication_preview') }}
                     </flux:button>
                 </flux:button.group>
             </div>

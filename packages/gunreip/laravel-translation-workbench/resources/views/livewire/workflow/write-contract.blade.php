@@ -381,7 +381,7 @@
                 </li>
                 <li>
                     <flux:callout.text class="hyphens-auto text-justify">
-                        {{ __('Recheck current state during execution. Save database changes and history together; report partial file publication honestly. Repeating an operation ID cannot create a second decision or authorize changed input.') }}
+                        {{ __('translation-workbench.literal.recheck_current_state_during_execution_save_database_changes_and_history_together_rep') }}
                     </flux:callout.text>
                 </li>
                 <li>

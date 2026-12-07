@@ -7,7 +7,7 @@
     $bulkSuggestedKeys = collect($bulkContext['suggested_keys'] ?? []);
 @endphp
 
-<flux:modal
+<flux:modal data-workbench-notice-form="entries-bulk-key"
     class="w-[min(72rem,calc(100vw-4rem))] max-w-full"
     wire:model.self="bulkEqualizeTranslationKeyModalOpen"
 >
@@ -68,11 +68,11 @@
                     <flux:field>
                         <flux:input
                             class="font-mono"
-                            wire:model.live="bulkEqualizeTranslationKey"
+                            wire:model.live="bulkEqualizeTranslationKey" :invalid="$errors->has('bulkEqualizeTranslationKey')"
                             placeholder="ui.common.all"
                         />
-                        <flux:error name="bulkEqualizeTranslationKey" />
-                        <flux:error name="bulkEqualizeSelectedFindingIds" />
+
+
                     </flux:field>
                 </flux:callout.text>
             </flux:callout>
@@ -165,7 +165,7 @@
                     class="rounded-t-lg bg-white dark:bg-zinc-800"
                     sticky
                 >
-                    <flux:table.column class="rounded-tl-lg">{{ __('Finding') }}</flux:table.column>
+                    <flux:table.column class="rounded-tl-lg">{{ __('translation-workbench.finding.finding') }}</flux:table.column>
                     <flux:table.column>{{ __('translation-workbench.key.key') }}</flux:table.column>
                     <flux:table.column>{{ __('ui.badge.current.current') }}</flux:table.column>
                     <flux:table.column class="rounded-tr-lg">{{ __('ui.suggest.suggested') }}</flux:table.column>

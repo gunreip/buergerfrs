@@ -1,6 +1,7 @@
 <flux:modal
     class="w-full max-w-5xl"
     name="workbench-automatic-workflow"
+    data-workbench-notice-form="automatic-workflow"
     wire:model.self="automaticWorkflowOpen"
 >
     <x-translation-workbench::ui.common.modal-loading :labels="[
@@ -91,7 +92,6 @@
                 {{ __('The source code will also be replaced for the selected items.') }}
             </flux:callout.text>
 
-            <flux:error name="automaticWorkflow" />
         </flux:callout>
 
         <div class="flex flex-wrap justify-end gap-2">

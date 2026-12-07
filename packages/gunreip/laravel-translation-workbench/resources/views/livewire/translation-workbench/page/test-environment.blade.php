@@ -1,4 +1,3 @@
-<flux:error name="testcase" />
 @if ($testToken !== '')
     <flux:callout
         data-workbench-test-environment

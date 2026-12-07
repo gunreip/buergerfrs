@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/shared-key-candidates/confidence.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Confidence') }}</flux:label>
+    <flux:label>{{ __('translation-workbench.confidence.confidence') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.activity />

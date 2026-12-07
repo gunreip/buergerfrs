@@ -31,7 +31,7 @@
                     {{-- Table Header Column Finding --}}
                     <flux:table.column>
                         <flux:callout.heading class="ml-2">
-                            {{ __('Finding') }}
+                            {{ __('translation-workbench.finding.finding') }}
                         </flux:callout.heading>
                     </flux:table.column>
                     {{-- Table Header Column Observation --}}

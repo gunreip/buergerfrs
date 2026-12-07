@@ -49,7 +49,7 @@
             icon="chart-bar"
         >
             <flux:callout.heading>
-                {{ __('Current selection') }}
+                {{ __('translation-workbench.selection.current_selection') }}
             </flux:callout.heading>
 
             <flux:callout.text class="text-2xl! font-semibold tabular-nums">

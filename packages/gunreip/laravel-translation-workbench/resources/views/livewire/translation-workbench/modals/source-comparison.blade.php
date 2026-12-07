@@ -1,10 +1,16 @@
 <flux:modal
     class="max-w-9/10 w-full"
     name="source-comparison"
+    data-workbench-notice-form="source-comparison"
     wire:model="sourceComparisonOpen"
 >
     <x-translation-workbench::ui.common.modal-loading
-        target="openSourceComparison, applySourcePositionDecision, openWorkflowStatus, inspectSourcePositionOccupant, previewSelectedSource, previewComparisonPositions, refreshSourceComparison, inspectCompetingSourceFinding"
+        target="openSourceComparison, openWorkflowStatus, inspectSourcePositionOccupant, previewSelectedSource, previewComparisonPositions, refreshSourceComparison, inspectCompetingSourceFinding"
+        :labels="[
+            'applySourcePositionDecision' => __('Applying the source finding decision …'),
+            'openWorkflowReason' => __('Loading workflow reasons …'),
+        ]"
+        :immediate="['openWorkflowReason']"
     />
     @if ($sourceComparison)
         @php
@@ -29,10 +35,8 @@
             $retained = $sourceComparison['decision']['retained'] ?? null;
             $single = count($check['positions']) === 1 ? $check['positions'][0] : null;
             $target = $single ? $single['line'] . ':' . $single['column'] : $sourcePositionTarget;
-            $applyDisabled =
-                !$sourcePositionConfirmed ||
-                $sourcePositionChoice === '' ||
-                ($sourcePositionChoice === 'moved' && ($target === '' || isset($occupied[$target])));
+            $canConfirm = $this->canConfirmSourcePositionDecision();
+            $applyDisabled = !$sourcePositionConfirmed || !$canConfirm;
         @endphp
         <div class="space-y-4">
             <div class="flex items-start justify-between gap-3">
@@ -48,26 +52,28 @@
                 <flux:tooltip>
                     <flux:button.group class="mr-8 shrink-0">
                         <flux:button
+                            size="sm"
                             variant="outline"
                             square
                             wire:click="openWorkflowStatus({{ $finding['id'] }})"
                             wire:loading.attr="disabled"
-                            :aria-label="__('Workflow status')"
+                            :aria-label="__('translation-workbench.workflow.workflow_status')"
                         >
                             <flux:icon.workflow class="size-5" />
                         </flux:button>
                         <flux:button
+                            size="sm"
                             variant="outline"
                             wire:click="openWorkflowStatus({{ $finding['id'] }})"
                             wire:loading.attr="disabled"
                         >
-                            {{ __('Workflow status') }}
+                            {{ __('translation-workbench.workflow.workflow_status') }}
                         </flux:button>
                     </flux:button.group>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Workflow status')"
+                        :heading="__('translation-workbench.workflow.workflow_status')"
                         :text="__(
-                            'View completed and outstanding steps for finding #:finding and its assigned translation key.',
+                            'translation-workbench.literal.view_completed_and_outstanding_steps_for_finding_finding_and_its_assigned_translation_key',
                             ['finding' => $finding['id']],
                         )"
                     />
@@ -84,7 +90,7 @@
                     <x-translation-workbench::ui.common.details>
                         @if ($finding['key_id'])
                             <x-translation-workbench::ui.common.details.item
-                                :label="__('Key ID')"
+                                :label="__('translation-workbench.key.key_id')"
                                 :item="'#' . $finding['key_id']"
                             />
                             <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.translation.translation_key')">
@@ -121,7 +127,7 @@
                 </flux:callout>
                 {{-- Current Observation --}}
                 <flux:callout
-                    class="[&>div]:flex [&>div>[data-slot=content]]:justify-start"
+                    class="[&>div>[data-slot=content]]:justify-start [&>div]:flex"
                     icon="telescope"
                     :color="$plannedMoves || $check['state'] === 'position_confirmed' ? 'green' : 'amber'"
                 >
@@ -232,18 +238,36 @@
                                 />
                             </flux:tooltip>
                         </div>
-
-                        <flux:error name="sourcePreview" />
                     @endif
                 </flux:callout>
             </div>
 
             @if ($plannedMoves)
-                <ul class="space-y-1 tabular-nums">
+                <div class="flex flex-wrap gap-4">
                     @foreach ($plannedMoves as $id => $move)
-                        <li class="font-mono">#{{ $id }} · {{ $move['from'] }} → {{ $move['to'] }}</li>
+                        <flux:callout
+                            class="min-w-0 grow basis-[min(100%,max(15rem,calc((100%_-_4rem)/5)))] [&>div]:min-w-0"
+                            icon="summary"
+                            color="blue"
+                        >
+                            <flux:callout.heading class="flex items-center">
+                                {{ __('translation-workbench.finding.finding') }}
+                                <flux:callout.text class="tabular-nums">#{{ $id }}</flux:callout.text>
+                            </flux:callout.heading>
+
+                            <x-translation-workbench::ui.common.details label-width="min(12rem, 65%)">
+                                <x-translation-workbench::ui.common.details.item
+                                    :label="__('moved from line:column')"
+                                    :item="$move['from']"
+                                />
+                                <x-translation-workbench::ui.common.details.item
+                                    :label="__('moved to line:column')"
+                                    :item="$move['to']"
+                                />
+                            </x-translation-workbench::ui.common.details>
+                        </flux:callout>
                     @endforeach
-                </ul>
+                </div>
             @endif
             @if ($positionGroup && (!$plannedMoves || $plannedNew))
                 @include('translation-workbench::livewire.translation-workbench.scan.position-group')
@@ -300,7 +324,7 @@
                                         <flux:accordion.item>
                                             <flux:accordion.heading>
                                                 <flux:callout.heading>
-                                                    {{ __('Summary') }}
+                                                    {{ __('translation-workbench.summary.summary') }}
                                                 </flux:callout.heading>
                                             </flux:accordion.heading>
                                             <flux:accordion.content>
@@ -351,7 +375,7 @@
                                                     @endif
                                                     @if ($isCaptured)
                                                         <x-translation-workbench::ui.common.details.item
-                                                            :label="__('Line / column')"
+                                                            :label="__('translation-workbench.line.line_column')"
                                                             :item="$coordinate"
                                                         />
                                                     @else
@@ -367,7 +391,7 @@
                                                         >
                                                             <flux:callout.text class="flex justify-start">
                                                                 <flux:callout.heading class="mr-2">
-                                                                    {{ __('Captured') }}:
+                                                                    {{ __('translation-workbench.captured.captured') }}:
                                                                 </flux:callout.heading>
                                                                 {{ $finding['source_line'] }}:{{ $finding['source_column'] }}
                                                                 <span class="mx-2">→</span>
@@ -378,11 +402,11 @@
                                                             </flux:callout.text>
                                                         </x-translation-workbench::ui.common.details.item>
                                                         <x-translation-workbench::ui.common.details.item
-                                                            :label="__('Difference')"
+                                                            :label="__('translation-workbench.difference.difference')"
                                                         >
                                                             <flux:callout.text class="flex justify-start">
                                                                 <flux:callout.heading class="mr-2">
-                                                                    {{ __('Lines') }}:
+                                                                    {{ __('translation-workbench.lines.lines') }}:
                                                                 </flux:callout.heading>
                                                                 {{ sprintf('%+d', $lineDifference) }}
                                                                 <span class="mx-2">·</span>
@@ -405,7 +429,7 @@
                                             :item="$finding['raw_expression']"
                                         />
                                         <x-translation-workbench::ui.common.details.item
-                                            :label="($context['change'] ?? null) === 'reformatted' ? __('Reformatted call') : __('Changed call')"
+                                            :label="($context['change'] ?? null) === 'reformatted' ? __('translation-workbench.call.reformatted_call') : __('translation-workbench.call.changed_call')"
                                             :item="$context['expression']"
                                         />
                                     </x-translation-workbench::ui.common.details>
@@ -453,7 +477,7 @@
                 <flux:callout
                     icon="archive-box"
                     color="sky"
-                    :heading="__('Surplus finding — archive when saving the scan')"
+                    :heading="__('translation-workbench.finding.surplus_finding_archive_when_saving_the_scan')"
                 />
             @elseif (!$plannedMoves)
                 <flux:callout
@@ -502,68 +526,134 @@
                         $retained ||
                             (!$allTargetsOccupied && ($sourceComparison['decision']['can_move'] ?? false)) ||
                             ($sourceComparison['decision']['can_remove'] ?? false))
-                        <div class="mt-3 space-y-3">
-                            <flux:field>
-                                <flux:label>
-                                    <flux:callout.heading>
-                                        {{ __('Decision') }}
-                                    </flux:callout.heading>
-                                </flux:label>
-                                <flux:select
-                                    variant="listbox"
-                                    wire:model.live="sourcePositionChoice"
-                                    :placeholder="__('Choose a decision')"
-                                >
-                                    @if (!$allTargetsOccupied && $sourceComparison['decision']['can_move'])
-                                        <flux:select.option value="moved">
-                                            {{ $check['state'] === 'changed_matches' ? __('Confirm matching occurrence — create a successor') : __('Confirmed move — create a successor') }}
-                                        </flux:select.option>
-                                    @endif
-                                    @if ($retained)
-                                        <flux:select.option value="duplicate">
-                                            {{ __('Keep #:active and archive #:old as duplicate', ['active' => $retained, 'old' => $finding['id']]) }}
-                                        </flux:select.option>
-                                    @endif
-                                    @if ($sourceComparison['decision']['can_remove'])
-                                        <flux:select.option value="removed">
-                                            {{ __('Confirmed removal — archive this finding') }}</flux:select.option>
-                                    @endif
-                                </flux:select>
-                                <flux:error name="sourcePositionChoice" />
-                            </flux:field>
-                            @if (count($check['positions']) > 1 && !$allTargetsOccupied)
+                        <div class="mt-3 grid auto-rows-fr items-stretch gap-3 sm:grid-cols-2">
+                            <flux:callout
+                                class="**:data-[slot=content]:justify-start min-w-0"
+                                icon="scale"
+                                color="amber"
+                            >
                                 <flux:field>
                                     <flux:label>
-                                        <flux:callout.heading>
-                                            {{ __('Matching position (line:column)') }}
-                                        </flux:callout.heading>
+                                        <flux:callout.text>
+                                            {{ __('ui.table.headers.decision') }}
+                                        </flux:callout.text>
                                     </flux:label>
-                                    <flux:select
-                                        variant="listbox"
-                                        wire:model.live="sourcePositionTarget"
-                                        :placeholder="__('Choose the matching occurrence')"
-                                    >
-                                        @foreach ($check['positions'] as $position)
-                                            @php($coordinate = $position['line'] . ':' . $position['column'])
-                                            <flux:select.option
-                                                :value="$coordinate"
-                                                :disabled="isset($occupied[$coordinate])"
-                                            >
-                                                {{ $coordinate }}
-                                                @foreach ($occupied[$coordinate] ?? [] as $occupant)
-                                                    · {{ __('Occupied by finding #:id', ['id' => $occupant['id']]) }} ·
-                                                    {{ $occupant['expression'] }}
-                                                @endforeach
-                                            </flux:select.option>
-                                        @endforeach
-                                    </flux:select>
+                                    <flux:input.group>
+                                        <flux:input.group.prefix>
+                                            <flux:icon.gavel class="size-6" />
+                                        </flux:input.group.prefix>
+                                        <flux:select
+                                            variant="listbox"
+                                            wire:model.live="sourcePositionChoice"
+                                            :invalid="$errors->has('sourcePositionChoice')"
+                                            :placeholder="__('translation-workbench.decision.choose_a_decision')"
+                                        >
+                                            @if (!$allTargetsOccupied && $sourceComparison['decision']['can_move'])
+                                                <flux:select.option value="moved">
+                                                    {{ $check['state'] === 'changed_matches' ? __('Confirm matching occurrence — create a successor') : __('Confirmed move — create a successor') }}
+                                                </flux:select.option>
+                                            @endif
+                                            @if ($retained)
+                                                <flux:select.option value="duplicate">
+                                                    {{ __('Keep #:active and archive #:old as duplicate', ['active' => $retained, 'old' => $finding['id']]) }}
+                                                </flux:select.option>
+                                            @endif
+                                            @if ($sourceComparison['decision']['can_remove'])
+                                                <flux:select.option value="removed">
+                                                    {{ __('Confirmed removal — archive this finding') }}
+                                                </flux:select.option>
+                                            @endif
+                                        </flux:select>
+                                    </flux:input.group>
                                 </flux:field>
-                            @endif
+                                @if (count($check['positions']) > 1 && !$allTargetsOccupied)
+                                    <flux:field>
+                                        <flux:label>
+                                            <flux:callout.heading>
+                                                {{ __('Matching position (line:column)') }}
+                                            </flux:callout.heading>
+                                        </flux:label>
+                                        <flux:input.group>
+                                            <flux:input.group.prefix>
+                                                <flux:icon.message-square-diff class="size-5" />
+                                            </flux:input.group.prefix>
+                                            <flux:select
+                                                variant="listbox"
+                                                wire:model.live="sourcePositionTarget"
+                                                :placeholder="__('Choose the matching occurrence')"
+                                            >
+                                                @foreach ($check['positions'] as $position)
+                                                    @php($coordinate = $position['line'] . ':' . $position['column'])
+                                                    <flux:select.option
+                                                        :value="$coordinate"
+                                                        :disabled="isset($occupied[$coordinate])"
+                                                    >
+                                                        {{ $coordinate }}
+                                                        @foreach ($occupied[$coordinate] ?? [] as $occupant)
+                                                            ·
+                                                            {{ __('translation-workbench.finding.occupied_by_finding_id', ['id' => $occupant['id']]) }}
+                                                            ·
+                                                            {{ $occupant['expression'] }}
+                                                        @endforeach
+                                                    </flux:select.option>
+                                                @endforeach
+                                            </flux:select>
+                                        </flux:input.group>
+                                    </flux:field>
+                                @endif
+                                @if (!$allTargetsOccupied && ($sourceComparison['decision']['can_move'] ?? false))
+                                    <x-translation-workbench::ui.common.details
+                                        x-data="{
+                                            get positionChange() {
+                                                const { finding, check, decision } = $wire.sourceComparison;
+                                                if (!finding || !check || !decision) return '—';
+                                                const positions = check.positions.map(position => position.line + ':' + position.column);
+                                                const target = positions.length === 1 ? positions[0] : $wire.sourcePositionTarget;
+                                                return positions.includes(target) && !decision.occupied?.[target] ?
+                                                    finding.source_line + ':' + finding.source_column + ' → ' + target :
+                                                    '—';
+                                            }
+                                        }"
+                                        x-show="$wire.sourcePositionChoice === 'moved'"
+                                        x-cloak
+                                        wire:loading.class="grid!"
+                                        wire:target="selectSourcePosition"
+                                    >
+                                        <x-translation-workbench::ui.common.details.item
+                                            class="flex flex-wrap items-center gap-2 tabular-nums"
+                                            :label="__('Position change')"
+                                        >
+                                            <flux:callout.text
+                                                x-text="positionChange"
+                                                wire:loading.remove
+                                                wire:target="selectSourcePosition"
+                                            >{{ $sourcePositionChoice === 'moved' && $target !== '' && !isset($occupied[$target]) ? $finding['source_line'] . ':' . $finding['source_column'] . ' → ' . $target : '—' }}
+                                            </flux:callout.text>
+                                            <span
+                                                class="items-center"
+                                                role="status"
+                                                wire:loading.inline-flex
+                                                wire:target="sourcePositionChoice, sourcePositionTarget, selectSourcePosition"
+                                            >
+                                                <flux:icon.loading class="size-4" />
+                                                <span class="sr-only">{{ __('translation-workbench.loading.loading-dots') }}</span>
+                                            </span>
+                                        </x-translation-workbench::ui.common.details.item>
+                                    </x-translation-workbench::ui.common.details>
+                                @endif
+                                <flux:callout.text>
+                                    {{ __('Select a decision for this finding.') }}
+                                </flux:callout.text>
+                            </flux:callout>
+
                             @include(
                                 'translation-workbench::livewire.translation-workbench.shared.reason-select',
                                 [
                                     'reasonLabel' => __('Reason for source finding decision'),
                                     'reasonField' => 'sourcePositionReason',
+                                    'reasonDisabled' => $sourcePositionChoice === '',
+                                    'confirmationDisabled' => !$canConfirm,
+                                    'reasonCalloutClass' => 'min-w-0 **:data-[slot=content]:justify-start',
                                 ]
                             )
 
@@ -588,6 +678,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                square
                                 wire:click="refreshSourceComparison"
                             >
                                 <flux:icon.arrow-path class="size-5" />
@@ -605,6 +696,7 @@
                                 variant="filled"
                                 color="amber"
                                 size="sm"
+                                square
                                 wire:click="applySourcePositionDecision"
                                 wire:loading.attr="disabled"
                                 :disabled="$applyDisabled"

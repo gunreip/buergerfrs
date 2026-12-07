@@ -12,7 +12,7 @@
                             icon="external-link"
                             icon:class="text-sky-500 dark:text-sky-400"
                             :href="$sourceEditorUrl"
-                            :aria-label="__('Open source in VS Code')"
+                            :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                         />
 
                         <div class="flex flex-wrap items-start gap-1.5">

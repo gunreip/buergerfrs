@@ -17,10 +17,10 @@
             </flux:tooltip.content>
         </flux:tooltip>
         <flux:tooltip toggleable>
-            <flux:button size="sm" variant="outline" icon="information-circle">{{ __('3. ClassifyLangNodeTypes') }}</flux:button>
+            <flux:button size="sm" variant="outline" icon="information-circle">{{ __('translation-workbench.translation-workbench.3_classify_lang_node_types') }}</flux:button>
             <flux:tooltip.content class="max-w-xl whitespace-normal">
                 <p class="font-mono text-xs break-all">packages/gunreip/laravel-translation-workbench/src/Console/ClassifyLangNodeTypes.php::handle</p>
-                <p class="mt-2">{{ __('Reclassify exported tree') }}</p>
+                <p class="mt-2">{{ __('translation-workbench.tree.reclassify_exported_tree') }}</p>
             </flux:tooltip.content>
         </flux:tooltip>
         <flux:tooltip toggleable>
@@ -96,7 +96,7 @@
     color="cyan"
     before-length="3rem"
     after-length="5rem"
-    :step-label="['text' => [__('translation-workbench:classify-lang-node-types'), __('Reclassify exported tree')], 'width' => 'long', 'align' => 'center']"
+    :step-label="['text' => [__('translation-workbench.translation-workbench.translation_workbench_classify_lang_node_types'), __('translation-workbench.tree.reclassify_exported_tree')], 'width' => 'long', 'align' => 'center']"
     :node-labels="[
         'left' => ['text' => [__('Unless --skip-lang-node-classification'), __('AND unless --skip-lang-file-export')], 'width' => 'long', 'align' => 'left'],
         'right' => ['text' => [__('OUT: refreshed node types')], 'width' => 'long', 'align' => 'left'],

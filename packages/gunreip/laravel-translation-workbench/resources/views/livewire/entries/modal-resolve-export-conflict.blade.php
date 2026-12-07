@@ -178,7 +178,7 @@
 
                             <div>
                                 <flux:callout.heading>
-                                    {{ __('Lang key') }}
+                                    {{ __('translation-workbench.key.lang_key') }}
                                 </flux:callout.heading>
                                 <flux:callout.text class="wrap-anywhere font-mono text-xs">
                                     {{ $conflict['lang_key'] ?? '—' }}
@@ -280,7 +280,7 @@
                                 class="bg-white dark:bg-zinc-700"
                                 sticky
                             >
-                                <flux:table.column class="w-24">{{ __('Finding') }}</flux:table.column>
+                                <flux:table.column class="w-24">{{ __('translation-workbench.finding.finding') }}</flux:table.column>
                                 <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
                                 <flux:table.column class="w-32">{{ __('Kind') }}</flux:table.column>
                                 <flux:table.column align="center">{{ __('translation-workbench.action.actions') }}</flux:table.column>

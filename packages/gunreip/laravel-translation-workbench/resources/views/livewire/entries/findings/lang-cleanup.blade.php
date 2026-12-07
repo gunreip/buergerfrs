@@ -95,7 +95,7 @@
                 </flux:table.column>
                 {{-- Column Header Namespace --}}
                 <flux:table.column>
-                    {{ __('Namespace') }}
+                    {{ __('translation-workbench.namespace.namespace') }}
                 </flux:table.column>
                 {{-- Column Header Group --}}
                 <flux:table.column>
@@ -339,7 +339,7 @@
                                         size="sm"
                                         color="{{ $row['is_dynamic_multi'] ? 'violet' : 'sky' }}"
                                     >
-                                        {{ $row['is_dynamic_multi'] ? __('Dynamic multi') : __('Dynamic') }}
+                                        {{ $row['is_dynamic_multi'] ? __('Dynamic multi') : __('translation-workbench.dynamic.dynamic') }}
                                     </flux:badge>
                                 @endif
                                 <flux:badge

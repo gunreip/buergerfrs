@@ -5,16 +5,57 @@ namespace Gunreip\TranslationWorkbench\Generation;
 use Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Ramsey\Uuid\Uuid;
 use RuntimeException;
 
 class ScanRunCoordinator
 {
     public function start(int $actor, bool $save = false): string
     {
+        return $this->enqueue((string) Str::uuid(), $actor, $save);
+    }
+
+    public function startAutomaticFollowUp(string $workflow, int $actor): array
+    {
+        $id = $this->automaticFollowUpId($workflow);
+
+        return Cache::lock($this->key($id).':dispatch', 30)->block(5, function () use ($workflow, $id, $actor) {
+            $status = $this->automaticFollowUpStatus($workflow, $actor);
+            if ($status === []) {
+                $this->enqueue($id, $actor, true);
+
+                return ['state' => 'queued_apply'];
+            }
+
+            return $status;
+        });
+    }
+
+    public function automaticFollowUpStatus(string $workflow, int $actor): array
+    {
+        $id = $this->automaticFollowUpId($workflow);
+        $record = Cache::get($this->key($id));
+        if ($record && $record['actor'] === $actor) {
+            $status = $this->withProgress($id, $record);
+
+            return array_intersect_key($status, array_flip(['state', 'error', 'result']));
+        }
+
+        return app(GenerationEditor::class)->hasSavedRegularScan($id, $actor)
+            ? ['state' => 'complete', 'result' => ['scan' => $id]]
+            : [];
+    }
+
+    private function automaticFollowUpId(string $workflow): string
+    {
+        return Uuid::uuid5(Uuid::NAMESPACE_OID, 'workbench-automatic-follow-up:'.$workflow)->toString();
+    }
+
+    private function enqueue(string $id, int $actor, bool $save): string
+    {
         if ($actor < 1) throw new RuntimeException('A user ID is required to start a scan.');
         if (in_array(config('cache.default'), ['array', 'null'], true)) throw new RuntimeException('Background scans require a shared persistent cache.');
         $target = app(WorkingScanService::class)->target();
-        $id = (string) Str::uuid();
         $record = ['id' => $id, 'actor' => $actor, 'target' => $target, 'direct_save' => $save, 'state' => $save ? 'queued_apply' : 'queued_preview', 'updated' => time()];
         $this->store($id, $record);
         try { RunWorkbenchScan::dispatch($id, $save)->onConnection('background'); }
@@ -38,7 +79,11 @@ class ScanRunCoordinator
 
     public function status(string $id, int $actor): array
     {
-        $record = $this->owned($id, $actor);
+        return $this->withProgress($id, $this->owned($id, $actor));
+    }
+
+    private function withProgress(string $id, array $record): array
+    {
         $record['progress'] = Cache::get($this->key($id).':progress', ['steps' => []]);
         if (in_array($record['state'], ['queued_preview', 'scanning', 'queued_apply', 'applying'], true) && time() - max($record['updated'] ?? time(), $record['progress']['updated'] ?? 0) > 900) {
             $record['state'] = 'failed';

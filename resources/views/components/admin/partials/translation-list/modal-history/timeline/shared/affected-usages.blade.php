@@ -53,7 +53,7 @@
                             variant="subtle"
                             color="sky"
                         >
-                            {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_dynamic_review.classification') }}: {{ $usageClassification }}
+                            {{ __('translation-workbench.classification.classification') }}: {{ $usageClassification }}
                         </flux:badge>
                     @endforeach
                 </div>

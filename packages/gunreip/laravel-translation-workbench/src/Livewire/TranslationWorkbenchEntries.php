@@ -60,6 +60,7 @@ class TranslationWorkbenchEntries extends Component
 {
     use InteractsWithUserSettings;
     use WithPagination;
+    use Concerns\NotifiesWorkbenchFormErrors;
 
     /**
      * User-facing page state that is safe to persist.
@@ -1748,7 +1749,7 @@ class TranslationWorkbenchEntries extends Component
 
         if (! $selectedFinding || ! $selectedFinding->key_id) {
             Flux::toast(
-                heading: __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing'),
+                heading: __('translation-workbench.translation.translation_key_missing'),
                 text: __('Review this finding and link a translation key before editing translation values.'),
                 variant: 'warning',
             );
@@ -1952,7 +1953,7 @@ class TranslationWorkbenchEntries extends Component
         if (! $selectedFinding || ! $preview) {
             Flux::toast(
                 heading: __('Link unavailable'),
-                text: __('The dynamic source link context is no longer available.'),
+                text: __('translation-workbench.link.the_dynamic_source_link_context_is_no_longer_available'),
                 variant: 'warning',
             );
 
@@ -1964,7 +1965,7 @@ class TranslationWorkbenchEntries extends Component
 
         if ($runtimeSources->isEmpty() || ! is_array($relatedSource)) {
             Flux::toast(
-                heading: __('Link incomplete'),
+                heading: __('translation-workbench.link.link_incomplete'),
                 text: __('Runtime options and related dynamic finding must both be present.'),
                 variant: 'warning',
             );
@@ -2012,7 +2013,7 @@ class TranslationWorkbenchEntries extends Component
         if (! $selectedFinding || ! $preview) {
             Flux::toast(
                 heading: __('Link unavailable'),
-                text: __('The dynamic source link context is no longer available.'),
+                text: __('translation-workbench.link.the_dynamic_source_link_context_is_no_longer_available'),
                 variant: 'warning',
             );
 
@@ -2024,7 +2025,7 @@ class TranslationWorkbenchEntries extends Component
 
         if ($runtimeSources->isEmpty() || ! is_array($relatedSource)) {
             Flux::toast(
-                heading: __('Link incomplete'),
+                heading: __('translation-workbench.link.link_incomplete'),
                 text: __('Runtime options and related dynamic finding must both be present.'),
                 variant: 'warning',
             );
@@ -2233,9 +2234,11 @@ class TranslationWorkbenchEntries extends Component
             $action();
         } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->addError('valueApproval', $exception->getMessage());
+            $this->notifyWorkbenchFormErrors(['valueApproval' => [$exception->getMessage()]], validation: false);
         } catch (\RuntimeException $exception) {
             report($exception);
             $this->addError('valueApproval', $exception->getMessage());
+            $this->notifyWorkbenchFormErrors(['valueApproval' => [$exception->getMessage()]], validation: false);
         } finally {
             $this->valuePublicationClosure = null;
             $this->valuePublicationClosureReason = '';
@@ -2327,7 +2330,7 @@ class TranslationWorkbenchEntries extends Component
 
         if ($translationKey === null) {
             Flux::toast(
-                heading: __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing'),
+                heading: __('translation-workbench.translation.translation_key_missing'),
                 text: __('Review this finding and set a translation key before editing translation values.'),
                 variant: 'warning',
             );
@@ -3727,7 +3730,7 @@ class TranslationWorkbenchEntries extends Component
 
         if ($checked && blank($key->translation_key)) {
             Flux::toast(
-                heading: __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing'),
+                heading: __('translation-workbench.translation.translation_key_missing'),
                 text: __('Set or accept a translation key before confirming this entry as UI.'),
                 variant: 'warning',
             );
@@ -3817,7 +3820,7 @@ class TranslationWorkbenchEntries extends Component
 
         if ($isCandidate && blank($key->translation_key)) {
             Flux::toast(
-                heading: __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing'),
+                heading: __('translation-workbench.translation.translation_key_missing'),
                 text: __('Set a translation key before confirming this entry as UI.'),
                 variant: 'warning',
             );
@@ -3865,7 +3868,7 @@ class TranslationWorkbenchEntries extends Component
 
         if ($checked && blank($key->translation_key)) {
             Flux::toast(
-                heading: __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing'),
+                heading: __('translation-workbench.translation.translation_key_missing'),
                 text: __('Set or accept a translation key before confirming this entry as dynamic.'),
                 variant: 'warning',
             );
@@ -3955,7 +3958,7 @@ class TranslationWorkbenchEntries extends Component
 
         if ($isCandidate && blank($key->translation_key)) {
             Flux::toast(
-                heading: __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing'),
+                heading: __('translation-workbench.translation.translation_key_missing'),
                 text: __('Set a translation key before confirming this entry as dynamic.'),
                 variant: 'warning',
             );
@@ -8688,7 +8691,7 @@ class TranslationWorkbenchEntries extends Component
                 'text' => __('Lang files for target main and sub languages.'),
             ],
             [
-                'title' => __('Locales'),
+                'title' => __('translation-workbench.locales.locales'),
                 'count' => $this->distinctLangValueCount('locale'),
                 'color' => 'green',
                 'icon' => 'globe',

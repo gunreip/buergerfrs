@@ -6,9 +6,11 @@ use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
+use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use RuntimeException;
+use Throwable;
 
 trait RunsAutomaticWorkflow
 {
@@ -16,7 +18,7 @@ trait RunsAutomaticWorkflow
 
     public bool $automaticWorkflowOpen = false;
 
-    public bool $automaticWorkflowApplySource = false;
+    public bool $automaticWorkflowApplySource = true;
 
     #[Locked]
     public string $automaticWorkflowDraft = '';
@@ -36,6 +38,9 @@ trait RunsAutomaticWorkflow
     #[Locked]
     public array $automaticWorkflowSourceScan = [];
 
+    #[Locked]
+    public array $automaticWorkflowFollowUp = [];
+
     public function prepareAutomaticWorkflow(): void
     {
         $this->authorizeAutomaticWorkflow();
@@ -53,7 +58,7 @@ trait RunsAutomaticWorkflow
         $this->automaticWorkflowDraft = (string) Str::uuid();
         session()->put('workbench.automatic-draft', ['id' => $this->automaticWorkflowDraft, 'items' => $items]);
         $this->automaticWorkflowSelection = $this->automaticWorkflowRows($items);
-        $this->automaticWorkflowApplySource = false;
+        $this->automaticWorkflowApplySource = true;
         $this->automaticWorkflowOpen = true;
     }
 
@@ -77,6 +82,7 @@ trait RunsAutomaticWorkflow
         }
 
         $this->automaticWorkflowRun = $draft['id'];
+        $this->automaticWorkflowFollowUp = [];
         $this->automaticWorkflowOpen = false;
         $this->automaticWorkflowKeys = [];
         session()->forget('workbench.automatic-draft');
@@ -93,10 +99,95 @@ trait RunsAutomaticWorkflow
         }
 
         try {
-            $this->setAutomaticWorkflowResults(app(AutomaticWorkflow::class)->run($this->automaticWorkflowRun, $actor));
+            $run = app(AutomaticWorkflow::class)->run($this->automaticWorkflowRun, $actor);
+            $this->setAutomaticWorkflowResults($run);
+            $this->dispatch('workbench-tab-counts-invalidated');
+            $this->notifyAutomaticWorkflowBlockers();
         } catch (RuntimeException $error) {
             $this->addError('automaticWorkflow', $error->getMessage());
+
+            return;
         }
+
+        if (!($run['applySource'] ?? false) || ($this->automaticWorkflowSourceScan['pending'] ?? false)) {
+            return;
+        }
+
+        try {
+            if (app(GenerationEditor::class)->scanRequirementSummary(true)['required']) {
+                $this->automaticWorkflowFollowUp = app(ScanRunCoordinator::class)
+                    ->startAutomaticFollowUp($this->automaticWorkflowRun, $actor);
+            }
+        } catch (Throwable $error) {
+            report($error);
+            $message = __('The automatic follow-up scan could not be started. You can start a new scan manually.');
+            $this->automaticWorkflowFollowUp = ['state' => 'failed', 'error' => $message];
+            $this->addError('automaticWorkflow', $message);
+        }
+    }
+
+    public function pollAutomaticWorkflowFollowUp(): void
+    {
+        if (!in_array($this->automaticWorkflowFollowUp['state'] ?? null, ['queued_apply', 'applying'], true)) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $actor = $this->authorizeAutomaticWorkflow();
+        $status = app(ScanRunCoordinator::class)->automaticFollowUpStatus($this->automaticWorkflowRun, $actor);
+        if ($status === $this->automaticWorkflowFollowUp) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $this->automaticWorkflowFollowUp = $status ?: [
+            'state' => 'failed',
+            'error' => __('The follow-up scan status is unavailable. Check the last saved scan.'),
+        ];
+        if (($status['state'] ?? null) === 'complete') {
+            $this->refreshAfterSavedScan();
+        }
+    }
+
+    public function openAutomaticWorkflowScanResults(): void
+    {
+        $this->authorizeAutomaticWorkflow();
+        $scan = $this->automaticWorkflowFollowUp['result']['scan'] ?? null;
+        if ($scan !== null) {
+            $this->openScan($scan);
+            if ($this->scanOpen) {
+                $this->modal('workbench-automatic-workflow-results')->close();
+            }
+        }
+    }
+
+    private function notifyAutomaticWorkflowBlockers(): void
+    {
+        $blocked = count(array_filter($this->automaticWorkflowResults,
+            fn ($item) => $item['error'] !== null || ($item['state'] ?? null) === 'blocked'));
+        $notice = 'automatic-workflow-blockers:'.$this->getId();
+        if ($blocked === 0) {
+            $this->dispatch('buergerfrs:remove-notice', id: $notice);
+
+            return;
+        }
+
+        $this->dispatch(
+            'toast-show',
+            slots: [
+                'heading' => __('Automatic workflow has blocked entries'),
+                'text' => __('Blocked entries: :count. Open the results to see the affected keys and steps.', ['count' => $blocked]),
+            ],
+            dataset: ['variant' => 'warning', 'noticeId' => $notice, 'replaceNoticeId' => $notice],
+            duration: 0,
+            action: [
+                'label' => __('Last workflow results'),
+                'event' => 'workbench-open-automatic-workflow-results',
+                'params' => ['component' => $this->getId()],
+            ]
+        );
     }
 
     public function openAutomaticSourcePreview(int $key): void
@@ -128,12 +219,22 @@ trait RunsAutomaticWorkflow
         $runs = array_unique(array_filter([session('workbench.automatic-draft.id'), session('workbench.automatic-run')]));
         foreach ($runs as $run) {
             try {
-                $this->setAutomaticWorkflowResults(app(AutomaticWorkflow::class)->status($run, (int) auth()->id()));
+                $status = app(AutomaticWorkflow::class)->status($run, (int) auth()->id());
+                $this->setAutomaticWorkflowResults($status);
                 $this->automaticWorkflowRun = $run;
 
-                return;
+                break;
             } catch (RuntimeException) {
                 // An unconfirmed draft has no run to restore.
+            }
+        }
+
+        if ($status['applySource'] ?? false) {
+            try {
+                $this->automaticWorkflowFollowUp = app(ScanRunCoordinator::class)
+                    ->automaticFollowUpStatus($this->automaticWorkflowRun, (int) auth()->id());
+            } catch (Throwable $error) {
+                report($error);
             }
         }
     }

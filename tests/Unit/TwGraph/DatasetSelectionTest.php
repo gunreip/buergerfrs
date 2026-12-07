@@ -56,7 +56,8 @@ it('keeps the current dataset when the requested ID does not exist', function ()
 
     expect($component->timelineChainId)->toBe(910)
         ->and($component->reloadTick)->toBe(0)
-        ->and($component->getErrorBag()->has('datasetIdInput'))->toBeTrue();
+        ->and(collect(\Livewire\store($component)->get('dispatched', []))->contains(fn ($event) =>
+            $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue();
 });
 
 it('rejects invalid dataset IDs before changing the selection', function (string $input) {
@@ -75,7 +76,7 @@ it('renders the Flux dataset selector with ID input history and reload', functio
         'errors' => new ViewErrorBag,
     ])->render();
 
-    expect($html)->toContain('wire:submit="loadDataset"', 'wire:model="datasetIdInput"', 'wire:click="randomDataset"', 'wire:model.live="selectedHistoryId"', 'wire:click="reloadDataset"', 'wire:model.live="selectedCriticalDatasetId"', '#918', '#1014');
+    expect($html)->toContain('wire:submit="loadDataset"', 'wire:model.live.debounce.300ms="datasetIdInput"', 'wire:click="randomDataset"', 'wire:model.live="selectedHistoryId"', 'wire:click="reloadDataset"', 'wire:model.live="selectedCriticalDatasetId"', '#918', '#1014');
 });
 
 it('does not reload when the critical dataset selection is cleared', function () {
@@ -120,7 +121,8 @@ it('keeps the raw table visible if a requested timeline row no longer exists', f
 
     expect($host->timelineChainTab)->toBe('raw-data')
         ->and($host->timelineChainPreviewId)->toBe('auto')
-        ->and($host->getErrorBag()->has('datasetIdInput'))->toBeTrue();
+        ->and(collect(\Livewire\store($host)->get('dispatched', []))->contains(fn ($event) =>
+            $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue();
 });
 
 
@@ -163,7 +165,8 @@ it('resolves explicitly typed finding and key IDs without confusing dataset IDs'
         $component->loadDataset();
         if (in_array($scenario, ['missing', 'ambiguous'], true)) {
             expect($component->timelineChainId)->toBe(891)
-                ->and($component->getErrorBag()->has('datasetIdInput'))->toBeTrue()
+                ->and(collect(\Livewire\store($component)->get('dispatched', []))->contains(fn ($event) =>
+            $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue()
                 ->and($component->reloadTick)->toBe(0);
         } else {
             expect($component->timelineChainId)->toBe(252)

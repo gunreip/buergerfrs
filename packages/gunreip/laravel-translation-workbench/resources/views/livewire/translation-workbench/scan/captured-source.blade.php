@@ -1,5 +1,4 @@
                         @unless ($scanUsageOpen)
-                            <flux:error name="scanUsage" />
                         @endunless
 
                         @if ($scanUsageNotice)
@@ -57,7 +56,7 @@
                                                     variant="outline"
                                                     wire:click="openScanUsage({{ $capture['capture_index'] }})"
                                                 >
-                                                    {{ $decision ? __('Review usage decision') : __('Classify source usage') }}
+                                                    {{ $decision ? __('Review usage decision') : __('translation-workbench.source.classify_source_usage') }}
                                                 </flux:button>
                                             </flux:button.group>
                                         </div>

@@ -1,5 +1,5 @@
 <div wire:key="translation-workbench-key-ownership-host">
-    <flux:modal name="translation-workbench-key-ownership" wire:model.self="keyOwnershipModalOpen"
+    <flux:modal data-workbench-notice-form="entries-key-ownership" name="translation-workbench-key-ownership" wire:model.self="keyOwnershipModalOpen"
         wire:key="translation-workbench-key-ownership-modal" class="w-full max-w-6xl">
         @if ($keyOwnershipPlan)
             <div class="space-y-4">
@@ -81,7 +81,7 @@
                     <flux:callout color="red">
                         <flux:callout.heading>{{ __('Merge into one translation task') }}</flux:callout.heading>
                         <flux:callout.text>{{ __('Choose the key record to retain. The distinct findings shown above will use that record through their links; no finding owns it or absorbs another finding. The other active key records are archived. Original literals, suggested keys, translations and review history are retained.') }}</flux:callout.text>
-                        <flux:select class="mt-3" variant="listbox" searchable wire:model.live="ownershipTargetKeyId" :label="__('Surviving key record')" :placeholder="__('Choose a key record')">
+                        <flux:select class="mt-3" variant="listbox" searchable wire:model.live="ownershipTargetKeyId" :invalid="$errors->has('ownershipTargetKeyId')" :label="__('Surviving key record')" :placeholder="__('Choose a key record')">
                             @foreach ($keyOwnershipPlan['owners'] as $owner)
                                 <flux:select.option :value="$owner['id']">#{{ $owner['id'] }} · {{ $owner['suggested_key'] }}</flux:select.option>
                             @endforeach
@@ -89,13 +89,13 @@
                         @if ($ownershipTargetKeyId)
                             <flux:text class="mt-3">{{ __('Surviving key record') }}: #{{ $ownershipTargetKeyId }}</flux:text>
                             <flux:text>{{ __('Key records to archive') }}: {{ collect($keyOwnershipPlan['owners'])->where('id', '!=', (int) $ownershipTargetKeyId)->pluck('id')->map(fn ($id) => '#'.$id)->implode(', ') }}</flux:text>
-                            <flux:text>{{ __('Affected findings') }}: {{ collect($keyOwnershipPlan['findings'])->pluck('id')->map(fn ($id) => '#'.$id)->implode(', ') }}</flux:text>
+                            <flux:text>{{ __('translation-workbench.findings.affected_findings') }}: {{ collect($keyOwnershipPlan['findings'])->pluck('id')->map(fn ($id) => '#'.$id)->implode(', ') }}</flux:text>
                         @endif
                         @foreach ($keyOwnershipPlan['issues'] as $issue)
                             <flux:text class="mt-2 text-red-600 dark:text-red-400">{{ $issue }}</flux:text>
                         @endforeach
-                        <flux:checkbox class="mt-3" wire:model.live="ownershipMergeConfirmed" :label="__('I reviewed the source context and confirm these tasks belong together.')" />
-                        <flux:error name="ownershipTargetKeyId" /><flux:error name="ownershipMergeConfirmed" />
+                        <flux:checkbox class="mt-3" wire:model.live="ownershipMergeConfirmed" :invalid="$errors->has('ownershipMergeConfirmed')" :label="__('I reviewed the source context and confirm these tasks belong together.')" />
+
                         <flux:button type="button" class="mt-3" variant="danger" wire:click="confirmKeyOwnershipMerge" wire:loading.attr="disabled"
                             :disabled="!$keyOwnershipPlan['proof'] || !$ownershipTargetKeyId || !$ownershipMergeConfirmed">
                             {{ __('Confirm consolidation') }}
@@ -104,17 +104,17 @@
                     <flux:callout color="amber">
                         <flux:callout.heading>{{ __('Keep translation tasks separate') }}</flux:callout.heading>
                         <flux:callout.text>{{ __('Give one task an independent translation key. Shared translations stay at the old key. New values, publication and the targeted source update follow through the existing workflow.') }}</flux:callout.text>
-                        <flux:select class="mt-3" variant="listbox" searchable wire:model.live="ownershipSeparateKeyId" :label="__('Key record to separate')" :placeholder="__('Choose a key record')">
+                        <flux:select class="mt-3" variant="listbox" searchable wire:model.live="ownershipSeparateKeyId" :invalid="$errors->has('ownershipSeparateKeyId')" :label="__('Key record to separate')" :placeholder="__('Choose a key record')">
                             @foreach ($keyOwnershipPlan['owners'] as $owner)
                                 <flux:select.option :value="$owner['id']">#{{ $owner['id'] }} · {{ $owner['suggested_key'] }}</flux:select.option>
                             @endforeach
                         </flux:select>
-                        <flux:input class="mt-3" wire:model="ownershipSeparateTarget" :label="__('translation-workbench.translation.new_translation_key')" />
-                        <flux:error name="ownershipSeparateKeyId" /><flux:error name="ownershipSeparateTarget" /><flux:error name="translationKeyValue" />
+                        <flux:input class="mt-3" wire:model.live.debounce.300ms="ownershipSeparateTarget" :invalid="$errors->has('ownershipSeparateTarget')" :label="__('translation-workbench.translation.new_translation_key')" />
+
                         <flux:button type="button" class="mt-3" variant="outline" wire:click="previewOwnershipSeparation" wire:loading.attr="disabled">{{ __('Preview separation') }}</flux:button>
                         @if ($ownershipSeparationPlan)
                             <flux:text class="mt-3">#{{ $ownershipSeparationPlan['key_id'] }}: {{ $ownershipSeparationPlan['source'] }} → {{ $ownershipSeparationPlan['target'] }}</flux:text>
-                            <flux:text>{{ __('Affected findings') }}: {{ collect($ownershipSeparationPlan['findings'])->pluck('id')->map(fn ($id) => '#'.$id)->implode(', ') }}</flux:text>
+                            <flux:text>{{ __('translation-workbench.findings.affected_findings') }}: {{ collect($ownershipSeparationPlan['findings'])->pluck('id')->map(fn ($id) => '#'.$id)->implode(', ') }}</flux:text>
                             @foreach ($ownershipSeparationPlan['issues'] as $issue)
                                 <flux:text class="mt-2 text-red-600 dark:text-red-400">{{ $issue }}</flux:text>
                             @endforeach

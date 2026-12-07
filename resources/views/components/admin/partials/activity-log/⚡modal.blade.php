@@ -87,7 +87,7 @@
                             stroke-width="1"
                         >
                             <flux:callout.heading>
-                                {{ __('admin.translation_list.modal_history.event') }}
+                                {{ __('translation-workbench.event.event') }}
                             </flux:callout.heading>
 
                             <flux:callout.text class="wrap-anywhere font-mono text-sm">

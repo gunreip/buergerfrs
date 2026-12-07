@@ -1,6 +1,6 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/modal-edit-dynamic.blade.php --}}
 
-<flux:modal
+<flux:modal data-workbench-notice-form="entries-dynamic-edit"
     class="w-full max-w-[calc(100vw-2rem)] lg:max-w-[calc(100vw-4rem)]"
     name="translation-workbench-finding-edit-dynamic"
     wire:model="dynamicEditModalOpen"
@@ -9,7 +9,7 @@
         <flux:button variant="outline" size="sm" icon="check-badge" wire:click="openValueApproval('scalar')">
             {{ __('Review stored values') }}
         </flux:button>
-        <flux:error name="scalarEditConflict" />
+
         <div class="flex items-start gap-3">
             <div class="min-w-0 space-y-1">
                 <div class="flex min-w-0 flex-wrap items-center gap-2">

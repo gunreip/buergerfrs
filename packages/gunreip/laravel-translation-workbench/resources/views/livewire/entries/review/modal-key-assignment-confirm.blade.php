@@ -1,5 +1,5 @@
 <div wire:key="translation-workbench-key-assignment-confirm-host">
-    <flux:modal
+    <flux:modal data-workbench-notice-form="entries-key-assignment"
         class="w-full max-w-xl"
         name="translation-workbench-key-assignment-confirm"
         wire:key="translation-workbench-key-assignment-confirm-modal"
@@ -32,7 +32,7 @@
                         {{ __('The selected link is retained and the other active links of this finding are archived. Key records, other findings and translation values are retained.') }}
                     </flux:callout.text>
                 </flux:callout>
-                <flux:error name="translationKeyValue" />
+
                 <div class="flex justify-end gap-3">
                     <flux:modal.close>
                         <flux:button

@@ -177,7 +177,7 @@
                     <div class="mt-4 grid gap-4 lg:grid-cols-3">
                         <flux:field>
                             <flux:label>
-                                {{ __('ui.action') }}
+                                {{ __('translation-workbench.action.action') }}
                             </flux:label>
 
                             {{-- Input für die Auswahl der Entscheidungsaktion (Unify, Skip, Needs new key) --}}

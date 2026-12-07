@@ -20,7 +20,7 @@
                 {{ __('Follow-up') }}
             </flux:table.column>
             <flux:table.column class="w-32">
-                {{ __('Finding') }}
+                {{ __('translation-workbench.finding.finding') }}
             </flux:table.column>
             <flux:table.column>
                 {{ __('translation-workbench.literal.literal') }}
@@ -108,7 +108,7 @@
                                     size="sm"
                                     variant="subtle"
                                 >
-                                    {{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing') }}
+                                    {{ __('translation-workbench.translation.translation_key_missing') }}
                                 </flux:badge>
                             @endif
 
@@ -196,7 +196,7 @@
                                 variant="primary"
                                 color="sky"
                                 icon="badge-check"
-                                :aria-label="__('Review finding')"
+                                :aria-label="__('translation-workbench.finding.review_finding')"
                                 wire:click="openReviewModal({{ $row['finding_id'] }})"
                             />
 
@@ -206,7 +206,7 @@
                                 variant="primary"
                                 color="amber"
                                 icon="activity"
-                                :aria-label="__('Show timeline')"
+                                :aria-label="__('translation-workbench.timeline.show_timeline')"
                                 wire:click="openTimelineModal({{ $row['finding_id'] }})"
                             />
                         </div>

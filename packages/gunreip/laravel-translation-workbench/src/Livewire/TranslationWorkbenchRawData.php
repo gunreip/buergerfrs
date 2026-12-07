@@ -562,9 +562,7 @@ class TranslationWorkbenchRawData extends Component
 
         $this->datasetIdType = 'dataset';
         $this->datasetIdInput = (string) $id;
-        $this->loadDataset();
-
-        if (! $this->getErrorBag()->has('datasetIdInput')) {
+        if ($this->loadDataset()) {
             $this->timelineChainTab = 'tw-graph';
         }
     }
@@ -1947,7 +1945,7 @@ class TranslationWorkbenchRawData extends Component
     {
         return [
             'translation_workbench_source_files' => __('Source files scanned by the workbench, including normalized path segments and file-level metadata.'),
-            'translation_workbench_event_types' => __('Timeline event definitions used to classify and present workbench history entries consistently.'),
+            'translation_workbench_event_types' => __('translation-workbench.literal.timeline_event_definitions_used_to_classify_and_present_workbench_history_entries_consistently'),
             'translation_workbench_findings' => __('Raw translation-capable code findings detected by scanner runs, including literals, keys, source locations and lifecycle state.'),
             'translation_workbench_keys' => __('Reviewed or candidate translation keys with namespace, group, segments, classification flags and review state.'),
             'translation_workbench_key_findings' => __('Relation table linking translation keys to the code findings where they were detected or reviewed.'),
@@ -2010,7 +2008,7 @@ class TranslationWorkbenchRawData extends Component
     private function builtKeySegments(): array
     {
         return collect([
-            __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.cleanup_history.namespace') => $this->keysNamespace,
+            __('translation-workbench.namespace.namespace') => $this->keysNamespace,
             __('Group') => $this->keysGroup,
             __('Domain') => $this->keysSegmentDomain,
             __('Section') => $this->keysSegmentSection,
@@ -5710,7 +5708,7 @@ class TranslationWorkbenchRawData extends Component
                         'role' => 'root_key',
                         'branch' => __('Root key'),
                         'translation_key' => $translationKey,
-                        'event' => __('Key reviewed'),
+                        'event' => __('translation-workbench.key.key_reviewed'),
                         'dataset_source' => ['type' => 'key', 'id' => $key->id],
                         'state' => (string) $key->review_status,
                         'color' => $this->timelineGraphColor('key_reviewed_event', 'green'),
@@ -5725,7 +5723,7 @@ class TranslationWorkbenchRawData extends Component
                         'role' => 'root_key',
                         'branch' => __('Root key'),
                         'translation_key' => $translationKey,
-                        'event' => __('Key updated'),
+                        'event' => __('translation-workbench.key.key_updated'),
                         'dataset_source' => ['type' => 'key', 'id' => $key->id],
                         'state' => (string) $key->review_status,
                         'color' => $this->timelineGraphColor('key_updated_event', 'cyan'),
@@ -5744,7 +5742,7 @@ class TranslationWorkbenchRawData extends Component
                     'trunk' => $trunk,
                     'branch' => 'finding #' . $finding->id,
                     'translation_key' => $translationKey,
-                    'event' => __('Finding created'),
+                    'event' => __('translation-workbench.finding.finding_created'),
                     'dataset_source' => ['type' => 'finding', 'id' => $finding->id],
                     'state' => (string) $finding->status,
                     'color' => $this->timelineGraphColor('finding_event', 'sky'),
@@ -5764,7 +5762,7 @@ class TranslationWorkbenchRawData extends Component
                         'trunk' => $trunk,
                         'branch' => 'lang value #' . $langValue->id,
                         'translation_key' => $translationKey,
-                        'event' => __('Lang value'),
+                        'event' => __('translation-workbench.value.lang_value'),
                         'dataset_source' => ['type' => 'lang-value', 'id' => $langValue->id],
                         'state' => trim((string) $langValue->locale . ' / ' . (string) $langValue->status),
                         'color' => $langValue->status === 'active'

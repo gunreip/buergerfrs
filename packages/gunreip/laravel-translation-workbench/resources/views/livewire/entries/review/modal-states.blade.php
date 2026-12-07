@@ -5,7 +5,7 @@
     $reviewTranslationKey = trim((string) ($reviewFinding->translation_key ?? ''));
     $reviewKeyState = match (true) {
         $reviewTranslationKey === '' => [
-            'label' => __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.translation_key_missing'),
+            'label' => __('translation-workbench.translation.translation_key_missing'),
             'color' => 'red',
         ],
         $reviewFindingSuggestedKey !== '' && $reviewTranslationKey === $reviewFindingSuggestedKey => [
@@ -252,9 +252,9 @@
     >
         <flux:callout.heading>
             <span class="inline-flex items-center gap-1.5">
-                <span>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_dynamic_review.classification') }}</span>
+                <span>{{ __('translation-workbench.classification.classification') }}</span>
                 <x-ui.tooltip.simple
-                    :header="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.modal_dynamic_review.classification')"
+                    :header="__('translation-workbench.classification.classification')"
                     :text="__(
                         'Resolved review classification. Confirmed states have priority over scanner candidate states.',
                     )"
@@ -290,7 +290,7 @@
                     size="sm"
                     color="amber"
                 >
-                    <span class="mr-1">{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings_table.candidate') }}: {{ $reviewFinding->candidate_type }}</span>
+                    <span class="mr-1">{{ __('translation-workbench.candidate.candidate') }}: {{ $reviewFinding->candidate_type }}</span>
                     <x-ui.tooltip.simple
                         :header="__('Scanner candidate')"
                         :text="__(
@@ -560,9 +560,9 @@
             <flux:field class="xl:col-span-2">
                 <flux:callout.heading>
                     <span class="inline-flex items-center gap-1.5">
-                        <span>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.classification_review') }}</span>
+                        <span>{{ __('translation-workbench.classification.classification_review') }}</span>
                         <x-ui.tooltip.simple
-                            :header="__('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.review.modal_states.classification_review')"
+                            :header="__('translation-workbench.classification.classification_review')"
                             :text="__('Review controls for accepting or rejecting UI and dynamic classifications.')"
                         />
                     </span>
@@ -644,7 +644,7 @@
 
                         <flux:callout.text class="text-xs text-zinc-500 dark:text-zinc-400">
                             {{ __(
-                                'To classify this as UI, edit the translation key and save it with the ui. namespace. The review controls no longer set UI yes/no separately.',
+                                'translation-workbench.literal.to_classify_this_as_ui_edit_the_translation_key_and_save_it_with_the_ui_namespace_the',
                             ) }}
                         </flux:callout.text>
 

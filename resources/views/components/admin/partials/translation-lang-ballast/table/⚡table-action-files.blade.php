@@ -67,7 +67,7 @@
             :direction="$sortDirection"
             wire:click="sortBy('locales')"
         >
-            {{ __('Locales') }}
+            {{ __('translation-workbench.locales.locales') }}
         </flux:table.column>
 
         {{-- Table-Header Namespaces --}}

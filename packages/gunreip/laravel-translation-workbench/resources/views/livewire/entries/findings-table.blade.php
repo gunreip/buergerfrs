@@ -208,9 +208,9 @@
                 wire:click="selectFindingsTab('cleanup-history')"
             >
                 <span class="inline-flex items-center gap-1.5">
-                    <span>{{ __('Cleanup history') }}</span>
+                    <span>{{ __('translation-workbench.history.cleanup_history') }}</span>
                     <x-ui.tooltip.simple
-                        :header="__('Cleanup history')"
+                        :header="__('translation-workbench.history.cleanup_history')"
                         :text="$findingsTabDescriptions['cleanup-history']"
                     />
                     @if (($cleanupHistoryCount ?? 0) > 0)
@@ -317,10 +317,10 @@
                 wire:click="selectFindingsTab('code-update-plan')"
             >
                 <span class="inline-flex items-center gap-1.5">
-                    <span>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.code_update_plan') }}</span>
+                    <span>{{ __('translation-workbench.code.code_update_plan') }}</span>
                     <x-ui.tooltip.simple
                         :header="__(
-                            'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.code_update_plan',
+                            'translation-workbench.code.code_update_plan',
                         )"
                         :text="$findingsTabDescriptions['code-update-plan']"
                     />
@@ -368,7 +368,7 @@
                 @include('translation-workbench::livewire.entries.findings.cleanup-history')
             @else
                 @include('translation-workbench::livewire.entries.findings.lazy-placeholder', [
-                    'label' => __('Cleanup history'),
+                    'label' => __('translation-workbench.history.cleanup_history'),
                 ])
             @endif
         </flux:tab.panel>
@@ -425,7 +425,7 @@
             @else
                 @include('translation-workbench::livewire.entries.findings.lazy-placeholder', [
                     'label' => __(
-                        'packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings.code_update_plan.code_update_plan'),
+                        'translation-workbench.code.code_update_plan'),
                 ])
             @endif
         </flux:tab.panel>

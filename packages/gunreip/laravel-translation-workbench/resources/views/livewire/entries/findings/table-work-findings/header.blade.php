@@ -10,7 +10,7 @@
         <span class="inline-flex items-center gap-1">
             <span>{{ __('ID') }}</span>
             <x-ui.tooltip.simple
-                :header="__('Finding ID')"
+                :header="__('translation-workbench.finding.finding_id')"
                 :text="__('Primary key of the translation_workbench_findings row.')"
             />
         </span>
@@ -91,7 +91,7 @@
     {{-- Table Findings Header Column Candidate --}}
     <flux:table.column>
         <span class="inline-flex items-center gap-1">
-            <span>{{ __('packages.gunreip.laravel_translation_workbench.resources.views.livewire.entries.findings_table.candidate') }}</span>
+            <span>{{ __('translation-workbench.candidate.candidate') }}</span>
             <x-ui.tooltip.simple
                 :header="__('Candidate and reviewed type')"
                 :text="__(

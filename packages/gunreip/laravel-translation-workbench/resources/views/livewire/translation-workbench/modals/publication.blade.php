@@ -1,4 +1,5 @@
 <flux:modal
+    data-workbench-notice-form="publication"
     class="w-full max-w-7xl"
     name="generation-publication-confirmation"
     wire:model="publicationOpen"
@@ -173,7 +174,7 @@
                         <flux:table.column align="center">
                             <flux:tooltip>
                                 <flux:callout.heading>
-                                    {{ __('VSC') }}
+                                    {{ __('translation-workbench.vsc.vsc') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Open language file in VS Code')"

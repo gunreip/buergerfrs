@@ -76,7 +76,7 @@
                     <flux:callout.text class="text-sm">
                         <div>
                             <span
-                                class="inline-block w-24 font-semibold">{{ __('admin.translation_list.modal.namespace') }}:</span>
+                                class="inline-block w-24 font-semibold">{{ __('translation-workbench.namespace.namespace') }}:</span>
                             {{ $selectedTranslationKey->namespace ?? '—' }}
                         </div>
 

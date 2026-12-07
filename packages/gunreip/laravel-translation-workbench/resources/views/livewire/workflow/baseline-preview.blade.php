@@ -233,7 +233,7 @@
                                                 {{-- Line / Column --}}
                                                 <flux:table.column>
                                                     <flux:callout.heading>
-                                                        {{ __('Line / column') }}
+                                                        {{ __('translation-workbench.line.line_column') }}
                                                     </flux:callout.heading>
                                                 </flux:table.column>
                                                 {{-- Captured Expression --}}

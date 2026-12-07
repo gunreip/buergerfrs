@@ -13,6 +13,14 @@ class ScanResultFreshness
         return hash('sha256', json_encode($config, JSON_THROW_ON_ERROR));
     }
 
+    public static function expiresAt(?string $completedAt): ?int
+    {
+        $completedTimestamp = $completedAt === null ? false : strtotime($completedAt);
+
+        return $completedTimestamp === false ? null
+            : $completedTimestamp + max(1, (int) config('translation-workbench.scan_result_max_age_minutes', 120)) * 60;
+    }
+
     public function inspect(): array
     {
         $db = app(GenerationDatabase::class)->connection();
@@ -22,9 +30,9 @@ class ScanResultFreshness
             ORDER BY o.completed_at DESC,s.id DESC LIMIT 1")->fetch(\PDO::FETCH_ASSOC);
         if (!$row) return ['reusable' => false, 'reason' => __('No completed scan is available.')];
         $snapshot = json_decode($row['scope_snapshot'], true, flags: JSON_THROW_ON_ERROR);
-        $expires = strtotime($row['completed_at']) + max(1, (int) config('translation-workbench.scan_result_max_age_minutes', 120)) * 60;
-        $base = ['run' => $row['id'], 'expires' => $expires];
-        if (time() >= $expires) return $base + ['reusable' => false, 'reason' => __('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit')];
+        $expires = self::expiresAt($row['completed_at']);
+        $base = ['run' => $row['id'], 'expires' => $expires, 'completed_at' => $row['completed_at']];
+        if ($expires === null || now()->getTimestamp() >= $expires) return $base + ['reusable' => false, 'reason' => __('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit')];
         if (!empty($snapshot['relocations']) && empty($snapshot['relocations_applied'])) {
             return $base + ['reusable' => false, 'reason' => __('Run a new scan to reconcile missing files and their possible replacement locations.')];
         }

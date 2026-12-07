@@ -3,7 +3,7 @@
 {{-- Table --}}
 <flux:card class="mt-6">
     <x-ui.headers.card
-        :title="__('layouts.sidebar.administration.countries')"
+        :title="__('buergerfrs.countries.countries')"
         :description="__('admin.country_reference_list.table.list_of_imported_country_reference_data_address_formats_and_available_subdivisio')"
     />
 
@@ -65,10 +65,10 @@
                         wire:click="sortBy('phone_code')"
                     >
                         <x-ui.tooltip.trigger
-                            :title="__('Phone')"
+                            :title="__('buergerfrs.phone.phone')"
                             :text="__('admin.country_reference_list.table.phone_code_of_the_country_useful_for_identification_and_reference')"
                         >
-                            {{ __('Phone') }}
+                            {{ __('buergerfrs.phone.phone') }}
                         </x-ui.tooltip.trigger>
                     </flux:table.column>
 

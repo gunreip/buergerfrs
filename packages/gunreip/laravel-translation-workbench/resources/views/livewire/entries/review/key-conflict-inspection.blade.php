@@ -43,7 +43,7 @@
             >
                 {{ __('Archive key #:id', ['id' => $retirement['key_id']]) }}
             </flux:button>
-            <flux:error name="translationKeyValue" />
+
         </flux:callout>
     @endforeach
     @if ($savedAssignment = $keyConflictInspection['assignment_decision'] ?? null)
@@ -132,7 +132,7 @@
                             wire:loading.attr="disabled" wire:target="openKeyOwnershipConflict">
                             {{ __('Resolve duplicate key records') }}
                         </flux:button>
-                        <flux:error name="translationKeyValue" />
+
                         <div class="mt-3 space-y-2">
                             @foreach ($group['owners'] as $relatedOwner)
                                 @php
@@ -179,7 +179,7 @@
                         </flux:table.column>
                         <flux:table.column>
                             <flux:callout.heading>
-                                {{ __('Key ID') }}
+                                {{ __('translation-workbench.key.key_id') }}
                             </flux:callout.heading>
                         </flux:table.column>
                         <flux:table.column>

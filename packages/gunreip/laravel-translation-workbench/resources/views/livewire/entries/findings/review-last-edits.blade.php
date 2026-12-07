@@ -30,7 +30,7 @@
                 </span>
             </flux:table.column>
             <flux:table.column>
-                {{ __('Namespace') }}
+                {{ __('translation-workbench.namespace.namespace') }}
             </flux:table.column>
             <flux:table.column>
                 {{ __('Group') }}
@@ -128,7 +128,7 @@
                                     size="sm"
                                     color="{{ $row['is_dynamic_multi'] ? 'violet' : 'sky' }}"
                                 >
-                                    {{ $row['is_dynamic_multi'] ? __('Dynamic multi') : __('Dynamic') }}
+                                    {{ $row['is_dynamic_multi'] ? __('Dynamic multi') : __('translation-workbench.dynamic.dynamic') }}
                                 </flux:badge>
                             @endif
 

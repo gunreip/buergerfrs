@@ -64,7 +64,7 @@
                             >
                                 <flux:callout.heading>
                                     <span class="inline-flex items-center gap-1.5">
-                                        {{ __('Event') }}
+                                        {{ __('translation-workbench.event.event') }}
                                         <x-ui.tooltip.simple
                                             :title="__('Timeline event')"
                                             :text="__(

@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 trait SelectsTimelineChainDataset
 {
+    use NotifiesWorkbenchFormErrors;
+
     public ?string $selectedCriticalDatasetId = null;
 
     public ?int $timelineChainId = null;
@@ -57,8 +59,9 @@ trait SelectsTimelineChainDataset
         }
     }
 
-    public function loadDataset(): void
+    public function loadDataset(): bool
     {
+        $this->dispatch('buergerfrs:remove-notice', id: 'workbench-form:'.$this->getId().':timeline-dataset:datasetLookup');
         $this->validate(
             ['datasetIdInput' => ['required', 'integer', 'min:1'], 'datasetIdType' => ['required', 'in:dataset,finding,key']],
             [],
@@ -75,25 +78,28 @@ trait SelectsTimelineChainDataset
                     ->orderBy('id')->pluck('id')->all()
                 : [];
             if (count($ids) !== 1) {
-                $this->addError('datasetIdInput', $ids === []
+                $message = $ids === []
                     ? __('No timeline-chain dataset contains this :type ID #:id. The graph dataset may need rebuilding.', ['type' => $type, 'id' => $id])
-                    : __('Multiple datasets match: :ids. Select Dataset ID and load the desired dataset explicitly.', ['ids' => implode(', ', $ids)]));
-                return;
+                    : __('Multiple datasets match: :ids. Select Dataset ID and load the desired dataset explicitly.', ['ids' => implode(', ', $ids)]);
+                $this->notifyWorkbenchFormErrors(['datasetLookup' => [$message]], validation: false);
+                return false;
             }
             $this->updatedSelectedHistoryId($ids[0]);
             if ($type === 'finding' && method_exists($this, 'selectedFindingForGraph')) {
                 $this->selectedFindingForGraph($id);
             }
-            return;
+            return true;
         }
         if (! Schema::hasTable('translation_workbench_timeline_chains')
             || ! DB::table('translation_workbench_timeline_chains')->where('id', $id)->exists()) {
-            $this->addError('datasetIdInput', __('No dataset found for ID #:id.', ['id' => $id]));
+            $this->notifyWorkbenchFormErrors(['datasetLookup' => [__('No dataset found for ID #:id.', ['id' => $id])]], validation: false);
 
-            return;
+            return false;
         }
 
         $this->updatedSelectedHistoryId($id);
+
+        return true;
     }
 
     public function updatedSelectedCriticalDatasetId(mixed $value): void

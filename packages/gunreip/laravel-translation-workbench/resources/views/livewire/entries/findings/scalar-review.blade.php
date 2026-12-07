@@ -133,7 +133,7 @@
         </flux:field>
 
         <flux:field class="col-span-1">
-            <flux:label>{{ __('Namespace') }}</flux:label>
+            <flux:label>{{ __('translation-workbench.namespace.namespace') }}</flux:label>
             <flux:input.group>
                 <flux:input.group.prefix>
                     <flux:icon.cube />
@@ -436,7 +436,7 @@
                                 {{ __('translation-workbench.tabs.findings') }}: {{ number_format($row['finding_active_count']) }}
                             </flux:badge>
                             <flux:badge size="sm">
-                                {{ __('Locales') }}: {{ number_format($row['lang_file_locale_count']) }}
+                                {{ __('translation-workbench.locales.locales') }}: {{ number_format($row['lang_file_locale_count']) }}
                             </flux:badge>
                         </div>
                     </flux:table.cell>

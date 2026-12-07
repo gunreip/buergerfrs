@@ -44,7 +44,7 @@
 
         {{-- Table Header  --}}
         <flux:table.column>
-            {{ __('admin.translation_list.modal.namespace') }}
+            {{ __('translation-workbench.namespace.namespace') }}
         </flux:table.column>
 
         {{-- Table Header  --}}

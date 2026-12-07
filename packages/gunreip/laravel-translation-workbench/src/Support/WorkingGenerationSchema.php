@@ -9,13 +9,17 @@ use Throwable;
 /** Explicit installation into a new schema; never registered as an automatic migration. */
 final class WorkingGenerationSchema
 {
-    public const VERSION = 3;
+    public const VERSION = 4;
 
-    private const FILES = [
+    private const BASE_FILES = [
         'v1/baseline.sql', 'v1/capture-ledger.sql', 'v1/source-roles.sql', 'v1/source-arguments.sql',
         'v1/existing-keys.sql', 'v1/published-values.sql', 'v1/key-correction-proposals.sql',
         'v1/key-correction-applications.sql', 'v1/corrected-value-drafts.sql', 'v2/name-inventory.sql',
-        'v3/suggested-key-initialization.sql',
+    ];
+
+    private const UPGRADE_FILES = [
+        3 => 'v3/suggested-key-initialization.sql',
+        4 => 'v4/workflow-lookup-indexes.sql',
     ];
 
     public function install(PDO $db, string $database, string $schema, string $generation): array
@@ -33,7 +37,7 @@ final class WorkingGenerationSchema
             $db->exec('CREATE SCHEMA "'.$schema.'"');
             $db->exec('SET LOCAL search_path TO "'.$schema.'", pg_catalog, pg_temp');
             $manifest = [];
-            foreach (self::FILES as $file) {
+            foreach ($this->filesForVersion(self::VERSION) as $file) {
                 $sql = file_get_contents($this->directory().'/'.$file);
                 if ($sql === false) {
                     throw new RuntimeException('Generation schema source is unreadable: '.$file);
@@ -75,8 +79,8 @@ final class WorkingGenerationSchema
             $query = $db->query('SELECT generation,version,manifest,catalog_sha256 FROM "'.$schema.'".workbench_generation');
             $rows = $query->fetchAll(PDO::FETCH_ASSOC);
             $manifest = [];
-            foreach (self::FILES as $file) {
-                if ((int) ($rows[0]['version'] ?? 0) === 2 && str_starts_with($file, 'v3/')) continue;
+            $version = (int) ($rows[0]['version'] ?? 0);
+            foreach ($this->filesForVersion($version) as $file) {
                 $hash = hash_file('sha256', $this->directory().'/'.$file);
                 if ($hash === false) {
                     throw new RuntimeException('Generation schema source is unreadable: '.$file);
@@ -84,7 +88,7 @@ final class WorkingGenerationSchema
                 $manifest[$file] = $hash;
             }
             if (count($rows) !== 1 || $rows[0]['generation'] !== $generation
-                || ! in_array((int) $rows[0]['version'], [2, self::VERSION], true)
+                || $version < 2 || $version > self::VERSION
                 || json_decode($rows[0]['manifest'], true, flags: JSON_THROW_ON_ERROR) != $manifest) {
                 throw new RuntimeException('Generation identity, version or SQL manifest differs');
             }
@@ -110,18 +114,29 @@ final class WorkingGenerationSchema
         $db->beginTransaction();
         try {
             $db->exec('SET LOCAL search_path TO "'.$schema.'", pg_catalog');
-            $db->exec('LOCK TABLE workbench_generation, translation_workbench_findings IN ACCESS EXCLUSIVE MODE');
+            $db->exec('LOCK TABLE workbench_generation IN ACCESS EXCLUSIVE MODE');
             $row = $db->query('SELECT * FROM workbench_generation')->fetch(PDO::FETCH_ASSOC);
-            if ((int) $row['version'] === self::VERSION) { $db->commit(); return ['version' => self::VERSION, 'changed' => false]; }
+            $version = (int) $row['version'];
+            if ($version === self::VERSION) { $db->commit(); return ['version' => self::VERSION, 'changed' => false]; }
             $db->exec('SET LOCAL search_path TO pg_catalog');
-            if ((int) $row['version'] !== 2 || !hash_equals($row['catalog_sha256'], $this->catalogHash($db, $schema))) {
+            if ($version < 2 || $version > self::VERSION || $row['generation'] !== $generation
+                || !hash_equals($row['catalog_sha256'], $this->catalogHash($db, $schema))) {
                 throw new RuntimeException('Schema changed before upgrade');
             }
             $db->exec('SET LOCAL search_path TO "'.$schema.'", pg_catalog');
-            $file = 'v3/suggested-key-initialization.sql';
-            $db->exec(file_get_contents($this->directory().'/'.$file));
             $manifest = json_decode($row['manifest'], true, flags: JSON_THROW_ON_ERROR);
-            $manifest[$file] = hash_file('sha256', $this->directory().'/'.$file);
+            if ($version === 2) {
+                $db->exec('LOCK TABLE translation_workbench_findings IN ACCESS EXCLUSIVE MODE');
+            }
+            foreach (self::UPGRADE_FILES as $introduced => $file) {
+                if ($introduced <= $version) continue;
+                $sql = file_get_contents($this->directory().'/'.$file);
+                if ($sql === false) {
+                    throw new RuntimeException('Generation schema source is unreadable: '.$file);
+                }
+                $db->exec($sql);
+                $manifest[$file] = hash('sha256', $sql);
+            }
             $db->exec('SET LOCAL search_path TO pg_catalog');
             $catalog = $this->catalogHash($db, $schema);
             $db->exec('SET LOCAL search_path TO "'.$schema.'", pg_catalog');
@@ -135,6 +150,11 @@ final class WorkingGenerationSchema
             if ($db->inTransaction()) $db->rollBack();
             throw $error;
         }
+    }
+
+    private function filesForVersion(int $version): array
+    {
+        return [...self::BASE_FILES, ...array_filter(self::UPGRADE_FILES, fn (int $introduced) => $introduced <= $version, ARRAY_FILTER_USE_KEY)];
     }
 
     private function validate(PDO $db, string $database, string $schema, string $generation): void

@@ -92,7 +92,7 @@
                             </code>
 
                             <div class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span class="font-semibold">{{ __('admin.translation_list.modal.namespace') }}:</span>
+                                <span class="font-semibold">{{ __('translation-workbench.namespace.namespace') }}:</span>
                                 {{ $key['namespace'] ?? '—' }}
 
                                 <span class="ml-3 font-semibold">{{ __('admin.translation_list.modal.group') }}:</span>

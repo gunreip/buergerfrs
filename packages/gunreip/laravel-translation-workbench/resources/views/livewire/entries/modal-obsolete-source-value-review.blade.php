@@ -142,7 +142,7 @@
 
                         @if ($possibleMatchingEntry['finding_id'])
                             <flux:badge size="sm">
-                                {{ __('Finding') }} #{{ $possibleMatchingEntry['finding_id'] }}
+                                {{ __('translation-workbench.finding.finding') }} #{{ $possibleMatchingEntry['finding_id'] }}
                             </flux:badge>
                         @endif
                     @endif

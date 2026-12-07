@@ -9,6 +9,7 @@ trait NotifiesFindingEditorErrors
     public function addError($name, $message)
     {
         $result = parent::addError($name, $message);
+        $this->notifyWorkbenchFormErrors([$name => [$message]], validation: false);
         $this->notifyFindingEditorErrors([$name => [$message]]);
 
         return $result;
@@ -27,7 +28,7 @@ trait NotifiesFindingEditorErrors
         if (! $this->editorOpen || $this->publicationOpen || $this->sourcePreviewOpen
             || $this->reviewOpen || $this->publicationSelectionOpen || $this->sharedOpen
             || $this->changeReasonOpen || $this->assignmentReasonOpen || $this->translationKeyOpen
-            || $this->workflowReasonOpen) {
+            || $this->workflowReasonOpen || $this->confirmOpen || $this->sourceComparisonOpen) {
             return;
         }
 
@@ -36,11 +37,11 @@ trait NotifiesFindingEditorErrors
                 continue;
             }
 
-            $heading = __('Check the field value');
+            $heading = __('translation-workbench.value.check_the_field_value');
             if (isset($failedRules[$field]['Required'])) {
-                $heading = $field === 'assignmentKey' ? __('Required information is missing') : __('Required reason is missing');
+                $heading = $field === 'assignmentKey' ? __('translation-workbench.information.required_information_is_missing') : __('translation-workbench.reason.required_reason_is_missing');
             }
-            $this->dispatchFindingEditorError($field, $heading, $errors[$field], __('Go to field'), noticeField: $field);
+            $this->dispatchFindingEditorError($field, $heading, $errors[$field], __('translation-workbench.buttons.go_to_field'), noticeField: $field);
             unset($errors[$field], $failedRules[$field]);
         }
 
@@ -78,8 +79,8 @@ trait NotifiesFindingEditorErrors
         $missing = collect($failedRules)->contains(fn ($rules) => count(array_intersect(
             array_keys($rules), ['Required', 'Present', 'RequiredIf', 'RequiredWith']
         )) > 0);
-        $heading = $workflowMessage[0] ?? ($missing ? __('Required information is missing') : __('Check the field value'));
-        $this->dispatchFindingEditorError($target, $heading, $messages, $workflowMessage[1] ?? __('Go to field'));
+        $heading = $workflowMessage[0] ?? ($missing ? __('translation-workbench.information.required_information_is_missing') : __('translation-workbench.value.check_the_field_value'));
+        $this->dispatchFindingEditorError($target, $heading, $messages, $workflowMessage[1] ?? __('translation-workbench.buttons.go_to_field'));
     }
 
     private function dispatchFindingEditorError(string $target, string $heading, array $messages, string $actionLabel, ?string $noticeField = null): void
@@ -94,6 +95,7 @@ trait NotifiesFindingEditorErrors
             action: [
                 'label' => $actionLabel,
                 'event' => 'workbench-editor-error-focus',
+                'dismiss' => $noticeField === null,
                 'params' => ['component' => $this->getId(), 'finding' => $this->selected, 'target' => $target],
             ],
         );
@@ -101,7 +103,17 @@ trait NotifiesFindingEditorErrors
 
     private function clearFindingEditorFieldError(string $field): void
     {
+        $wasInvalid = $this->getErrorBag()->has($field);
         $this->resetValidation($field);
-        $this->dispatch('buergerfrs:remove-notice', id: 'finding-editor:'.$this->getId().':'.$field);
+        $scope = 'finding-editor:'.$this->getId();
+        $id = $scope.':'.$field;
+        $this->dispatch('buergerfrs:remove-notice', id: $id);
+        if ($wasInvalid) {
+            $this->dispatch('toast-show',
+                slots: ['heading' => __('Field corrected'), 'text' => ''],
+                dataset: ['variant' => 'success', 'noticeScope' => $scope, 'noticeId' => $id, 'replaceNoticeId' => $id],
+                duration: 3000,
+            );
+        }
     }
 }
