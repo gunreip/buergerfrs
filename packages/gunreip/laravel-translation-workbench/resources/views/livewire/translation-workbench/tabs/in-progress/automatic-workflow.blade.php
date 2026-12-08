@@ -25,6 +25,7 @@
                 square
                 wire:key="automatic-workflow-new-scan"
                 wire:click="openNewSourceScan"
+                :disabled="$automaticWorkflowFollowUpRunning"
             >
                 <flux:icon.arrow-path class="size-6" />
             </flux:button>
@@ -32,6 +33,7 @@
                 size="sm"
                 wire:key="automatic-workflow-new-scan"
                 wire:click="openNewSourceScan"
+                :disabled="$automaticWorkflowFollowUpRunning"
             >
                 {{ __('translation-workbench.buttons.run_new_scan') }}
             </flux:button>

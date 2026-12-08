@@ -76,8 +76,9 @@
         </flux:callout>
     @endif
 
-    @if ($scanRequirement['required'])
+    @if ($scanRequirement['required'] && !$automaticWorkflowFollowUpRunning)
         <flux:callout
+            data-workbench-scan-required
             class="mt-3"
             inline
             color="amber"

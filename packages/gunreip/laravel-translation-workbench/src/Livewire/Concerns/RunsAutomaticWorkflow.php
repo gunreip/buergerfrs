@@ -115,8 +115,8 @@ trait RunsAutomaticWorkflow
 
         try {
             if (app(GenerationEditor::class)->scanRequirementSummary(true)['required']) {
-                $this->automaticWorkflowFollowUp = app(ScanRunCoordinator::class)
-                    ->startAutomaticFollowUp($this->automaticWorkflowRun, $actor);
+                $this->updateAutomaticWorkflowFollowUp(app(ScanRunCoordinator::class)
+                    ->startAutomaticFollowUp($this->automaticWorkflowRun, $actor));
             }
         } catch (Throwable $error) {
             report($error);
@@ -128,7 +128,7 @@ trait RunsAutomaticWorkflow
 
     public function pollAutomaticWorkflowFollowUp(): void
     {
-        if (!in_array($this->automaticWorkflowFollowUp['state'] ?? null, ['queued_apply', 'applying'], true)) {
+        if (!$this->automaticWorkflowFollowUpRunning()) {
             $this->skipRender();
 
             return;
@@ -142,12 +142,28 @@ trait RunsAutomaticWorkflow
             return;
         }
 
-        $this->automaticWorkflowFollowUp = $status ?: [
+        $this->updateAutomaticWorkflowFollowUp($status ?: [
             'state' => 'failed',
             'error' => __('The follow-up scan status is unavailable. Check the last saved scan.'),
-        ];
-        if (($status['state'] ?? null) === 'complete') {
+        ]);
+    }
+
+    private function automaticWorkflowFollowUpRunning(): bool
+    {
+        return in_array($this->automaticWorkflowFollowUp['state'] ?? null, ['queued_apply', 'applying'], true);
+    }
+
+    private function updateAutomaticWorkflowFollowUp(array $status): void
+    {
+        $previousState = $this->automaticWorkflowFollowUp['state'] ?? null;
+        $this->automaticWorkflowFollowUp = $status;
+        if ($previousState !== 'complete' && $status['state'] === 'complete') {
             $this->refreshAfterSavedScan();
+            \Flux\Flux::toast(
+                heading: __('translation-workbench.scan.automatic_follow_up_completed'),
+                text: __('translation-workbench.scan.automatic_follow_up_saved'),
+                variant: 'success',
+            );
         }
     }
 

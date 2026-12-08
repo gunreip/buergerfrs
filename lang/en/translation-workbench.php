@@ -306,6 +306,11 @@ return [
         'dry_run' => 'Dry run',
     ],
     'scan' => [
+        'automatic_follow_up' => 'Automatic follow-up scan',
+        'automatic_follow_up_queued' => 'The regular scan is queued.',
+        'automatic_follow_up_running' => 'Checking source positions and saving scan results …',
+        'automatic_follow_up_saved' => 'The regular scan results have been saved.',
+        'automatic_follow_up_completed' => 'Automatic follow-up scan completed',
         'scan_results' => 'Scan results',
     ],
     'segment' => [

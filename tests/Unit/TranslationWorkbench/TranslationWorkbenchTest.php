@@ -3262,7 +3262,10 @@ it('saves one background follow-up scan when automatic source processing leaves 
     $required = true;
     $component->call('resumeAutomaticWorkflow')->assertHasNoErrors()
         ->assertSet('automaticWorkflowFollowUp.state', 'queued_apply')
-        ->assertSee('The regular scan is queued.')->assertSee('New scan required')
+        ->assertSeeHtml('data-automatic-follow-up-status')
+        ->assertSee('The regular scan is queued.')->assertDontSeeHtml('data-workbench-scan-required')
+        ->assertNotDispatched('toast-show')
+        ->call('openNewSourceScan')->assertSet('scanWorkflowOpen', false)
         ->call('resumeAutomaticWorkflow')->assertSet('automaticWorkflowFollowUp.state', 'queued_apply');
     \Illuminate\Support\Facades\Queue::assertPushed(\Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan::class, 1);
     $job = \Illuminate\Support\Facades\Queue::pushed(\Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan::class)->sole();
@@ -3270,11 +3273,25 @@ it('saves one background follow-up scan when automatic source processing leaves 
         ->and(session('workbench.scan_workflow'))->toBe('manual-preview');
 
     $coordinator = app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class);
+    $coordinator->store($job->run, ['actor' => 7, 'state' => 'applying']);
+    $component->call('pollAutomaticWorkflowFollowUp')->assertSet('automaticWorkflowFollowUp.state', 'applying')
+        ->assertSee('Checking source positions and saving scan results …')
+        ->assertNotDispatched('toast-show');
+    $component->set('scanWorkflowOpen', true)->call('startScanAndSave')->call('confirmScan')
+        ->assertSet('scanWorkflowId', '');
+    \Illuminate\Support\Facades\Queue::assertPushed(\Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan::class, 1);
+    $component->set('scanWorkflowOpen', false);
+
     $coordinator->store($job->run, ['actor' => 7, 'state' => 'complete', 'result' => ['scan' => $job->run]]);
     $required = false;
     $component->call('pollAutomaticWorkflowFollowUp')->assertSet('automaticWorkflowFollowUp.state', 'complete')
         ->assertDispatched('workbench-tab-counts-invalidated')->assertSee('The regular scan results have been saved.')
-        ->assertDontSee('New scan required')->assertSee('Source review pending');
+        ->assertDispatched('toast-show', fn ($event, $params) =>
+            $params['dataset']['variant'] === 'success'
+            && $params['slots']['heading'] === 'Automatic follow-up scan completed')
+        ->assertDontSeeHtml('data-automatic-follow-up-status')
+        ->assertDontSee('New scan required')->assertSee('Source review pending')
+        ->call('pollAutomaticWorkflowFollowUp')->assertNotDispatched('toast-show');
     $editor->shouldReceive('scanPage')->andReturn(new LengthAwarePaginator([], 0, 25));
     $component->call('openAutomaticWorkflowScanResults')->assertHasNoErrors()
         ->assertSet('scanOpen', true)->assertSet('selectedScan', $job->run);

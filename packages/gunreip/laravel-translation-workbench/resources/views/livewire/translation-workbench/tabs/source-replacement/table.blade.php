@@ -3,7 +3,10 @@
     @if ($sourceReplacementTasks->total() === 0 && empty($sourceReplacementTasks->awaitingScan)) data-source-list-empty @endif
     @if ($sourceReplacementTasks->allAssigned ?? false) data-source-all-assigned @endif
     @if ($sourceReplacementTasks->awaitingScan ?? 0) data-source-awaiting-scan @endif
-    x-data="{ get selectedIds() { return $wire.$parent.sourceReplacementGroup.finding_ids ?? [] } }"
+    x-data="{
+        get selectedIds() { return $wire.$parent.sourceReplacementGroup.finding_ids ?? [] },
+        get followUpScanRunning() { return ['queued_apply', 'applying'].includes($wire.$parent.automaticWorkflowFollowUp.state) },
+    }"
 >
     <div class="flex flex-wrap items-center justify-between gap-2">
         <flux:callout.heading
@@ -35,6 +38,7 @@
                         square
                         wire:click="$parent.openNewSourceScan"
                         :disabled="$testToken !== ''"
+                        x-bind:disabled="followUpScanRunning || @js($testToken !== '')"
                     >
                         <flux:icon.arrow-path class="size-5" />
                     </flux:button>
@@ -42,6 +46,7 @@
                         size="sm"
                         wire:click="$parent.openNewSourceScan"
                         :disabled="$testToken !== ''"
+                        x-bind:disabled="followUpScanRunning || @js($testToken !== '')"
                     >
                         {{ __('translation-workbench.buttons.run_new_scan') }}
                     </flux:button>

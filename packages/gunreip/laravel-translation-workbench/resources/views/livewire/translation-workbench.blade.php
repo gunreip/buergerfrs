@@ -131,8 +131,14 @@
 
     @include('translation-workbench::livewire.translation-workbench.page.test-environment')
 
-    @if (in_array($automaticWorkflowFollowUp['state'] ?? null, ['queued_apply', 'applying'], true))
-        <span hidden wire:poll.3s="pollAutomaticWorkflowFollowUp"></span>
+    @if ($automaticWorkflowFollowUpRunning || ($automaticWorkflowFollowUp['state'] ?? null) === 'failed')
+        <div
+            data-automatic-follow-up-status
+            role="status"
+            @if ($automaticWorkflowFollowUpRunning) wire:poll.3s="pollAutomaticWorkflowFollowUp" @endif
+        >
+            @include('translation-workbench::livewire.translation-workbench.shared.automatic-follow-up-status')
+        </div>
     @endif
 
     @include('translation-workbench::livewire.translation-workbench.overview.index')

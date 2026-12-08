@@ -19,30 +19,7 @@
         @endif
 
         @if ($automaticWorkflowFollowUp !== [])
-            @php
-                $followUpState = $automaticWorkflowFollowUp['state'];
-            @endphp
-            <flux:callout
-                :color="match ($followUpState) { 'complete' => 'green', 'failed' => 'amber', default => 'sky' }"
-                :icon="match ($followUpState) { 'complete' => 'check-circle', 'failed' => 'exclamation-triangle', default => 'arrow-path' }"
-                :heading="__('Automatic follow-up scan')"
-            >
-                <flux:callout.text>
-                    {{ match ($followUpState) {
-                        'queued_apply' => __('The regular scan is queued.'),
-                        'applying' => __('Checking source positions and saving scan results …'),
-                        'complete' => __('The regular scan results have been saved.'),
-                        'failed' => $automaticWorkflowFollowUp['error'],
-                    } }}
-                </flux:callout.text>
-                @if ($followUpState === 'complete')
-                    <x-slot name="actions">
-                        <flux:button size="sm" wire:click="openAutomaticWorkflowScanResults">
-                            {{ __('Scan results') }}
-                        </flux:button>
-                    </x-slot>
-                @endif
-            </flux:callout>
+            @include('translation-workbench::livewire.translation-workbench.shared.automatic-follow-up-status')
         @endif
 
         <flux:callout

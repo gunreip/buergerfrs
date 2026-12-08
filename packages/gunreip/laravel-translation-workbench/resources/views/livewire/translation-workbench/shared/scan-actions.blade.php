@@ -46,10 +46,12 @@
         variant="outline"
         square
         wire:click="openNewSourceScan"
+        :disabled="$automaticWorkflowFollowUpRunning"
     ><flux:icon.arrow-path class="size-5" /></flux:button>
     <flux:button
         size="sm"
         variant="outline"
         wire:click="openNewSourceScan"
+        :disabled="$automaticWorkflowFollowUpRunning"
     >{{ __('translation-workbench.buttons.run_new_scan') }}</flux:button>
 </flux:button.group>

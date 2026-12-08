@@ -2863,6 +2863,7 @@ class TranslationWorkbench extends Component
 
     public function openNewSourceScan(): void
     {
+        if ($this->automaticWorkflowFollowUpRunning()) return;
         $this->openScanWorkflow();
         if ($this->testToken !== '') return;
         // Keep running work or a prepared preview; do not reopen an obsolete completed result.
@@ -2901,7 +2902,8 @@ class TranslationWorkbench extends Component
 
     public function previewComparisonPositions(): void
     {
-        if (!$this->sourceComparisonOpen || empty($this->sourceComparison['finding']) || $this->testToken !== '') return;
+        if (!$this->sourceComparisonOpen || empty($this->sourceComparison['finding']) || $this->testToken !== ''
+            || $this->automaticWorkflowFollowUpRunning()) return;
 
         $finding = $this->sourceComparison['finding'];
         $this->openScanWorkflow();
@@ -2963,7 +2965,7 @@ class TranslationWorkbench extends Component
     private function startScan(bool $save): void
     {
         app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
-        if (!$this->scanWorkflowOpen || $this->testToken !== '') return;
+        if (!$this->scanWorkflowOpen || $this->testToken !== '' || $this->automaticWorkflowFollowUpRunning()) return;
         if (in_array($this->scanWorkflow['state'] ?? '', ['queued_preview', 'scanning', 'queued_apply', 'applying'], true)) return;
         try {
             $this->resetValidation('scanWorkflow');
@@ -2981,7 +2983,7 @@ class TranslationWorkbench extends Component
     public function confirmScan(): void
     {
         app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
-        if (!$this->scanWorkflowOpen || $this->testToken !== '') return;
+        if (!$this->scanWorkflowOpen || $this->testToken !== '' || $this->automaticWorkflowFollowUpRunning()) return;
         try {
             $this->resetValidation('scanWorkflow');
             app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class)->confirm($this->scanWorkflowId, (int) auth()->id());
@@ -3191,6 +3193,7 @@ class TranslationWorkbench extends Component
             'scanPositionRows' => $scanPositionRows,
             'preservedRows' => $this->scanOpen && $this->scanReviewPath !== '' && ! $this->scanCaptureView ? $repository->preservedFindingsPage($this->selectedScan, $this->scanReviewPath, (int) $this->getPage('preservedFindingsPage')) : null,
             'scanRequirement' => $scanRequirement,
+            'automaticWorkflowFollowUpRunning' => $this->automaticWorkflowFollowUpRunning(),
             'lastScanExpires' => ScanResultFreshness::expiresAt($scanRequirement['last_scan_at'] ?? null),
             'scanAction' => $this->scanAction($scanRequirement),
             'scanRuns' => $this->overviewOpen ? $repository->recentScans() : [],

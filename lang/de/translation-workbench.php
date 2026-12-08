@@ -312,6 +312,11 @@ return [
         'dry_run' => 'Probelauf',
     ],
     'scan' => [
+        'automatic_follow_up' => 'Automatischer Abschlussscan',
+        'automatic_follow_up_queued' => 'Der Abschlussscan wartet auf die Ausführung.',
+        'automatic_follow_up_running' => 'Quellpositionen werden geprüft und Scan-Ergebnisse gespeichert …',
+        'automatic_follow_up_saved' => 'Die Ergebnisse des Abschlussscans wurden gespeichert.',
+        'automatic_follow_up_completed' => 'Automatischer Abschlussscan abgeschlossen',
         'scan_results' => 'Scan-Ergebnisse',
     ],
     'segment' => [
