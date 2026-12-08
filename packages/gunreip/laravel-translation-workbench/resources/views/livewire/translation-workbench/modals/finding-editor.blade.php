@@ -8,6 +8,20 @@
     $watch('$wire.editorOpen', open => { if (!open) clear(); });
     ['confirmOpen', 'sharedOpen', 'sourcePreviewOpen', 'reviewOpen', 'publicationOpen', 'workflowReasonOpen']
     .forEach(property => $watch('$wire.' + property, open => { if (open) clear(); }));"
+    x-on:workbench-select-translation-draft.window="
+        if ($event.target !== $wire.$el || !$wire.editorOpen) return;
+        const finding = $wire.selected;
+        const selectDraft = () => $nextTick(() => requestAnimationFrame(() => {
+            if (!$wire.editorOpen || $wire.selected !== finding) return;
+            const target = $el.querySelector('textarea[data-editor-error-target=value]:not(:disabled)');
+            if (!target?.closest('dialog')?.open) return;
+            target.focus();
+            target.select();
+        }));
+        const confirmation = $wire.$el.querySelector('dialog[data-modal=generation-assignment-confirmation][open]');
+        if (confirmation) confirmation.addEventListener('close', selectDraft, { once: true });
+        else selectDraft();
+    "
     x-on:workbench-editor-error-focus.window="
         if ($event.detail.component !== $wire.$id || $event.detail.finding !== $wire.selected || !$wire.editorOpen) return;
         const targetName = $event.detail.target;
@@ -794,7 +808,6 @@
                                         class="field-sizing-content max-h-80 min-h-12 overflow-x-auto"
                                         data-editor-error-target="value"
                                         wire:model="value"
-                                        x-on:workbench-select-translation-draft.window="$nextTick(() => { $el.focus(); $el.select(); })"
                                         :lang="$locale"
                                         spellcheck="true"
                                         rows="3"
