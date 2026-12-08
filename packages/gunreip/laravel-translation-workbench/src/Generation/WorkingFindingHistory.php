@@ -14,7 +14,8 @@ final class WorkingFindingHistory
     public function page(int $finding, string $locale, int $page): ?array
     {
         $context = $this->query(<<<'SQL'
-            SELECT f.id, f.source_line, f.source_column, p.path, link.key_id,
+            SELECT f.id, f.status, f.source_line, f.source_column, f.raw_literal, f.suggested_literal,
+                p.path, link.key_id, n.namespace, n.full_name,
                 concat(nullif(n.namespace, '') || '::', n.full_name) AS name,
                 (SELECT count(*) FROM translation_workbench_key_findings shared
                     JOIN translation_workbench_findings active ON active.id=shared.finding_id AND active.status='active'

@@ -6,6 +6,8 @@ The **View in TW-Graph** action in Findings and Completed opens the TW-Graph Dat
 
 The graph shows recorded translation revisions, reviews and publications for the assigned key and locale. For a shared key these events apply across its members. Source events follow the selected finding and its linked predecessors and successors. Imported file values appear separately as baseline evidence whenever no event timestamp was recorded for them.
 
+The summary identifies the finding and its translation key separately. Its source and target literals show the current saved Workbench values, with matching language file values as a fallback. The source also falls back to the captured literal. The VS Code link is available for active findings.
+
 ## Purpose
 
 Translation history records meaningful changes to persistent translation work items. The timeline is an audit view, not merely a rendering of current model values.

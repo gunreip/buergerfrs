@@ -7,25 +7,75 @@
         >{{ __('Browse stored datasets') }}</flux:button>
     </x-ui.headers.page>
 
-    <flux:callout color="violet" class="mt-4">
-        <flux:callout.heading>
-            {{ __('Finding history from Workbench data') }} · #{{ $finding['id'] }}
-        </flux:callout.heading>
-        <flux:callout.text>
-            <span class="break-anywhere font-mono">{{ $finding['path'] }}:{{ $finding['source_line'] }}:{{ $finding['source_column'] }}</span>
-        </flux:callout.text>
-        <flux:callout.text>
-            @if ($finding['key_id'])
-                {{ __('Key #:id', ['id' => $finding['key_id']]) }}
-                <span class="break-anywhere font-mono">{{ $finding['name'] }}</span> ·
+    <flux:callout
+        class="mt-4"
+        color="violet"
+        icon="landmark"
+        heading="{{ __('Finding history from Workbench data') }}"
+    >
+        <x-translation-workbench::ui.common.details>
+            <x-translation-workbench::ui.common.details.item
+                :label="__('Finding ID')"
+                item="#{{ $finding['id'] }}"
+            />
+            <x-translation-workbench::ui.common.details.item
+                class="break-all"
+                :label="__('Source code path')"
+            >
+                <x-translation-workbench::ui.common.path-preview
+                    :path="$finding['path']"
+                    :vsc="$finding['status'] === 'active'"
+                    :length="60"
+                    side="center"
+                    :line="$finding['source_line']"
+                    :column="$finding['source_column']"
+                    :heading="__('translation-workbench.literal.source_file')"
+                />
+            </x-translation-workbench::ui.common.details.item>
+            <x-translation-workbench::ui.common.details.item
+                :label="__('Translation key ID')"
+                :item="$finding['key_id'] === null ? __('Not assigned') : '#'.$finding['key_id']"
+            />
+            <x-translation-workbench::ui.common.details.item :label="__('Translation Key')">
+                @if ($finding['key_id'])
+                    <flux:callout.text class="break-anywhere font-mono">
+                        {{ $finding['name'] }}
+                    </flux:callout.text>
+                @endif
+            </x-translation-workbench::ui.common.details.item>
+            <x-translation-workbench::ui.common.details.item
+                class="whitespace-pre-wrap"
+                :label="__('Source literal')"
+                :item="match ($sourceLiteral) {
+                    null => __('Source literal missing'),
+                    '' => __('Intentionally empty translation'),
+                    default => $sourceLiteral,
+                }"
+            />
+            <x-translation-workbench::ui.common.details.item
+                class="whitespace-pre-wrap"
+                :label="__('Target literal')"
+                :item="match ($targetLiteral) {
+                    null => __('Missing translation'),
+                    '' => __('Intentionally empty translation'),
+                    default => $targetLiteral,
+                }"
+            />
+            <x-translation-workbench::ui.common.details.item
+                :label="__('Target language')"
+                item="{{ $targetLocale }}"
+            />
+            @if ($finding['active_usages'] > 1)
+                <x-translation-workbench::ui.common.details.item
+                    :label="__('Shared key')"
+                    :item="__(
+                        'This key is shared by :count active findings. Translation events apply to the shared key.',
+                        ['count' => $finding['active_usages']],
+                    )"
+                />
             @endif
-            {{ __('Target language :locale', ['locale' => $targetLocale]) }}
-        </flux:callout.text>
-        @if ($finding['active_usages'] > 1)
-            <flux:callout.text>
-                {{ __('This key is shared by :count active findings. Translation events apply to the shared key.', ['count' => $finding['active_usages']]) }}
-            </flux:callout.text>
-        @endif
+        </x-translation-workbench::ui.common.details>
+
     </flux:callout>
 
     @if ($events->isNotEmpty())

@@ -1172,7 +1172,31 @@ class GenerationEditor
     /** Read current-generation history without resolving a legacy timeline-chain ID. */
     public function workingFindingHistory(int $finding, string $locale, int $page): ?array
     {
-        return (new WorkingFindingHistory($this->db))->page($finding, $locale, $page);
+        $history = (new WorkingFindingHistory($this->db))->page($finding, $locale, $page);
+        if ($history === null) {
+            return null;
+        }
+
+        $row = $history['finding'];
+        $values = [];
+        if ($row['key_id'] !== null) {
+            $locales = array_unique(['en', $locale]);
+            $values = $this->savedLanguageVariants((int) $row['key_id'], $locales);
+            $missing = array_diff($locales, array_keys($values));
+            if ($missing !== [] && ($row['namespace'] ?? '') === ''
+                && preg_match('/^[a-z0-9_-]+\.[a-zA-Z0-9_.-]+$/D', $row['full_name'] ?? '')) {
+                foreach ($this->translationFiles((int) $row['key_id'], $row['full_name'], $missing) as $file) {
+                    if (array_key_exists('value', $file)) {
+                        $values[$file['locale']] = $file;
+                    }
+                }
+            }
+        }
+
+        return $history + [
+            'sourceLiteral' => $values['en']['value'] ?? $row['raw_literal'] ?? $row['suggested_literal'],
+            'targetLiteral' => $values[$locale]['value'] ?? null,
+        ];
     }
 
     private function findingRevisionReview(?array $revision): ?array

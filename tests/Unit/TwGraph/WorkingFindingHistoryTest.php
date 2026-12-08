@@ -24,7 +24,10 @@ it('opens and pages a read-only graph for the selected working finding and local
         ]], 21, 20, $page, ['pageName' => 'workingHistoryPage']);
         $editor->shouldReceive('workingFindingHistory')->once()->with(38329, 'de', $page)->andReturn([
             'finding' => ['id' => 38329, 'key_id' => 1868, 'name' => 'ui.button.save',
-                'path' => 'example.blade.php', 'source_line' => 5, 'source_column' => 2, 'active_usages' => 2],
+                'path' => 'example.blade.php', 'source_line' => 5, 'source_column' => 2, 'active_usages' => 2,
+                'status' => $page === 1 ? 'active' : 'obsolete'],
+            'sourceLiteral' => 'Save the <document>',
+            'targetLiteral' => $page === 1 ? 'Dokument speichern' : null,
             'events' => $paginator,
             'baselines' => [],
         ]);
@@ -32,10 +35,14 @@ it('opens and pages a read-only graph for the selected working finding and local
 
     Livewire::test(TwGraphWorkingFindingHistory::class, ['finding' => '38329', 'locale' => 'de'])
         ->assertSee('Selected finding #38329')
-        ->assertSee('Key #1868')->assertSee('Target language de')
+        ->assertSeeInOrder(['Finding ID:', '#38329', 'Translation key ID:', '#1868', 'Translation Key:', 'ui.button.save'])
+        ->assertSeeInOrder(['Source literal:', 'Save the <document>', 'Target literal:', 'Dokument speichern'])
+        ->assertSeeHtml('aria-label="Open source in VS Code at 5:2"')
+        ->assertSee('Target language de')
         ->assertSee('This key is shared by 2 active findings')
         ->assertSee('Translation draft saved')
         ->assertSeeHtml('working-history.event-1')
         ->assertSee('First <script>alert(1)</script>')->assertDontSeeHtml('<script>alert(1)</script>')
-        ->call('setPage', 2, 'workingHistoryPage')->assertSee('Older draft');
+        ->call('setPage', 2, 'workingHistoryPage')->assertSee('Older draft')
+        ->assertSee('Missing translation')->assertDontSeeHtml('aria-label="Open source in VS Code at 5:2"');
 });

@@ -64,6 +64,9 @@ try {
     $check($editor->inspect($one, 'en')['finding']['key_id'] == $key, 'Assignment not visible');
     $reject(fn () => $editor->sourcePreview($one, $key, 999999, 'en'), 'assignment changed');
     $editor->assign($two, $key, null, 7, 'Shared translation');
+    $capturedHistory = $editor->workingFindingHistory($two, 'de', 1);
+    $check($capturedHistory['finding']['status'] === 'active' && $capturedHistory['sourceLiteral'] === 'Example'
+        && $capturedHistory['targetLiteral'] === null, 'History must expose the finding status and captured source without inventing a target');
     $fileKeyFindings = $editor->page('ui.button.example', '', 'active', 1, exactFileKey: true);
     $check(array_map('intval', array_column($fileKeyFindings->items(), 'id')) === [$two, $one], 'File key filter must include all exact current assignments');
     $check($editor->page('ui.button', '', 'active', 1, exactFileKey: true)->total() === 0, 'File key filter must exclude partial matches');
@@ -133,9 +136,15 @@ try {
     $existingContext = $editor->inspect($one, 'de');
     $check($existingContext['fileValue']['value'] === 'Vorhanden' && $existingContext['revision'] === null, 'File evidence was lost or treated as a saved revision');
     $check($existingContext['sourceText'] === 'Existing source', 'Existing source value was not loaded');
+    $fileHistory = $editor->workingFindingHistory($two, 'de', 1);
+    $check($fileHistory['sourceLiteral'] === 'Existing source' && $fileHistory['targetLiteral'] === 'Vorhanden',
+        'History must use the exact language file values when there are no saved revisions');
     $rev = $editor->save($one, $key, $link, 'en', '0', null, 7, 'First draft')['revision'];
     $check($editor->inspect($one, 'en')['revision']['value'] === '0', 'Zero was lost');
     $check($editor->inspect($two, 'en')['revision']['value'] === '0', 'Shared key revision is not shared');
+    $mixedHistory = $editor->workingFindingHistory($two, 'de', 1);
+    $check($mixedHistory['sourceLiteral'] === '0' && $mixedHistory['targetLiteral'] === 'Vorhanden',
+        'History must prefer the shared saved source revision and retain the target file fallback');
     $reject(fn () => $editor->save($one, $key, $link, 'en', 'wrong', null, 8, 'Stale dialog'), 'Revision context changed');
     $same = $editor->save($one, $key, $link, 'en', '0', $rev, 7, 'Same value');
     $check($same['revision'] === $rev, 'Identical save duplicated revision');
@@ -182,6 +191,8 @@ try {
     $events = $history['events']->items();
     $check((int) $history['finding']['id'] === $two && (int) $history['finding']['key_id'] === $key
         && (int) $history['finding']['active_usages'] === 3, 'Working history must identify the selected member of a shared key');
+    $check($history['sourceLiteral'] === '' && $history['targetLiteral'] === '',
+        'History must preserve an intentionally empty saved literal, including when source and target locales coincide');
     $check(count(array_filter($events, fn ($event) => $event['event_type'] === 'revisions_published' && $event['value'] === '')) === 1,
         'The shared translation history includes its recorded publication, including an intentional empty translation');
     $check(count(array_filter($events, fn ($event) => $event['scope'] === 'source' && $event['finding_ids'] !== '#'.$two)) === 0,
