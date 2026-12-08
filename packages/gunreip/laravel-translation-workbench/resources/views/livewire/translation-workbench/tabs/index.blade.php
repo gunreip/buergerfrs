@@ -31,6 +31,7 @@
     <flux:tabs
         wire:model.live="tab"
         scrollable
+        scrollable:scrollbar="hide"
     >
         {{-- Tab Findings --}}
         <flux:tooltip>
