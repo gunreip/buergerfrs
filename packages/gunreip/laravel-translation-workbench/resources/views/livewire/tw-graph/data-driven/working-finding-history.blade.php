@@ -44,7 +44,13 @@
                 @endif
             </x-translation-workbench::ui.common.details.item>
             <x-translation-workbench::ui.common.details.item :label="__('Source literal')">
-                <flux:callout.text>
+                <flux:callout.text class="flex items-start gap-2">
+                    <flux:flag
+                        :country="$flagCountries[$sourceLocale]"
+                        :alt="$sourceLocale"
+                        size="xs"
+                        circle
+                    />
                     <span class="whitespace-pre-wrap">{{ match ($sourceLiteral) {
                         null => __('Source literal missing'),
                         '' => __('Intentionally empty translation'),
@@ -53,7 +59,13 @@
                 </flux:callout.text>
             </x-translation-workbench::ui.common.details.item>
             <x-translation-workbench::ui.common.details.item :label="__('Target literal')">
-                <flux:callout.text>
+                <flux:callout.text class="flex items-start gap-2">
+                    <flux:flag
+                        :country="$flagCountries[$targetLocale]"
+                        :alt="$targetLocale"
+                        size="xs"
+                        circle
+                    />
                     <span class="whitespace-pre-wrap">{{ match ($targetLiteral) {
                         null => __('Missing translation'),
                         '' => __('Intentionally empty translation'),

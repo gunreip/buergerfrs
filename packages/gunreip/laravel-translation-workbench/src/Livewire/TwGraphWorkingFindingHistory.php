@@ -3,6 +3,7 @@
 namespace Gunreip\TranslationWorkbench\Livewire;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
 use Illuminate\View\View;
@@ -60,7 +61,12 @@ class TwGraphWorkingFindingHistory extends Component
             return $event;
         });
 
-        return view('translation-workbench::livewire.tw-graph.data-driven.working-finding-history',
-            $history + ['targetLocale' => $this->locale]);
+        $sourceLocale = TranslationWorkbenchEditorLocales::SOURCE;
+
+        return view('translation-workbench::livewire.tw-graph.data-driven.working-finding-history', $history + [
+            'sourceLocale' => $sourceLocale,
+            'targetLocale' => $this->locale,
+            'flagCountries' => TranslationWorkbenchEditorLocales::flagCountries([$sourceLocale, $this->locale]),
+        ]);
     }
 }

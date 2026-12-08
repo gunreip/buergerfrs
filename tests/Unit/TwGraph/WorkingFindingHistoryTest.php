@@ -37,6 +37,8 @@ it('opens and pages a read-only graph for the selected working finding and local
         ->assertSee('Selected finding #38329')
         ->assertSeeInOrder(['Finding ID:', '#38329', 'Translation key ID:', '#1868', 'Translation Key:', 'ui.button.save'])
         ->assertSeeInOrder(['Source literal:', 'Save the <document>', 'Target literal:', 'Dokument speichern'])
+        ->assertSeeInOrder(['Source literal:', 'data-country="GB"', 'alt="en"', 'Save the &lt;document&gt;',
+            'Target literal:', 'data-country="DE"', 'alt="de"', 'Dokument speichern'], false)
         ->assertSeeHtml("<span class=\"whitespace-pre-wrap\">Save the &lt;document&gt;\non this page</span>")
         ->assertSeeHtml('<span class="whitespace-pre-wrap">Dokument speichern</span>')
         ->assertSeeHtml('aria-label="Open source in VS Code at 5:2"')
