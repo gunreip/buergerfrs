@@ -43,24 +43,24 @@
                     </flux:callout.text>
                 @endif
             </x-translation-workbench::ui.common.details.item>
-            <x-translation-workbench::ui.common.details.item
-                class="whitespace-pre-wrap"
-                :label="__('Source literal')"
-                :item="match ($sourceLiteral) {
-                    null => __('Source literal missing'),
-                    '' => __('Intentionally empty translation'),
-                    default => $sourceLiteral,
-                }"
-            />
-            <x-translation-workbench::ui.common.details.item
-                class="whitespace-pre-wrap"
-                :label="__('Target literal')"
-                :item="match ($targetLiteral) {
-                    null => __('Missing translation'),
-                    '' => __('Intentionally empty translation'),
-                    default => $targetLiteral,
-                }"
-            />
+            <x-translation-workbench::ui.common.details.item :label="__('Source literal')">
+                <flux:callout.text>
+                    <span class="whitespace-pre-wrap">{{ match ($sourceLiteral) {
+                        null => __('Source literal missing'),
+                        '' => __('Intentionally empty translation'),
+                        default => $sourceLiteral,
+                    } }}</span>
+                </flux:callout.text>
+            </x-translation-workbench::ui.common.details.item>
+            <x-translation-workbench::ui.common.details.item :label="__('Target literal')">
+                <flux:callout.text>
+                    <span class="whitespace-pre-wrap">{{ match ($targetLiteral) {
+                        null => __('Missing translation'),
+                        '' => __('Intentionally empty translation'),
+                        default => $targetLiteral,
+                    } }}</span>
+                </flux:callout.text>
+            </x-translation-workbench::ui.common.details.item>
             <x-translation-workbench::ui.common.details.item
                 :label="__('Target language')"
                 item="{{ $targetLocale }}"
