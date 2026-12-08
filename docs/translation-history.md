@@ -2,7 +2,7 @@
 
 ## Workbench working history in TW-Graph
 
-The **View in TW-Graph** action in Findings and Completed opens the TW-Graph Data Driven Datasets page for the selected working finding and target locale. The working view reads the current Workbench generation. Its identifiers belong to that generation and its data loads when the link is opened.
+The **View in TW-Graph** action in Findings and Completed opens the TW-Graph Data Driven Datasets page in a new browser tab for the selected working finding and target locale. The working view reads the current Workbench generation. Its identifiers belong to that generation and its data loads when the link is opened.
 
 The graph shows recorded translation revisions, reviews and publications for the assigned key and locale. For a shared key these events apply across its members. Source events follow the selected finding and its linked predecessors and successors. Imported file values appear separately as baseline evidence whenever no event timestamp was recorded for them.
 

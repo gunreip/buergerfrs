@@ -1321,10 +1321,12 @@ it('shows the immutable suggested key separately from an assigned translation ke
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('page')->andReturn(new LengthAwarePaginator([$context['finding']], 1, 25));
     $editor->shouldNotReceive('workingFindingHistory');
-    Livewire::test(TranslationWorkbench::class)
+    $panel = Livewire::test(TranslationWorkbench::class)
         ->assertSee('Suggested key')->assertSee('fixture.original.save')->assertSee('ui.button.save')
-        ->assertSeeHtml('workingFinding=11&amp;locale=de')
         ->assertDontSee('Missing suggested key');
+    $dom = Dom\HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+
+    expect($dom->querySelector('a[href$="workingFinding=11&locale=de"][target="_blank"]'))->not->toBeNull();
 });
 
 it('shows an unassigned finding suggestion without presenting it as an assignment', function () {
