@@ -43,6 +43,7 @@ use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawDataNew;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchSettings;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchWorkflow;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
+use Gunreip\TranslationWorkbench\Livewire\TwGraphWorkingFindingHistory;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDatasetDetails;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphOverview;
@@ -139,6 +140,7 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
         Livewire::component('translation-workbench.raw-data-chain-preview', TranslationWorkbenchRawDataChainPreview::class);
         Livewire::component('translation-workbench.settings', TranslationWorkbenchSettings::class);
         Livewire::component('translation-workbench.tw-graph.data-driven.datasets', TwGraphDataDrivenDatasets::class);
+        Livewire::component('translation-workbench.tw-graph.data-driven.working-finding-history', TwGraphWorkingFindingHistory::class);
         Livewire::component('translation-workbench.tw-graph.data-driven.dataset-details', TwGraphDatasetDetails::class);
 
         $this->commands([

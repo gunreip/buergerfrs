@@ -1320,8 +1320,10 @@ it('sorts publication worklists without losing their filters', function ($stem, 
 it('shows the immutable suggested key separately from an assigned translation key', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('page')->andReturn(new LengthAwarePaginator([$context['finding']], 1, 25));
+    $editor->shouldNotReceive('workingFindingHistory');
     Livewire::test(TranslationWorkbench::class)
         ->assertSee('Suggested key')->assertSee('fixture.original.save')->assertSee('ui.button.save')
+        ->assertSeeHtml('workingFinding=11&amp;locale=de')
         ->assertDontSee('Missing suggested key');
 });
 
@@ -1329,7 +1331,8 @@ it('shows an unassigned finding suggestion without presenting it as an assignmen
     [$editor, $context] = translationWorkbenchFixture();
     $row = [...$context['finding'], 'key_id' => null, 'full_name' => null];
     $editor->shouldReceive('page')->andReturn(new LengthAwarePaginator([$row], 1, 25));
-    Livewire::test(TranslationWorkbench::class)->assertSee('fixture.original.save')->assertSee('Not assigned');
+    Livewire::test(TranslationWorkbench::class)->assertSee('fixture.original.save')->assertSee('Not assigned')
+        ->assertDontSeeHtml('workingFinding=11');
 });
 
 it('shows candidate status without a badge counter in the individual All view', function () {
@@ -2088,6 +2091,7 @@ it('rejects an empty publication selection without opening a preview', function 
 
 it('opens the completed tab with workflow history for each finding', function () {
     [$editor] = translationWorkbenchFixture();
+    $editor->shouldNotReceive('workingFindingHistory');
     $editor->shouldReceive('latestWorkingEventId')->andReturn(42);
     $editor->shouldReceive('sourceReplacementPage')->with('', 1, 25, 'finding', 'asc', false, false, '', '', true, 'de', false, '', false, false)
         ->andReturn(new LengthAwarePaginator([['id' => 101, 'key_id' => 8, 'full_name' => 'ui.button.save',
@@ -2097,6 +2101,7 @@ it('opens the completed tab with workflow history for each finding', function ()
         ->assertSee('Published translation text')->assertSeeHtml('wire:model.live.debounce.300ms="completedTranslationSearch"')
         ->assertSee('Speichern')->assertSeeHtml('lang="de"')->assertSeeHtml('data-country="DE"')->assertSeeHtml('alt="de"')
         ->assertSee('#101')->assertSee('ui.button.save')->assertSeeHtml('$parent.openWorkflowStatus(101)')
+        ->assertSeeHtml('workingFinding=101&amp;locale=de')
         ->assertSee(__('translation-workbench.finding.edit_finding'))->assertSeeHtml('wire:click="$parent.open(101)"')
         ->assertDontSeeHtml('$parent.previewSelectedSource(101)');
     // A real parent refresh hydrates reactive props on the already mounted child.

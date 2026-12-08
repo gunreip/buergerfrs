@@ -156,14 +156,16 @@ class SourceReplacementTable extends Component
         }
         $this->previousFilters = $filters;
 
+        $targetLocale = app(TranslationWorkbenchEditorLocales::class)->resolve()['active'];
         $tasks = app(GenerationEditor::class)->sourceReplacementPage(
-            $this->search, (int) $this->getPage($this->completed ? 'completedPage' : 'sourceReplacementPage'), $this->perPage, $this->sortColumn, $this->sortDirection, $this->caseSensitive, $this->wholeWord, $this->findingId, $this->keyId, $this->completed, app(TranslationWorkbenchEditorLocales::class)->resolve()['active'], $this->includeAwaitingScan,
+            $this->search, (int) $this->getPage($this->completed ? 'completedPage' : 'sourceReplacementPage'), $this->perPage, $this->sortColumn, $this->sortDirection, $this->caseSensitive, $this->wholeWord, $this->findingId, $this->keyId, $this->completed, $targetLocale, $this->includeAwaitingScan,
             ...($this->completed ? $translationFilters : [])
         );
         $this->showPlannedPositions($tasks);
 
         return view($this->completed ? 'translation-workbench::livewire.translation-workbench.tabs.completed.table' : 'translation-workbench::livewire.translation-workbench.tabs.source-replacement.table', [
             'sourceReplacementTasks' => $tasks,
+            'targetLocale' => $targetLocale,
             'translationFlagCountries' => $this->completed
                 ? TranslationWorkbenchEditorLocales::flagCountries($tasks->getCollection()->pluck('published_translations')->collapse()->pluck('locale')->all())
                 : [],

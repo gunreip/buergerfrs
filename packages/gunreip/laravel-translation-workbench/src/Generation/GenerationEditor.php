@@ -1169,6 +1169,12 @@ class GenerationEditor
         return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => 'linkedFindingsPage']);
     }
 
+    /** Read current-generation history without resolving a legacy timeline-chain ID. */
+    public function workingFindingHistory(int $finding, string $locale, int $page): ?array
+    {
+        return (new WorkingFindingHistory($this->db))->page($finding, $locale, $page);
+    }
+
     private function findingRevisionReview(?array $revision): ?array
     {
         if ($revision === null) {

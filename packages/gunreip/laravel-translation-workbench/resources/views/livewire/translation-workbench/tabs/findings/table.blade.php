@@ -440,6 +440,12 @@
                                 :text="__('translation-workbench.workflow.view_the_workflow_status_for_this_finding')"
                             />
                         </flux:tooltip>
+                        @if ($testToken === '' && !empty($row['key_id']))
+                            <x-translation-workbench::ui.common.working-history-link
+                                :finding="$row['id']"
+                                :locale="$tabCountTarget"
+                            />
+                        @endif
                         {{-- Button Edit Finding --}}
                         <flux:tooltip>
                             <flux:button.group class="mr-3">

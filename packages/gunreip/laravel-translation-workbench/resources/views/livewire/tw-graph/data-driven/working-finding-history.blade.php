@@ -1,0 +1,101 @@
+<flux:card>
+    <x-ui.headers.page :title="__('TW-Graph Data Driven Datasets')">
+        <flux:button
+            size="sm"
+            variant="outline"
+            :href="route('admin.tw-graph.data-driven.datasets')"
+        >{{ __('tw-graph-working-history.datasets') }}</flux:button>
+    </x-ui.headers.page>
+
+    <flux:callout color="violet" class="mt-4">
+        <flux:callout.heading>
+            {{ __('tw-graph-working-history.title') }} · #{{ $finding['id'] }}
+        </flux:callout.heading>
+        <flux:callout.text>
+            <span class="break-anywhere font-mono">{{ $finding['path'] }}:{{ $finding['source_line'] }}:{{ $finding['source_column'] }}</span>
+        </flux:callout.text>
+        <flux:callout.text>
+            @if ($finding['key_id'])
+                {{ __('tw-graph-working-history.key', ['id' => $finding['key_id']]) }}
+                <span class="break-anywhere font-mono">{{ $finding['name'] }}</span> ·
+            @endif
+            {{ __('tw-graph-working-history.locale', ['locale' => $targetLocale]) }}
+        </flux:callout.text>
+        @if ($finding['active_usages'] > 1)
+            <flux:callout.text>
+                {{ __('tw-graph-working-history.shared', ['count' => $finding['active_usages']]) }}
+            </flux:callout.text>
+        @endif
+    </flux:callout>
+
+    @if ($events->isNotEmpty())
+        <div class="mt-4">
+            <flux:pagination :paginator="$events" />
+            <x-translation-workbench::ui.tw-graph.preview-tools :dev="false">
+                <div class="mt-3 max-h-[48rem] overflow-auto">
+                    <x-translation-workbench::ui.tw-graph
+                        :graph-id="'working-history-'.$finding['id'].'-'.$targetLocale.'-'.$events->currentPage()"
+                        :dev-counter-auto="true"
+                        horizontal-padding="4rem"
+                    >
+                        <x-translation-workbench::ui.tw-graph.strang.flow-start
+                            id="working-history.start"
+                            direction="top-bottom"
+                            color="violet"
+                            :start-label="['text' => [__('tw-graph-working-history.finding', ['id' => $finding['id']]), $targetLocale], 'width' => 'long']"
+                        />
+                        @foreach ($events as $event)
+                            @php
+                                $scope = $event['scope'] === 'translation'
+                                    ? __('tw-graph-working-history.locale', ['locale' => $targetLocale]).' · #'.$event['revision_id']
+                                    : __('tw-graph-working-history.source').' · '.$event['finding_ids'];
+                                $lines = [$event['label'], $scope, (string) $event['occurred_at']];
+                                if ($event['value'] !== null) {
+                                    $lines[] = $event['value'] === ''
+                                        ? __('tw-graph-working-history.empty_value')
+                                        : str($event['value'])->squish()->limit(100)->toString();
+                                }
+                            @endphp
+                            <x-translation-workbench::ui.tw-graph.strang.flow-step
+                                :id="'working-history.event-'.$loop->iteration"
+                                :attach-to="$loop->first ? 'working-history.start.anchorNode-end' : 'working-history.event-'.$loop->index.'.anchorNode-end'"
+                                direction="top-bottom"
+                                :color="$event['scope'] === 'translation' ? 'green' : 'sky'"
+                                :step-label="['text' => $lines, 'width' => 'long']"
+                            />
+                        @endforeach
+                    </x-translation-workbench::ui.tw-graph>
+                </div>
+            </x-translation-workbench::ui.tw-graph.preview-tools>
+        </div>
+
+        <flux:accordion class="mt-4">
+            @foreach ($events as $event)
+                <flux:accordion.item :heading="$loop->iteration.' · '.$event['label']">
+                    @if ($event['value'] !== null)
+                        <flux:text class="whitespace-pre-wrap break-anywhere">{{ $event['value'] === '' ? __('tw-graph-working-history.empty_value') : $event['value'] }}</flux:text>
+                    @endif
+                    @if ($event['reason'] !== null)
+                        <flux:text>{{ $event['reason'] }}</flux:text>
+                    @endif
+                    <flux:text class="font-mono">{{ $event['event_id'] }}</flux:text>
+                </flux:accordion.item>
+            @endforeach
+        </flux:accordion>
+    @else
+        <flux:text class="mt-4">{{ __('tw-graph-working-history.no_events') }}</flux:text>
+    @endif
+
+    @if ($baselines !== [])
+        <flux:callout class="mt-4" color="zinc">
+            <flux:callout.heading>{{ __('tw-graph-working-history.imported') }}</flux:callout.heading>
+            <flux:callout.text>{{ __('tw-graph-working-history.imported_detail') }}</flux:callout.text>
+            @foreach ($baselines as $baseline)
+                <flux:callout.text class="mt-2">
+                    <span class="break-anywhere font-mono">{{ $baseline['path'] }} · {{ $baseline['full_name'] }}</span>
+                    <span class="block whitespace-pre-wrap break-anywhere">{{ $baseline['value'] === '' ? __('tw-graph-working-history.empty_value') : $baseline['value'] }}</span>
+                </flux:callout.text>
+            @endforeach
+        </flux:callout>
+    @endif
+</flux:card>

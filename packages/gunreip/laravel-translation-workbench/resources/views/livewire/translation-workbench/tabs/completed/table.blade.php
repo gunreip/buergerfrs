@@ -163,6 +163,12 @@
                             >
                                 <flux:icon.queue-list class="size-6" />
                             </flux:button>
+                            @if ($testToken === '')
+                                <x-translation-workbench::ui.common.working-history-link
+                                    :finding="$task['id']"
+                                    :locale="$targetLocale"
+                                />
+                            @endif
                             <flux:button
                                 size="sm"
                                 variant="filled"

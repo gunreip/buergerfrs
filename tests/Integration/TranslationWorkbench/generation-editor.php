@@ -178,6 +178,18 @@ try {
     $check(file_get_contents($path) === $original, 'Prepare wrote file');
     $check(count($publisher->recent()) === 1, 'Prepared run not recoverable');
     $publisher->publish($plan['run'], $plan['fingerprint']);
+    $history = $editor->workingFindingHistory($two, 'en', 1);
+    $events = $history['events']->items();
+    $check((int) $history['finding']['id'] === $two && (int) $history['finding']['key_id'] === $key
+        && (int) $history['finding']['active_usages'] === 3, 'Working history must identify the selected member of a shared key');
+    $check(count(array_filter($events, fn ($event) => $event['event_type'] === 'revisions_published' && $event['value'] === '')) === 1,
+        'The shared translation history includes its recorded publication, including an intentional empty translation');
+    $check(count(array_filter($events, fn ($event) => $event['scope'] === 'source' && $event['finding_ids'] !== '#'.$two)) === 0,
+        'Source assignments from other members of the shared key must stay outside the selected history');
+    $otherLocale = $editor->workingFindingHistory($two, 'de', 1);
+    $check(!in_array('translation', array_column($otherLocale['events']->items(), 'scope'), true),
+        'Translation events must stay scoped to the requested target locale');
+    $check($editor->workingFindingHistory(999999, 'en', 1) === null, 'Unknown working IDs must not fall through to another dataset');
     $tree = (new Gunreip\TranslationWorkbench\Generation\BaselineValueReader)->treeFromBytes(file_get_contents($path), true);
     $check($tree === ['button' => ['example' => '', 'other' => 'Untouched']], 'Unrelated values changed');
     clearstatcache(true, $path);
@@ -290,6 +302,24 @@ try {
     file_put_contents($dir.'/lang/de/ui.php', $sortedBytes."\n");
     $sortedFiles = array_column($inventory->inspect($dir.'/lang', $db), null, 'relative');
     $check($sortedFiles['de/ui.php']['sorted_at'] === null, 'A later file change must invalidate the sorted badge');
+
+    $successor = (int) $q("INSERT INTO translation_workbench_findings
+        (source_file_id,captured_scan_id,predecessor_id,source_line,source_column,raw_expression,provenance)
+        SELECT source_file_id,captured_scan_id,id,400,source_column,raw_expression,'{}'
+        FROM translation_workbench_findings WHERE id=? RETURNING id", [$two])->fetchColumn();
+    $newLink = $editor->assign($successor, $key, null, 7, 'Link successor')['link'];
+    $revision = null;
+    for ($i = 1; $i <= 21; $i++) {
+        $revision = $editor->save($successor, $key, $newLink, 'de', "Revision $i", $revision, 7, 'Save translation')['revision'];
+    }
+    $recent = $editor->workingFindingHistory($successor, 'de', 1)['events'];
+    $older = $editor->workingFindingHistory($successor, 'de', 99)['events'];
+    $check($recent->count() === 20 && $recent->items()[0]['value'] === 'Revision 21'
+        && $older->currentPage() === 2 && in_array('Revision 1', array_column($older->items(), 'value'), true),
+        'The full locale history must remain reachable by paging');
+    $sourceIds = array_column($older->items(), 'finding_ids');
+    $check(in_array('#'.$two, $sourceIds, true) && in_array('#'.$successor, $sourceIds, true),
+        'Source history must follow the selected occurrence through its predecessor');
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {
     if ($started) {
