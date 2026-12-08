@@ -21,6 +21,15 @@
             if (!this.tabCountsReady(name)) return null;
 
             return this.tabCounts.counts[name] ?? null;
+        },
+        tabCountColor(name) {
+            if (name === 'translation-files') {
+                if (this.tabCount('translation-files-discrepancy') > 0) return 'red';
+                if (this.tabCount('translation-files-warning') > 0) return 'amber';
+            }
+            if (name === 'source-issues' && this.tabCount(name) > 0) return 'red';
+
+            return 'default';
         }
     }"
     x-on:workbench-tab-counts-updated="tabCounts = $event.detail"

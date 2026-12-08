@@ -68,7 +68,8 @@ it('renders and filters the workbench without calculating its tab counts', funct
         ->assertSeeHtml('data-workbench-tab-counters')
         ->assertSeeHtml('wire:key="tab-count-translation-files-default"')
         ->assertSeeHtml('wire:key="tab-count-translation-files-amber"')
-        ->assertSeeHtml('data-highlight-counter="translation-files-warning"')
+        ->assertSeeHtml('wire:key="tab-count-translation-files-red"')
+        ->assertSeeHtml('data-highlight-counter="translation-files"')
         ->assertDontSeeHtml('tabCount(@js(')
         ->assertDontSeeHtml('tabCountsReady(@js(')
         ->set('search', 'Save')
@@ -85,7 +86,7 @@ it('refreshes tab counts in a separate request using the chosen work scope', fun
     $user = new User;
     $user->id = 7;
     $this->actingAs($user);
-    $counts = ['in-progress' => 3, 'source-issues' => 0, 'translation-files' => 2, 'translation-files-warning' => 2];
+    $counts = ['in-progress' => 3, 'source-issues' => 0, 'translation-files' => 2, 'translation-files-warning' => 2, 'translation-files-discrepancy' => 1];
     $editor->shouldReceive('tabCounts')->once()->with('de', $actor, '')->andReturn($counts);
 
     $component = Livewire::test(TabCounters::class, ['target' => 'de', 'onlyMine' => $actor !== null, 'testToken' => ''])
@@ -109,12 +110,12 @@ it('counts allowed project language files and flags files requiring attention', 
         $filesystem->ensureDirectoryExists($root.'/en');
         $filesystem->put($root.'/de/ui.php', "<?php return ['save' => 'Speichern'];");
         $filesystem->put($root.'/en/ui.php', "<?php return ['save' => 'Save'];");
-        expect($inventory->statusCounts($root))->toBe(['allowed' => 2, 'warning' => 0]);
+        expect($inventory->statusCounts($root))->toBe(['allowed' => 2, 'warning' => 0, 'discrepancy' => 0]);
 
         $filesystem->put($root.'/de/legacy.php', "<?php return ['save' => 'Speichern'];");
         $filesystem->put($root.'/en/ui.php', '<?php return ');
         $filesystem->put($root.'/de.json', '{"Save":"Speichern"}');
-        expect($inventory->statusCounts($root))->toBe(['allowed' => 1, 'warning' => 3]);
+        expect($inventory->statusCounts($root))->toBe(['allowed' => 1, 'warning' => 3, 'discrepancy' => 0]);
     } finally {
         $filesystem->deleteDirectory($root);
     }

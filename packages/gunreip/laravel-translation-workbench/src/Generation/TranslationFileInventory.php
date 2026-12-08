@@ -16,23 +16,11 @@ final class TranslationFileInventory
             return $files;
         }
         [$recordedHashes, $lastSorts] = $this->recordedFileStates(realpath($root), $db);
-        $counts = $db->query("SELECT name,status,count(DISTINCT id) AS total FROM (
-            SELECT f.id,f.status,COALESCE(nullif(n.namespace,'') || '::','') || n.full_name AS name
-            FROM translation_workbench_findings f
-            JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
-            JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
-            WHERE f.status IN ('active','obsolete')
-            UNION
-            SELECT id,status,raw_source_code_literal FROM translation_workbench_findings WHERE status IN ('active','obsolete')
-        ) occurrences GROUP BY name,status")->fetchAll(PDO::FETCH_ASSOC);
-        $usage = [];
-        foreach ($counts as $count) {
-            $usage[$count['name']][$count['status']] = (int) $count['total'];
-        }
+        $usage = $this->sourceUsage($db, includeArchived: true);
         foreach ($this->scan($root) as $file) {
             $keys = [];
             foreach ($file['entries'] as $entry) {
-                $key = ($file['namespace'] === '' ? '' : $file['namespace'].'::').$entry['key'];
+                $key = $this->fullKey($file['namespace'], $entry['key']);
                 $keys[] = ['key' => $key, 'value' => $entry['value'], 'findings' => $usage[$key]['active'] ?? 0, 'archived_findings' => $usage[$key]['obsolete'] ?? 0];
             }
             $hash = $file['hash'];
@@ -51,6 +39,31 @@ final class TranslationFileInventory
         }
         usort($files, fn ($a, $b) => [$a['namespace'], $a['group'], $a['locale']] <=> [$b['namespace'], $b['group'], $b['locale']]);
         return $files;
+    }
+
+    private function sourceUsage(PDO $db, bool $includeArchived = false): array
+    {
+        $statuses = $includeArchived ? "'active','obsolete'" : "'active'";
+        $counts = $db->query("SELECT name,status,count(DISTINCT id) AS total FROM (
+            SELECT f.id,f.status,COALESCE(nullif(n.namespace,'') || '::','') || n.full_name AS name
+            FROM translation_workbench_findings f
+            JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+            JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
+            WHERE f.status IN ($statuses)
+            UNION
+            SELECT id,status,raw_source_code_literal FROM translation_workbench_findings WHERE status IN ($statuses)
+        ) occurrences GROUP BY name,status")->fetchAll(PDO::FETCH_ASSOC);
+        $usage = [];
+        foreach ($counts as $count) {
+            $usage[$count['name']][$count['status']] = (int) $count['total'];
+        }
+
+        return $usage;
+    }
+
+    private function fullKey(string $namespace, string $key): string
+    {
+        return $namespace === '' ? $key : $namespace.'::'.$key;
     }
 
     private function recordedFileStates(string $root, PDO $db): array
@@ -94,19 +107,28 @@ final class TranslationFileInventory
         return [$hashes, $sorts];
     }
 
-    /** Count the project inventory without querying scan usage or sort history. */
-    public function statusCounts(string $root): array
+    /** Count the project inventory without loading file receipts, sorting or building table rows. */
+    public function statusCounts(string $root, ?PDO $db = null): array
     {
-        $allowed = $warning = 0;
+        $allowed = $warning = $discrepancy = 0;
+        $usage = $db === null ? null : $this->sourceUsage($db);
         foreach ($this->scan($root) as $file) {
             if ($file['status'] === 'allowed' && $file['error'] === null) {
                 $allowed++;
             } else {
                 $warning++;
             }
+            if ($usage !== null && $file['error'] === null) {
+                foreach ($file['entries'] as $entry) {
+                    if (!isset($usage[$this->fullKey($file['namespace'], $entry['key'])])) {
+                        $discrepancy++;
+                        break;
+                    }
+                }
+            }
         }
 
-        return ['allowed' => $allowed, 'warning' => $warning];
+        return ['allowed' => $allowed, 'warning' => $warning, 'discrepancy' => $discrepancy];
     }
 
     private function scan(string $root): iterable

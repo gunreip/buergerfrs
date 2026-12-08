@@ -25,6 +25,7 @@ it('counts active and archived file usage separately without counting an assigne
     try {
         $inventory = new TranslationFileInventory;
         $file = $inventory->inspect($root, $db)[0];
+        expect($inventory->statusCounts($root, $db))->toBe(['allowed' => 1, 'warning' => 0, 'discrepancy' => 1]);
         $entries = array_column($file['keys'], null, 'key');
         expect($file['error'])->toBeNull()
             ->and($file['used'])->toBe(1)
@@ -43,6 +44,7 @@ it('counts active and archived file usage separately without counting an assigne
 
         file_put_contents($filePath, "<?php return ['mixed' => 'Mixed'];");
         expect($inventory->inspect($root, $db)[0]['synchronized'])->toBeFalse();
+        expect($inventory->statusCounts($root, $db))->toBe(['allowed' => 1, 'warning' => 0, 'discrepancy' => 0]);
         $cleaned = hash_file('sha256', $filePath);
         $receipt->execute([2, 'language_entries_removed', json_encode($record + ['after_sha256' => $cleaned]), '2026-01-02']);
         expect($inventory->inspect($root, $db)[0]['synchronized'])->toBeTrue();
@@ -59,6 +61,9 @@ it('counts active and archived file usage separately without counting an assigne
             'before_sha256' => $edited, 'sha256' => $edited,
         ]), '2026-01-04']);
         expect($inventory->inspect($root, $db)[0])->toMatchArray(['used' => 1, 'synchronized' => false]);
+
+        file_put_contents($filePath, '<?php return ');
+        expect($inventory->statusCounts($root, $db))->toBe(['allowed' => 0, 'warning' => 1, 'discrepancy' => 0]);
     } finally {
         unlink($root.'/en/ui.php');
         rmdir($root.'/en');

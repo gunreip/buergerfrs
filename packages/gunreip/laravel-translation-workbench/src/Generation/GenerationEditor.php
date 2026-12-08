@@ -1034,9 +1034,10 @@ class GenerationEditor
             return $counts;
         });
 
-        $fileCounts = (new TranslationFileInventory)->statusCounts($this->languageRoot ?? lang_path());
+        $fileCounts = (new TranslationFileInventory)->statusCounts($this->languageRoot ?? lang_path(), $this->db);
         $counts['translation-files'] = $fileCounts['warning'] ?: $fileCounts['allowed'];
         $counts['translation-files-warning'] = $fileCounts['warning'];
+        $counts['translation-files-discrepancy'] = $fileCounts['discrepancy'];
 
         return $counts;
     }

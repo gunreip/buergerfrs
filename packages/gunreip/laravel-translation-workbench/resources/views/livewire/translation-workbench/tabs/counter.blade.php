@@ -11,14 +11,13 @@
     </flux:badge>
 @else
     @php
-        $highlightColor = match ($counter) {
-            'source-issues' => 'red',
-            'translation-files' => 'amber',
-            default => null,
+        $highlightColors = match ($counter) {
+            'source-issues' => ['red'],
+            'translation-files' => ['amber', 'red'],
+            default => [],
         };
-        $highlightCounter = $counter === 'translation-files' ? 'translation-files-warning' : $counter;
     @endphp
-    @foreach ($highlightColor ? [null, $highlightColor] : [null] as $color)
+    @foreach ([null, ...$highlightColors] as $color)
         <flux:badge
             wire:key="tab-count-{{ $counter }}-{{ $color ?? 'default' }}"
             class="ml-0.5"
@@ -26,9 +25,9 @@
             :$color
             rounded
             inset
-            :data-highlight="$highlightColor ? ($color ?? 'default') : null"
-            :data-highlight-counter="$highlightCounter"
-            x-show="!$el.dataset.highlight || (tabCount($el.dataset.highlightCounter) > 0) === ($el.dataset.highlight !== 'default')"
+            :data-highlight="$highlightColors ? ($color ?? 'default') : null"
+            :data-highlight-counter="$highlightColors ? $counter : null"
+            x-show="!$el.dataset.highlight || tabCountColor($el.dataset.highlightCounter) === $el.dataset.highlight"
             :style="$color ? 'display: none' : null"
         >
             <span
