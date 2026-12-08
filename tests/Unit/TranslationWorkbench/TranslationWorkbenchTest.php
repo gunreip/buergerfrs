@@ -68,9 +68,15 @@ it('renders and filters the workbench without calculating its tab counts', funct
         ->assertSeeHtml('data-workbench-tab-counters')
         ->assertSeeHtml('wire:key="tab-count-translation-files-default"')
         ->assertSeeHtml('wire:key="tab-count-translation-files-amber"')
+        ->assertSeeHtml('data-highlight-counter="translation-files-warning"')
+        ->assertDontSeeHtml('tabCount(@js(')
+        ->assertDontSeeHtml('tabCountsReady(@js(')
         ->set('search', 'Save')
         ->set('tab', 'in-progress')
-        ->set('workOnlyMine', false)
+        ->assertSetStrict('workOnlyMine', '1')
+        ->assertSeeHtml('wire:model.live="workOnlyMine"')
+        ->set('workOnlyMine', '0')
+        ->assertSetStrict('workOnlyMine', '0')
         ->assertHasNoErrors();
 });
 
@@ -3163,7 +3169,7 @@ it('lists manually started shared work and resets its filters independently', fu
     $editor->shouldReceive('workTasks')->with('de', null, 'old/path.php', 1, 25, false, false, '', '')
         ->andReturn(new LengthAwarePaginator([], 0, 25));
     $component->set('paginators.workPage', 3)->set('workSearch', 'old/path.php')
-        ->assertSet('paginators.workPage', 1)->set('workOnlyMine', false)
+        ->assertSet('paginators.workPage', 1)->set('workOnlyMine', '0')
         ->set('workPerPage', 999)->assertSet('workPerPage', 25);
 });
 

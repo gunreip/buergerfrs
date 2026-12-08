@@ -15,7 +15,7 @@
         },
         tabCountsReady(name) {
             return this.tabCounts !== null && this.tabCounts.testToken === this.$wire.testToken
-                && (name !== 'in-progress' || this.tabCounts.onlyMine === this.$wire.workOnlyMine);
+                && (name !== 'in-progress' || this.tabCounts.onlyMine === (this.$wire.workOnlyMine === '1'));
         },
         tabCount(name) {
             if (!this.tabCountsReady(name)) return null;
@@ -223,9 +223,9 @@
 
     <livewire:translation-workbench.tab-counters
         :target="$tabCountTarget"
-        :only-mine="$this->workOnlyMine"
+        :only-mine="$this->workOnlyMine === '1'"
         :test-token="$this->testToken"
-        :key="'tab-counters-' . $tabCountTarget . '-' . (int) $this->workOnlyMine . '-' . $this->testToken"
+        :key="'tab-counters-' . $tabCountTarget . '-' . $this->workOnlyMine . '-' . $this->testToken"
     />
 
     <flux:tab.panel name="findings">

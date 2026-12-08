@@ -27,11 +27,13 @@
             rounded
             inset
             :data-highlight="$highlightColor ? ($color ?? 'default') : null"
-            x-show="!$el.dataset.highlight || (tabCount(@js($highlightCounter)) > 0) === ($el.dataset.highlight !== 'default')"
+            :data-highlight-counter="$highlightCounter"
+            x-show="!$el.dataset.highlight || (tabCount($el.dataset.highlightCounter) > 0) === ($el.dataset.highlight !== 'default')"
             :style="$color ? 'display: none' : null"
         >
             <span
-                x-show="!tabCountsReady(@js($counter))"
+                data-counter="{{ $counter }}"
+                x-show="!tabCountsReady($el.dataset.counter)"
                 role="status"
             >
                 <flux:icon.loading class="size-4" aria-hidden="true" />

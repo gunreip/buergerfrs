@@ -369,7 +369,7 @@ class TranslationWorkbench extends Component
 
     public string $workSearch = '';
     public int $workPerPage = 25;
-    public bool $workOnlyMine = true;
+    public string $workOnlyMine = '1';
 
     public function updatedWorkSearch(): void
     {
@@ -379,6 +379,7 @@ class TranslationWorkbench extends Component
 
     public function updatedWorkOnlyMine(): void
     {
+        $this->workOnlyMine = $this->workOnlyMine === '0' ? '0' : '1';
         $this->resetPage('workPage');
     }
 
@@ -3044,7 +3045,7 @@ class TranslationWorkbench extends Component
         $workTasks = $this->tab === 'in-progress'
             ? $repository->workTasks(
                 $workTarget,
-                $this->workOnlyMine ? (int) auth()->id() : null,
+                $this->workOnlyMine === '1' ? (int) auth()->id() : null,
                 $this->workSearch,
                 (int) $this->getPage('workPage'),
                 $this->workPerPage,
