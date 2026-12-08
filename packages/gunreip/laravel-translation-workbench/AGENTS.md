@@ -2,6 +2,7 @@
 
 ## Translation-Workflow Guardrails
 
+- Neue übersetzbare UI-Texte als englische Quellliterale in statischen Übersetzungsaufrufen wie `__('Source text')` erfassen. Der Workbench-Scan erfasst die Fundstellen. Schlüsselvergabe, Übersetzung, Freigabe und Veröffentlichung erfolgen über die database-gestützte Translation Workbench. Neue Sprachdateien oder Einträge unter `lang/` dafür niemals von Hand anlegen. Die erlaubten Übersetzungsgruppen gelten für die Schlüsselvergabe und Veröffentlichung.
 - Die Grundmenge der Translation-List basiert auf `translation_keys` als Work-Items, nicht auf vorhandenen `translation_values`.
 - `Target Language` ist primär Fokus-/Bewertungskontext. Fehlende Übersetzungen (`missing`) für die gewählte Sprache müssen sichtbar und bearbeitbar bleiben; Sprachwechsel darf offene Fälle nicht ausblenden.
 - Counter und Tabelle müssen immer aus derselben Filter- und Row-Menge berechnet werden.

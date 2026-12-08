@@ -5,7 +5,6 @@ namespace Gunreip\TranslationWorkbench\Livewire;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
-use Illuminate\Support\Facades\Lang;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -44,8 +43,19 @@ class TwGraphWorkingFindingHistory extends Component
         );
         abort_if($history === null, 404);
         $history['events']->through(static function (array $event): array {
-            $key = 'tw-graph-working-history.events.'.$event['event_type'];
-            $event['label'] = Lang::has($key) ? __($key) : str($event['event_type'])->headline()->toString();
+            $event['label'] = match ($event['event_type']) {
+                'value_changed' => __('Translation draft saved'),
+                'revision_submitted' => __('Translation submitted for review'),
+                'revision_approved' => __('Translation approved'),
+                'revision_approval_revoked' => __('Approval revoked'),
+                'revisions_published' => __('Translation published'),
+                'key_assigned' => __('Key assigned'),
+                'key_created_and_assigned' => __('Key created and assigned'),
+                'source_rewrite_reconciled' => __('Source replacement recorded'),
+                'source_movement_reconciled' => __('Source movement recorded'),
+                'scan_finding_recorded' => __('Finding recorded by a scan'),
+                default => str($event['event_type'])->headline()->toString(),
+            };
 
             return $event;
         });

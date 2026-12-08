@@ -4,26 +4,26 @@
             size="sm"
             variant="outline"
             :href="route('admin.tw-graph.data-driven.datasets')"
-        >{{ __('tw-graph-working-history.datasets') }}</flux:button>
+        >{{ __('Browse stored datasets') }}</flux:button>
     </x-ui.headers.page>
 
     <flux:callout color="violet" class="mt-4">
         <flux:callout.heading>
-            {{ __('tw-graph-working-history.title') }} · #{{ $finding['id'] }}
+            {{ __('Finding history from Workbench data') }} · #{{ $finding['id'] }}
         </flux:callout.heading>
         <flux:callout.text>
             <span class="break-anywhere font-mono">{{ $finding['path'] }}:{{ $finding['source_line'] }}:{{ $finding['source_column'] }}</span>
         </flux:callout.text>
         <flux:callout.text>
             @if ($finding['key_id'])
-                {{ __('tw-graph-working-history.key', ['id' => $finding['key_id']]) }}
+                {{ __('Key #:id', ['id' => $finding['key_id']]) }}
                 <span class="break-anywhere font-mono">{{ $finding['name'] }}</span> ·
             @endif
-            {{ __('tw-graph-working-history.locale', ['locale' => $targetLocale]) }}
+            {{ __('Target language :locale', ['locale' => $targetLocale]) }}
         </flux:callout.text>
         @if ($finding['active_usages'] > 1)
             <flux:callout.text>
-                {{ __('tw-graph-working-history.shared', ['count' => $finding['active_usages']]) }}
+                {{ __('This key is shared by :count active findings. Translation events apply to the shared key.', ['count' => $finding['active_usages']]) }}
             </flux:callout.text>
         @endif
     </flux:callout>
@@ -42,17 +42,17 @@
                             id="working-history.start"
                             direction="top-bottom"
                             color="violet"
-                            :start-label="['text' => [__('tw-graph-working-history.finding', ['id' => $finding['id']]), $targetLocale], 'width' => 'long']"
+                            :start-label="['text' => [__('Selected finding #:id', ['id' => $finding['id']]), $targetLocale], 'width' => 'long']"
                         />
                         @foreach ($events as $event)
                             @php
                                 $scope = $event['scope'] === 'translation'
-                                    ? __('tw-graph-working-history.locale', ['locale' => $targetLocale]).' · #'.$event['revision_id']
-                                    : __('tw-graph-working-history.source').' · '.$event['finding_ids'];
+                                    ? __('Target language :locale', ['locale' => $targetLocale]).' · #'.$event['revision_id']
+                                    : __('Source occurrence').' · '.$event['finding_ids'];
                                 $lines = [$event['label'], $scope, (string) $event['occurred_at']];
                                 if ($event['value'] !== null) {
                                     $lines[] = $event['value'] === ''
-                                        ? __('tw-graph-working-history.empty_value')
+                                        ? __('Intentionally empty translation')
                                         : str($event['value'])->squish()->limit(100)->toString();
                                 }
                             @endphp
@@ -73,7 +73,7 @@
             @foreach ($events as $event)
                 <flux:accordion.item :heading="$loop->iteration.' · '.$event['label']">
                     @if ($event['value'] !== null)
-                        <flux:text class="whitespace-pre-wrap break-anywhere">{{ $event['value'] === '' ? __('tw-graph-working-history.empty_value') : $event['value'] }}</flux:text>
+                        <flux:text class="whitespace-pre-wrap break-anywhere">{{ $event['value'] === '' ? __('Intentionally empty translation') : $event['value'] }}</flux:text>
                     @endif
                     @if ($event['reason'] !== null)
                         <flux:text>{{ $event['reason'] }}</flux:text>
@@ -83,17 +83,17 @@
             @endforeach
         </flux:accordion>
     @else
-        <flux:text class="mt-4">{{ __('tw-graph-working-history.no_events') }}</flux:text>
+        <flux:text class="mt-4">{{ __('No events recorded for this finding and target language.') }}</flux:text>
     @endif
 
     @if ($baselines !== [])
         <flux:callout class="mt-4" color="zinc">
-            <flux:callout.heading>{{ __('tw-graph-working-history.imported') }}</flux:callout.heading>
-            <flux:callout.text>{{ __('tw-graph-working-history.imported_detail') }}</flux:callout.text>
+            <flux:callout.heading>{{ __('Imported language file evidence') }}</flux:callout.heading>
+            <flux:callout.text>{{ __('These recorded snapshots have no dated revision history.') }}</flux:callout.text>
             @foreach ($baselines as $baseline)
                 <flux:callout.text class="mt-2">
                     <span class="break-anywhere font-mono">{{ $baseline['path'] }} · {{ $baseline['full_name'] }}</span>
-                    <span class="block whitespace-pre-wrap break-anywhere">{{ $baseline['value'] === '' ? __('tw-graph-working-history.empty_value') : $baseline['value'] }}</span>
+                    <span class="block whitespace-pre-wrap break-anywhere">{{ $baseline['value'] === '' ? __('Intentionally empty translation') : $baseline['value'] }}</span>
                 </flux:callout.text>
             @endforeach
         </flux:callout>

@@ -34,6 +34,7 @@ it('opens and pages a read-only graph for the selected working finding and local
         ->assertSee('Selected finding #38329')
         ->assertSee('Key #1868')->assertSee('Target language de')
         ->assertSee('This key is shared by 2 active findings')
+        ->assertSee('Translation draft saved')
         ->assertSeeHtml('working-history.event-1')
         ->assertSee('First <script>alert(1)</script>')->assertDontSeeHtml('<script>alert(1)</script>')
         ->call('setPage', 2, 'workingHistoryPage')->assertSee('Older draft');
