@@ -3023,6 +3023,36 @@ it('keeps targeted loading overlays inside the workbench dialogs', function () {
 });
 
 
+it('prefills and selects the target after a first key assignment only when the target is missing', function (array $target, string $value, bool $select) {
+    [$editor, $context] = translationWorkbenchFixture();
+    $assigned = $target + ['published' => []] + $context;
+    $context['finding'] = [...$context['finding'], 'key_id' => null, 'link_id' => null, 'full_name' => null];
+    $editor->shouldReceive('inspect')->twice()->with(11, 'de')->andReturn($context, $assigned);
+    $editor->shouldReceive('assign')->once()->with(11, 8, null, 7, 'Initial assignment', null)
+        ->andReturn(['key' => 8, 'link' => 4]);
+    $editor->shouldNotReceive('saveDrafts');
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertSet('value', '')->assertNotDispatched('workbench-select-translation-draft')
+        ->set('assignmentKey', 'ui.button.save')->set('assignmentReason', 'Initial assignment')
+        ->call('confirmAssignment')->call('assign')->assertHasNoErrors()
+        ->assertSet('sourceLanguageValue', 'Save')->assertSet('value', $value);
+
+    if ($select) {
+        $component->assertDispatched('workbench-select-translation-draft');
+    } else {
+        $component->assertNotDispatched('workbench-select-translation-draft');
+    }
+})->with([
+    'missing target' => [[], 'Save', true],
+    'intentional empty draft' => [['revision' => ['value' => '']], '', false],
+    'zero in the language file' => [['fileValue' => ['value' => '0', 'path' => 'lang/de/ui.php', 'detail' => 'Current file value.']], '0', false],
+    'current published evidence' => [['published' => [['value' => 'Speichern', 'current' => true, 'path' => 'lang/de/ui.php']]], '', false],
+]);
+
 it('confirms the persisted key id in a toast for new and existing assignments', function ($name, $key, $newName) {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('inspect')->andReturn($context);

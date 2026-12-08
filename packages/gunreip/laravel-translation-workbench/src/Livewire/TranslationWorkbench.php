@@ -1287,6 +1287,13 @@ class TranslationWorkbench extends Component
             $this->confirmOpen = false;
             if ($this->returnToSharedAfterAssignment && $this->selected === $this->sharedFinding) {
                 $this->openShared($this->selected);
+            } elseif (
+                empty($finding['key_id']) && $this->sourceLanguageValue !== ''
+                && ($this->context['revision']['value'] ?? $this->context['fileValue']['value'] ?? null) === null
+                && ! in_array(true, array_column($this->context['published'] ?? [], 'current'), true)
+            ) {
+                $this->value = $this->sourceLanguageValue;
+                $this->dispatch('workbench-select-translation-draft');
             }
             $this->successToast(
                 __('Translation key assignment confirmed'),
