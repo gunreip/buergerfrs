@@ -4,6 +4,7 @@ namespace Gunreip\TranslationWorkbench\Livewire;
 
 use Carbon\CarbonImmutable;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
 use Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary;
@@ -74,7 +75,10 @@ class LanguageFileArchive extends Component
         $rows = array_slice($records, ($page - 1) * 25, 25);
         foreach ($rows as &$row) {
             $row['state'] = $archive->status($row);
-            $row['actorName'] = $this->actorName($row['actor'] ?? null, $actors);
+            $actorId = $row['actor'] ?? null;
+            $row['actorName'] = $this->actorName($actorId, $actors);
+            $row['actorHasProfile'] = isset($actors[$actorId]);
+            $row['actorAvatarUrl'] = $actors[$actorId]['avatar_url'] ?? null;
         }
         unset($row);
 
@@ -86,6 +90,7 @@ class LanguageFileArchive extends Component
 
         return view('translation-workbench::livewire.translation-workbench.tabs.translation-files.archive', [
             'rows' => new LengthAwarePaginator($rows, count($records), 25, $page, ['pageName' => self::PAGE_NAME]),
+            'flagCountries' => TranslationWorkbenchEditorLocales::flagCountries(array_filter(array_column($rows, 'locale'))),
             'record' => $record,
             'mode' => $mode,
             'detail' => $record === null ? null : $archive->detail($record, $mode),
@@ -125,11 +130,12 @@ class LanguageFileArchive extends Component
         if ($id === null || $id <= 0) {
             return null;
         }
-        if (! isset($actors[$id])) {
-            $name = app(WorkbenchUserSummary::class)->find($id)['name'] ?? '';
-            $actors[$id] = $name !== '' ? $name : '#'.$id;
+        if (! array_key_exists($id, $actors)) {
+            $actors[$id] = app(WorkbenchUserSummary::class)->find($id);
         }
 
-        return $actors[$id];
+        $name = $actors[$id]['name'] ?? '';
+
+        return $name !== '' ? $name : '#'.$id;
     }
 }

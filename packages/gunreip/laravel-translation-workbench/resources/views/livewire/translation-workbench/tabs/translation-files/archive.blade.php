@@ -136,7 +136,19 @@
                             <flux:table.cell class="whitespace-normal">
                                 <span class="break-anywhere font-mono">{{ ($row['path'] ?? '') ?: $row['archive'] }}</span>
                             </flux:table.cell>
-                            <flux:table.cell>{{ $row['locale'] ?? '—' }}</flux:table.cell>
+                            <flux:table.cell>
+                                <flux:callout.text class="flex items-center gap-2">
+                                    @if (isset($row['locale']))
+                                        <flux:flag
+                                            :country="$flagCountries[$row['locale']] ?? null"
+                                            size="xs"
+                                            circle
+                                            aria-hidden="true"
+                                        />
+                                    @endif
+                                    {{ $row['locale'] ?? '—' }}
+                                </flux:callout.text>
+                            </flux:table.cell>
                             <flux:table.cell>
                                 {{ match ($row['kind'] ?? null) {
                                     'language_entries_removed' => __('Selected translation keys'),
@@ -151,7 +163,21 @@
                                     —
                                 @endif
                             </flux:table.cell>
-                            <flux:table.cell>{{ ($row['actorName'] ?? '') ?: (isset($row['actor']) ? '#'.$row['actor'] : '—') }}</flux:table.cell>
+                            <flux:table.cell>
+                                <flux:callout.text class="flex items-center gap-2">
+                                    @if ($row['actorHasProfile'])
+                                        <flux:avatar
+                                            :src="$row['actorAvatarUrl']"
+                                            :name="$row['actorName']"
+                                            size="xs"
+                                            circle
+                                            class="shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                    @endif
+                                    {{ $row['actorName'] ?? '' ?: (isset($row['actor']) ? '#' . $row['actor'] : '—') }}
+                                </flux:callout.text>
+                            </flux:table.cell>
                             <flux:table.cell class="whitespace-normal">{{ $row['reason'] ?? '—' }}</flux:table.cell>
                             <flux:table.cell>
                                 <flux:badge

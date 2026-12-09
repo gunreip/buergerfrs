@@ -24,7 +24,7 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
     $access->shouldReceive('authorize')->atLeast()->once();
     app()->instance(TranslationWorkbenchEditorAccess::class, $access);
     $users = Mockery::mock(WorkbenchUserSummary::class);
-    $users->shouldReceive('find')->with(7)->andReturn(['name' => 'Archive Editor']);
+    $users->shouldReceive('find')->with(7)->andReturn(['name' => 'Archive Editor', 'avatar_url' => '/storage/avatars/editor.jpg']);
     app()->instance(WorkbenchUserSummary::class, $users);
 
     $before = "<?php return ['obsolete' => '<old>', 'changed' => '0', 'kept' => 'Unchanged'];";
@@ -50,6 +50,8 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
             ->assertSeeHtml('wire:click="sortBy(\'path\')"')
             ->assertSee('The locale of the original language file.')
             ->assertSee('Archive Editor')
+            ->assertSeeHtml('data-country="DE"')
+            ->assertSeeHtml('src="/storage/avatars/editor.jpg"')
             ->assertSee('Review completed')
             ->assertSee('Checksum verified')
             ->assertSee('Archive file missing')
