@@ -1047,6 +1047,11 @@ class GenerationEditor
         return (new TranslationFileInventory)->inspect($this->languageRoot ?? lang_path(), $this->db);
     }
 
+    public function languageFileArchive(): LanguageFileArchive
+    {
+        return new LanguageFileArchive($this->db, $this->languageRoot ?? lang_path());
+    }
+
     public function totals(): array
     {
         return $this->db->query("SELECT current_database() AS database,

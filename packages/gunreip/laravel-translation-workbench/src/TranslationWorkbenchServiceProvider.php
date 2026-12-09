@@ -32,6 +32,7 @@ use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Livewire\CurrentSourceReview;
+use Gunreip\TranslationWorkbench\Livewire\LanguageFileArchive;
 use Gunreip\TranslationWorkbench\Livewire\PackageTranslations;
 use Gunreip\TranslationWorkbench\Livewire\ScanProgress;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
@@ -130,6 +131,7 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
         Livewire::component('translation-workbench.source-replacement-table', SourceReplacementTable::class);
         Livewire::component('translation-workbench.tab-counters', TabCounters::class);
         Livewire::component('translation-workbench.package-translations', PackageTranslations::class);
+        Livewire::component('translation-workbench.language-file-archive', LanguageFileArchive::class);
         Livewire::component('translation-workbench.entries', TranslationWorkbench::class);
         Livewire::component('translation-workbench.current-source-review', CurrentSourceReview::class);
         Livewire::component('translation-workbench.source-case-review', SourceCaseReview::class);

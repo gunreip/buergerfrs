@@ -537,6 +537,15 @@ try {
     $check($removeEntries() == $removedEntries && (int) $q("SELECT count(*) FROM translation_workbench_operations
         WHERE id=? AND kind='language_entries_removed' AND result->>'reason'='Unused entries verified'", [$entryOperation])->fetchColumn() === 1,
         'Retry returns the original audited entry removal');
+    $archive = (new GenerationEditor($db, $dir, $dir.'/lang'))->languageFileArchive();
+    $archiveRecords = $archive->records();
+    $check($archive->status($archiveRecords[$operation]) === 'verified'
+        && $archive->status($archiveRecords[$legacyOperation]) === 'verified'
+        && $archive->detail($archiveRecords[$operation], 'comparison')['state'] === 'active_missing',
+        'Archive reads whole-file removal receipts and exact legacy backup locations');
+    $check($archive->detail($archiveRecords[$entryOperation], 'removed')['rows'] === $removedEntries['entries']
+        && array_column($archive->detail($archiveRecords[$entryOperation], 'comparison')['rows'], 'key') === ['cleanup.group.obsolete', 'cleanup.obsolete'],
+        'Archive compares the recorded before snapshot against the current language file');
 
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {

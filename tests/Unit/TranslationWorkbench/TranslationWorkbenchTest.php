@@ -3647,10 +3647,14 @@ it('loads package translation files only in their subtab and displays local over
     app()->setLocale('en');
     [$editor] = translationWorkbenchFixture();
     $editor->shouldReceive('translationFileInventory')->twice()->andReturn([]);
+    $archiveDb = new PDO('sqlite::memory:', options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $archiveDb->exec('CREATE TABLE translation_workbench_operations (id TEXT, kind TEXT, completed_at TEXT, result TEXT)');
     $root = sys_get_temp_dir().'/tw-package-translations-'.\Illuminate\Support\Str::uuid();
     $filesystem = app(\Illuminate\Filesystem\Filesystem::class);
     $filesystem->ensureDirectoryExists($root.'/package/de');
     $filesystem->ensureDirectoryExists($root.'/lang/vendor/a-workbench-package/de');
+    $editor->shouldReceive('languageFileArchive')->once()
+        ->andReturn(new \Gunreip\TranslationWorkbench\Generation\LanguageFileArchive($archiveDb, $root.'/lang'));
     try {
         $values = ['greeting' => 'Original package text', 'another' => 'Another package value'];
         foreach (range(1, 25) as $index) {
@@ -3678,7 +3682,11 @@ it('loads package translation files only in their subtab and displays local over
             ->assertDontSee('backup::notifications')
             ->assertViewHas('translationFileData', fn ($data) => $data === null)
             ->set('translationFilesSection', 'project')
-            ->assertDontSee('a-workbench-package::messages');
+            ->assertDontSee('a-workbench-package::messages')
+            ->assertDontSee('No archived language files found.')
+            ->set('translationFilesSection', 'archive')
+            ->assertViewHas('translationFileData', fn ($data) => $data === null)
+            ->assertSee('No archived language files found.');
 
         Livewire::test(\Gunreip\TranslationWorkbench\Livewire\PackageTranslations::class, ['section' => $sections['a-workbench-package']])
             ->assertDontSee('Original package text')

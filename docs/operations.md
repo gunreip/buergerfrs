@@ -60,6 +60,8 @@ The legacy `project:test-safe` command snapshots and replaces the active Postgre
 
 `lang/.removed/` enthält Originaldateien oder vollständige Vorher-Stände der Sprachdateien. In `translation_workbench_operations` sind die Operation, der relative Archivpfad und die SHA-256-Prüfsumme verzeichnet. Der planmäßige Befehl `project:db-backup` sichert nur die Datenbank.
 
+Unter **Translation files → Archive** zeigt die Workbench die Entfernungsbelege und die vorhandenen Sicherungen an. Die Ansicht zeigt fehlende Dateien, abweichende Prüfsummen und Sicherungen ohne Beleg. Für verifizierte Dateien stehen entfernte Schlüssel, der vollständige Vorher-Stand und der Vergleich mit der aktuellen Sprachdatei zur Verfügung. Die Ansicht arbeitet lesend.
+
 Für eine Wiederherstellungsprobe zuerst Speicherort und Aufbewahrung vereinbaren. Im selben Sicherungsfenster Workbench-Schreiboperationen pausieren, Datenbank sichern und die aktiven Sprachdateien zusammen mit `lang/.removed/` kopieren. Commit-ID, Sicherungszeit und Prüfsummen im Sicherungssatz festhalten. In einer getrennten Umgebung Datenbank und Dateien gemeinsam wiederherstellen und die gespeicherten Archivpfade und Prüfsummen abgleichen. Erst nach erfolgreicher Probe den vorgeschlagenen Git-Ausschluss aktivieren. Vorhandene Archive bleiben am Originalpfad.
 
 ## Build and Deployment Checklist

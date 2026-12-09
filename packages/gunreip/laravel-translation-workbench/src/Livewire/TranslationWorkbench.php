@@ -3168,7 +3168,8 @@ class TranslationWorkbench extends Component
             [$sourceIssues, $sourceIssueObservationCounts, $archivableSourceIssueIds] = $this->sourceIssuePage($repository, $cases);
         }
         $packageTranslationGroups = $this->tab === 'translation-files' ? app(PackageTranslationSources::class)->groups() : [];
-        if ($this->tab === 'translation-files' && !isset($packageTranslationGroups[$this->translationFilesSection])) {
+        if ($this->tab === 'translation-files' && $this->translationFilesSection !== 'archive'
+            && !isset($packageTranslationGroups[$this->translationFilesSection])) {
             $this->translationFilesSection = 'project';
         }
         $translationFileData = $this->tab === 'translation-files' && $this->translationFilesSection === 'project'

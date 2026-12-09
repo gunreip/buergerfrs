@@ -302,6 +302,7 @@
             <flux:tab.group>
                 <flux:tabs wire:model.live="translationFilesSection" scrollable>
                     <flux:tab name="project">{{ __('Project translation files') }}</flux:tab>
+                    <flux:tab name="archive">{{ __('Archive') }}</flux:tab>
                     @foreach ($packageTranslationGroups as $section => $package)
                         <flux:tab :name="$section">{{ $package['name'] }}</flux:tab>
                     @endforeach
@@ -309,6 +310,11 @@
                 <flux:tab.panel name="project">
                     @if ($translationFileData !== null)
                         @include('translation-workbench::livewire.translation-workbench.tabs.translation-files.index')
+                    @endif
+                </flux:tab.panel>
+                <flux:tab.panel name="archive">
+                    @if ($translationFilesSection === 'archive')
+                        <livewire:translation-workbench.language-file-archive :test-token="$this->testToken" :key="'language-file-archive-'.$this->testToken" />
                     @endif
                 </flux:tab.panel>
                 @foreach ($packageTranslationGroups as $section => $package)
