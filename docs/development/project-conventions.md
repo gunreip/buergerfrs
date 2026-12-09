@@ -140,6 +140,7 @@ Für projekt-spezifische Artisan-Commands gilt die einheitliche Activity-Log-Kon
 - **Flux-Integration:**
   - Flux-spezifische Views und Komponenten liegen unter `resources/views/flux/`.
   - Flux-Assets werden über Vite gebündelt (`npm run build`).
+  - Neue Flux-Tabellen verwenden `<flux:table container:class="app-table-scrollbar">`. Falls es einen Tabellenkopf gibt, erhält `<flux:table.columns>` die Klasse `app-table-header-rounded`. Höhe, Overflow und `sticky` werden je Tabelle nach Bedarf ergänzt. Das Muster gilt für die Anwendung, die Translation Workbench und die TW-Graph-Beispiele. [Protokoll der Flux-Tabellenumstellung](flux-table-umstellung.md)
   - Für Flux-spezifische Anpassungen: Siehe die Flux-Doku und die vorhandenen Komponenten als Beispiel.
 
 - **Best Practices:**
