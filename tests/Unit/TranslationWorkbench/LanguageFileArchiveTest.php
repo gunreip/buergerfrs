@@ -98,7 +98,11 @@ it('sorts the entire archive before pagination and keeps records without metadat
         $save = $db->prepare('INSERT INTO translation_workbench_operations VALUES (?,?,?,?)');
         for ($day = 1; $day <= 27; $day++) {
             $id = (string) Str::uuid();
-            $locale = $day === 1 ? 'de' : 'en';
+            $locale = match ($day) {
+                1 => 'de',
+                27 => 'en-gb',
+                default => 'en',
+            };
             $save->execute([$id, 'language_file_removed', sprintf('2026-12-%02d 07:15:00+00', $day), json_encode([
                 'directory' => realpath($root),
                 'path' => $locale.'/group'.$day.'.php',
@@ -109,7 +113,7 @@ it('sorts the entire archive before pagination and keeps records without metadat
         }
 
         Livewire::test(LanguageFileArchive::class)
-            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['path'] === 'en/group27.php')
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['path'] === 'en-gb/group27.php')
             ->call('setPage', 2, 'languageArchivePage')
             ->call('sortBy', 'actor')->assertSet('paginators.languageArchivePage', 1)
             ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['actorName'] === 'Anna')
@@ -119,7 +123,8 @@ it('sorts the entire archive before pagination and keeps records without metadat
             ->call('setPage', 2, 'languageArchivePage')
             ->assertViewHas('rows', fn ($rows) => collect($rows->items())->last()['id'] === null)
             ->call('sortBy', 'path')
-            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->values()[2]['path'] === 'en/group2.php' && $rows->getCollection()->values()[3]['path'] === 'en/group3.php')
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->pluck('path')->slice(2, 3)->values()->all()
+                === ['en-gb/group27.php', 'en/group2.php', 'en/group3.php'])
             ->call('sortBy', 'locale')
             ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['locale'] === 'de')
             ->call('sortBy', 'completed_at')->call('sortBy', 'completed_at')
@@ -139,7 +144,21 @@ it('sorts the entire archive before pagination and keeps records without metadat
             ->call('setPage', 2, 'languageArchivePage')
             ->set('perPage', '10')->assertSet('paginators.languageArchivePage', 1)
             ->assertViewHas('rows', fn ($rows) => $rows->count() === 10 && $rows->lastPage() === 3)
-            ->set('perPage', 0)->assertSet('perPage', 25);
+            ->set('perPage', 0)->assertSet('perPage', 25)
+            ->assertSeeHtml('wire:model.live="filterLocale"')
+            ->assertSeeHtml('wire:model.live="filterActor"')
+            ->call('setPage', 2, 'languageArchivePage')
+            ->set('filterLocale', 'en')->assertSet('paginators.languageArchivePage', 1)
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 25)
+            ->set('filterActor', '8')->assertSee('No archive records match your filters.')
+            ->assertViewHas('editorOptions', [8 => 'Anna', 7 => 'Zed'])
+            ->set('filterLocale', 'de')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->set('search', 'routine')->assertViewHas('rows', fn ($rows) => $rows->total() === 0)
+            ->set('search', 'audit')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->set('filterLocale', '')->set('filterActor', '')->set('search', '')
+            ->call('setPage', 2, 'languageArchivePage')
+            ->set('filterActor', '7')->assertSet('paginators.languageArchivePage', 1)
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 26);
     } finally {
         File::deleteDirectory($root);
     }

@@ -18,6 +18,43 @@
         :text="__('The archive lists removed language files and translation keys. Open a verified backup to see the original values and compare them with the current file.')"
     >
         <x-translation-workbench::ui.common.filter-bar>
+            <x-slot name="keyId">
+                <flux:field class="min-w-0">
+                    <x-translation-workbench::ui.common.filter-label
+                        :heading="__('admin.translation_list.meta.language')"
+                        :text="__('Filter archive records by the exact locale, including regional variants.')"
+                    />
+                    <flux:input.group>
+                        <flux:input.group.prefix>
+                            <flux:icon.search />
+                        </flux:input.group.prefix>
+                        <flux:select
+                            variant="listbox"
+                            searchable
+                            clearable
+                            wire:model.live="filterLocale"
+                            :aria-label="__('admin.translation_list.meta.language')"
+                            :placeholder="__('All languages')"
+                        >
+                            <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
+                            @foreach ($localeOptions as $locale)
+                                <flux:select.option :value="$locale">
+                                    <span class="inline-flex items-center gap-2">
+                                        <flux:flag
+                                            :country="$flagCountries[$locale] ?? null"
+                                            size="xs"
+                                            circle
+                                            aria-hidden="true"
+                                        />
+                                        {{ $locale }}
+                                    </span>
+                                </flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </flux:input.group>
+                </flux:field>
+            </x-slot>
+
             <x-slot name="search">
                 <flux:field class="min-w-0">
                     <x-translation-workbench::ui.common.filter-label
@@ -34,6 +71,33 @@
                             :aria-label="__('Search archive')"
                             :placeholder="__('File path, language, editor, or reason')"
                         />
+                    </flux:input.group>
+                </flux:field>
+            </x-slot>
+
+            <x-slot name="context">
+                <flux:field class="min-w-0">
+                    <x-translation-workbench::ui.common.filter-label
+                        :heading="__('Edited by')"
+                        :text="__('Filter by the account that confirmed the removal.')"
+                    />
+                    <flux:input.group>
+                        <flux:input.group.prefix>
+                            <flux:icon.user class="size-5" />
+                        </flux:input.group.prefix>
+                        <flux:select
+                            variant="listbox"
+                            searchable
+                            clearable
+                            wire:model.live="filterActor"
+                            :aria-label="__('Edited by')"
+                            :placeholder="__('All users')"
+                        >
+                            <flux:select.option value="">{{ __('All users') }}</flux:select.option>
+                            @foreach ($editorOptions as $id => $name)
+                                <flux:select.option :value="(string) $id">{{ $name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
                     </flux:input.group>
                 </flux:field>
             </x-slot>
@@ -247,7 +311,11 @@
                         </flux:table.row>
                     @empty
                         <flux:table.row>
-                            <flux:table.cell colspan="8">{{ $searchTerm === '' ? __('No archived language files found.') : __('No archive records match your search.') }}</flux:table.cell>
+                            <flux:table.cell colspan="8">{{ match (true) {
+                                        $filterLocale !== '' || $filterActor !== '' => __('No archive records match your filters.'),
+                                        $searchTerm !== '' => __('No archive records match your search.'),
+                                        default => __('No archived language files found.'),
+                                    } }}</flux:table.cell>
                         </flux:table.row>
                     @endforelse
                 </flux:table.rows>

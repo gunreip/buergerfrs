@@ -28,6 +28,10 @@ class LanguageFileArchive extends Component
 
     public string $search = '';
 
+    public string $filterLocale = '';
+
+    public string $filterActor = '';
+
     public int $perPage = self::DEFAULT_PER_PAGE;
 
     #[Locked]
@@ -78,6 +82,16 @@ class LanguageFileArchive extends Component
         $this->resetPage(self::PAGE_NAME);
     }
 
+    public function updatedFilterLocale(): void
+    {
+        $this->resetPage(self::PAGE_NAME);
+    }
+
+    public function updatedFilterActor(): void
+    {
+        $this->resetPage(self::PAGE_NAME);
+    }
+
     public function updatedPerPage(): void
     {
         if (! in_array($this->perPage, self::PER_PAGE_OPTIONS, true)) {
@@ -93,6 +107,14 @@ class LanguageFileArchive extends Component
         $archive = app(GenerationEditor::class)->languageFileArchive();
         $records = $archive->records();
         $actors = [];
+        $locales = array_unique(array_filter(array_column($records, 'locale')));
+        natcasesort($locales);
+        $editorOptions = [];
+        foreach (array_unique(array_filter(array_column($records, 'actor'))) as $id) {
+            $editorOptions[$id] = $this->actorName($id, $actors);
+        }
+        asort($editorOptions, SORT_NATURAL | SORT_FLAG_CASE);
+
         $search = trim($this->search);
         $filtered = $this->filterRecords($records, $search, $actors);
         $this->sortRecords($filtered, $actors);
@@ -118,7 +140,9 @@ class LanguageFileArchive extends Component
             'rows' => new LengthAwarePaginator($rows, $total, $this->perPage, $page, ['pageName' => self::PAGE_NAME]),
             'searchTerm' => $search,
             'perPageOptions' => self::PER_PAGE_OPTIONS,
-            'flagCountries' => TranslationWorkbenchEditorLocales::flagCountries(array_filter(array_column($rows, 'locale'))),
+            'localeOptions' => $locales,
+            'editorOptions' => $editorOptions,
+            'flagCountries' => TranslationWorkbenchEditorLocales::flagCountries($locales),
             'record' => $record,
             'mode' => $mode,
             'detail' => $record === null ? null : $archive->detail($record, $mode),
@@ -127,16 +151,16 @@ class LanguageFileArchive extends Component
 
     private function filterRecords(array $records, string $search, array &$actors): array
     {
-        if ($search === '') {
-            return $records;
-        }
-
-        $pattern = Highlight::pattern($search);
+        $pattern = $search === '' ? null : Highlight::pattern($search);
 
         return array_filter($records, function (array $row) use ($pattern, &$actors): bool {
-            $path = ($row['path'] ?? '') ?: $row['archive'];
+            if (($this->filterLocale !== '' && ($row['locale'] ?? null) !== $this->filterLocale)
+                || ($this->filterActor !== '' && (string) ($row['actor'] ?? '') !== $this->filterActor)) {
+                return false;
+            }
 
-            return preg_match($pattern, $path) === 1
+            return $pattern === null
+                || preg_match($pattern, ($row['path'] ?? '') ?: $row['archive']) === 1
                 || preg_match($pattern, $row['locale'] ?? '') === 1
                 || preg_match($pattern, $row['reason'] ?? '') === 1
                 || preg_match($pattern, $this->actorName($row['actor'] ?? null, $actors) ?? '') === 1;
