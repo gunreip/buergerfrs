@@ -22,6 +22,8 @@ class PackageTranslations extends Component
 {
     use WithPagination, WithoutUrlPagination;
 
+    private const FILES_PAGE = 'packageTranslationFilesPage';
+
     private const PAGE_SIZES = [10, 25, 50, 100];
 
     #[Locked]
@@ -33,6 +35,10 @@ class PackageTranslations extends Component
     public string $selectedFile = '';
 
     public string $search = '';
+
+    public string $filterLocale = '';
+
+    public int $filesPerPage = 25;
 
     public int $keysPerPage = 25;
 
@@ -56,6 +62,20 @@ class PackageTranslations extends Component
     public function updatedSearch(): void
     {
         $this->resetPage('packageTranslationKeysPage');
+    }
+
+    public function updatedFilterLocale(): void
+    {
+        $this->resetPage(self::FILES_PAGE);
+    }
+
+    public function updatedFilesPerPage(): void
+    {
+        if (! in_array($this->filesPerPage, self::PAGE_SIZES, true)) {
+            $this->reset('filesPerPage');
+        }
+
+        $this->resetPage(self::FILES_PAGE);
     }
 
     public function updatedKeysPerPage(): void
@@ -101,10 +121,7 @@ class PackageTranslations extends Component
                 }
 
                 $id = hash('sha256', $namespace.'/'.$relative);
-                $keys = $this->readKeys($path, $locale, $namespace.'::'.$group);
-                $files[$id] = compact('id', 'namespace', 'locale', 'group', 'path', 'overrides') + [
-                    'count' => $keys === null ? null : count($keys),
-                ];
+                $files[$id] = compact('id', 'namespace', 'locale', 'group', 'path', 'overrides');
             }
         }
 
@@ -163,7 +180,7 @@ class PackageTranslations extends Component
         return [$rows, $unreadable];
     }
 
-    private function paginate(array $rows, string $name, int $perPage = 25): LengthAwarePaginator
+    private function paginate(array $rows, string $name, int $perPage): LengthAwarePaginator
     {
         $total = count($rows);
         $page = max(1, min((int) $this->getPage($name), (int) ceil($total / $perPage)));
@@ -173,15 +190,27 @@ class PackageTranslations extends Component
 
     public function render()
     {
-        $files = $this->paginate(array_values($this->files), 'packageTranslationFilesPage');
-        $file = $this->detailsOpen ? ($this->files[$this->selectedFile] ?? null) : null;
+        $inventory = $this->files;
+        $locales = array_unique(array_column($inventory, 'locale'));
+        natcasesort($locales);
+        $filtered = $this->filterLocale === '' ? $inventory : array_filter(
+            $inventory, fn (array $file) => $file['locale'] === $this->filterLocale,
+        );
+        $files = $this->paginate(array_values($filtered), self::FILES_PAGE, $this->filesPerPage);
+        $files->through(function (array $file): array {
+            $keys = $this->readKeys($file['path'], $file['locale'], $file['namespace'].'::'.$file['group']);
+
+            return $file + ['count' => $keys === null ? null : count($keys)];
+        });
+        $file = $this->detailsOpen ? ($inventory[$this->selectedFile] ?? null) : null;
         [$entries, $unreadable] = $this->details($file);
 
         return view('translation-workbench::livewire.translation-workbench.tabs.translation-files.packages', [
             'packageName' => $this->source['name'] ?? __('Package translations'),
             'files' => $files,
             'file' => $file,
-            'flags' => TranslationWorkbenchEditorLocales::flagCountries(array_column($files->items(), 'locale')),
+            'localeOptions' => $locales,
+            'flags' => TranslationWorkbenchEditorLocales::flagCountries($locales),
             'entries' => $this->paginate($entries, 'packageTranslationKeysPage', $this->keysPerPage),
             'pageSizes' => self::PAGE_SIZES,
             'unreadable' => $unreadable,

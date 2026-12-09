@@ -3661,6 +3661,10 @@ it('loads package translation files only in their subtab and displays local over
             $values['message_'.$index] = 'Additional value '.$index;
         }
         file_put_contents($root.'/package/de/messages.php', '<?php return '.var_export($values, true).';');
+        $filesystem->ensureDirectoryExists($root.'/package/de-at');
+        foreach (range(1, 11) as $index) {
+            file_put_contents($root.'/package/de-at/messages'.$index.'.php', "<?php return ['greeting' => 'Regional package text'];");
+        }
         file_put_contents($root.'/lang/vendor/a-workbench-package/de/messages.php', "<?php return ['greeting' => 'Local override text'];");
         $loader = app('translator')->getLoader();
         $loader->addNamespace('a-workbench-package', $root.'/package');
@@ -3690,6 +3694,18 @@ it('loads package translation files only in their subtab and displays local over
 
         Livewire::test(\Gunreip\TranslationWorkbench\Livewire\PackageTranslations::class, ['section' => $sections['a-workbench-package']])
             ->assertDontSee('Original package text')
+            ->assertSeeHtml('wire:model.live="filterLocale"')
+            ->assertSeeHtml('wire:model.live="filesPerPage"')
+            ->assertViewHas('localeOptions', fn ($locales) => $locales === ['de', 'de-at'])
+            ->assertViewHas('files', fn ($files) => $files->total() === 12)
+            ->set('filesPerPage', '10')
+            ->call('setPage', 2, 'packageTranslationFilesPage')
+            ->assertViewHas('files', fn ($files) => $files->currentPage() === 2 && $files->count() === 2)
+            ->set('filterLocale', 'de-at')
+            ->assertViewHas('files', fn ($files) => $files->currentPage() === 1 && $files->total() === 11 && $files->count() === 10)
+            ->set('filterLocale', 'de')
+            ->assertViewHas('files', fn ($files) => $files->total() === 1 && $files->items()[0]['count'] === 27)
+            ->set('filterLocale', '')
             ->call('openDetails', '../messages.php')
             ->assertSet('detailsOpen', false)
             ->call('openDetails', hash('sha256', 'backup/de/notifications.php'))
@@ -3701,6 +3717,11 @@ it('loads package translation files only in their subtab and displays local over
             ->assertViewHas('entries', fn ($entries) => $entries->count() === 25 && $entries->total() === 27)
             ->call('setPage', 2, 'packageTranslationKeysPage')
             ->assertViewHas('entries', fn ($entries) => $entries->currentPage() === 2)
+            ->call('setPage', 2, 'packageTranslationFilesPage')
+            ->set('filesPerPage', 50)
+            ->assertViewHas('files', fn ($files) => $files->currentPage() === 1 && $files->perPage() === 50)
+            ->assertViewHas('entries', fn ($entries) => $entries->currentPage() === 2)
+            ->set('filesPerPage', 0)->assertSet('filesPerPage', 25)
             ->set('keysPerPage', 10)
             ->assertViewHas('entries', fn ($entries) => $entries->currentPage() === 1 && $entries->count() === 10)
             ->assertViewHas('files', fn ($files) => $files->perPage() === 25)

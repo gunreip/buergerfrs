@@ -7,6 +7,66 @@
         <flux:callout.text>
             {{ __('Read-only language files from packages registered with Laravel.') }}
         </flux:callout.text>
+        <x-translation-workbench::ui.common.filter-bar>
+            <x-slot name="keyId">
+                <flux:field class="min-w-0">
+                    <x-translation-workbench::ui.common.filter-label
+                        :heading="__('admin.translation_list.meta.language')"
+                        :text="__('Show package files for the selected language or regional variant.')"
+                    />
+                    <flux:input.group>
+                        <flux:input.group.prefix>
+                            <flux:icon.search />
+                        </flux:input.group.prefix>
+                        <flux:select
+                            variant="listbox"
+                            searchable
+                            clearable
+                            wire:model.live="filterLocale"
+                            :aria-label="__('admin.translation_list.meta.language')"
+                            :placeholder="__('All languages')"
+                        >
+                            <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
+                            @foreach ($localeOptions as $locale)
+                                <flux:select.option :value="$locale">
+                                    <span class="inline-flex items-center gap-2">
+                                        @if ($flags[$locale] ?? null)
+                                            <flux:flag
+                                                :country="$flags[$locale]"
+                                                size="xs"
+                                                circle
+                                                aria-hidden="true"
+                                            />
+                                        @endif
+                                        {{ $locale }}
+                                    </span>
+                                </flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </flux:input.group>
+                </flux:field>
+            </x-slot>
+
+            <x-slot name="perPage">
+                <div class="flex min-w-0 items-end justify-end">
+                    <flux:input.group>
+                        <x-translation-workbench::ui.common.per-page-prefix />
+                        <flux:select
+                            class="w-32"
+                            variant="listbox"
+                            options:class="min-w-48"
+                            wire:model.live="filesPerPage"
+                            :aria-label="__('translation-workbench.page.per_page')"
+                        >
+                            @foreach ($pageSizes as $pageSize)
+                                <flux:select.option :value="$pageSize" icon="list">{{ $pageSize }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </flux:input.group>
+                </div>
+            </x-slot>
+        </x-translation-workbench::ui.common.filter-bar>
+
         {{-- Table --}}
         <flux:table container:class="mt-3 overflow-auto max-h-120 rounded-t-lg">
             {{-- Table Header Columns --}}
@@ -122,7 +182,7 @@
                     </flux:table.row>
                 @empty
                     <flux:table.row>
-                        <flux:table.cell colspan="6">{{ __('No registered package language files found.') }}
+                        <flux:table.cell colspan="6">{{ $filterLocale === '' ? __('No registered package language files found.') : __('No package language files match the selected language.') }}
                         </flux:table.cell>
                     </flux:table.row>
                 @endforelse
