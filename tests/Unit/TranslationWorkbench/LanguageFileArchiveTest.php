@@ -1,5 +1,6 @@
 <?php
 
+use Dom\HTMLDocument;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Livewire\LanguageFileArchive;
@@ -45,7 +46,7 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
             }
         }
 
-        Livewire::test(LanguageFileArchive::class)
+        $panel = Livewire::test(LanguageFileArchive::class)
             ->assertSee('The archive lists removed language files and translation keys.')
             ->assertSeeHtml('wire:click="sortBy(\'path\')"')
             ->assertSee('The locale of the original language file.')
@@ -57,7 +58,12 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
             ->assertSee('Archive file missing')
             ->assertSee('Archive checksum mismatch')
             ->assertSee('No Workbench record')
-            ->assertDontSee('<old>')
+            ->assertDontSee('<old>');
+        $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+        $editorOption = $dom->querySelector('ui-option[value="7"] img');
+        expect($editorOption?->getAttribute('src'))->toBe('/storage/avatars/editor.jpg');
+
+        $panel
             ->call('openDetails', '../orphan.bak', 'snapshot')->assertSet('detailsOpen', false)
             ->call('openDetails', $id, 'removed')->assertSee('ui.obsolete')->assertSee('<old>')->assertDontSee('Unchanged')
             ->set('detailMode', 'snapshot')->assertSee($before)
@@ -145,17 +151,26 @@ it('sorts the entire archive before pagination and keeps records without metadat
             ->set('perPage', '10')->assertSet('paginators.languageArchivePage', 1)
             ->assertViewHas('rows', fn ($rows) => $rows->count() === 10 && $rows->lastPage() === 3)
             ->set('perPage', 0)->assertSet('perPage', 25)
-            ->assertSeeHtml('wire:model.live="filterLocale"')
+            ->assertSeeHtml('wire:model.live="filterLanguage"')
+            ->assertDontSeeHtml('wire:model.live="filterLocale"')
+            ->assertViewHas('languageOptions', ['de', 'en'])
             ->assertSeeHtml('wire:model.live="filterActor"')
             ->call('setPage', 2, 'languageArchivePage')
+            ->set('filterLanguage', 'en')->assertSet('paginators.languageArchivePage', 1)
+            ->assertSeeHtml('wire:model.live="filterLocale"')
+            ->assertViewHas('localeOptions', fn ($locales) => $locales === ['en', 'en-gb'])
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 26)
+            ->set('filterLocale', 'en-gb')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
             ->set('filterLocale', 'en')->assertSet('paginators.languageArchivePage', 1)
             ->assertViewHas('rows', fn ($rows) => $rows->total() === 25)
             ->set('filterActor', '8')->assertSee('No archive records match your filters.')
-            ->assertViewHas('editorOptions', [8 => 'Anna', 7 => 'Zed'])
-            ->set('filterLocale', 'de')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->assertViewHas('editorOptions', fn ($editors) => array_column($editors, 'name') === ['Anna', 'Zed'])
+            ->set('filterLanguage', 'de')->assertSet('filterLocale', '')
+            ->assertViewHas('localeOptions', fn ($locales) => $locales === ['de'])
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
             ->set('search', 'routine')->assertViewHas('rows', fn ($rows) => $rows->total() === 0)
             ->set('search', 'audit')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
-            ->set('filterLocale', '')->set('filterActor', '')->set('search', '')
+            ->set('filterLanguage', '')->set('filterActor', '')->set('search', '')
             ->call('setPage', 2, 'languageArchivePage')
             ->set('filterActor', '7')->assertSet('paginators.languageArchivePage', 1)
             ->assertViewHas('rows', fn ($rows) => $rows->total() === 26);

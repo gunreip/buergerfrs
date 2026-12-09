@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Livewire;
 
+use App\Support\Locale\LocaleCode;
 use App\View\Components\Ui\Text\Highlight;
 use Carbon\CarbonImmutable;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
@@ -27,6 +28,8 @@ class LanguageFileArchive extends Component
     private const PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
     public string $search = '';
+
+    public string $filterLanguage = '';
 
     public string $filterLocale = '';
 
@@ -82,6 +85,12 @@ class LanguageFileArchive extends Component
         $this->resetPage(self::PAGE_NAME);
     }
 
+    public function updatedFilterLanguage(): void
+    {
+        $this->filterLocale = '';
+        $this->resetPage(self::PAGE_NAME);
+    }
+
     public function updatedFilterLocale(): void
     {
         $this->resetPage(self::PAGE_NAME);
@@ -109,14 +118,29 @@ class LanguageFileArchive extends Component
         $actors = [];
         $locales = array_unique(array_filter(array_column($records, 'locale')));
         natcasesort($locales);
+        $localesByLanguage = [];
+        foreach ($locales as $locale) {
+            $localesByLanguage[LocaleCode::parts($locale)['language']][] = $locale;
+        }
+        $languages = array_keys($localesByLanguage);
+        $localeOptions = $localesByLanguage[$this->filterLanguage] ?? [];
+        $allowedLocales = $this->filterLanguage === '' ? null : $localeOptions;
+        if ($allowedLocales !== null && $this->filterLocale !== '') {
+            $allowedLocales = array_intersect($allowedLocales, [$this->filterLocale]);
+        }
+
         $editorOptions = [];
         foreach (array_unique(array_filter(array_column($records, 'actor'))) as $id) {
-            $editorOptions[$id] = $this->actorName($id, $actors);
+            $editorOptions[$id] = [
+                'name' => $this->actorName($id, $actors),
+                'hasProfile' => isset($actors[$id]),
+                'avatarUrl' => $actors[$id]['avatar_url'] ?? null,
+            ];
         }
-        asort($editorOptions, SORT_NATURAL | SORT_FLAG_CASE);
+        uasort($editorOptions, static fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
 
         $search = trim($this->search);
-        $filtered = $this->filterRecords($records, $search, $actors);
+        $filtered = $this->filterRecords($records, $search, $allowedLocales, $actors);
         $this->sortRecords($filtered, $actors);
         $total = count($filtered);
         $page = max(1, min((int) $this->getPage(self::PAGE_NAME), (int) ceil($total / $this->perPage)));
@@ -140,21 +164,22 @@ class LanguageFileArchive extends Component
             'rows' => new LengthAwarePaginator($rows, $total, $this->perPage, $page, ['pageName' => self::PAGE_NAME]),
             'searchTerm' => $search,
             'perPageOptions' => self::PER_PAGE_OPTIONS,
-            'localeOptions' => $locales,
+            'languageOptions' => $languages,
+            'localeOptions' => $localeOptions,
             'editorOptions' => $editorOptions,
-            'flagCountries' => TranslationWorkbenchEditorLocales::flagCountries($locales),
+            'flagCountries' => TranslationWorkbenchEditorLocales::flagCountries([...$languages, ...$locales]),
             'record' => $record,
             'mode' => $mode,
             'detail' => $record === null ? null : $archive->detail($record, $mode),
         ]);
     }
 
-    private function filterRecords(array $records, string $search, array &$actors): array
+    private function filterRecords(array $records, string $search, ?array $locales, array &$actors): array
     {
         $pattern = $search === '' ? null : Highlight::pattern($search);
 
-        return array_filter($records, function (array $row) use ($pattern, &$actors): bool {
-            if (($this->filterLocale !== '' && ($row['locale'] ?? null) !== $this->filterLocale)
+        return array_filter($records, function (array $row) use ($pattern, $locales, &$actors): bool {
+            if (($locales !== null && ! in_array($row['locale'] ?? null, $locales, true))
                 || ($this->filterActor !== '' && (string) ($row['actor'] ?? '') !== $this->filterActor)) {
                 return false;
             }
