@@ -21,10 +21,10 @@
                 <flux:accordion.content>
                     @if ($baselineFiles['files'])
                         <div class="overflow-x-auto rounded rounded-t-lg">
-                            <flux:table container:class="max-h-80">
+                            <flux:table container:class="max-h-80 app-table-scrollbar">
                                 {{-- Table Header --}}
                                 <flux:table.columns
-                                    class="rounded rounded-t-lg bg-white dark:bg-zinc-800"
+                                    class="app-table-header-rounded"
                                     sticky
                                 >
                                     {{-- Table Header Seaqunce Nuber --}}

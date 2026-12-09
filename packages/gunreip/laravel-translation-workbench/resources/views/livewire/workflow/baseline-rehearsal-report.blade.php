@@ -43,8 +43,8 @@
                                 </flux:callout.text>
                             </flux:callout>
                         @endif
-                        <flux:table container:class="max-h-80 overflow-x-auto rounded rounded-t-lg">
-                            <flux:table.columns class="bg-white dark:bg-zinc-800">
+                        <flux:table container:class="max-h-80 overflow-x-auto app-table-scrollbar">
+                            <flux:table.columns class="app-table-header-rounded">
                                 <flux:table.column>
                                     <flux:callout.heading>
                                         {{ __('Step') }}

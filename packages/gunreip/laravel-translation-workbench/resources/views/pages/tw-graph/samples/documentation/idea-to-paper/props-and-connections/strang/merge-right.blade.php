@@ -8,8 +8,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="red" icon="book-open-check">
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -214,8 +214,8 @@
                 <flux:accordion.heading>anchor-start</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -242,8 +242,8 @@
                 <flux:accordion.heading>start-label</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Options accepted for this start label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -324,8 +324,8 @@
                 <flux:accordion.heading>node-labels[n]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('One-based node numbers.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -351,8 +351,8 @@
                             <flux:accordion.heading>node-labels[n].left</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -445,8 +445,8 @@
                             <flux:accordion.heading>node-labels[n].right</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -544,8 +544,8 @@
                 <flux:accordion.heading>node-labels.start</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Options accepted for this start label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -626,8 +626,8 @@
                 <flux:accordion.heading>node-labels.end</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Endpoint annotation slots. Each side contains its own text-label array.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -653,8 +653,8 @@
                             <flux:accordion.heading>node-labels.end.left</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -747,8 +747,8 @@
                             <flux:accordion.heading>node-labels.end.right</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -844,8 +844,8 @@
                 <flux:accordion.heading>arc-radiuss</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Independent arc sizes. Numeric keys 1/2 take precedence over in/out.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -884,8 +884,8 @@
                 <flux:accordion.heading>stem-lengths[n]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('One-based entries (ordinary lists are mapped to 1, 2, …). Scalars supply the length directly.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -906,8 +906,8 @@
                 <flux:accordion.heading>stem-continuation[]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Sequence entries; lists are numbered from 1. Prefer length and labels over positional shorthand.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -975,8 +975,8 @@
                             <flux:accordion.heading>stem-continuation[].labels</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Endpoint annotation slots. Each side contains its own text-label array.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1002,8 +1002,8 @@
                                         <flux:accordion.heading>stem-continuation[].labels.left</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1096,8 +1096,8 @@
                                         <flux:accordion.heading>stem-continuation[].labels.right</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1196,8 +1196,8 @@
                 <flux:accordion.heading>extension-stem-lengths</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Per-extension stem lengths.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1218,8 +1218,8 @@
                 <flux:accordion.heading>extension-stem-continuations[n]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('One-based extension index. The value is a continuation list.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1233,8 +1233,8 @@
                             <flux:accordion.heading>extension-stem-continuations[n][]</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Sequence entries; lists are numbered from 1. Prefer length and labels over positional shorthand.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1260,8 +1260,8 @@
                                         <flux:accordion.heading>extension-stem-continuations[n][].labels</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Endpoint annotation slots. Each side contains its own text-label array.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1287,8 +1287,8 @@
                                                     <flux:accordion.heading>extension-stem-continuations[n][].labels.left</flux:accordion.heading>
                                                     <flux:accordion.content>
                                                         <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                                        <flux:table class="mt-3">
-                                                            <flux:table.columns sticky>
+                                                        <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                            <flux:table.columns class="app-table-header-rounded" sticky>
                                                                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1381,8 +1381,8 @@
                                                     <flux:accordion.heading>extension-stem-continuations[n][].labels.right</flux:accordion.heading>
                                                     <flux:accordion.content>
                                                         <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                                        <flux:table class="mt-3">
-                                                            <flux:table.columns sticky>
+                                                        <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                            <flux:table.columns class="app-table-header-rounded" sticky>
                                                                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1484,8 +1484,8 @@
                 <flux:accordion.heading>extension-bridge-continuations[n]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('One-based extension index. The value is a continuation list.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1499,8 +1499,8 @@
                             <flux:accordion.heading>extension-bridge-continuations[n][]</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Sequence entries; lists are numbered from 1. Prefer length and labels over positional shorthand.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1526,8 +1526,8 @@
                                         <flux:accordion.heading>extension-bridge-continuations[n][].labels</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Endpoint annotation slots. Each side contains its own text-label array.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1553,8 +1553,8 @@
                                                     <flux:accordion.heading>extension-bridge-continuations[n][].labels.left</flux:accordion.heading>
                                                     <flux:accordion.content>
                                                         <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                                        <flux:table class="mt-3">
-                                                            <flux:table.columns sticky>
+                                                        <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                            <flux:table.columns class="app-table-header-rounded" sticky>
                                                                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1647,8 +1647,8 @@
                                                     <flux:accordion.heading>extension-bridge-continuations[n][].labels.right</flux:accordion.heading>
                                                     <flux:accordion.content>
                                                         <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                                        <flux:table class="mt-3">
-                                                            <flux:table.columns sticky>
+                                                        <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                            <flux:table.columns class="app-table-header-rounded" sticky>
                                                                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1750,8 +1750,8 @@
                 <flux:accordion.heading>extension-arc-radiuss</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Per-extension arc sizes.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1772,8 +1772,8 @@
                 <flux:accordion.heading>extension-node-labels[n]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('One-based extension index.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1787,8 +1787,8 @@
                             <flux:accordion.heading>extension-node-labels[n][n]</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('One-based node numbers.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1814,8 +1814,8 @@
                                         <flux:accordion.heading>extension-node-labels[n][n].left</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1908,8 +1908,8 @@
                                         <flux:accordion.heading>extension-node-labels[n][n].right</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -2007,8 +2007,8 @@
                     <flux:accordion.item>
                 <flux:accordion.heading>extension-end-labels</flux:accordion.heading>
                 <flux:accordion.content>
-                    <flux:table>
-                        <flux:table.columns><flux:table.column>{{ __('Prop / path') }}</flux:table.column><flux:table.column>{{ __('ui.type') }}</flux:table.column><flux:table.column>{{ __('Default / fallback') }}</flux:table.column><flux:table.column>{{ __('Meaning and limits') }}</flux:table.column></flux:table.columns>
+                    <flux:table container:class="app-table-scrollbar">
+                        <flux:table.columns class="app-table-header-rounded"><flux:table.column>{{ __('Prop / path') }}</flux:table.column><flux:table.column>{{ __('ui.type') }}</flux:table.column><flux:table.column>{{ __('Default / fallback') }}</flux:table.column><flux:table.column>{{ __('Meaning and limits') }}</flux:table.column></flux:table.columns>
                         <flux:table.rows>
                 <flux:table.row>
                     <flux:table.cell class="whitespace-normal align-top"><code>extension-end-labels[n].text</code></flux:table.cell>
@@ -2090,8 +2090,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="amber" icon="cable">
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>

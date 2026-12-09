@@ -99,9 +99,9 @@
                 </flux:callout.text>
 
                 <div class="mt-3 max-h-80 overflow-auto rounded-md border border-red-200 dark:border-red-700">
-                    <flux:table container:class="max-h-80">
+                    <flux:table container:class="max-h-80 app-table-scrollbar">
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             <flux:table.column class="w-24">{{ __('Locale') }}</flux:table.column>
@@ -260,10 +260,10 @@
 
                 <div class="mt-3 max-h-80 overflow-auto rounded-md border border-amber-200 dark:border-amber-700">
                     {{-- Table --}}
-                    <flux:table container:class="max-h-80 overflow-auto rounded-t-lg">
+                    <flux:table container:class="max-h-80 overflow-auto app-table-scrollbar">
                         {{-- Table Header Row --}}
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             {{-- Table Header Row Column Locale --}}
@@ -388,9 +388,9 @@
                 </flux:callout.text>
 
                 <div class="mt-3 max-h-80 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-700">
-                    <flux:table container:class="max-h-80">
+                    <flux:table container:class="max-h-80 app-table-scrollbar">
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             <flux:table.column
@@ -493,9 +493,9 @@
                 </flux:callout.text>
 
                 <div class="mt-3 max-h-80 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-700">
-                    <flux:table container:class="max-h-80">
+                    <flux:table container:class="max-h-80 app-table-scrollbar">
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             <flux:table.column
@@ -616,9 +616,9 @@
         </flux:callout.text>
 
         <div class="mt-3 max-h-96 overflow-auto">
-            <flux:table container:class="max-h-96 overflow-auto">
+            <flux:table container:class="max-h-96 overflow-auto app-table-scrollbar">
                 <flux:table.columns
-                    class="bg-white dark:bg-zinc-800"
+                    class="app-table-header-rounded"
                     sticky
                 >
                     <flux:table.column>

@@ -506,9 +506,9 @@
                                 </flux:callout>
                             @else
                                 {{-- Table Runtime Options --}}
-                                <flux:table class="">
+                                <flux:table container:class="app-table-scrollbar" class="">
                                     {{-- Table Header Row Runtime Options --}}
-                                    <flux:table.columns>
+                                    <flux:table.columns class="app-table-header-rounded">
                                         {{-- Table Header Column Source --}}
                                         <flux:table.column>
                                             <div class="flex items-center gap-1.5">

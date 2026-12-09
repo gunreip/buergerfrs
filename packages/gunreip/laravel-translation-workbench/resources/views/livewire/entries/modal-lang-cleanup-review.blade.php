@@ -177,8 +177,8 @@
                 <flux:callout.heading>{{ __('Lang values') }}</flux:callout.heading>
                 <flux:callout.text>
                     <div class="mt-2 max-h-72 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-700">
-                        <flux:table>
-                            <flux:table.columns>
+                        <flux:table container:class="app-table-scrollbar">
+                            <flux:table.columns class="app-table-header-rounded">
                                 <flux:table.column>{{ __('Locale') }}</flux:table.column>
                                 <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
                                 <flux:table.column>{{ __('Value') }}</flux:table.column>

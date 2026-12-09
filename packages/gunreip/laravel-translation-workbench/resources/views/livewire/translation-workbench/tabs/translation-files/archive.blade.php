@@ -177,12 +177,12 @@
         <div class="mt-4 overflow-x-auto">
             {{-- Table --}}
             <flux:table
-                container:class="rounded-t-lg overflow-auto max-h-120"
+                container:class="overflow-auto max-h-120 app-table-scrollbar"
                 :paginate="$rows"
             >
                 {{-- Table Header Rows --}}
                 <flux:table.columns
-                    class="bg-white dark:bg-zinc-800"
+                    class="app-table-header-rounded"
                     sticky
                 >
                     {-- Table Header Row Column Original File --}
@@ -411,8 +411,8 @@
                     <flux:text>{{ __('No differences in translation values.') }}</flux:text>
                 @else
                     <div class="max-h-96 overflow-auto">
-                        <flux:table>
-                            <flux:table.columns>
+                        <flux:table container:class="app-table-scrollbar">
+                            <flux:table.columns class="app-table-header-rounded">
                                 <flux:table.column>{{ __('Translation key') }}</flux:table.column>
                                 <flux:table.column>{{ __('Archived value') }}</flux:table.column>
                                 @if ($mode === 'comparison')

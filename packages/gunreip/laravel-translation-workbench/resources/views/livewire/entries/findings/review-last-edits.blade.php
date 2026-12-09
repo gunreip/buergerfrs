@@ -16,8 +16,8 @@
         </flux:callout.text>
     </flux:callout>
 
-    <flux:table container:class="overflow-x-auto">
-        <flux:table.columns>
+    <flux:table container:class="overflow-x-auto app-table-scrollbar">
+        <flux:table.columns class="app-table-header-rounded">
             <flux:table.column>
                 <span class="inline-flex items-center gap-1">
                     <span>{{ __('translation-workbench.translation.translation_key') }}</span>

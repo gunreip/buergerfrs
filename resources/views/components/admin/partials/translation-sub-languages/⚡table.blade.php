@@ -38,8 +38,8 @@
             id="translation-sub-languages-table"
         >
             <div class="overflow-hidden rounded-t-lg">
-                <flux:table class="app-table">
-                    <flux:table.columns class="bg-zinc-800 text-zinc-400">
+                <flux:table container:class="app-table-scrollbar" class="app-table">
+                    <flux:table.columns class="[&>tr>th]:bg-zinc-800 text-zinc-400 app-table-header-rounded">
                         <flux:table.column
                             class="w-28 tabular-nums"
                             sortable

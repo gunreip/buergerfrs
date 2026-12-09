@@ -33,8 +33,8 @@
             <flux:callout color="indigo">
                 <flux:callout.heading icon="variable">{{ __('Rekey compressed props') }}</flux:callout.heading>
                 <div class="mt-3 min-w-0 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
-                    <flux:table container:class="max-h-80">
-                        <flux:table.columns class="bg-white dark:bg-zinc-900" sticky>
+                    <flux:table container:class="max-h-80 app-table-scrollbar">
+                        <flux:table.columns class="dark:[&>tr>th]:bg-zinc-900 app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop') }}</flux:table.column>
                             <flux:table.column>{{ __('Default') }}</flux:table.column>
                             <flux:table.column>{{ __('Purpose') }}</flux:table.column>

@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/tabs/locales.blade.php --}}
 
-<flux:table>
-    <flux:table.columns>
+<flux:table container:class="app-table-scrollbar">
+    <flux:table.columns class="app-table-header-rounded">
         <flux:table.column>{{ __('Locale') }}</flux:table.column>
         <flux:table.column>{{ __('Role') }}</flux:table.column>
         <flux:table.column>{{ __('Main') }}</flux:table.column>

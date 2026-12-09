@@ -43,10 +43,10 @@
 
                             {{-- Table Of Source Locations For This Key --}}
                             <div class="overflow-hidden rounded-t-lg">
-                                <flux:table container:class="max-h-48 ">
+                                <flux:table container:class="max-h-48 app-table-scrollbar">
                                     {{-- Table Headings --}}
                                     <flux:table.columns
-                                        class="bg-white dark:bg-zinc-800"
+                                        class="app-table-header-rounded"
                                         sticky
                                     >
                                         {{-- Sequential Number --}}

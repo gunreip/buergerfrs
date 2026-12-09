@@ -5,8 +5,8 @@
         </flux:accordion.heading>
         <flux:accordion.content>
             @if ($translationFileData['languageSummary'])
-                <flux:table container:class="overflow-auto rounded-t-lg">
-                    <flux:table.columns class="bg-white dark:bg-zinc-800">
+                <flux:table container:class="overflow-auto app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column />
                         @foreach ($translationFileData['languageSummary'] as $language)
                             <flux:table.column align="center">

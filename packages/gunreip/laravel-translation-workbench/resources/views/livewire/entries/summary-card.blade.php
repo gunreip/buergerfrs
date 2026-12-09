@@ -12,7 +12,7 @@
         />
     </div>
 
-    <flux:table>
+    <flux:table container:class="app-table-scrollbar">
         <flux:table.rows>
             @forelse ($rows as $row)
                 <flux:table.row>

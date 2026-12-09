@@ -15,8 +15,8 @@
                     {{ __('Ranges') }}
                 </flux:heading>
 
-                <flux:table>
-                    <flux:table.columns>
+                <flux:table container:class="app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column>{{ __('translation-workbench.column.column') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Min') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Max') }}</flux:table.column>
@@ -54,8 +54,8 @@
                     {{ __('Distinct') }}
                 </flux:heading>
 
-                <flux:table>
-                    <flux:table.columns>
+                <flux:table container:class="app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column>{{ __('translation-workbench.column.column') }}</flux:table.column>
                         <flux:table.column align="end">∑</flux:table.column>
                     </flux:table.columns>
@@ -92,7 +92,7 @@
                                 {{ $distribution['column'] }}
                             </div>
 
-                            <flux:table class="table-fixed">
+                            <flux:table container:class="app-table-scrollbar" class="table-fixed">
                                 <flux:table.rows>
                                     @foreach ($distribution['values'] as $value)
                                         <flux:table.row>
@@ -123,8 +123,8 @@
                     {{ __('Null / Filled') }}
                 </flux:heading>
 
-                <flux:table container:class="max-h-96 overflow-auto">
-                    <flux:table.columns sticky>
+                <flux:table container:class="max-h-96 overflow-auto app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded" sticky>
                         <flux:table.column>{{ __('translation-workbench.column.column') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Filled') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('ui.null.null') }}</flux:table.column>
@@ -173,8 +173,8 @@
                     {{ __('Key namespaces') }}
                 </flux:heading>
 
-                <flux:table>
-                    <flux:table.columns>
+                <flux:table container:class="app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column>{{ __('translation-workbench.namespace.namespace') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('translation_key') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('existing_key') }}</flux:table.column>
@@ -228,7 +228,7 @@
                             {{ __('By type') }}
                         </div>
 
-                        <flux:table>
+                        <flux:table container:class="app-table-scrollbar">
                             <flux:table.rows>
                                 @foreach ($summary['duplicate_diagnostics']['by_type'] ?? [] as $duplicateType)
                                     <flux:table.row>
@@ -249,7 +249,7 @@
                             {{ __('By confidence') }}
                         </div>
 
-                        <flux:table>
+                        <flux:table container:class="app-table-scrollbar">
                             <flux:table.rows>
                                 @foreach ($summary['duplicate_diagnostics']['by_confidence'] ?? [] as $confidence)
                                     <flux:table.row>
@@ -275,8 +275,8 @@
                             {{ __('Largest groups') }}
                         </div>
 
-                        <flux:table>
-                            <flux:table.columns>
+                        <flux:table container:class="app-table-scrollbar">
+                            <flux:table.columns class="app-table-header-rounded">
                                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                 <flux:table.column align="end">{{ __('Size') }}</flux:table.column>
                                 <flux:table.column align="end">{{ __('Rows') }}</flux:table.column>

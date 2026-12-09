@@ -1,8 +1,8 @@
 {{-- Table --}}
-<flux:table container:class="max-h-[100vh] overflow-x-auto rounded-t-lg">
+<flux:table container:class="max-h-[100vh] overflow-x-auto app-table-scrollbar">
     {{-- Table Header --}}
     <flux:table.columns
-        class="bg-white dark:bg-zinc-800"
+        class="app-table-header-rounded"
         sticky
     >
         {{-- Header Column Source --}}

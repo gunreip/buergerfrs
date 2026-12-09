@@ -47,11 +47,11 @@
 >
     <div class="overflow-hidden rounded-t-lg">
         {{-- Artisan Activity-Log Table --}}
-        <flux:table container:class="app-table">
+        <flux:table container:class="app-table app-table-scrollbar">
 
             {{-- Artisan Activity-Log-Header Row --}}
             <flux:table.columns
-                class="bg-zinc-800 text-zinc-400"
+                class="[&>tr>th]:bg-zinc-800 text-zinc-400 app-table-header-rounded"
                 sticky
             >
                 {{-- Table-Header Sequence-Number --}}

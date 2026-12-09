@@ -18,8 +18,8 @@
         icon="book-open-check"
     >
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -128,8 +128,8 @@
                 <flux:accordion.heading>{{ __('anchor-start — fallback coordinates') }}</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Used when attach-to is empty or cannot resolve an anchor in this canvas.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -156,8 +156,8 @@
                 <flux:accordion.heading>{{ __('case-expression.* — expression step') }}</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('These fields belong directly in :case-expression. The expression is drawn through flow-step.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -256,8 +256,8 @@
                 <flux:accordion.heading>{{ __('cases[] — one route per CASE or CASE group') }}</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Each route has one actionLabel. A group puts multiple entries before that shared action.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -345,8 +345,8 @@
                             <flux:accordion.heading>{{ __('cases[].label — annotation options') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Fields of cases[].label. A string or list of strings supplies text directly; false hides the annotation without changing routing.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -453,8 +453,8 @@
                             <flux:accordion.heading>{{ __('cases[].entries[] — grouped inputs') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Entries belong to their enclosing CASE group, not to the outer cases list.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -509,8 +509,8 @@
                                         <flux:accordion.heading>{{ __('cases[].entries[].label — annotation options') }}</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Fields of cases[].entries[].label. A string or list of strings supplies text directly; false hides the annotation without changing routing.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -624,8 +624,8 @@
                             <flux:accordion.heading>{{ __('cases[].actionLabel.* — action in a bridge') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Use these fields inside actionLabel. case-default accepts the visual action options directly at its root; return is only supported on CASE actions.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -718,8 +718,8 @@
                                         <flux:accordion.heading>{{ __('cases[].actionLabel.lineJumps[] — crossings on bridge-out') }}</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Each item declares one explicit crossing. Multiple items are allowed; invalid or overlapping jumps are reported by the DEV mismatch indicator.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -757,8 +757,8 @@
                             <flux:accordion.heading>{{ __('cases[].exitLabel — annotation options') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Fields of cases[].exitLabel. A string or list of strings supplies text directly; false hides the annotation without changing routing.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -866,8 +866,8 @@
                 <flux:accordion.heading>{{ __('case-default.* — fallback action or bypass') }}</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('This is the action array itself, not an actionLabel wrapper. Passing exactly false removes the DEFAULT action and its entry annotation; END SWITCH remains.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -991,8 +991,8 @@
                             <flux:accordion.heading>{{ __('case-default.label — annotation options') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Fields of case-default.label. A string or list of strings supplies text directly; false hides the annotation without changing routing.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1099,8 +1099,8 @@
                             <flux:accordion.heading>{{ __('case-default.exitLabel — annotation options') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Fields of case-default.exitLabel. A string or list of strings supplies text directly; false hides the annotation without changing routing.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1205,8 +1205,8 @@
                             <flux:accordion.heading>{{ __('case-default.lineJumps[] — crossings on bridge-out') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Each item declares one explicit crossing. Multiple items are allowed; invalid or overlapping jumps are reported by the DEV mismatch indicator.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1256,8 +1256,8 @@
     >
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
         <flux:text>{{ __('Replace {id}, {key} and {entryKey} with your authored IDs. Anchors belong to the current canvas and become available after their component renders. Read coordinates through AnchorRegistry only after rendering the referenced component.') }}</flux:text>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1351,8 +1351,8 @@
     <flux:callout color="green" icon="brackets" class="min-w-0 space-y-3">
         <flux:callout.heading>{{ __('Array props: explicit entry detours') }}</flux:callout.heading>
         <flux:text>{{ __('stemLength remains the complete vertical distance. The middle stem is stemLength − beforeLength − afterLength − 4 × arcRadius. Insufficient height, negative lengths, invalid sides/directions and unknown detour keys are rejected; the component does not enlarge or shorten the entry to make it fit. Omit entryDetour to retain the ordinary straight entry. The existing entry.anchorNode-end is preserved.') }}</flux:text>
-        <flux:table>
-            <flux:table.columns><flux:table.column>{{ __('Prop / path') }}</flux:table.column><flux:table.column>{{ __('Default') }}</flux:table.column><flux:table.column>{{ __('Meaning') }}</flux:table.column></flux:table.columns>
+        <flux:table container:class="app-table-scrollbar">
+            <flux:table.columns class="app-table-header-rounded"><flux:table.column>{{ __('Prop / path') }}</flux:table.column><flux:table.column>{{ __('Default') }}</flux:table.column><flux:table.column>{{ __('Meaning') }}</flux:table.column></flux:table.columns>
             <flux:table.rows>
             <flux:table.row>
                 <flux:table.cell class="whitespace-normal">cases[].entryDetour<br>case-default.entryDetour</flux:table.cell>

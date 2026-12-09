@@ -23,8 +23,8 @@
                         {{ $section['title'] }} · {{ $section['total'] }} {{ $section['unit'] }}
                     </flux:accordion.heading>
                     <flux:accordion.content>
-                        <flux:table container:class="overflow-x-auto">
-                            <flux:table.columns>
+                        <flux:table container:class="overflow-x-auto app-table-scrollbar">
+                            <flux:table.columns class="app-table-header-rounded">
                                 <flux:table.column>{{ __('Category') }}</flux:table.column>
                                 <flux:table.column>{{ __('Count') }}</flux:table.column>
                                 <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>

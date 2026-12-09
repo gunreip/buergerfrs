@@ -1,4 +1,4 @@
-                <flux:table class="[&_table]:table-fixed">
+                <flux:table container:class="app-table-scrollbar" class="[&_table]:table-fixed">
                     <flux:table.rows>
                         @foreach ($fields as $field => $value)
                             <flux:table.row>

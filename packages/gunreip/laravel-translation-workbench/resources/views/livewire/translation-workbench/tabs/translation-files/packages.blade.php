@@ -68,10 +68,10 @@
         </x-translation-workbench::ui.common.filter-bar>
 
         {{-- Table --}}
-        <flux:table container:class="mt-3 overflow-auto max-h-120 rounded-t-lg">
+        <flux:table container:class="mt-3 overflow-auto max-h-120 app-table-scrollbar">
             {{-- Table Header Columns --}}
             <flux:table.columns
-                class="bg-white dark:bg-zinc-800"
+                class="app-table-header-rounded"
                 sticky
             >
                 {{-- Table Header Column Namespace --}}
@@ -295,11 +295,11 @@
                         {{-- Table --}}
                         <flux:table
                             class="w-full"
-                            container:class="max-h-120 overflow-auto rounded-t-lg"
+                            container:class="max-h-120 overflow-auto app-table-scrollbar"
                         >
                             {{-- Table Header Row --}}
                             <flux:table.columns
-                                class="bg-white dark:bg-zinc-800"
+                                class="app-table-header-rounded"
                                 sticky
                             >
                                 {{-- Table Header Row Column Translation Key --}}

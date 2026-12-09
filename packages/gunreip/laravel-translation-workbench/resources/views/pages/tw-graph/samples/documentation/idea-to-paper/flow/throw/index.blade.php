@@ -96,8 +96,8 @@
 </flux:tab.group>
 <flux:callout class="mt-4" color="indigo">
     <flux:callout.heading icon="list-ordered">{{ __('Suggested sequence') }}</flux:callout.heading>
-    <flux:table>
-        <flux:table.columns>
+    <flux:table container:class="app-table-scrollbar">
+        <flux:table.columns class="app-table-header-rounded">
             <flux:table.column>{{ __('Example') }}</flux:table.column>
             <flux:table.column>{{ __('Purpose') }}</flux:table.column>
             <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>

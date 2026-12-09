@@ -282,7 +282,7 @@
                                 @if ($propertiesRows !== [])
                                     <div class="mt-3 rounded-lg border border-zinc-200 dark:border-zinc-700">
                                         {{-- Table Properties no explicit Header Row --}}
-                                        <flux:table class="w-full table-fixed">
+                                        <flux:table container:class="app-table-scrollbar" class="w-full table-fixed">
                                             {{-- Table Rows --}}
                                             <flux:table.rows class="divide-y divide-zinc-200 dark:divide-zinc-700">
                                                 @foreach ($propertiesRows as $propertiesRow)

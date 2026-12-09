@@ -240,10 +240,10 @@
                 </div>
                 {{-- Table of Translation Files --}}
                 <flux:checkbox.group wire:model="selectedTranslationFileKeys">
-                    <flux:table container:class="overflow-auto max-h-160 rounded-t-lg">
+                    <flux:table container:class="overflow-auto max-h-160 app-table-scrollbar">
                         {{-- Table Header Row Columns --}}
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             {{-- Table Header Row Colum Translation Key --}}

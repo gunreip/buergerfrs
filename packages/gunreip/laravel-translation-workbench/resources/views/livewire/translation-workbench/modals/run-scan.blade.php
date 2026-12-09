@@ -262,9 +262,9 @@
                     </flux:field>
 
                     @if ($scanPositionRows ?? null)
-                        <flux:table container:class="max-h-60 overflow-auto rounded-t-lg">
+                        <flux:table container:class="max-h-60 overflow-auto app-table-scrollbar">
                             <flux:table.columns
-                                class="bg-white dark:bg-zinc-800"
+                                class="app-table-header-rounded"
                                 sticky
                             >
                                 <flux:table.column>

@@ -58,8 +58,8 @@
             :heading="__('Language progress')"
             :text="__('Counts scalar translation keys with active findings. An open revision can coexist with an earlier recorded publication.')"
         >
-            <flux:table container:class="overflow-x-auto">
-                <flux:table.columns>
+            <flux:table container:class="overflow-x-auto app-table-scrollbar">
+                <flux:table.columns class="app-table-header-rounded">
                     <flux:table.column>{{ __('admin.translation_list.meta.language') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Keys') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Recorded publications') }}</flux:table.column>
@@ -147,8 +147,8 @@
                                 <flux:callout.text class="mb-2">
                                     {{ __('Counts reflect the scope of each saved scan.') }}
                                 </flux:callout.text>
-                                <flux:table container:class="overflow-x-auto">
-                                    <flux:table.columns>
+                                <flux:table container:class="overflow-x-auto app-table-scrollbar">
+                                    <flux:table.columns class="app-table-header-rounded">
                                         <flux:table.column>{{ __('Saved at') }}</flux:table.column>
                                         @foreach ($scanColumns as $label)
                                             <flux:table.column align="end">{{ $label }}</flux:table.column>

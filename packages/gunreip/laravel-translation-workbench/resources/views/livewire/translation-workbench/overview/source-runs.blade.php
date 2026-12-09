@@ -14,10 +14,10 @@
                 </flux:accordion.heading>
                 <flux:accordion.content>
                     {{-- Table --}}
-                    <flux:table container:class="mt-2 max-h-64 overflow-auto rounded-t-lg">
+                    <flux:table container:class="mt-2 max-h-64 overflow-auto app-table-scrollbar">
                         {{-- Tabler Header Row --}}
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             {{-- Table Header Column Source / Key --}}

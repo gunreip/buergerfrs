@@ -34,8 +34,8 @@
                                     <flux:callout.text>{{ __('No recorded source files are available to verify.') }}</flux:callout.text>
                                 @elseif (! $baselineSourceSet['all_match_before'])
                                     <div class="max-h-64 overflow-auto">
-                                        <flux:table>
-                                            <flux:table.columns>
+                                        <flux:table container:class="app-table-scrollbar">
+                                            <flux:table.columns class="app-table-header-rounded">
                                                 <flux:table.column>{{ __('translation-workbench.literal.source_file') }}</flux:table.column>
                                                 <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
                                                 <flux:table.column>{{ __('Inspect') }}</flux:table.column>
@@ -95,8 +95,8 @@
                                 </flux:callout>
                             @endif
                             <div class="max-h-96 overflow-auto">
-                                <flux:table>
-                                    <flux:table.columns>
+                                <flux:table container:class="app-table-scrollbar">
+                                    <flux:table.columns class="app-table-header-rounded">
                                         <flux:table.column>{{ __('translation-workbench.finding.finding') }}</flux:table.column>
                                         <flux:table.column>{{ __('Original line / byte column') }}</flux:table.column>
                                         <flux:table.column>{{ __('Before') }}</flux:table.column>
@@ -116,8 +116,8 @@
                             </div>
                             @if ($baselineSourceChanges['movements'])
                                 <flux:heading>{{ __('Unchanged calls with shifted positions') }}</flux:heading>
-                                <flux:table>
-                                    <flux:table.columns>
+                                <flux:table container:class="app-table-scrollbar">
+                                    <flux:table.columns class="app-table-header-rounded">
                                         <flux:table.column>{{ __('Expression') }}</flux:table.column>
                                         <flux:table.column>{{ __('Before: line / byte column') }}</flux:table.column>
                                         <flux:table.column>{{ __('After: line / byte column') }}</flux:table.column>

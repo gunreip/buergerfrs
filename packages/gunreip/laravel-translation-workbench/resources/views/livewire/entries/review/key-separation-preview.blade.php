@@ -7,8 +7,8 @@
         <dt>{{ __('Keys remaining on the saved translation key') }}</dt>
         <dd>{{ implode(', ', array_map(fn ($id) => '#'.$id, $separation['remaining_owner_ids'])) }}</dd>
     </dl>
-    <flux:table container:class="mt-3 max-h-64 overflow-auto">
-        <flux:table.columns>
+    <flux:table container:class="mt-3 max-h-64 overflow-auto app-table-scrollbar">
+        <flux:table.columns class="app-table-header-rounded">
             <flux:table.column>{{ __('translation-workbench.finding.finding') }}</flux:table.column>
             <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
             <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>

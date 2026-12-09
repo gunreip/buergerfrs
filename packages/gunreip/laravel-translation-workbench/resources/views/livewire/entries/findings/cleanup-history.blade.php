@@ -26,9 +26,9 @@
     </flux:callout>
 
     {{-- TableCleanup History --}}
-    <flux:table container:class="overflow-x-auto">
+    <flux:table container:class="overflow-x-auto app-table-scrollbar">
         {{-- Table Header Cleanup History --}}
-        <flux:table.columns>
+        <flux:table.columns class="app-table-header-rounded">
             {{-- Table Column Event --}}
             <flux:table.column class="w-24">
                 {{ __('translation-workbench.event.event') }}

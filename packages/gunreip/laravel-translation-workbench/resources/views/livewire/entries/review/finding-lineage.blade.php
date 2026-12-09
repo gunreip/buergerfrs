@@ -5,8 +5,8 @@
         @if (collect($findingLineage)->firstWhere('role', 'selected')['status'] === 'obsolete')
             <flux:callout.text>{{ __('Archived finding — read-only history. The source location below is historical and may no longer contain this expression.') }}</flux:callout.text>
         @endif
-        <flux:table container:class="mt-2 max-h-48 overflow-auto">
-            <flux:table.columns>
+        <flux:table container:class="mt-2 max-h-48 overflow-auto app-table-scrollbar">
+            <flux:table.columns class="app-table-header-rounded">
                 <flux:table.column>{{ __('Version / Finding') }}</flux:table.column>
                 <flux:table.column>{{ __('Source position') }}</flux:table.column>
                 <flux:table.column>{{ __('Key assignments') }}</flux:table.column>

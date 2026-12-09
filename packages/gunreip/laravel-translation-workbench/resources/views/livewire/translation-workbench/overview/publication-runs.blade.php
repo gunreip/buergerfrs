@@ -16,10 +16,10 @@
                 <flux:accordion.content>
                     <div class="max-h-64 overflow-auto">
                         {{-- Table --}}
-                        <flux:table container:class="max-h-80 overflow-x-auto rounded-t-lg">
+                        <flux:table container:class="max-h-80 overflow-x-auto app-table-scrollbar">
                             {{-- Table Header Row --}}
                             <flux:table.columns
-                                class="bg-white dark:bg-zinc-800"
+                                class="app-table-header-rounded"
                                 sticky
                             >
                                 {{-- Table Header Column Run / User --}}

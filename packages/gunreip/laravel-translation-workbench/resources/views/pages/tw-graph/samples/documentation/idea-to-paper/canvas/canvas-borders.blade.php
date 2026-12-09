@@ -32,8 +32,8 @@
             </flux:callout.heading>
             <div class="mt-4 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
                 {{-- Table --}}
-                <flux:table container:class="max-h-80">
-                    <flux:table.columns>
+                <flux:table container:class="max-h-80 app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column>{{ __('Prop') }}</flux:table.column>
                         <flux:table.column>{{ __('Default') }}</flux:table.column>
                         <flux:table.column>{{ __('Purpose') }}</flux:table.column>

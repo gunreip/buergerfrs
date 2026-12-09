@@ -40,8 +40,8 @@
                 </flux:select>
             </div>
             <div wire:loading.delay role="status"><flux:icon.loading class="size-4" />{{ __('Loading scan evidence') }}</div>
-            <flux:table>
-                <flux:table.columns><flux:table.column>{{ __('Key / Source text') }}</flux:table.column><flux:table.column>{{ __('Result') }}</flux:table.column><flux:table.column>{{ __('Occurrences') }}</flux:table.column><flux:table.column>{{ __('Published locales') }}</flux:table.column><flux:table.column>{{ __('translation-workbench.details.details') }}</flux:table.column></flux:table.columns>
+            <flux:table container:class="app-table-scrollbar">
+                <flux:table.columns class="app-table-header-rounded"><flux:table.column>{{ __('Key / Source text') }}</flux:table.column><flux:table.column>{{ __('Result') }}</flux:table.column><flux:table.column>{{ __('Occurrences') }}</flux:table.column><flux:table.column>{{ __('Published locales') }}</flux:table.column><flux:table.column>{{ __('translation-workbench.details.details') }}</flux:table.column></flux:table.columns>
                 <flux:table.rows>
                     @forelse ($groups as $group)
                         <flux:table.row wire:key="current-scan-{{ $group['id'] }}">
@@ -66,8 +66,8 @@
                         'key_review'=>__('Clarify key structure or missing exact source-language evidence. Do not rename or create a translation automatically.'),
                         default=>__('Resolve the expression or its supplied values before creating a translation task. No literal is guessed.'),
                     } }}</flux:callout.text>
-                    <flux:table container:class="mt-3 overflow-auto">
-                        <flux:table.columns><flux:table.column>{{ __('Source location') }}</flux:table.column><flux:table.column>{{ __('Raw expression') }}</flux:table.column><flux:table.column>{{ __('Evidence / Suggested key') }}</flux:table.column></flux:table.columns>
+                    <flux:table container:class="mt-3 overflow-auto app-table-scrollbar">
+                        <flux:table.columns class="app-table-header-rounded"><flux:table.column>{{ __('Source location') }}</flux:table.column><flux:table.column>{{ __('Raw expression') }}</flux:table.column><flux:table.column>{{ __('Evidence / Suggested key') }}</flux:table.column></flux:table.columns>
                         <flux:table.rows>@foreach ($sources as $source)<flux:table.row>
                             <flux:table.cell class="whitespace-normal break-all"><code>{{ $source['source_path'] }}:{{ $source['source_line'] }}:{{ $source['source_column'] }}</code></flux:table.cell>
                             <flux:table.cell class="max-w-lg whitespace-pre-wrap break-words"><code>{{ $source['raw_expression'] }}</code></flux:table.cell>
@@ -75,8 +75,8 @@
                         </flux:table.row>@endforeach</flux:table.rows>
                     </flux:table>
                     <flux:pagination :paginator="$sources" />
-                    <flux:table container:class="mt-3 overflow-auto">
-                        <flux:table.columns><flux:table.column>{{ __('Locale') }}</flux:table.column><flux:table.column>{{ __('translation-workbench.language.language_file') }}</flux:table.column><flux:table.column>{{ __('Published value') }}</flux:table.column></flux:table.columns>
+                    <flux:table container:class="mt-3 overflow-auto app-table-scrollbar">
+                        <flux:table.columns class="app-table-header-rounded"><flux:table.column>{{ __('Locale') }}</flux:table.column><flux:table.column>{{ __('translation-workbench.language.language_file') }}</flux:table.column><flux:table.column>{{ __('Published value') }}</flux:table.column></flux:table.columns>
                         <flux:table.rows>@forelse ($detail['values'] as $locale=>$value)<flux:table.row>
                             <flux:table.cell><span class="inline-flex items-center gap-2"><x-ui.locale.flag :locale="$locale" />{{ $locale }}</span></flux:table.cell><flux:table.cell><code>{{ $value['path'] }}</code></flux:table.cell><flux:table.cell class="whitespace-pre-wrap break-words">{{ $value['value'] }}</flux:table.cell>
                         </flux:table.row>@empty<flux:table.row><flux:table.cell colspan="3">{{ __('No exact published values in the checked files.') }}</flux:table.cell></flux:table.row>@endforelse</flux:table.rows>

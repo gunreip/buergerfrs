@@ -55,9 +55,9 @@
             @endif
             @if ($baselineCorrection['conflicts'])
                 <div class="overflow-x-auto rounded rounded-t-lg">
-                    <flux:table container:class="max-h-64">
+                    <flux:table container:class="max-h-64 app-table-scrollbar">
                         <flux:table.columns
-                            class="rounded rounded-t-lg bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             <flux:table.column>{{ __('Existing key') }}</flux:table.column>

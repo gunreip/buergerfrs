@@ -125,9 +125,9 @@
         </div>
 
         <div class="min-h-0 flex-1">
-            <flux:table container:class="max-h-full overflow-auto">
+            <flux:table container:class="max-h-full overflow-auto app-table-scrollbar">
                 <flux:table.columns
-                    class="rounded-t-lg bg-white dark:bg-zinc-800"
+                    class="app-table-header-rounded"
                     sticky
                 >
                     <flux:table.column class="w-20 rounded-tl-lg">{{ __('Include') }}</flux:table.column>

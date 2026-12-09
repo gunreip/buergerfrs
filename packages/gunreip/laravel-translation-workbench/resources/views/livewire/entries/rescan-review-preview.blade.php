@@ -27,8 +27,8 @@
                         wire:model.live.debounce.300ms="rescanSearch"
                         :label="__('Search source path')"
                     />
-                    <flux:table container:class="mt-3 overflow-auto">
-                        <flux:table.columns>
+                    <flux:table container:class="mt-3 overflow-auto app-table-scrollbar">
+                        <flux:table.columns class="app-table-header-rounded">
                             <flux:table.column>{{ __('translation-workbench.literal.source_file') }}</flux:table.column>
                             <flux:table.column>{{ __('Questions') }}</flux:table.column>
                             <flux:table.column>{{ __('Preserved findings') }}</flux:table.column>
@@ -71,8 +71,8 @@
                             <flux:callout.text>
                                 {{ __('These finding IDs belong to the isolated generation and must not be used as IDs of the existing Workbench database.') }}
                             </flux:callout.text>
-                            <flux:table container:class="mt-3 overflow-auto">
-                                <flux:table.columns>
+                            <flux:table container:class="mt-3 overflow-auto app-table-scrollbar">
+                                <flux:table.columns class="app-table-header-rounded">
                                     <flux:table.column>{{ __('Line / Column') }}</flux:table.column>
                                     <flux:table.column>{{ __('Raw expression') }}</flux:table.column>
                                     <flux:table.column>{{ __('Review reason') }}</flux:table.column>
@@ -132,8 +132,8 @@
                                                                         <code>{{ $listEvidence['path'] }}:{{ $listEvidence['line'] }}</code>
                                                                     </flux:text>
                                                                     <div class="mt-2 max-h-64 overflow-auto">
-                                                                        <flux:table>
-                                                                            <flux:table.columns>
+                                                                        <flux:table container:class="app-table-scrollbar">
+                                                                            <flux:table.columns class="app-table-header-rounded">
                                                                                 <flux:table.column>
                                                                                     {{ __('Option key') }}
                                                                                 </flux:table.column>

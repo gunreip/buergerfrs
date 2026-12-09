@@ -19,8 +19,8 @@
             icon="list-bullet"
         >
             <flux:callout.heading>{{ __('Suggested sequence') }}</flux:callout.heading>
-            <flux:table class="mt-3">
-                <flux:table.columns>
+            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                <flux:table.columns class="app-table-header-rounded">
                     <flux:table.column>#</flux:table.column>
                     <flux:table.column>Example</flux:table.column>
                     <flux:table.column>Status</flux:table.column>
@@ -193,9 +193,9 @@
             <flux:callout color="indigo">
                 <flux:callout.heading icon="variable">{{ __('Props and connections') }}</flux:callout.heading>
                 <div class="mt-3 min-w-0 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
-                    <flux:table container:class="max-h-80">
+                    <flux:table container:class="max-h-80 app-table-scrollbar">
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-900"
+                            class="dark:[&>tr>th]:bg-zinc-900 app-table-header-rounded"
                             sticky
                         >
                             <flux:table.column>{{ __('Prop / anchor') }}</flux:table.column>

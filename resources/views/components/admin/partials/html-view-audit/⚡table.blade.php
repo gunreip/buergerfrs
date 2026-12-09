@@ -16,10 +16,10 @@
         <div class="overflow-hidden rounded-t-lg">
 
             {{-- Table part --}}
-            <flux:table class="w-full">
+            <flux:table container:class="app-table-scrollbar" class="w-full">
 
                 {{-- Table columns --}}
-                <flux:table.columns class="bg-zinc-800 text-zinc-400">
+                <flux:table.columns class="[&>tr>th]:bg-zinc-800 text-zinc-400 app-table-header-rounded">
 
                     {{-- Column ID --}}
                     <flux:table.column

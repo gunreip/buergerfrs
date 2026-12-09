@@ -8,8 +8,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="red" icon="book-open-check">
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -75,8 +75,8 @@
                 <flux:accordion.heading>inputs[]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('At least two parallel horizontal inputs; each input owns its key, anchor and optional color.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -108,8 +108,8 @@
                             <flux:accordion.heading>inputs[].anchor</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -153,8 +153,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="amber" icon="cable">
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>

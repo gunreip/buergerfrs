@@ -26,9 +26,9 @@
     </flux:field>
 
     {{-- Table of Scanner Runs --}}
-    <flux:table>
+    <flux:table container:class="app-table-scrollbar">
         {{-- Table of Scanner Runs Header Row --}}
-        <flux:table.columns>
+        <flux:table.columns class="app-table-header-rounded">
             {{-- Table of Scanner Runs Command --}}
             <flux:table.column>{{ __('Command') }}</flux:table.column>
             {{-- Table of Scanner Runs Generated At --}}

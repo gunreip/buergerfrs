@@ -131,10 +131,10 @@
                 </div>
                 {{-- Table of shared findings: --}}
                 <flux:checkbox.group>
-                    <flux:table container:class="max-h-120 overflow-x-auto rounded-t-lg">
+                    <flux:table container:class="max-h-120 overflow-x-auto app-table-scrollbar">
                         {{-- Table Header --}}
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             {{-- Table HeaderColumn Finding --}}

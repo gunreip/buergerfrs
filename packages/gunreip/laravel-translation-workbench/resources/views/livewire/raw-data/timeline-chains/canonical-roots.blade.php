@@ -72,9 +72,9 @@
                                 </flux:text>
                             </div>
 
-                            <flux:table container:class="overflow-auto">
+                            <flux:table container:class="overflow-auto app-table-scrollbar">
                                 <flux:table.columns
-                                    class="bg-white dark:bg-zinc-800"
+                                    class="app-table-header-rounded"
                                     sticky
                                 >
                                     <flux:table.column class="w-24">

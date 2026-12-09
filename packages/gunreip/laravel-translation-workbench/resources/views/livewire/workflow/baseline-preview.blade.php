@@ -206,10 +206,10 @@
                                 </flux:callout.text>
                                 @if ($selected['blocked_sources'] ?? [])
                                     <div class="overflow-x-auto rounded rounded-t-lg">
-                                        <flux:table container:class="max-h-80 overflow-auto rounded rounded-t-lg">
+                                        <flux:table container:class="max-h-80 overflow-auto app-table-scrollbar">
                                             {{-- Table Header --}}
                                             <flux:table.columns
-                                                class="bg-white dark:bg-zinc-800"
+                                                class="app-table-header-rounded"
                                                 sticky
                                             >
                                                 {{-- Sequence Number --}}
@@ -417,10 +417,10 @@
                                 </flux:toggle>
                             </flux:callout.text>
                             <div class="overflow-x-auto rounded rounded-t-lg">
-                                <flux:table container:class="max-h-120">
+                                <flux:table container:class="max-h-120 app-table-scrollbar">
                                     {{-- Header/Columns --}}
                                     <flux:table.columns
-                                        class="bg-white dark:bg-zinc-800"
+                                        class="app-table-header-rounded"
                                         sticky
                                     >
                                         {{-- Sequence Number --}}

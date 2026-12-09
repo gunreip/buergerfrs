@@ -126,8 +126,8 @@
             </flux:callout.text>
 
             <div class="mt-3 overflow-x-auto rounded-md">
-                <flux:table class="min-w-[96rem] table-fixed">
-                    <flux:table.columns sticky>
+                <flux:table container:class="app-table-scrollbar" class="min-w-[96rem] table-fixed">
+                    <flux:table.columns class="app-table-header-rounded" sticky>
                         <flux:table.column class="w-12 text-center">#</flux:table.column>
                         <flux:table.column class="w-36">{{ __('ui.state.state') }}</flux:table.column>
                         <flux:table.column class="w-44">{{ __('ui.table.headers.decision') }}</flux:table.column>

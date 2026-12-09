@@ -1,11 +1,11 @@
 {{-- resources/views/components/admin/partials/translation-lang-ballast/table/⚡table-action-files.blade.php --}}
 
 {{-- Translation-Lang-Ballast Table Action Files --}}
-<flux:table container:class="app-table">
+<flux:table container:class="app-table app-table-scrollbar">
 
     {{-- Translation-Lang-Ballast-Header Row --}}
     <flux:table.columns
-        class="bg-zinc-800 text-zinc-400"
+        class="[&>tr>th]:bg-zinc-800 text-zinc-400 app-table-header-rounded"
         sticky
     >
         {{-- Table-Header Sequence-Number --}}

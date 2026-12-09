@@ -30,8 +30,8 @@
                         @endif
                         @if ($baselineProposedChanges['issues'])
                             <div class="max-h-64 overflow-auto">
-                                <flux:table>
-                                    <flux:table.columns>
+                                <flux:table container:class="app-table-scrollbar">
+                                    <flux:table.columns class="app-table-header-rounded">
                                         <flux:table.column>{{ __('Kind') }}</flux:table.column>
                                         <flux:table.column>{{ __('File') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.table.header.reason') }}</flux:table.column>
@@ -72,8 +72,8 @@
                             <flux:callout.heading>{{ __('Proposed key arguments') }}</flux:callout.heading>
                             <flux:callout.text>{{ __('Only the captured key arguments would change. Other arguments and surrounding code are preserved. Finding IDs refer to the saved baseline.') }}</flux:callout.text>
                             <div class="max-h-80 overflow-auto">
-                                <flux:table>
-                                    <flux:table.columns>
+                                <flux:table container:class="app-table-scrollbar">
+                                    <flux:table.columns class="app-table-header-rounded">
                                         <flux:table.column>{{ __('translation-workbench.finding.finding') }}</flux:table.column>
                                         <flux:table.column>{{ __('Line / byte column') }}</flux:table.column>
                                         <flux:table.column>{{ __('Before') }}</flux:table.column>

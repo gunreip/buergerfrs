@@ -8,7 +8,7 @@
 </div>
 
 {{-- Table Findings --}}
-<flux:table container:class="mt-4 overflow-x-auto">
+<flux:table container:class="mt-4 overflow-x-auto app-table-scrollbar">
     @php
         $bulkSelectedLiteral = $bulkEqualizeContext['normalized_literal'] ?? null;
     @endphp

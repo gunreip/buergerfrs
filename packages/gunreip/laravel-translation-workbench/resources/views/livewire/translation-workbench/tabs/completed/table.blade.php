@@ -3,10 +3,10 @@
         {{ __('Findings') }} · {{ $sourceReplacementTasks->total() }}
     </flux:callout.heading> --}}
     {{-- Table Completed --}}
-    <flux:table container:class="max-h-120 overflow-auto rounded-t-lg">
+    <flux:table container:class="max-h-120 overflow-auto app-table-scrollbar">
         {{-- Table Header Columns --}}
         <flux:table.columns
-            class="bg-white dark:bg-zinc-800"
+            class="app-table-header-rounded"
             sticky
         >
             {{-- Table Header Column Finding ID --}}

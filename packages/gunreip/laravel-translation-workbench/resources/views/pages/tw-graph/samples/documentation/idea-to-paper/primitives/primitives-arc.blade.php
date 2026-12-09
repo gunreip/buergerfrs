@@ -186,8 +186,8 @@
                     {{ __('Arc props') }}
                 </flux:callout.heading>
                 <div class="mt-3 min-w-0 overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700">
-                    <flux:table container:class="max-h-80">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="max-h-80 app-table-scrollbar">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop') }}</flux:table.column>
                             <flux:table.column>{{ __('Default') }}</flux:table.column>
                             <flux:table.column>{{ __('Purpose') }}</flux:table.column>

@@ -10,8 +10,8 @@
             </flux:callout.text>
             @if ($openValues['state'] === 'verified')
                 <flux:callout.text>{{ __('Affected locale values') }}: {{ $openValues['values'] }}</flux:callout.text>
-                <flux:table container:class="max-h-96 overflow-auto">
-                    <flux:table.columns>
+                <flux:table container:class="max-h-96 overflow-auto app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                         <flux:table.column>{{ __('translation-workbench.locales.locales') }}</flux:table.column>
                         <flux:table.column>{{ __('Open question') }}</flux:table.column>

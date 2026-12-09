@@ -70,9 +70,9 @@
             </flux:callout.text>
 
             <div class="mt-3 overflow-x-auto rounded-md border border-zinc-200 dark:border-zinc-700">
-                <flux:table>
+                <flux:table container:class="app-table-scrollbar">
                     <flux:table.columns
-                        class="bg-white dark:bg-zinc-800"
+                        class="app-table-header-rounded"
                         sticky
                     >
                         <flux:table.column class="w-12 text-center">#</flux:table.column>

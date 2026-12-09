@@ -163,8 +163,8 @@
                         </flux:callout.text>
                     </flux:callout>
                 @else
-                    <flux:table class="mt-4 table-fixed">
-                        <flux:table.columns>
+                    <flux:table container:class="app-table-scrollbar" class="mt-4 table-fixed">
+                        <flux:table.columns class="app-table-header-rounded">
                             <flux:table.column class="w-[28%]">{{ __('ui.value.value-key') }}</flux:table.column>
                             <flux:table.column class="w-[28%]">
                                 <span class="inline-flex items-center gap-2">

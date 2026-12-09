@@ -4,9 +4,9 @@
 @endphp
 <flux:checkbox.group>
     {{-- Table Publications --}}
-    <flux:table container:class="max-h-[100vh] overflow-x-auto rounded-t-lg">
+    <flux:table container:class="max-h-[100vh] overflow-x-auto app-table-scrollbar">
         {{-- Table Header --}}
-        <flux:table.columns class="bg-white dark:bg-zinc-800">
+        <flux:table.columns class="app-table-header-rounded">
             {{-- Column Key --}}
             <flux:table.column
                 class="tabular-nums"

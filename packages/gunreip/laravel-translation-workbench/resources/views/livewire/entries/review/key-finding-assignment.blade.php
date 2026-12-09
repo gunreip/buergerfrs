@@ -122,8 +122,8 @@
                                     {{ __('Review evidence (:count operations)', ['count' => count($choice['review_evidence'])]) }}
                                 </flux:accordion.heading>
                                 <flux:accordion.content>
-                                    <flux:table container:class="max-h-64 overflow-auto">
-                                        <flux:table.columns>
+                                    <flux:table container:class="max-h-64 overflow-auto app-table-scrollbar">
+                                        <flux:table.columns class="app-table-header-rounded">
                                             <flux:table.column>{{ __('translation-workbench.tabs.review') }}</flux:table.column>
                                             <flux:table.column>{{ __('Scope') }}</flux:table.column>
                                             <flux:table.column>{{ __('ui.table.headers.decision') }}</flux:table.column>

@@ -8,9 +8,9 @@
     </flux:callout.text>
 
     {{-- Table of preserved findings: --}}
-    <flux:table container:class="max-h-120 overflow-auto rounded-t-lg">
+    <flux:table container:class="max-h-120 overflow-auto app-table-scrollbar">
         {{-- Table Header --}}
-        <flux:table.columns class="bg-white dark:bg-zinc-800">
+        <flux:table.columns class="app-table-header-rounded">
             {{-- Table Header Column Finding --}}
             <flux:table.column>
                 <flux:callout.heading>

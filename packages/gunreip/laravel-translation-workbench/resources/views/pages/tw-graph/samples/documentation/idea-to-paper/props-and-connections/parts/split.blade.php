@@ -7,8 +7,8 @@
     </flux:callout>
     <flux:callout color="indigo" icon="variable" class="min-w-0">
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
-        <flux:table>
-            <flux:table.columns>
+        <flux:table container:class="app-table-scrollbar">
+            <flux:table.columns class="app-table-header-rounded">
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default') }}</flux:table.column>
@@ -78,8 +78,8 @@
             <flux:accordion.item>
                 <flux:accordion.heading>outputs[]</flux:accordion.heading>
                 <flux:accordion.content>
-                    <flux:table>
-            <flux:table.columns>
+                    <flux:table container:class="app-table-scrollbar">
+            <flux:table.columns class="app-table-header-rounded">
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default') }}</flux:table.column>
@@ -152,8 +152,8 @@
     </flux:callout>
     <flux:callout color="indigo" icon="variable" class="min-w-0">
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
-        <flux:table>
-            <flux:table.columns>
+        <flux:table container:class="app-table-scrollbar">
+            <flux:table.columns class="app-table-header-rounded">
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default') }}</flux:table.column>

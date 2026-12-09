@@ -8,8 +8,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="red" icon="book-open-check">
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -74,8 +74,8 @@
                 <flux:accordion.heading>parts[]</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Sequential parts. Unsupported types do not render. This wrapper does not forward every public part prop: bridgeLabel, lineJumps and returnTo are not forwarded.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -119,8 +119,8 @@
                             <flux:accordion.heading>parts[].anchorStart</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -147,8 +147,8 @@
                             <flux:accordion.heading>{{ __('parts[] — type=start') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Fields forwarded only for type=start. Defaults resolve against the chain before the individual part.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -235,8 +235,8 @@
                                         <flux:accordion.heading>parts[].nodeImage</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Image at the endpoint. A nonempty source/src is required.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -287,8 +287,8 @@
                                         <flux:accordion.heading>parts[].nodeLabelLeft</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -381,8 +381,8 @@
                                         <flux:accordion.heading>parts[].nodeLabelRight</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -475,8 +475,8 @@
                                         <flux:accordion.heading>parts[].startLabel</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this start label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -560,8 +560,8 @@
                             <flux:accordion.heading>{{ __('parts[] — type=sideways') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Fields forwarded only for type=sideways. Defaults resolve against the chain before the individual part.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -648,8 +648,8 @@
                                         <flux:accordion.heading>parts[].nodeImage</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Image at the endpoint. A nonempty source/src is required.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -700,8 +700,8 @@
                                         <flux:accordion.heading>parts[].nodeLabelLeft</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -794,8 +794,8 @@
                                         <flux:accordion.heading>parts[].nodeLabelRight</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -891,8 +891,8 @@
                             <flux:accordion.heading>{{ __('parts[] — type=end') }}</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Fields forwarded only for type=end. Defaults resolve against the chain before the individual part.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -949,8 +949,8 @@
                                         <flux:accordion.heading>parts[].endLabel</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this end label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1049,8 +1049,8 @@
                 <flux:accordion.heading>anchor-start</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -1090,8 +1090,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="amber" icon="cable">
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>

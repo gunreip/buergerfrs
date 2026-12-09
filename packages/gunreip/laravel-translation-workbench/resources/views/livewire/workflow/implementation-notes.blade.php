@@ -155,8 +155,8 @@
         <flux:accordion.item>
             <flux:accordion.heading>{{ __('Compare the plan with the implementation') }}</flux:accordion.heading>
             <flux:accordion.content>
-                <flux:table container:class="overflow-x-auto">
-                    <flux:table.columns>
+                <flux:table container:class="overflow-x-auto app-table-scrollbar">
+                    <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column>{{ __('Graph section / original plan') }}</flux:table.column>
                         <flux:table.column>{{ __('Implementation / difference') }}</flux:table.column>
                         <flux:table.column>{{ __('Status / evidence') }}</flux:table.column>

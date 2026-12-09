@@ -66,10 +66,10 @@
         icon="equal-approximately"
     >
         {{-- Table Confirm / Resume Selected Source Replacements  --}}
-        <flux:table container:class="mt-3 max-h-96 overflow-auto rounded-t-lg">
+        <flux:table container:class="mt-3 max-h-96 overflow-auto app-table-scrollbar">
             {{-- Table Header Columns --}}
             <flux:table.columns
-                class="bg-white dark:bg-zinc-800"
+                class="app-table-header-rounded"
                 sticky
             >
                 {{-- Table Header Column Source File --}}

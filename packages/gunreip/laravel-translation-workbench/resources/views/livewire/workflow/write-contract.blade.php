@@ -260,9 +260,9 @@
             {{ __('This contract specifies the next implementation steps. Route role protection is already active; scalar and dynamic option authorization are implemented, while other action boundaries, revision checks and scoped system permissions remain open. Existing Admin or Super-Admin roles remain the basis; no new roles or command options are introduced here.') }}
         </flux:callout.text>
         {{-- Table --}}
-        <flux:table container:class="mt-3 max-h-[100vh] overflow-x-auto rounded-t-lg">
+        <flux:table container:class="mt-3 max-h-[100vh] overflow-x-auto app-table-scrollbar">
             {{-- Table Header --}}
-            <flux:table.columns class="bg-white dark:bg-zinc-800">
+            <flux:table.columns class="app-table-header-rounded">
                 {{-- Table Header Caller --}}
                 <flux:table.column>
                     <flux:callout.heading class="pl-3">
@@ -419,9 +419,9 @@
             {{ __('Three current models must converge: Legacy translation_* tables, older package entries/values/occurrences, and Foundation. Foundation becomes authoritative only after reconciliation and verified cutover. Current entry points below are migration starting points, not an exhaustive list of every helper or external job.') }}
         </flux:callout.text>
         {{-- TODO: Table Formatting Guidelines --}}
-        <flux:table container:class="max-h-[100vh] overflow-x-auto rounded-t-lg">
+        <flux:table container:class="max-h-[100vh] overflow-x-auto app-table-scrollbar">
             {{-- Table Header --}}
-            <flux:table.columns class="bg-white dark:bg-zinc-800">
+            <flux:table.columns class="app-table-header-rounded">
                 {{-- Table Header Column 1 --}}
                 <flux:table.column>
                     <flux:callout.heading class="ml-3">
@@ -739,9 +739,9 @@
         </flux:callout.text>
 
         {{-- Table --}}
-        <flux:table container:class="max-h-[100vh] overflow-x-auto rounded-t-lg">
+        <flux:table container:class="max-h-[100vh] overflow-x-auto app-table-scrollbar">
             {{-- Table Header --}}
-            <flux:table.columns class="bg-white dark:bg-zinc-800">
+            <flux:table.columns class="app-table-header-rounded">
                 {{-- Column 1 --}}
                 <flux:table.column>
                     <flux:callout.heading class="ml-3">

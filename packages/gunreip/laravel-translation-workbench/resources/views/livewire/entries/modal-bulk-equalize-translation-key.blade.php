@@ -160,9 +160,9 @@
 
         {{-- Table of selected findings with their current and suggested translation keys --}}
         <div class="min-h-0 flex-1">
-            <flux:table container:class="max-h-96 overflow-auto">
+            <flux:table container:class="max-h-96 overflow-auto app-table-scrollbar">
                 <flux:table.columns
-                    class="rounded-t-lg bg-white dark:bg-zinc-800"
+                    class="app-table-header-rounded"
                     sticky
                 >
                     <flux:table.column class="rounded-tl-lg">{{ __('translation-workbench.finding.finding') }}</flux:table.column>

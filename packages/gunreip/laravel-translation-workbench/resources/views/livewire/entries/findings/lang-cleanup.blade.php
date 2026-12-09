@@ -78,9 +78,9 @@
         wire:target="{{ $langCleanupLoadingTargets }}"
     >
         {{-- Table for Lang Cleanup Candidates --}}
-        <flux:table container:class="overflow-x-auto">
+        <flux:table container:class="overflow-x-auto app-table-scrollbar">
             {{-- Table Header Columns --}}
-            <flux:table.columns>
+            <flux:table.columns class="app-table-header-rounded">
                 {{-- Column Header Cleanup Candidate Key --}}
                 <flux:table.column>
                     <span class="inline-flex items-center gap-1">

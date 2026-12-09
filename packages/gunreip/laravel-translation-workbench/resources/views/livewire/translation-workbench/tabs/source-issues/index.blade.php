@@ -44,9 +44,9 @@
         </flux:button.group>
     </div>
     {{-- Table --}}
-    <flux:table container:class="max-h120 rounded-t-lg overflow-auto">
+    <flux:table container:class="max-h-120 overflow-auto app-table-scrollbar">
         {{-- Table Header Columns --}}
-        <flux:table.columns class="bg-white dark:bg-zinc-800">
+        <flux:table.columns class="app-table-header-rounded">
             {{-- Table Header Column Finding and captured position --}}
             <flux:table.column>
                 <flux:callout.heading class="ml-2">

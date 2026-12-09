@@ -14,8 +14,8 @@
     </flux:callout>
 
     {{-- Table Shared Key Candidates --}}
-    <flux:table container:class="overflow-x-auto">
-        <flux:table.columns class="bg-white dark:bg-zinc-700">
+    <flux:table container:class="overflow-x-auto app-table-scrollbar">
+        <flux:table.columns class="dark:[&>tr>th]:bg-zinc-700 app-table-header-rounded">
             <flux:table.column class="w-24">
                 {{ __('Follow-up') }}
             </flux:table.column>

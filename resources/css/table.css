@@ -71,24 +71,51 @@ tr[data-flux-row]:hover>td[data-flux-cell]:not([class*="bg-"]) {
 | App Table Scrollbar
 |--------------------------------------------------------------------------
 |
-| Moves the vertical scrollbar of Flux table scroll containers to the
-| inline-end side so it does not visually overlap the table content.
+| Positioniert die vertikale Scrollbar außerhalb der Tabellenfläche,
+| ohne die ursprüngliche Tabellenbreite zu reduzieren.
 |
-| Use together with .app-table on the Flux table container.
+| Verwendung über container:class="app-table-scrollbar".
 |
 */
 
 .app-table-scrollbar {
-    scrollbar-gutter: stable;
-    @apply box-content w-full pr-2 -mr-3 overflow-y-scroll;
+    @apply -me-3;
+}
+
+.app-table-scrollbar>ui-table-scroll-area {
+    @apply pe-3;
+}
+
+.overflow-hidden>.app-table-scrollbar,
+.overflow-auto>.app-table-scrollbar,
+.overflow-x-auto>.app-table-scrollbar,
+.overflow-y-auto>.app-table-scrollbar {
+    @apply me-0;
 }
 
 /*
-| Some table wrappers use overflow-hidden for rounded corners.
-| This would clip the scrollbar when .app-table-scrollbar moves it outward.
+|--------------------------------------------------------------------------
+| App Table Rounded Header
+|--------------------------------------------------------------------------
+|
+| Rundet die äußeren Header-Zellen unabhängig vom Scroll-Container ab.
+|
+| Verwendung über class="app-table-header-rounded" auf flux:table.columns.
+|
 */
-.overflow-hidden:has(> .app-table-scrollbar) {
-    @apply overflow-visible;
+
+@layer components {
+    .app-table-header-rounded>tr>th {
+        @apply bg-white dark:bg-zinc-800;
+    }
+
+    .app-table-header-rounded>tr>th:first-child {
+        @apply rounded-tl-lg;
+    }
+
+    .app-table-header-rounded>tr>th:last-child {
+        @apply rounded-tr-lg;
+    }
 }
 
 .app-table--fixed {

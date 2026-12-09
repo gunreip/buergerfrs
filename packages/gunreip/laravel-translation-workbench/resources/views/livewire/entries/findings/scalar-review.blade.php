@@ -223,8 +223,8 @@
         <flux:pagination :paginator="$paginator" />
     @endif
 
-    <flux:table container:class="overflow-x-auto">
-        <flux:table.columns>
+    <flux:table container:class="overflow-x-auto app-table-scrollbar">
+        <flux:table.columns class="app-table-header-rounded">
             <flux:table.column
                 class="w-24"
                 sortable

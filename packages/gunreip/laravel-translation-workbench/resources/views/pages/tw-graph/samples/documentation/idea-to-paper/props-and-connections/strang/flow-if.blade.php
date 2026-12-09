@@ -8,8 +8,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="red" icon="book-open-check">
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -190,8 +190,8 @@
                 <flux:accordion.heading>anchor-start</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -218,8 +218,8 @@
                 <flux:accordion.heading>if-end</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Options accepted for this action label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -305,8 +305,8 @@
                             <flux:accordion.heading>if-end.lineJumps[]</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Explicit line crossings. Multiple jumps are allowed; DEV reports missing targets, invalid intersections and overlapping jumps.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -342,8 +342,8 @@
                 <flux:accordion.heading>node-labels</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Node labels at the decision/step endpoint. The end wrapper is optional where supported.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -363,8 +363,8 @@
                             <flux:accordion.heading>node-labels.end</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Endpoint annotation slots. Each side contains its own text-label array.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -390,8 +390,8 @@
                                         <flux:accordion.heading>node-labels.end.left</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -484,8 +484,8 @@
                                         <flux:accordion.heading>node-labels.end.right</flux:accordion.heading>
                                         <flux:accordion.content>
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                                            <flux:table class="mt-3">
-                                                <flux:table.columns sticky>
+                                            <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                                <flux:table.columns class="app-table-header-rounded" sticky>
                                                     <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -584,8 +584,8 @@
                 <flux:accordion.heading>condition-label</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Options accepted for this step label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -672,8 +672,8 @@
                 <flux:accordion.heading>if-start</flux:accordion.heading>
                 <flux:accordion.content>
                     <flux:text>{{ __('Options accepted for this action label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
-                    <flux:table class="mt-3">
-                        <flux:table.columns sticky>
+                    <flux:table container:class="app-table-scrollbar" class="mt-3">
+                        <flux:table.columns class="app-table-header-rounded" sticky>
                             <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -747,8 +747,8 @@
                             <flux:accordion.heading>if-start.lineJumps[]</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Explicit line crossings. Multiple jumps are allowed; DEV reports missing targets, invalid intersections and overlapping jumps.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -781,8 +781,8 @@
                             <flux:accordion.heading>if-start.stemLineJumps[]</flux:accordion.heading>
                             <flux:accordion.content>
                                 <flux:text>{{ __('Explicit line crossings. Multiple jumps are allowed; DEV reports missing targets, invalid intersections and overlapping jumps.') }}</flux:text>
-                                <flux:table class="mt-3">
-                                    <flux:table.columns sticky>
+                                <flux:table container:class="app-table-scrollbar" class="mt-3">
+                                    <flux:table.columns class="app-table-header-rounded" sticky>
                                         <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
@@ -829,8 +829,8 @@
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="amber" icon="cable">
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
-        <flux:table class="mt-3">
-            <flux:table.columns sticky>
+        <flux:table container:class="app-table-scrollbar" class="mt-3">
+            <flux:table.columns class="app-table-header-rounded" sticky>
                 <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>

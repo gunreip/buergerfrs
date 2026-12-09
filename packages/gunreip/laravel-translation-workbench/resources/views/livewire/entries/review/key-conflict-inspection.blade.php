@@ -166,9 +166,9 @@
                         @endif
                     </flux:callout>
                 @endif
-                <flux:table container:class="mt-2 max-h-64 overflow-auto rounded rounded-t-lg">
+                <flux:table container:class="mt-2 max-h-64 overflow-auto app-table-scrollbar">
                     <flux:table.columns
-                        class="rounded rounded-t-lg bg-white dark:bg-zinc-800"
+                        class="app-table-header-rounded"
                         stick
                     >
                         {{-- Sequence Number --}}
@@ -257,9 +257,9 @@
                     </span>
                 </flux:callout.heading>
                 <div class="max-h-64 overflow-auto rounded-lg">
-                    <flux:table container:class="max-h-64 rounded rounded-t-lg">
+                    <flux:table container:class="max-h-64 app-table-scrollbar">
                         <flux:table.columns
-                            class="rounded rounded-t-lg bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             {{-- Sequential Number --}}
@@ -380,9 +380,9 @@
                     </flux:callout.heading>
                 </flux:heading>
                 <div class="max-h-64 overflow-auto rounded-lg">
-                    <flux:table container:class="max-h-64 rounded rounded-t-lg">
+                    <flux:table container:class="max-h-64 app-table-scrollbar">
                         <flux:table.columns
-                            class="bg-white dark:bg-zinc-800"
+                            class="app-table-header-rounded"
                             sticky
                         >
                             {{-- Sequential Number --}}

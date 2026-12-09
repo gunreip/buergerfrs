@@ -274,10 +274,10 @@
                 <flux:callout.text>
                     @if ($blockingFindings->isNotEmpty())
                         {{-- Table Blocking Key Usage --}}
-                        <flux:table container:class="max-h-80">
+                        <flux:table container:class="max-h-80 app-table-scrollbar">
                             {{-- Table Header Blocking Key Usage --}}
                             <flux:table.columns
-                                class="bg-white dark:bg-zinc-700"
+                                class="dark:[&>tr>th]:bg-zinc-700 app-table-header-rounded"
                                 sticky
                             >
                                 <flux:table.column class="w-24">{{ __('translation-workbench.finding.finding') }}</flux:table.column>

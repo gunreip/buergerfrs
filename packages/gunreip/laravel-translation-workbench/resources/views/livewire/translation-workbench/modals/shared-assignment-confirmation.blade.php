@@ -39,9 +39,9 @@
                 icon="key"
             >
                 {{-- Table --}}
-                <flux:table container:class="max-h-120 overflow-x-auto rounded-t-lg mt-3">
+                <flux:table container:class="max-h-120 overflow-x-auto mt-3 app-table-scrollbar">
                     {{-- Table Header --}}
-                    <flux:table.columns class="bg-white dark:bg-zinc-800">
+                    <flux:table.columns class="app-table-header-rounded">
                         {{-- Column Finding --}}
                         <flux:table.column align="center">
                             <flux:tooltip

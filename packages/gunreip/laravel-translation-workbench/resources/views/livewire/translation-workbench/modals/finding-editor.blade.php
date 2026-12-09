@@ -1425,10 +1425,10 @@
                             <flux:accordion.content>
                                 @if ($linkedFindings)
                                     {{-- Table --}}
-                                    <flux:table container:class="max-h-80 overflow-x-auto rounded-t-lg mt-2">
+                                    <flux:table container:class="max-h-80 overflow-x-auto mt-2 app-table-scrollbar">
                                         {{-- Table Header --}}
                                         <flux:table.columns
-                                            class="bg-white dark:bg-zinc-800"
+                                            class="app-table-header-rounded"
                                             sticky
                                         >
                                             {{-- Finding ID --}}
@@ -1541,9 +1541,9 @@
                             </flux:accordion.heading>
 
                             <flux:accordion.content>
-                                <flux:table container:class="mt-2 max-h-80 overflow-x-auto rounded-t-lg">
+                                <flux:table container:class="mt-2 max-h-80 overflow-x-auto app-table-scrollbar">
                                     <flux:table.columns
-                                        class="bg-white dark:bg-zinc-800"
+                                        class="app-table-header-rounded"
                                         sticky
                                     >
                                         {{-- Table Header Column Predecessor --}}

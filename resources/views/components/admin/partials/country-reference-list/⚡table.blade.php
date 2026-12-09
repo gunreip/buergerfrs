@@ -9,8 +9,8 @@
 
     <div class="mx-auto max-w-full">
         <div class="overflow-hidden rounded-t-lg">
-            <flux:table>
-                <flux:table.columns class="bg-zinc-800 text-zinc-400">
+            <flux:table container:class="app-table-scrollbar">
+                <flux:table.columns class="[&>tr>th]:bg-zinc-800 text-zinc-400 app-table-header-rounded">
                     <flux:table.column
                         sortable
                         wire:click="sortBy('id')"

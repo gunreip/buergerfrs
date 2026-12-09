@@ -15,8 +15,8 @@
                     <flux:accordion.item expanded>
                         <flux:accordion.heading>{{ __('Key records and affected findings') }}</flux:accordion.heading>
                         <flux:accordion.content>
-                            <flux:table container:class="max-h-80 overflow-auto">
-                                <flux:table.columns>
+                            <flux:table container:class="max-h-80 overflow-auto app-table-scrollbar">
+                                <flux:table.columns class="app-table-header-rounded">
                                     <flux:table.column>{{ __('Key / Suggested key') }}</flux:table.column>
                                     <flux:table.column>{{ __('Finding / Source') }}</flux:table.column>
                                     <flux:table.column>{{ __('Original literal') }}</flux:table.column>
@@ -48,8 +48,8 @@
                         <flux:accordion.heading>{{ __('Stored translations and review history') }}</flux:accordion.heading>
                         <flux:accordion.content>
                             <flux:text>{{ __('These shared translations belong to the translation key, not to the original literal. They remain unchanged during consolidation.') }}</flux:text>
-                            <flux:table container:class="max-h-64 overflow-auto">
-                                <flux:table.columns><flux:table.column>{{ __('Locale / Status') }}</flux:table.column><flux:table.column>{{ __('Value') }}</flux:table.column></flux:table.columns>
+                            <flux:table container:class="max-h-64 overflow-auto app-table-scrollbar">
+                                <flux:table.columns class="app-table-header-rounded"><flux:table.column>{{ __('Locale / Status') }}</flux:table.column><flux:table.column>{{ __('Value') }}</flux:table.column></flux:table.columns>
                                 <flux:table.rows>
                                     @foreach ($keyOwnershipPlan['values'] as $value)
                                         <flux:table.row><flux:table.cell>{{ $value['locale'] }} · {{ $value['status'] }} @if ($value['locale'] === ($keyOwnershipPlan['source_locale'] ?? 'en')) · {{ __('Source translation') }} @endif</flux:table.cell><flux:table.cell class="whitespace-pre-wrap">{{ $value['value'] }}</flux:table.cell></flux:table.row>
@@ -58,8 +58,8 @@
                             </flux:table>
                             @if ($keyOwnershipPlan['own_values'])
                                 <flux:callout color="amber" class="mt-3"><flux:callout.text>{{ __('Owner-specific values prevent consolidation. Review these values first.') }}</flux:callout.text></flux:callout>
-                                <flux:table container:class="mt-3 max-h-64 overflow-auto">
-                                    <flux:table.columns><flux:table.column>{{ __('Key / Locale') }}</flux:table.column><flux:table.column>{{ __('Value') }}</flux:table.column></flux:table.columns>
+                                <flux:table container:class="mt-3 max-h-64 overflow-auto app-table-scrollbar">
+                                    <flux:table.columns class="app-table-header-rounded"><flux:table.column>{{ __('Key / Locale') }}</flux:table.column><flux:table.column>{{ __('Value') }}</flux:table.column></flux:table.columns>
                                     <flux:table.rows>
                                         @foreach ($keyOwnershipPlan['own_values'] as $value)
                                             <flux:table.row><flux:table.cell>#{{ $value['key_id'] }} · {{ $value['locale'] }}</flux:table.cell><flux:table.cell class="whitespace-pre-wrap">{{ $value['value'] ?? '—' }}</flux:table.cell></flux:table.row>

@@ -32,10 +32,10 @@
                 heading="{{ __('Review decision') }}"
             >
                 {{-- Table --}}
-                <flux:table container:class="max-h-96 overflow-auto rounded-t-lg">
+                <flux:table container:class="max-h-96 overflow-auto app-table-scrollbar">
                     {{-- Table Header Row --}}
                     <flux:table.columns
-                        class="bg-white dark:bg-zinc-800"
+                        class="app-table-header-rounded"
                         sticky
                     >
                         {{-- Table Header Column Revision --}}

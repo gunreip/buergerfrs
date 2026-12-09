@@ -77,10 +77,10 @@
                             </flux:toggle>
                         </div>
                         {{-- Table --}}
-                        <flux:table container:class="overflow-auto max-h-120 rounded-t-lg">
+                        <flux:table container:class="overflow-auto max-h-120 app-table-scrollbar">
                             {{-- Table Row Header Columns --}}
                             <flux:table.columns
-                                class="bg-white dark:bg-zinc-800"
+                                class="app-table-header-rounded"
                                 sticky
                             >
                                 {{-- Table Row Header Column Source Key  --}}

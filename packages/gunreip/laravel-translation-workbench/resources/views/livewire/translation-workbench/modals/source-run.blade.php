@@ -116,9 +116,9 @@
                     </flux:callout.text>
                     <div class="max-h-64 overflow-auto">
                         {{-- Table --}}
-                        <flux:table container:class="rounded-t-lg overflow-auto max-h-90">
+                        <flux:table container:class="overflow-auto max-h-90 app-table-scrollbar">
                             {{-- Table Header Row --}}
-                            <flux:table.columns class="bg-white dark:bg-zinc-800">
+                            <flux:table.columns class="app-table-header-rounded">
                                 {{-- Table Header Column Finding --}}
                                 <flux:table.column>
                                     <flux:callout.heading class="ml-2">
