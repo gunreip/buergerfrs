@@ -406,7 +406,11 @@
                 @if ($detail['state'] !== 'verified')
                     <flux:callout color="amber" :heading="$statusLabel($detail['state'])" />
                 @elseif ($mode === 'snapshot')
-                    <pre class="max-h-96 overflow-auto text-sm"><code>{{ $detail['snapshot'] }}</code></pre>
+                    <x-translation-workbench::ui.tw-graph.code-box
+                        :source="$detail['snapshot']"
+                        max-height="30rem"
+                        :aria-label="__('Complete archived file')"
+                    />
                 @elseif ($detail['rows'] === [])
                     <flux:text>{{ __('No differences in translation values.') }}</flux:text>
                 @else

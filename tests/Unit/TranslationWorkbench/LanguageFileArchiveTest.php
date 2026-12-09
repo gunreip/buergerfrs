@@ -28,7 +28,7 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
     $users->shouldReceive('find')->with(7)->andReturn(['name' => 'Archive Editor', 'avatar_url' => '/storage/avatars/editor.jpg']);
     app()->instance(WorkbenchUserSummary::class, $users);
 
-    $before = "<?php return ['obsolete' => '<old>', 'changed' => '0', 'kept' => 'Unchanged'];";
+    $before = "<?php\n\n// Archived values\nreturn ['obsolete' => '<old>', 'changed' => '0', 'kept' => 'Unchanged'];\n";
     $active = "<?php return ['changed' => '', 'kept' => 'Unchanged', 'added' => 'New'];";
     $save = $db->prepare('INSERT INTO translation_workbench_operations VALUES (?,?,?,?)');
     $id = (string) Str::uuid();
@@ -66,8 +66,15 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
         $panel
             ->call('openDetails', '../orphan.bak', 'snapshot')->assertSet('detailsOpen', false)
             ->call('openDetails', $id, 'removed')->assertSee('ui.obsolete')->assertSee('<old>')->assertDontSee('Unchanged')
-            ->set('detailMode', 'snapshot')->assertSee($before)
-            ->set('detailMode', 'comparison')->assertSee('ui.changed')->assertSee('ui.added')
+            ->set('detailMode', 'snapshot');
+
+        $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+        $code = $dom->querySelector('[role="region"][aria-label="Complete archived file"] pre code');
+        expect($code?->textContent)->toBe($before)
+            ->and($code?->querySelector('span.tw-graph-code-source-comment')?->textContent)->toBe('// Archived values')
+            ->and($code?->querySelector('old'))->toBeNull();
+
+        $panel->set('detailMode', 'comparison')->assertSee('ui.changed')->assertSee('ui.added')
             ->assertSee('Intentionally empty translation')->assertDontSee('Unchanged');
 
         $archive = $editor->languageFileArchive();
