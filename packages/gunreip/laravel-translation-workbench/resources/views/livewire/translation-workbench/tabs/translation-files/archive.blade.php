@@ -11,19 +11,125 @@
         };
     @endphp
 
-    <flux:callout color="sky" icon="archive-box" :heading="__('Language file archive')">
+    <flux:callout
+        color="sky"
+        icon="archive-box"
+        :heading="__('Language file archive')"
+        :text="__('The archive lists removed language files and translation keys. Open a verified backup to see the original values and compare them with the current file.')"
+    >
         <div class="mt-4 overflow-x-auto">
-            <flux:table :paginate="$rows">
-                <flux:table.columns>
-                    <flux:table.column>{{ __('Original file') }}</flux:table.column>
-                    <flux:table.column>{{ __('Language') }}</flux:table.column>
-                    <flux:table.column>{{ __('Removal type') }}</flux:table.column>
-                    <flux:table.column>{{ __('Removed at') }}</flux:table.column>
-                    <flux:table.column>{{ __('Edited by') }}</flux:table.column>
-                    <flux:table.column>{{ __('Reason') }}</flux:table.column>
-                    <flux:table.column>{{ __('Archive status') }}</flux:table.column>
-                    <flux:table.column>{{ __('Actions') }}</flux:table.column>
+            {{-- Table --}}
+            <flux:table
+                container:class="rounded-t-lg overflow-auto max-h-120"
+                :paginate="$rows"
+            >
+                {{-- Table Header Rows --}}
+                <flux:table.columns
+                    class="bg-white dark:bg-zinc-800"
+                    sticky
+                >
+                    {-- Table Header Row Column Original File --}
+                    <flux:table.column
+                        sortable
+                        :sorted="$sortColumn === 'path'"
+                        :direction="$sortDirection"
+                        wire:click="sortBy('path')"
+                    >
+                        <flux:tooltip>
+                            <flux:callout.heading class="ml-2">{{ __('Original file') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Original file')"
+                                :text="__('The original project path. For a backup without a Workbench record, the archive path is shown.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
+                    {-- Table Header Row Column Language --}
+                    <flux:table.column
+                        sortable
+                        :sorted="$sortColumn === 'locale'"
+                        :direction="$sortDirection"
+                        wire:click="sortBy('locale')"
+                    >
+                        <flux:tooltip>
+                            <flux:callout.heading>{{ __('Language') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Language')"
+                                :text="__('The locale of the original language file.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
+                    {-- Table Header Row Column Removal type --}
+                    <flux:table.column>
+                        <flux:tooltip>
+                            <flux:callout.heading>{{ __('Removal type') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Removal type')"
+                                :text="__('Shows whether the whole file or only selected translation keys were removed.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
+                    {-- Table Header Row Column Removed at --}
+                    <flux:table.column
+                        sortable
+                        :sorted="$sortColumn === 'completed_at'"
+                        :direction="$sortDirection"
+                        wire:click="sortBy('completed_at')"
+                    >
+                        <flux:tooltip>
+                            <flux:callout.heading>{{ __('Removed at') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Removed at')"
+                                :text="__('The date and time the Workbench recorded the removal.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
+                    {-- Table Header Row Column Edited by --}
+                    <flux:table.column
+                        sortable
+                        :sorted="$sortColumn === 'actor'"
+                        :direction="$sortDirection"
+                        wire:click="sortBy('actor')"
+                    >
+                        <flux:tooltip>
+                            <flux:callout.heading>{{ __('Edited by') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Edited by')"
+                                :text="__('The account that confirmed the removal. The account ID is shown if its name is unavailable.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
+                    {-- Table Header Row Column Reason --}
+                    <flux:table.column>
+                        <flux:tooltip>
+                            <flux:callout.heading>{{ __('Reason') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Reason')"
+                                :text="__('The reason recorded when the removal was confirmed.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
+                    {-- Table Header Row Column Archive status --}
+                    <flux:table.column>
+                        <flux:tooltip>
+                            <flux:callout.heading>{{ __('Archive status') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Archive status')"
+                                :text="__('Shows whether the backup matches the recorded checksum, is missing or has no Workbench record.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
+                    {-- Table Header Row Column Actions --}
+                    <flux:table.column>
+                        <flux:tooltip>
+                            <flux:callout.heading class="mr-3">{{ __('Actions') }}</flux:callout.heading>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Actions')"
+                                :text="__('Open the removal record to inspect the backup and compare it with the current file.')"
+                            />
+                        </flux:tooltip>
+                    </flux:table.column>
                 </flux:table.columns>
+                {{-- Table Body Rows --}}
                 <flux:table.rows>
                     @forelse ($rows as $row)
                         <flux:table.row :key="$row['id'] ?? $row['archive']">
@@ -48,11 +154,19 @@
                             <flux:table.cell>{{ ($row['actorName'] ?? '') ?: (isset($row['actor']) ? '#'.$row['actor'] : '—') }}</flux:table.cell>
                             <flux:table.cell class="whitespace-normal">{{ $row['reason'] ?? '—' }}</flux:table.cell>
                             <flux:table.cell>
-                                <flux:badge size="sm" :color="match ($row['state']) {
-                                    'verified' => 'green',
-                                    'missing', 'mismatch' => 'red',
-                                    default => 'amber',
-                                }">{{ $statusLabel($row['state']) }}</flux:badge>
+                                <flux:badge
+                                    size="sm"
+                                    :icon="match($row['state']) {
+                                        'verified' => 'check',
+                                        'missing', 'mismatch' => 'exclamation-circle',
+                                        default => 'question-mark-circle',
+                                    }"
+                                    :color="match($row['state']) {
+                                        'verified' => 'green',
+                                        'missing', 'mismatch' => 'red',
+                                        default => 'amber',
+                                    }"
+                                >{{ $statusLabel($row['state']) }}</flux:badge>
                             </flux:table.cell>
                             <flux:table.cell>
                                 @if ($row['id'] !== null)

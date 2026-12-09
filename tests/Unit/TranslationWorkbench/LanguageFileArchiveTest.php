@@ -46,6 +46,9 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
         }
 
         Livewire::test(LanguageFileArchive::class)
+            ->assertSee('The archive lists removed language files and translation keys.')
+            ->assertSeeHtml('wire:click="sortBy(\'path\')"')
+            ->assertSee('The locale of the original language file.')
             ->assertSee('Archive Editor')
             ->assertSee('Review completed')
             ->assertSee('Checksum verified')
@@ -69,6 +72,56 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
         expect($archive->status(array_replace($record, ['archive' => '../ui.php'])))->toBe('unavailable')
             ->and(file_get_contents($root.'/de/ui.php'))->toBe($active)
             ->and(file_get_contents($root.'/'.$record['archive']))->toBe($before);
+    } finally {
+        File::deleteDirectory($root);
+    }
+});
+
+it('sorts the entire archive before pagination and keeps records without metadata last', function () {
+    $root = sys_get_temp_dir().'/tw-archive-sort-'.Str::uuid();
+    File::ensureDirectoryExists($root.'/.removed');
+    $db = new PDO('sqlite::memory:', options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $db->exec('CREATE TABLE translation_workbench_operations (id TEXT, kind TEXT, completed_at TEXT, result TEXT)');
+    app()->instance(GenerationEditor::class, new GenerationEditor($db, $root, $root));
+    $access = Mockery::mock(TranslationWorkbenchEditorAccess::class);
+    $access->shouldReceive('authorize');
+    app()->instance(TranslationWorkbenchEditorAccess::class, $access);
+    $users = Mockery::mock(WorkbenchUserSummary::class);
+    $users->shouldReceive('find')->with(7)->andReturn(['name' => 'Zed']);
+    $users->shouldReceive('find')->with(8)->andReturn(['name' => 'Anna']);
+    app()->instance(WorkbenchUserSummary::class, $users);
+
+    try {
+        file_put_contents($root.'/.removed/orphan.bak', 'Unlinked archive');
+        $save = $db->prepare('INSERT INTO translation_workbench_operations VALUES (?,?,?,?)');
+        for ($day = 1; $day <= 27; $day++) {
+            $id = (string) Str::uuid();
+            $locale = $day === 1 ? 'de' : 'en';
+            $save->execute([$id, 'language_file_removed', sprintf('2026-12-%02d 07:15:00+00', $day), json_encode([
+                'directory' => realpath($root),
+                'path' => $locale.'/group'.$day.'.php',
+                'archive' => '.removed/.workbench-removed-'.$id.'.bak',
+                'actor' => $day === 1 ? 8 : 7,
+            ], JSON_THROW_ON_ERROR)]);
+        }
+
+        Livewire::test(LanguageFileArchive::class)
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['path'] === 'en/group27.php')
+            ->call('setPage', 2, 'languageArchivePage')
+            ->call('sortBy', 'actor')->assertSet('paginators.languageArchivePage', 1)
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['actorName'] === 'Anna')
+            ->call('sortBy', 'actor')
+            ->assertSet('sortDirection', 'desc')
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['actorName'] === 'Zed')
+            ->call('setPage', 2, 'languageArchivePage')
+            ->assertViewHas('rows', fn ($rows) => collect($rows->items())->last()['id'] === null)
+            ->call('sortBy', 'path')
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->values()[2]['path'] === 'en/group2.php' && $rows->getCollection()->values()[3]['path'] === 'en/group3.php')
+            ->call('sortBy', 'locale')
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['locale'] === 'de')
+            ->call('sortBy', 'completed_at')->call('sortBy', 'completed_at')
+            ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['path'] === 'de/group1.php')
+            ->call('sortBy', 'unknown')->assertSet('sortColumn', 'completed_at');
     } finally {
         File::deleteDirectory($root);
     }
