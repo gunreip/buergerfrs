@@ -69,10 +69,17 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
             ->set('detailMode', 'snapshot');
 
         $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
-        $code = $dom->querySelector('[role="region"][aria-label="Complete archived file"] pre code');
+        $codeBox = $dom->querySelector('[role="region"][aria-label="Complete archived file"]');
+        $code = $codeBox?->querySelector('pre code');
+        $lineNumbers = [];
+        foreach ($codeBox?->querySelectorAll('[aria-hidden="true"] [data-line-number]') ?? [] as $lineNumber) {
+            $lineNumbers[] = $lineNumber->getAttribute('data-line-number');
+        }
+
         expect($code?->textContent)->toBe($before)
             ->and($code?->querySelector('span.tw-graph-code-source-comment')?->textContent)->toBe('// Archived values')
-            ->and($code?->querySelector('old'))->toBeNull();
+            ->and($code?->querySelector('old'))->toBeNull()
+            ->and($lineNumbers)->toBe(['1', '2', '3', '4']);
 
         $panel->set('detailMode', 'comparison')->assertSee('ui.changed')->assertSee('ui.added')
             ->assertSee('Intentionally empty translation')->assertDontSee('Unchanged');

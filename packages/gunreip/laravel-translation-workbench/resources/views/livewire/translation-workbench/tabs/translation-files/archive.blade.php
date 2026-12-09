@@ -409,6 +409,7 @@
                     <x-translation-workbench::ui.tw-graph.code-box
                         :source="$detail['snapshot']"
                         max-height="30rem"
+                        :line-numbers="true"
                         :aria-label="__('Complete archived file')"
                     />
                 @elseif ($detail['rows'] === [])
