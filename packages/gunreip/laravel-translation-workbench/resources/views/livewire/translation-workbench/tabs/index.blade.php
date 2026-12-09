@@ -301,10 +301,34 @@
         @if ($this->tab === 'translation-files')
             <flux:tab.group>
                 <flux:tabs wire:model.live="translationFilesSection" scrollable>
-                    <flux:tab name="project">{{ __('Project translation files') }}</flux:tab>
-                    <flux:tab name="archive">{{ __('Archive') }}</flux:tab>
+                    <flux:tooltip>
+                        <flux:tab
+                            name="project"
+                        >{{ __('Project translation files') }}</flux:tab>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Project translation files')"
+                            :text="__('Browse the project language files and check their translation keys and source usage.')"
+                        />
+                    </flux:tooltip>
+                    <flux:tooltip>
+                        <flux:tab
+                            name="archive"
+                        >{{ __('Archive') }}</flux:tab>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Archive')"
+                            :text="__('Inspect removed language files and translation keys, and compare verified backups with the current files.')"
+                        />
+                    </flux:tooltip>
                     @foreach ($packageTranslationGroups as $section => $package)
-                        <flux:tab :name="$section">{{ $package['name'] }}</flux:tab>
+                        <flux:tooltip>
+                            <flux:tab
+                                :name="$section"
+                            >{{ $package['name'] }}</flux:tab>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="$package['name']"
+                                :text="__('Browse the language files registered by this package and inspect their local overrides.')"
+                            />
+                        </flux:tooltip>
                     @endforeach
                 </flux:tabs>
                 <flux:tab.panel name="project">
