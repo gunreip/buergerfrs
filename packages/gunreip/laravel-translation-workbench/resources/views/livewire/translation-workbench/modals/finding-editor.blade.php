@@ -11,16 +11,24 @@
     x-on:workbench-select-translation-draft.window="
         if ($event.target !== $wire.$el || !$wire.editorOpen) return;
         const finding = $wire.selected;
+        const assignmentDialogs = [
+            'generation-assignment-confirmation',
+            'workbench-shared-findings',
+            'workbench-shared-assignment-confirmation',
+        ].map(name => 'dialog[open][data-modal=' + name + ']').join(', ');
         const selectDraft = () => $nextTick(() => requestAnimationFrame(() => {
             if (!$wire.editorOpen || $wire.selected !== finding) return;
+            const blockingDialog = $wire.$el.querySelector(assignmentDialogs);
+            if (blockingDialog) {
+                blockingDialog.addEventListener('close', selectDraft, { once: true });
+                return;
+            }
             const target = $el.querySelector('textarea[data-editor-error-target=value]:not(:disabled)');
             if (!target?.closest('dialog')?.open) return;
             target.focus();
             target.select();
         }));
-        const confirmation = $wire.$el.querySelector('dialog[data-modal=generation-assignment-confirmation][open]');
-        if (confirmation) confirmation.addEventListener('close', selectDraft, { once: true });
-        else selectDraft();
+        selectDraft();
     "
     x-on:workbench-editor-error-focus.window="
         if ($event.detail.component !== $wire.$id || $event.detail.finding !== $wire.selected || !$wire.editorOpen) return;

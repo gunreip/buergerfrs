@@ -24,6 +24,8 @@ const markup = execFileSync('php', ['-r', `
     </div>
 </flux:modal>
 <flux:modal name="generation-assignment-confirmation"><button>Confirm assignment</button></flux:modal>
+<flux:modal name="workbench-shared-findings"><button>Review shared assignment</button></flux:modal>
+<flux:modal name="workbench-shared-assignment-confirmation"><button>Confirm shared assignment</button></flux:modal>
 <flux:toast.group><flux:toast /></flux:toast.group>
 </div>
 BLADE, ['selected'=>11,'context'=>['sourceRevision'=>1,'sourceText'=>'Save','revision'=>['id'=>2,'value'=>'Speichern']]]);
@@ -130,6 +132,20 @@ await page.keyboard.type('Keine aktive Verwendung');
 assert.equal(await target.inputValue(), 'Keine aktive Verwendung');
 await selectDraft();
 await draftIsSelected();
+const sharedFindings = page.locator('dialog[data-modal="workbench-shared-findings"]');
+const sharedConfirmation = page.locator('dialog[data-modal="workbench-shared-assignment-confirmation"]');
+await sharedFindings.evaluate(dialog => dialog.showModal());
+await sharedConfirmation.evaluate(dialog => dialog.showModal());
+await sharedConfirmation.getByRole('button', {name: 'Confirm shared assignment'}).focus();
+await change({value: 'Project translation files'});
+await selectDraft();
+await sharedConfirmation.evaluate(dialog => dialog.close());
+await sharedFindings.getByRole('button', {name: 'Review shared assignment'}).focus();
+await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+await sharedFindings.evaluate(dialog => dialog.close());
+await draftIsSelected();
+await page.keyboard.type('Projektübersetzungsdateien');
+assert.equal(await target.inputValue(), 'Projektübersetzungsdateien');
 assert.deepEqual(errors, []);
-console.log('PASS: the draft is selected after confirmation closes and on direct copy');
+console.log('PASS: the draft is selected after individual and shared confirmation dialogs close and on direct copy');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

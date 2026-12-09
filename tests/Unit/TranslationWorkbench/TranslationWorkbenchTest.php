@@ -1412,6 +1412,7 @@ it('returns to the finding editor after confirming shared assignment and preserv
         ->assertSet('editorOpen', true)->assertSet('selected', 11)
         ->assertSet('value', 'Unsaved translation')->assertSet('sourceLanguageValue', 'Unsaved source')
         ->assertSet('sharedSelection', [])->assertSet('sharedAssignmentPlan', [])
+        ->assertNotDispatched('workbench-select-translation-draft')
         ->assertDispatched('buergerfrs:remove-notice', id: 'workbench-response:'.$component->id().':assignSharedFindings')
         ->assertDispatched('toast-show', fn ($event, $params) =>
             $params['dataset']['variant'] === 'success'
@@ -1480,6 +1481,7 @@ it('returns to shared candidates with selection and review enabled after assigni
     [$editor, $context] = translationWorkbenchFixture();
     $assigned = $context['finding'];
     $context['finding'] = [...$assigned, 'key_id' => null, 'link_id' => null, 'full_name' => null];
+    $context['published'] = [];
     $candidate = [...$context['finding'], 'id' => 12, 'literal' => 'Save'];
     $editor->shouldReceive('inspect')->andReturnUsing(function () use (&$context) {
         return $context;
@@ -1499,8 +1501,10 @@ it('returns to shared candidates with selection and review enabled after assigni
             return ['key' => 8];
         });
     $editor->shouldReceive('selectableSharedFindingIds')->with(11, 8)->andReturn([12]);
-    $editor->shouldReceive('previewSharedAssignment')->with(11, ['12'])->once()
-        ->andReturn(['reference' => [...$assigned, 'literal' => 'Save', 'namespace' => ''], 'findings' => [$candidate]]);
+    $plan = ['reference' => [...$assigned, 'literal' => 'Save', 'namespace' => ''], 'findings' => [$candidate]];
+    $editor->shouldReceive('previewSharedAssignment')->with(11, ['12'])->once()->andReturn($plan);
+    $editor->shouldReceive('assignShared')->with($plan, 7, 'Same meaning')->once()->andReturn(['key' => 8]);
+    $editor->shouldNotReceive('saveDrafts');
     $user = new User;
     $user->id = 7;
     $this->actingAs($user);
@@ -1513,10 +1517,15 @@ it('returns to shared candidates with selection and review enabled after assigni
         ->set('assignmentKey', 'ui.button.save')->set('assignmentReason', 'Same meaning')
         ->call('confirmAssignment')->call('assign')->assertHasNoErrors()
         ->assertSet('sharedOpen', true)->assertSet('sharedReference.key_id', 8)
+        ->assertSet('value', 'Save')->assertNotDispatched('workbench-select-translation-draft')
         ->assertSeeHtml('wire:click="reviewSharedAssignment"')
         ->call('toggleAllSharedSelection')->assertSet('sharedSelection', ['12'])
         ->set('sharedReason', 'Same meaning')->call('reviewSharedAssignment')
-        ->assertHasNoErrors()->assertSet('sharedConfirmOpen', true);
+        ->assertHasNoErrors()->assertSet('sharedConfirmOpen', true)
+        ->call('assignSharedFindings')->assertHasNoErrors()
+        ->assertSet('sharedConfirmOpen', false)->assertSet('sharedOpen', false)
+        ->assertSet('editorOpen', true)->assertSet('value', 'Save')
+        ->assertDispatched('workbench-select-translation-draft');
 });
 
 it('selects and clears eligible shared findings across every page before review', function () {

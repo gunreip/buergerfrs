@@ -872,6 +872,9 @@ class TranslationWorkbench extends Component
                 $freshContext = app(GenerationEditor::class)->inspect($this->selected, $this->locale);
                 // Refresh the displayed history without replacing unsaved drafts or revision snapshots.
                 $this->context['history'] = $freshContext['history'];
+                if ($this->value !== '' && $this->value === $this->sourceLanguageValue && $this->targetTranslationIsMissing()) {
+                    $this->dispatch('workbench-select-translation-draft');
+                }
             }
             $this->dispatch('buergerfrs:remove-notice', id: 'workbench-response:'.$this->getId().':assignSharedFindings');
             $this->successToast(
@@ -1286,14 +1289,13 @@ class TranslationWorkbench extends Component
             );
             $this->reload();
             $this->confirmOpen = false;
+            $prefillDraft = empty($finding['key_id']) && $this->sourceLanguageValue !== '' && $this->targetTranslationIsMissing();
+            if ($prefillDraft) {
+                $this->value = $this->sourceLanguageValue;
+            }
             if ($this->returnToSharedAfterAssignment && $this->selected === $this->sharedFinding) {
                 $this->openShared($this->selected);
-            } elseif (
-                empty($finding['key_id']) && $this->sourceLanguageValue !== ''
-                && ($this->context['revision']['value'] ?? $this->context['fileValue']['value'] ?? null) === null
-                && ! in_array(true, array_column($this->context['published'] ?? [], 'current'), true)
-            ) {
-                $this->value = $this->sourceLanguageValue;
+            } elseif ($prefillDraft) {
                 $this->dispatch('workbench-select-translation-draft');
             }
             $this->successToast(
@@ -1306,6 +1308,12 @@ class TranslationWorkbench extends Component
         } catch (\RuntimeException $error) {
             $this->addError('assignment', $error->getMessage());
         }
+    }
+
+    private function targetTranslationIsMissing(): bool
+    {
+        return ($this->context['revision']['value'] ?? $this->context['fileValue']['value'] ?? null) === null
+            && ! in_array(true, array_column($this->context['published'] ?? [], 'current'), true);
     }
 
     public function saveDraft(): void
