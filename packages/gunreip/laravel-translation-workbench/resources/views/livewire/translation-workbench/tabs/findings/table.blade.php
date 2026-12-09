@@ -448,7 +448,7 @@
                         @endif
                         {{-- Button Edit Finding --}}
                         <flux:tooltip>
-                            <flux:button.group class="mr-3">
+                            <flux:button.group>
                                 <flux:button
                                     size="sm"
                                     variant="filled"

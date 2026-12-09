@@ -175,7 +175,7 @@
                                             </flux:callout.text>
                                         </flux:table.cell>
                                         <flux:table.cell class="whitespace-normal break-all">
-                                            <flux:callout.text class="mr-3">
+                                            <flux:callout.text>
                                                 {{ $impact['key_id'] ? '#' . $impact['key_id'] . ' · ' . $impact['key'] : __('translation-workbench.assigned.not_assigned') }}
                                             </flux:callout.text>
                                         </flux:table.cell>

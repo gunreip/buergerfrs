@@ -129,7 +129,7 @@
                         </flux:table.cell>
                         {{-- Table Body Column Actions --}}
                         <flux:table.cell>
-                            <flux:button.group class="mr-3">
+                            <flux:button.group>
                                 <flux:button
                                     size="xs"
                                     variant="filled"
@@ -156,7 +156,7 @@
                             {{-- Table Body Row Column Details --}}
                             <flux:table.cell colspan="3">
                                 <flux:callout.text
-                                    class="ml-2 mr-3 grid grid-cols-[minmax(0,12ch)_minmax(0,1fr)_minmax(0,8ch)_minmax(0,2rem)_minmax(0,1fr)_minmax(0,8ch)] items-center gap-x-2 whitespace-nowrap"
+                                    class="ml-2 grid grid-cols-[minmax(0,12ch)_minmax(0,1fr)_minmax(0,8ch)_minmax(0,2rem)_minmax(0,1fr)_minmax(0,8ch)] items-center gap-x-2 whitespace-nowrap"
                                 >
                                     <span>#{{ $impact['finding'] }}</span>
                                     <span>{{ __($impact['kind']) }}</span>

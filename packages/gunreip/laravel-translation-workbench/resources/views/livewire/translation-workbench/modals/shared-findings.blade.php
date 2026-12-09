@@ -228,7 +228,7 @@
                                 :direction="$sharedDirection"
                                 wire:click="sortSharedFindings('translation_key')"
                             >
-                                <flux:callout.text class="mr-3">
+                                <flux:callout.text>
                                     {{ __('Translation key / Assignment') }}
                                 </flux:callout.text>
                             </flux:table.column>

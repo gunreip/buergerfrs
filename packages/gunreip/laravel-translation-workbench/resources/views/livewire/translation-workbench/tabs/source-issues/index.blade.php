@@ -90,7 +90,7 @@
             </flux:table.column>
             {{-- Table Header Column Actions --}}
             <flux:table.column>
-                <flux:callout.heading class="mr-3">
+                <flux:callout.heading>
                     {{ __('translation-workbench.action.actions') }}
                 </flux:callout.heading>
             </flux:table.column>

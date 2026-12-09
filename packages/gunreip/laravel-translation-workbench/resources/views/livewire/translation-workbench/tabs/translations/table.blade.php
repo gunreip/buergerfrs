@@ -223,7 +223,7 @@
                         </flux:tooltip>
                         {{-- Button Edit Translations --}}
                         <flux:tooltip>
-                            <flux:button.group class="mr-3">
+                            <flux:button.group>
                                 <flux:button
                                     size="sm"
                                     variant="outline"

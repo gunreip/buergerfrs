@@ -211,7 +211,7 @@
             @endif
             {{-- Table Header Column Dexision /Finding  --}}
             <flux:table.column class="w-px whitespace-nowrap">
-                <flux:callout.heading class="mr-3">
+                <flux:callout.heading>
                     {{ $scanCategory === 'usage_decisions' ? __('ui.table.headers.decision') : __('translation-workbench.finding.finding') }}
                 </flux:callout.heading>
             </flux:table.column>
@@ -299,7 +299,7 @@
                     @endif
                     {{-- Table Row Column Actions --}}
                     <flux:table.cell class="w-px whitespace-nowrap">
-                        <div class="mr-3 flex flex-col items-start gap-2">
+                        <div class="flex flex-col items-start gap-2">
                             @if ($scanCategory === 'usage_decisions')
                                 <div class="flex items-center gap-1">
                                     <flux:badge color="amber">

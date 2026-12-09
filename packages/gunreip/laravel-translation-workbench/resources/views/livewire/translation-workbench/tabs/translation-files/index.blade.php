@@ -391,7 +391,7 @@
                                     {{-- Table Body Row Column Actions --}}
                                     <flux:table.cell>
                                         <flux:modal.close>
-                                            <flux:button.group class="mr-3">
+                                            <flux:button.group>
                                                 <flux:button
                                                     size="sm"
                                                     square

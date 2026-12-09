@@ -89,11 +89,11 @@
                                         {{-- Table --}}
                                         <flux:table
                                             {{-- class="pr-10" --}}
-                                            container:class="max-h-120 overflow-x-auto rounded-t-lg"
+                                            container:class="max-h-120 overflow-x-auto rounded-t-lg app-table-scrollbar"
                                         >
                                             {{-- Table Header --}}
                                             <flux:table.columns
-                                                class="bg-white dark:bg-zinc-800"
+                                                class="app-table-header-rounded"
                                                 sticky
                                             >
                                                 {{-- Column Completed --}}
@@ -263,7 +263,7 @@
                                                         </flux:table.cell>
                                                         {{-- Column Actions --}}
                                                         <flux:table.cell>
-                                                            <flux:button.group class="mr-3">
+                                                            <flux:button.group>
                                                                 <flux:button
                                                                     size="xs"
                                                                     variant="filled"

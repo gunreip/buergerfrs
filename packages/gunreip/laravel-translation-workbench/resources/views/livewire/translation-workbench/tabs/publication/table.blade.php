@@ -69,7 +69,7 @@
                         )"
                     />
                 </flux:tooltip>
-                <flux:button.group class="ml-2 mr-3">
+                <flux:button.group class="ml-2">
                     <flux:button
                         variant="filled"
                         square

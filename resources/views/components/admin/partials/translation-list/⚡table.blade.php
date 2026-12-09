@@ -99,12 +99,12 @@
             {{-- Table --}}
             {{-- ID, Status, Key/Suggested Key, Native Text, Values, Usage, Actions --}}
             <flux:table
-                container:class="max-h-280 app-table scrollbar-gutter-auto border-b-1 border-zinc-200 dark:border-zinc-700 mb-3 pb-2"
+                container:class="max-h-280 app-table app-table-scrollbar scrollbar-gutter-auto border-b-1 border-zinc-200 dark:border-zinc-700 mb-3 pb-2"
             >
 
                 {{-- Table Headers with tooltips for additional context on each column --}}
                 <flux:table.columns
-                    class="bg-zinc-800 text-zinc-400"
+                    class="[&>tr>th]:bg-zinc-800 text-zinc-400 app-table-header-rounded"
                     sticky
                 >
 
@@ -234,7 +234,6 @@
                         align="center"
                     >
                         <x-ui.tooltip.trigger
-                            class="mr-3"
                             :title="__('translation-workbench.action.actions')"
                             :text="__('admin.translation_list.table.open_the_translation_key_review_modal')"
                         >

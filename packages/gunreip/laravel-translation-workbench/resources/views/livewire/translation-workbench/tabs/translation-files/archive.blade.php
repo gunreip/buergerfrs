@@ -278,7 +278,7 @@
                     {-- Table Header Row Column Actions --}
                     <flux:table.column>
                         <flux:tooltip>
-                            <flux:callout.heading class="mr-3">{{ __('Actions') }}</flux:callout.heading>
+                            <flux:callout.heading>{{ __('Actions') }}</flux:callout.heading>
                             <x-translation-workbench::ui.common.tooltip-content
                                 :heading="__('Actions')"
                                 :text="__('Open the removal record to inspect the backup and compare it with the current file.')"

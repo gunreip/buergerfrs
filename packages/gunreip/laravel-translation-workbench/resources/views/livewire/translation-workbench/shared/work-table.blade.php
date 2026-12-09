@@ -120,7 +120,7 @@
         {{-- Table Header Column Actions --}}
         <flux:table.column>
             <flux:tooltip>
-                <flux:callout.heading class="mr-3">
+                <flux:callout.heading>
                     {{ __('translation-workbench.action.actions') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content

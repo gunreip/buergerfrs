@@ -300,7 +300,7 @@
                     </flux:table.cell>
                     {{-- Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('A user ID submitted by the browser is not proof of identity. Validate the selected records, locales and options separately.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -321,7 +321,7 @@
                     </flux:table.cell>
                     {{-- Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('A deleted user or revoked role blocks the step. A run ID is not permission and never triggers fallback to a system identity.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -342,7 +342,7 @@
                     </flux:table.cell>
                     {{-- Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('Observation and import permissions cannot create human review approvals. Publication and cleanup require their own explicit permission and a valid plan.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -473,7 +473,7 @@
                     </flux:table.cell>
                     {{-- Contract W01 Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('May update observed content, locations, fingerprints and observation status. Must not replace edited values, key assignments or approvals. Missing usages become scoped review candidates; they do not authorize deletion.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -506,7 +506,7 @@
                     </flux:table.cell>
                     {{-- Contract W02 Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('May seed previously absent values as imported and unreviewed. Equal values are a no-op; differences from edited or reviewed values become conflicts. A missing file or value never means unconditional deletion or loss of editorial review.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -541,7 +541,7 @@
                     </flux:table.cell>
                     {{-- Contract W03 Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('May change only explicitly submitted fields after permission, locale, type and revision checks. Preserve untouched locales and variant/fallback semantics. Save is not publication or approval. Record the actor, origin and before/after state in the same DB transaction.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -575,7 +575,7 @@
                     </flux:table.cell>
                     {{-- Contract W04 Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('May approve, reject or request revision with actor and reason. Approval does not write source or language files. Changing the reviewed content invalidates the relevant approval; scans cannot grant or silently transfer it.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -610,7 +610,7 @@
                     </flux:table.cell>
                     {{-- Contract W05 Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="hyphens mr-3 text-justify">
+                        <flux:callout.text class="hyphens text-justify">
                             {{ __('May write only the reviewed diff with explicit write intent. Lock the scope, recheck input hashes, stage and validate files, then journal publication. Preserve unrelated keys/locales. Default preview does not publish; cleanup requires its own approved decision.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -645,7 +645,7 @@
                     </flux:table.cell>
                     {{-- Contract W06 Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="hyphens mr-3 text-justify">
+                        <flux:callout.text class="hyphens text-justify">
                             {{ __('May apply only approved replacements/restores against matching hashes and validated syntax. Required language values must be available before new keyed references are published. No opportunistic replanning during apply. Stop and journal failures for explicit recovery.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -680,7 +680,7 @@
                     </flux:table.cell>
                     {{-- Contract W07 Column 3 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('May propose removal after a complete, valid scope check. Execution requires an approved deletion plan and rechecking live usages, references and variants. No removal from an incomplete scan or a missing import alone. Truncate/rebuild remains a separate maintenance operation.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -750,7 +750,7 @@
                 </flux:table.column>
                 {{-- Column 2 --}}
                 <flux:table.column>
-                    <flux:callout.heading class="mr-3">
+                    <flux:callout.heading>
                         {{ __('Required behavior test') }}
                     </flux:callout.heading>
                 </flux:table.column>
@@ -769,7 +769,7 @@
                     </flux:table.cell>
                     {{-- Column 2 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="hyphens mr-3 text-justify">
+                        <flux:callout.text class="hyphens text-justify">
                             {{ __('Re-scan edited and reviewed records, including a partial path scan. Values and decisions remain intact; records outside scope remain unchanged. Repeating an unchanged scan creates no duplicate findings or change events.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -789,7 +789,7 @@
                     </flux:table.cell>
                     {{-- Column 2 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="hyphens mr-3 text-justify">
+                        <flux:callout.text class="hyphens text-justify">
                             {{ __('Import equal, missing and conflicting values for base and variant locales. Re-import after an edit preserves the edit and reports the discrepancy; missing-file handling preserves existing reviewed values.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -809,7 +809,7 @@
                     </flux:table.cell>
                     {{-- Column 2 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('Exercise single, bulk and variant edits through UI and CLI adapters. Require equivalent validation, values and history; reject stale edits without partial changes. Test empty string, missing value, scalar and structured values separately.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -826,7 +826,7 @@
                     </flux:table.cell>
                     {{-- Column 2 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('Approve a revision, then change its value, assignment or planned diff. The previous approval cannot authorize the new content. UI and CLI enforce the same reviewer permissions and transitions.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -843,7 +843,7 @@
                     </flux:table.cell>
                     {{-- Column 2 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('Compare preview with the applied diff. Reject changed files or stale approvals before publication. Test preservation of unrelated values, base/variant behavior and a mid-write failure; report actual partial state, never false success.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -863,7 +863,7 @@
                     </flux:table.cell>
                     {{-- Column 2 --}}
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('Reject changed source and invalid syntax without patching it. Apply an approved plan once; a repeated request does not duplicate replacements/history. Inject failure after language publication and verify honest recovery status.') }}
                         </flux:callout.text>
                     </flux:table.cell>
@@ -882,7 +882,7 @@
                         </flux:callout.heading>
                     </flux:table.cell>
                     <flux:table.cell class="whitespace-normal align-top">
-                        <flux:callout.text class="mr-3 hyphens-auto text-justify">
+                        <flux:callout.text class="hyphens-auto text-justify">
                             {{ __('Mark a candidate obsolete, then add a live usage or variant dependency. Apply must refuse removal. Partial scans cannot authorize cleanup; previews delete nothing and approved cleanup preserves historical provenance.') }}
                         </flux:callout.text>
                     </flux:table.cell>

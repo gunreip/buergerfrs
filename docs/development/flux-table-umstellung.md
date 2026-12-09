@@ -6,11 +6,11 @@ Das Inventar erfasst aktive `<flux:table>`-Aufrufe in den Projekt-Views einschli
 
 | Bereich | Dateien | Tabellen |
 | --- | ---: | ---: |
-| Translation Workbench | 33 | 36 |
-| BuergerFRS | 25 | 26 |
+| Translation Workbench | 34 | 37 |
+| BuergerFRS | 26 | 27 |
 | Übrige Paket-Views | 42 | 67 |
 | TW-Graph-Beispiele | 222 | 568 |
-| Gesamt | 322 | 697 |
+| Gesamt | 324 | 699 |
 
 Eine abgehakte Tabelle wurde im Quellcode umgestellt. Die Layoutprüfung ist separat dokumentiert. Bei Tabellen ohne `flux:table.columns` bleibt der vorhandene Aufbau erhalten.
 
@@ -21,7 +21,8 @@ Eine abgehakte Tabelle wurde im Quellcode umgestellt. Die Layoutprüfung ist sep
 - [x] Direkte Wrapper mit `overflow-hidden` oder automatischem Overflow behalten ihre Begrenzung. In diesen Wrappern liegt der Scrollbar-Abstand innerhalb des Wrappers, damit die Leiste an der Kante sichtbar bleibt.
 - [x] In **Source issues** die vorhandene Schreibweise `max-h120` zu `max-h-120` korrigiert, damit die Höhenbegrenzung greift.
 - [x] Vite-Build und Markdown-Prüfung abgeschlossen. Im breiteren Pest-Lauf waren 80 von 81 Tests erfolgreich. Der Workflow-Dokumentationstest findet zwei Befehlsnamen bereits auf dem Ausgangscommit nicht.
-- [ ] Visuelle Einzelprüfung aller 697 Tabellen in ihren jeweiligen Seiten. Die Umstellungshäkchen unten stehen für die Quellcodeänderung. Die Browserprüfung oben ist eine Stichprobe.
+- [x] Alte `mr-3`-Abstände für die Scrollbar aus den letzten Spalten entfernt. Die Scan-Übersicht und die Admin-Übersetzungsliste auf das gemeinsame Layout umgestellt.
+- [ ] Visuelle Einzelprüfung aller 699 Tabellen in ihren jeweiligen Seiten. Die Umstellungshäkchen unten stehen für die Quellcodeänderung. Die Browserprüfung oben ist eine Stichprobe.
 
 ## Translation Workbench
 
@@ -65,6 +66,10 @@ Eine abgehakte Tabelle wurde im Quellcode umgestellt. Die Layoutprüfung ist sep
 ### [livewire/translation-workbench/overview/publication-runs.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/overview/publication-runs.blade.php)
 
 - [x] Tabelle 1, Zeile 19
+
+### [livewire/translation-workbench/overview/scan-results.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/overview/scan-results.blade.php)
+
+- [x] Tabelle 1, Zeile 90
 
 ### [livewire/translation-workbench/overview/source-runs.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/overview/source-runs.blade.php)
 
@@ -229,6 +234,10 @@ Eine abgehakte Tabelle wurde im Quellcode umgestellt. Die Layoutprüfung ist sep
 ### [resources/views/components/admin/partials/translation-lang-ballast/table/⚡table-lang-cleanup.blade.php](../../resources/views/components/admin/partials/translation-lang-ballast/table/⚡table-lang-cleanup.blade.php)
 
 - [x] Tabelle 1, Zeile 4
+
+### [resources/views/components/admin/partials/translation-list/⚡table.blade.php](../../resources/views/components/admin/partials/translation-list/⚡table.blade.php)
+
+- [x] Tabelle 1, Zeile 101
 
 ### [resources/views/components/admin/partials/translation-statistics/language-details.blade.php](../../resources/views/components/admin/partials/translation-statistics/language-details.blade.php)
 

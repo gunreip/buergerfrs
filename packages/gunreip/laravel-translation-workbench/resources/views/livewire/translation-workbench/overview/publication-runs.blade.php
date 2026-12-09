@@ -42,7 +42,7 @@
                                 </flux:table.column>
                                 {{-- Table Header Column Open --}}
                                 <flux:table.column>
-                                    <flux:callout.heading class="mr-3">
+                                    <flux:callout.heading>
                                         {{ __('translation-workbench.buttons.open') }}
                                     </flux:callout.heading>
                                 </flux:table.column>

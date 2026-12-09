@@ -108,7 +108,6 @@
                                 {{-- Table Body Row Column Saved text --}}
                                 <flux:table.cell class="max-w-lg whitespace-normal">
                                     <x-translation-workbench::ui.common.text-preview
-                                        class="mr-3"
                                         :text="$task['context']['value']"
                                         :lang="str_replace('_', '-', $task['context']['locale'])"
                                         :length="160"
