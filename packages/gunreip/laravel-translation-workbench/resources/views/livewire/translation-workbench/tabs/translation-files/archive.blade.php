@@ -17,6 +17,47 @@
         :heading="__('Language file archive')"
         :text="__('The archive lists removed language files and translation keys. Open a verified backup to see the original values and compare them with the current file.')"
     >
+        <x-translation-workbench::ui.common.filter-bar>
+            <x-slot name="search">
+                <flux:field class="min-w-0">
+                    <x-translation-workbench::ui.common.filter-label
+                        :heading="__('Search archive')"
+                        :text="__('Search by file path, language, editor, or removal reason.')"
+                    />
+                    <flux:input.group>
+                        <flux:input.group.prefix>
+                            <flux:icon.search />
+                        </flux:input.group.prefix>
+                        <flux:input
+                            clearable
+                            wire:model.live.debounce.300ms="search"
+                            :aria-label="__('Search archive')"
+                            :placeholder="__('File path, language, editor, or reason')"
+                        />
+                    </flux:input.group>
+                </flux:field>
+            </x-slot>
+
+            <x-slot name="perPage">
+                <div class="flex min-w-0 items-end justify-end">
+                    <flux:input.group>
+                        <x-translation-workbench::ui.common.per-page-prefix />
+                        <flux:select
+                            class="w-32"
+                            variant="listbox"
+                            options:class="min-w-48"
+                            wire:model.live="perPage"
+                            :aria-label="__('translation-workbench.page.per_page')"
+                        >
+                            @foreach ($perPageOptions as $pageSize)
+                                <flux:select.option :value="$pageSize" icon="list">{{ $pageSize }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </flux:input.group>
+                </div>
+            </x-slot>
+        </x-translation-workbench::ui.common.filter-bar>
+
         <div class="mt-4 overflow-x-auto">
             {{-- Table --}}
             <flux:table
@@ -134,7 +175,7 @@
                     @forelse ($rows as $row)
                         <flux:table.row :key="$row['id'] ?? $row['archive']">
                             <flux:table.cell class="whitespace-normal">
-                                <span class="break-anywhere font-mono">{{ ($row['path'] ?? '') ?: $row['archive'] }}</span>
+                                <span class="break-anywhere font-mono"><x-ui.text.highlight :value="($row['path'] ?? '') ?: $row['archive']" :search="$searchTerm" /></span>
                             </flux:table.cell>
                             <flux:table.cell>
                                 <flux:callout.text class="flex items-center gap-2">
@@ -146,7 +187,7 @@
                                             aria-hidden="true"
                                         />
                                     @endif
-                                    {{ $row['locale'] ?? '—' }}
+                                    <x-ui.text.highlight :value="$row['locale'] ?? '—'" :search="$searchTerm" />
                                 </flux:callout.text>
                             </flux:table.cell>
                             <flux:table.cell>
@@ -175,10 +216,10 @@
                                             aria-hidden="true"
                                         />
                                     @endif
-                                    {{ $row['actorName'] ?? '' ?: (isset($row['actor']) ? '#' . $row['actor'] : '—') }}
+                                    <x-ui.text.highlight :value="$row['actorName'] ?? '—'" :search="$searchTerm" />
                                 </flux:callout.text>
                             </flux:table.cell>
-                            <flux:table.cell class="whitespace-normal">{{ $row['reason'] ?? '—' }}</flux:table.cell>
+                            <flux:table.cell class="whitespace-normal"><x-ui.text.highlight :value="$row['reason'] ?? '—'" :search="$searchTerm" /></flux:table.cell>
                             <flux:table.cell>
                                 <flux:badge
                                     size="sm"
@@ -206,7 +247,7 @@
                         </flux:table.row>
                     @empty
                         <flux:table.row>
-                            <flux:table.cell colspan="8">{{ __('No archived language files found.') }}</flux:table.cell>
+                            <flux:table.cell colspan="8">{{ $searchTerm === '' ? __('No archived language files found.') : __('No archive records match your search.') }}</flux:table.cell>
                         </flux:table.row>
                     @endforelse
                 </flux:table.rows>

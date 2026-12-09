@@ -104,6 +104,7 @@ it('sorts the entire archive before pagination and keeps records without metadat
                 'path' => $locale.'/group'.$day.'.php',
                 'archive' => '.removed/.workbench-removed-'.$id.'.bak',
                 'actor' => $day === 1 ? 8 : 7,
+                'reason' => $day === 1 ? 'Retired after audit' : 'Routine cleanup',
             ], JSON_THROW_ON_ERROR)]);
         }
 
@@ -123,7 +124,22 @@ it('sorts the entire archive before pagination and keeps records without metadat
             ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['locale'] === 'de')
             ->call('sortBy', 'completed_at')->call('sortBy', 'completed_at')
             ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['path'] === 'de/group1.php')
-            ->call('sortBy', 'unknown')->assertSet('sortColumn', 'completed_at');
+            ->call('sortBy', 'unknown')->assertSet('sortColumn', 'completed_at')
+            ->assertSeeHtml('wire:model.live.debounce.300ms="search"')
+            ->assertSeeHtml('wire:model.live="perPage"')
+            ->call('setPage', 2, 'languageArchivePage')
+            ->set('search', '  RETIRED  ')->assertSet('paginators.languageArchivePage', 1)
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 1 && $rows->getCollection()->first()['path'] === 'de/group1.php')
+            ->assertSeeHtml('<mark class="highlight">Retired</mark>')
+            ->set('search', 'anna')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->set('search', 'group27.php')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->set('search', 'de')->assertViewHas('rows', fn ($rows) => $rows->total() === 1)
+            ->set('search', 'missing archive term')->assertSee('No archive records match your search.')
+            ->set('search', '')->assertViewHas('rows', fn ($rows) => $rows->total() === 28)
+            ->call('setPage', 2, 'languageArchivePage')
+            ->set('perPage', '10')->assertSet('paginators.languageArchivePage', 1)
+            ->assertViewHas('rows', fn ($rows) => $rows->count() === 10 && $rows->lastPage() === 3)
+            ->set('perPage', 0)->assertSet('perPage', 25);
     } finally {
         File::deleteDirectory($root);
     }

@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Livewire;
 
+use App\View\Components\Ui\Text\Highlight;
 use Carbon\CarbonImmutable;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
@@ -20,6 +21,14 @@ class LanguageFileArchive extends Component
     use WithPagination;
 
     private const PAGE_NAME = 'languageArchivePage';
+
+    private const DEFAULT_PER_PAGE = 25;
+
+    private const PER_PAGE_OPTIONS = [10, 25, 50, 100];
+
+    public string $search = '';
+
+    public int $perPage = self::DEFAULT_PER_PAGE;
 
     #[Locked]
     public string $sortColumn = 'completed_at';
@@ -64,15 +73,32 @@ class LanguageFileArchive extends Component
         $this->resetPage(self::PAGE_NAME);
     }
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage(self::PAGE_NAME);
+    }
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, self::PER_PAGE_OPTIONS, true)) {
+            $this->perPage = self::DEFAULT_PER_PAGE;
+        }
+
+        $this->resetPage(self::PAGE_NAME);
+    }
+
     public function render(): View
     {
         app(WorkbenchTestEnvironment::class)->activate($this->testToken);
         $archive = app(GenerationEditor::class)->languageFileArchive();
         $records = $archive->records();
         $actors = [];
-        $this->sortRecords($records, $actors);
-        $page = max(1, min((int) $this->getPage(self::PAGE_NAME), (int) ceil(count($records) / 25)));
-        $rows = array_slice($records, ($page - 1) * 25, 25);
+        $search = trim($this->search);
+        $filtered = $this->filterRecords($records, $search, $actors);
+        $this->sortRecords($filtered, $actors);
+        $total = count($filtered);
+        $page = max(1, min((int) $this->getPage(self::PAGE_NAME), (int) ceil($total / $this->perPage)));
+        $rows = array_slice($filtered, ($page - 1) * $this->perPage, $this->perPage);
         foreach ($rows as &$row) {
             $row['state'] = $archive->status($row);
             $actorId = $row['actor'] ?? null;
@@ -89,12 +115,32 @@ class LanguageFileArchive extends Component
         };
 
         return view('translation-workbench::livewire.translation-workbench.tabs.translation-files.archive', [
-            'rows' => new LengthAwarePaginator($rows, count($records), 25, $page, ['pageName' => self::PAGE_NAME]),
+            'rows' => new LengthAwarePaginator($rows, $total, $this->perPage, $page, ['pageName' => self::PAGE_NAME]),
+            'searchTerm' => $search,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
             'flagCountries' => TranslationWorkbenchEditorLocales::flagCountries(array_filter(array_column($rows, 'locale'))),
             'record' => $record,
             'mode' => $mode,
             'detail' => $record === null ? null : $archive->detail($record, $mode),
         ]);
+    }
+
+    private function filterRecords(array $records, string $search, array &$actors): array
+    {
+        if ($search === '') {
+            return $records;
+        }
+
+        $pattern = Highlight::pattern($search);
+
+        return array_filter($records, function (array $row) use ($pattern, &$actors): bool {
+            $path = ($row['path'] ?? '') ?: $row['archive'];
+
+            return preg_match($pattern, $path) === 1
+                || preg_match($pattern, $row['locale'] ?? '') === 1
+                || preg_match($pattern, $row['reason'] ?? '') === 1
+                || preg_match($pattern, $this->actorName($row['actor'] ?? null, $actors) ?? '') === 1;
+        });
     }
 
     private function sortRecords(array &$records, array &$actors): void
