@@ -7,21 +7,33 @@
     >
         {{-- Table Header Row Column Translation Group --}}
         <flux:table.column>
-            <flux:callout.heading class="ml-2">
-                {{ __('Translation group') }}
-            </flux:callout.heading>
+            <flux:tooltip>
+                <flux:callout.heading class="ml-2">{{ __('Translation group') }}</flux:callout.heading>
+                <x-translation-workbench::ui.common.tooltip-content
+                    :heading="__('Translation group')"
+                    :text="__('The group comes from the PHP filename. Namespaced files also show their Laravel namespace.')"
+                />
+            </flux:tooltip>
         </flux:table.column>
         {{-- Table Header Row Column Language --}}
         <flux:table.column>
-            <flux:callout.heading>
-                {{ __('admin.translation_list.meta.language') }}
-            </flux:callout.heading>
+            <flux:tooltip>
+                <flux:callout.heading>{{ __('admin.translation_list.meta.language') }}</flux:callout.heading>
+                <x-translation-workbench::ui.common.tooltip-content
+                    :heading="__('admin.translation_list.meta.language')"
+                    :text="__('The locale of the file, including its regional variant when present.')"
+                />
+            </flux:tooltip>
         </flux:table.column>
         {{-- Table Header Row Column File --}}
         <flux:table.column>
-            <flux:callout.heading>
-                {{ __('File') }}
-            </flux:callout.heading>
+            <flux:tooltip>
+                <flux:callout.heading>{{ __('File') }}</flux:callout.heading>
+                <x-translation-workbench::ui.common.tooltip-content
+                    :heading="__('File')"
+                    :text="__('The path to the language file. Use the link beside it to open the file in VS Code.')"
+                />
+            </flux:tooltip>
         </flux:table.column>
         {{-- Table Header Row Column Translation Keys --}}
         <flux:table.column>
@@ -53,13 +65,23 @@
         </flux:table.column>
         {{-- Table Header Row Column Status --}}
         <flux:table.column>
-            <flux:callout.heading>
-                {{ __('ui.state.status') }}
-            </flux:callout.heading>
+            <flux:tooltip>
+                <flux:callout.heading>{{ __('ui.state.status') }}</flux:callout.heading>
+                <x-translation-workbench::ui.common.tooltip-content
+                    :heading="__('ui.state.status')"
+                    :text="__('Shows whether the group is allowed, needs migration, or uses a separate naming scheme. Additional badges show synchronization, unused files, or files that need inspection.')"
+                />
+            </flux:tooltip>
         </flux:table.column>
         {{-- Table Header Row Column Actions --}}
         <flux:table.column>
-            <flux:callout.heading>{{ __('translation-workbench.action.actions') }}</flux:callout.heading>
+            <flux:tooltip>
+                <flux:callout.heading>{{ __('translation-workbench.action.actions') }}</flux:callout.heading>
+                <x-translation-workbench::ui.common.tooltip-content
+                    :heading="__('translation-workbench.action.actions')"
+                    :text="__('Open file details or use the available actions to sort the file or review migration or removal.')"
+                />
+            </flux:tooltip>
         </flux:table.column>
     </flux:table.columns>
     {{-- Table Body Rows --}}
