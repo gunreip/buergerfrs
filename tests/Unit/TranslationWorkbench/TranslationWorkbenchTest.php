@@ -3084,7 +3084,7 @@ it('confirms the persisted key id in a toast for new and existing assignments', 
         ->assertDispatched('toast-show', fn ($event, $params) =>
             $params['dataset']['variant'] === 'success'
             && $params['slots']['heading'] === 'Translation key assignment confirmed'
-            && $params['slots']['text'] === "Finding #11 → Key record #{$key}. Translation key: {$name}");
+            && $params['slots']['text'] === "Finding #11 → Key record #{$key}\nTranslation key: {$name}");
 })->with([
     'existing key' => ['ui.button.save', 8, null],
     'new key' => ['ui.button.new_key', 123, 'ui.button.new_key'],

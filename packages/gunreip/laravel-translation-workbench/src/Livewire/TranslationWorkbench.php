@@ -1298,11 +1298,10 @@ class TranslationWorkbench extends Component
             }
             $this->successToast(
                 __('Translation key assignment confirmed'),
-                __('Finding #:finding → Key record #:key. Translation key: :name', [
+                __('Finding #:finding → Key record #:key', [
                     'finding' => $this->selected,
                     'key' => $assignment['key'],
-                    'name' => $selection['name'],
-                ])
+                ])."\n".__('Translation key: :name', ['name' => $selection['name']])
             );
         } catch (\RuntimeException $error) {
             $this->addError('assignment', $error->getMessage());

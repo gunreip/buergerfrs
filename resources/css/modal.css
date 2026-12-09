@@ -32,8 +32,9 @@ dialog[data-open]::backdrop {
 }
 
 [data-flux-toast-dialog]>div>div>div:first-child>div>div:nth-child(2) {
-    text-align: justify;
-    hyphens: auto;
+    text-align: start;
+    white-space: pre-line;
+    hyphens: none;
 }
 
 [data-flux-toast-dialog]>div>div>div:last-child {
