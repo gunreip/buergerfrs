@@ -25,6 +25,8 @@ final class SourceReplacementFilePlan
         }
         $lines = explode("\n", $before);
         $scanned = $scanner->scanSource($path, $after)->groupBy(fn ($item) => $item->meta['source_offset'] ?? -1);
+        $adapter = new CopiedSourceCapture;
+        $afterHash = hash('sha256', $after);
         $transitions = $nestedCalls = [];
         foreach ($rows as $row) {
             $id = (int) $row['id'];
@@ -77,7 +79,7 @@ final class SourceReplacementFilePlan
             if ($matches->count() !== 1) throw new RuntimeException('The changed call cannot be uniquely recaptured by the scanner: #'.$id.'.');
             $evidence = $preview === null ? [] : [$preview['key'] => ['value' => $preview['published_value'],
                 'provenance' => ['path' => $preview['language_path'], 'sha256' => $preview['language_sha256'], 'locale' => $preview['source_locale']]]];
-            $capture = (new CopiedSourceCapture)->capture($matches->first(), $after, hash('sha256', $after), $evidence);
+            $capture = $adapter->capture($matches->first(), $after, $afterHash, $evidence);
             if ($capture['source_context']['state'] !== 'confirmed_call') throw new RuntimeException('Scanner did not confirm an active source call.');
             if ($capture['raw_expression'] !== $expectedExpression) throw new RuntimeException('Scanner did not confirm the expected rewritten call: #'.$id.'.');
             if ($preview !== null && $capture['found_translation_key'] !== $preview['key']) throw new RuntimeException('Scanner did not confirm the proposed key call.');

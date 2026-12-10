@@ -107,6 +107,8 @@ Bei wiederholten Blade-Ausdrücken kann ein regulärer Scan einen eindeutig bena
 
 Unter **Probleme im Source-Code** zeigt der Statusfilter standardmäßig offene Fälle. **Erledigt** zeigt gespeicherte manuelle Entscheidungen sowie durch einen Scan aufgelöste Fälle mit Zeitpunkt und, sofern vorhanden, der ID der Nachfolgefundstelle oder der beibehaltenen Fundstelle.
 
+Nach einem HTTP-Timeout beim automatischen Arbeitsablauf die Workbench neu laden und unter **In Bearbeitung** den gespeicherten Lauf fortsetzen. Bereits verbuchte Veröffentlichungen bleiben erhalten. Die Workflow-Ergebnisse zeigen, ob die Quellcode-Ersetzung und der anschließende Scan abgeschlossen sind.
+
 ## Generated Documentation
 
 ```bash

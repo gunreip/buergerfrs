@@ -5,6 +5,7 @@ namespace Gunreip\TranslationWorkbench\Support;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\NodeFinder;
+use PhpParser\Parser;
 use PhpParser\ParserFactory;
 
 /** Conservative static context check. Never compiles/evaluates application Blade directives. */
@@ -13,6 +14,8 @@ final class CopiedSourceContext
     private string $identity = '';
 
     private array $regions = [];
+
+    private ?Parser $parser = null;
 
     public function check(string $path, string $bytes, int $offset): array
     {
@@ -71,7 +74,7 @@ final class CopiedSourceContext
         }
         $calls = [];
         try {
-            $nodes = (new ParserFactory)->createForHostVersion()->parse($php) ?? [];
+            $nodes = ($this->parser ??= (new ParserFactory)->createForHostVersion())->parse($php) ?? [];
             $arrayKeys = $context === 'blade_bound_attribute' ? $this->staticArrayCallKeys($nodes, $shift) : [];
             foreach ((new NodeFinder)->find($nodes, fn (Node $node) => $node instanceof Node\Expr\FuncCall || $node instanceof Node\Expr\StaticCall) as $node) {
                 if ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name) {

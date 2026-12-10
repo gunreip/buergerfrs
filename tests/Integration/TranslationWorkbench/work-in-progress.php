@@ -547,6 +547,31 @@ try {
         && array_column($archive->detail($archiveRecords[$entryOperation], 'comparison')['rows'], 'key') === ['cleanup.group.obsolete', 'cleanup.obsolete'],
         'Archive compares the recorded before snapshot against the current language file');
 
+    $large = $automaticDraft('auto_large', 'Shared label', 'Gemeinsame Beschriftung');
+    for ($i = 0; $i < 24; $i++) {
+        $relative = "auto-large-$i.blade.php";
+        $count = $i < 11 ? 16 : 15;
+        $call = "__('Shared label')";
+        file_put_contents($dir.'/'.$relative, str_repeat('{{ '.$call." }}\n", $count));
+        $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES(?) RETURNING id', [$relative])->fetchColumn();
+        $q("WITH captures AS (
+            INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,
+                raw_source_code_literal,raw_literal,suggested_key,provenance)
+            SELECT ?,?,line,4,?,'Shared label','Shared label','ui.button.auto_large','{}'
+            FROM generate_series(1, ?::integer) line RETURNING id
+        ) INSERT INTO translation_workbench_key_findings(finding_id,key_id) SELECT id,? FROM captures",
+            [$file, $scan, $call, $count, $large['key']]);
+    }
+    $largeRun = (string) Str::uuid();
+    $largeSelection = $automatic->selection([$large['key']], 'de', []);
+    $check($largeSelection[0]['finding_count'] === 372, 'The fixture must cover all 372 findings of the shared key');
+    $automatic->start($largeRun, $largeSelection, 7, true);
+    $largeResult = $automatic->run($largeRun, 7);
+    $check($largeResult['outcomes'][$large['key']]['state'] === 'complete'
+        && count($largeResult['source_scan']['files']) === 25
+        && array_unique(array_column($largeResult['source_scan']['files'], 'state')) === ['confirmed'],
+        'Publication, source replacement and confirmation must complete for the 372-finding batch');
+
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {
     if ($started) {

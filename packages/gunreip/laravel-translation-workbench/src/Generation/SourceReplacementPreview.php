@@ -4,6 +4,7 @@ namespace Gunreip\TranslationWorkbench\Generation;
 
 use Gunreip\TranslationWorkbench\Support\CopiedSourceContext;
 use PhpParser\Node;
+use PhpParser\Parser;
 use PhpParser\ParserFactory;
 use RuntimeException;
 
@@ -11,6 +12,12 @@ use RuntimeException;
 final class SourceReplacementPreview
 {
     private ?CopiedSourceContext $sourceContext = null;
+
+    private ?Parser $parser = null;
+
+    private ?string $languageHash = null;
+
+    private array $languageTree = [];
 
     public const POSITION_CHANGED = 'Source position changed. Run a fresh scan before continuing.';
 
@@ -57,7 +64,7 @@ final class SourceReplacementPreview
             throw new RuntimeException('The selected occurrence is not a confirmed active translation call.');
         }
         $parseable = preg_replace('/^@lang\s*\(/', '__(', $before);
-        $statements = (new ParserFactory)->createForHostVersion()->parse('<?php '.$parseable.';');
+        $statements = ($this->parser ??= (new ParserFactory)->createForHostVersion())->parse('<?php '.$parseable.';');
         $call = count($statements ?? []) === 1 && $statements[0] instanceof Node\Stmt\Expression ? $statements[0]->expr : null;
         $supported = $call instanceof Node\Expr\FuncCall && $call->name instanceof Node\Name
             && in_array($call->name->toString(), ['__', 'trans', 'trans_choice'], true);
@@ -99,11 +106,16 @@ final class SourceReplacementPreview
                 if ($languageBytes === false) {
                     throw new RuntimeException('Language file cannot be read.');
                 }
-                $value = (new BaselineValueReader)->treeFromBytes($languageBytes, true);
+                $hash = hash('sha256', $languageBytes);
+                if ($this->languageHash !== $hash) {
+                    $this->languageTree = (new BaselineValueReader)->treeFromBytes($languageBytes, true);
+                    $this->languageHash = $hash;
+                }
+                $value = $this->languageTree;
                 foreach (explode('.', $nested) as $part) {
                     $value = is_array($value) && array_key_exists($part, $value) ? $value[$part] : null;
                 }
-                $result['language_sha256'] = hash('sha256', $languageBytes);
+                $result['language_sha256'] = $hash;
                 $result['published_value'] = is_string($value) ? $value : null;
                 if (! is_string($value) || $value !== $context['revision']['value']) {
                     $result['blocker'] = self::PUBLICATION_REQUIRED;

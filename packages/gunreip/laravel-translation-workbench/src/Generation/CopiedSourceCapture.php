@@ -7,6 +7,7 @@ use Gunreip\TranslationWorkbench\Scanner\SuggestedKeyFactory;
 use Gunreip\TranslationWorkbench\Support\CopiedSourceContext;
 use PhpParser\Error;
 use PhpParser\Node;
+use PhpParser\Parser;
 use PhpParser\ParserFactory;
 use RuntimeException;
 
@@ -14,6 +15,8 @@ use RuntimeException;
 final class CopiedSourceCapture
 {
     private ?CopiedSourceContext $contexts = null;
+
+    private ?Parser $parser = null;
 
     public function capture(DiscoveredTranslation $item, string $bytes, string $expectedHash, array $langValues): array
     {
@@ -56,7 +59,7 @@ final class CopiedSourceCapture
         // Parse only the captured expression. Blade directives are syntactic wrappers.
         $parseable = preg_replace('/^@(lang|js)\s*\(/', '__(', $raw);
         try {
-            $stmts = (new ParserFactory)->createForHostVersion()->parse('<?php '.$parseable.';');
+            $stmts = ($this->parser ??= (new ParserFactory)->createForHostVersion())->parse('<?php '.$parseable.';');
             $expr = count($stmts ?? []) === 1 && $stmts[0] instanceof Node\Stmt\Expression ? $stmts[0]->expr : null;
             $arg = ($expr instanceof Node\Expr\FuncCall || $expr instanceof Node\Expr\StaticCall) ? ($expr->args[0] ?? null) : null;
         } catch (Error) {

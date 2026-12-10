@@ -98,3 +98,17 @@ it('invalidates reused source context when the same occurrence is commented out'
     expect(fn () => $previewer->inspect($this->context, 'en', $this->root, $this->root.'/lang'))
         ->toThrow(RuntimeException::class, 'not a confirmed active translation call');
 });
+
+it('reparses the published language file when its bytes change between previews', function () {
+    $previewer = new SourceReplacementPreview;
+    $languageFile = $this->root.'/lang/en/ui.php';
+    file_put_contents($this->root.'/example.blade.php', '{{ '.$this->context['finding']['raw_expression'].' }}');
+    $before = $previewer->inspect($this->context, 'en', $this->root, $this->root.'/lang');
+    expect($before['ready'])->toBeTrue();
+
+    file_put_contents($languageFile, "<?php return ['button' => ['save' => 'Keep :name']];");
+    $after = $previewer->inspect($this->context, 'en', $this->root, $this->root.'/lang');
+    expect($after['ready'])->toBeFalse()
+        ->and($after['published_value'])->toBe('Keep :name')
+        ->and($after['language_sha256'])->not->toBe($before['language_sha256']);
+});

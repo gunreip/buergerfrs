@@ -100,6 +100,7 @@ class SourceReplacementWriter
         sort($ids);
         if ($ids === [] || $ids !== $this->remainingIds($key)) throw new RuntimeException('The selected key group changed. Release the selection and select it again.');
         $editor = new GenerationEditor($this->db, $this->root, $this->languageRoot);
+        $previewer = new SourceReplacementPreview;
         $items = $groups = $plans = [];
         $keyName = '';
         foreach ($ids as $id) {
@@ -107,7 +108,7 @@ class SourceReplacementWriter
                 $context = $editor->inspectForSourceReplacement($id, 'en');
                 if ((int) $context['finding']['key_id'] !== $key) throw new RuntimeException('The key assignment changed.');
                 $keyName = $context['finding']['full_name'];
-                $preview = (new SourceReplacementPreview)->inspect($context, 'en', $this->root, $this->languageRoot);
+                $preview = $previewer->inspect($context, 'en', $this->root, $this->languageRoot);
                 $items[$id] = $preview;
                 if ($preview['ready']) $groups[$preview['path']][] = ['preview' => $preview, 'review' => $context['review']];
             } catch (RuntimeException $error) {
@@ -125,7 +126,7 @@ class SourceReplacementWriter
                 $pending = $this->q("SELECT id FROM translation_workbench_operations o WHERE kind='source_replacement_prepared' AND result->>'path'=?
                     AND NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=(o.result->>'finish')::uuid)", [$path])->fetchColumn();
                 if ($pending) throw new RuntimeException('This file has an open source replacement: '.$pending);
-                $absolute = (new SourceReplacementPreview)->path($this->root, $path);
+                $absolute = $previewer->path($this->root, $path);
                 $before = file_get_contents($absolute);
                 $rows = $this->rows($path);
                 $previews = array_column($group, 'preview');
@@ -301,16 +302,30 @@ class SourceReplacementWriter
         $bytes = file_get_contents($path);
         if ($allowWritten && $bytes === $plan['after']) return;
         if ($bytes !== $plan['before']) throw new RuntimeException('Source file changed outside this operation.');
+        $validated = null;
         foreach ($plan['reviews'] ?? [$plan['review']] as $review) {
-            if (!$this->reviewMatches($review, $plan)) throw new RuntimeException('Approval or published source-language file changed.');
+            if ($validated !== null && $review === $validated) {
+                continue;
+            }
+            if (! $this->reviewMatches($review)) {
+                throw new RuntimeException('Approval or published source-language file changed.');
+            }
+            $validated = $review;
         }
+        $languageHashes = [];
         foreach ($plan['previews'] ?? [$plan['preview']] as $preview) {
-            $lang = (new SourceReplacementPreview)->path($this->languageRoot, $preview['language_path']);
-            if (hash_file('sha256', $lang) !== $preview['language_sha256']) throw new RuntimeException('Approval or published source-language file changed.');
+            $relative = $preview['language_path'];
+            if (! array_key_exists($relative, $languageHashes)) {
+                $lang = (new SourceReplacementPreview)->path($this->languageRoot, $relative);
+                $languageHashes[$relative] = hash_file('sha256', $lang);
+            }
+            if ($languageHashes[$relative] !== $preview['language_sha256']) {
+                throw new RuntimeException('Approval or published source-language file changed.');
+            }
         }
     }
 
-    private function reviewMatches(array $review, array $plan): bool
+    private function reviewMatches(array $review): bool
     {
         $current = RevisionReviewContext::snapshot($this->db, (int) $review['context']['revision_id']);
         return $review['latest_decision'] === $current['latest_decision']
