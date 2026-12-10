@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\User;
+use Dom\HTMLDocument;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
+use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
@@ -3209,6 +3211,38 @@ it('lists manually started shared work and resets its filters independently', fu
     $component->set('paginators.workPage', 3)->set('workSearch', 'old/path.php')
         ->assertSet('paginators.workPage', 1)->set('workOnlyMine', '0')
         ->set('workPerPage', 999)->assertSet('workPerPage', 25);
+});
+
+it('counts only checked keys from the current work page and clears selection when leaving it', function () {
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $row = ['key_id' => 8, 'namespace' => '', 'full_name' => 'ui.button.save', 'finding_count' => 1,
+        'finding_id' => 505, 'locales' => 'de, en', 'step' => 'translations',
+        'source_pending' => 1, 'occurred_at' => '2026-11-08 10:00:00+00', 'actor_id' => 7];
+    $editor->shouldReceive('workTasks')->andReturnUsing(
+        static fn ($target, $actor, $search, $page) => new LengthAwarePaginator(
+            $page === 1 ? [$row] : [array_replace($row, ['key_id' => 9])], 26, 25, $page, ['pageName' => 'workPage'],
+        ),
+    );
+    $automatic = Mockery::mock(AutomaticWorkflow::class);
+    $automatic->shouldNotReceive('selection');
+    app()->instance(AutomaticWorkflow::class, $automatic);
+
+    $component = Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
+        ->set('automaticWorkflowKeys', ['7', '8', '99'])->assertSet('automaticWorkflowKeys', ['8'])
+        ->set('paginators.workPage', 2)->assertSet('automaticWorkflowKeys', [])
+        ->call('prepareAutomaticWorkflow')->assertHasErrors('automaticWorkflowKeys')
+        ->set('automaticWorkflowKeys', ['9'])->assertSet('automaticWorkflowKeys', ['9'])
+        ->set('tab', 'findings')->assertSet('automaticWorkflowKeys', [])
+        ->set('tab', 'in-progress')->assertSet('automaticWorkflowKeys', []);
+
+    $dialog = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $dialog->querySelectorAll('button[wire\\:click="prepareAutomaticWorkflow"]');
+    expect($buttons)->toHaveCount(2)
+        ->and($buttons[1]->hasAttribute('disabled'))->toBeTrue()
+        ->and(trim($buttons[1]->textContent))->toBe(__('translation-workbench.selection.check_selection'));
 });
 
 it('confirms selected work before starting an automatic run and restores its results', function () {

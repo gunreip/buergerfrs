@@ -7,6 +7,8 @@ use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use RuntimeException;
@@ -41,10 +43,26 @@ trait RunsAutomaticWorkflow
     #[Locked]
     public array $automaticWorkflowFollowUp = [];
 
+    private function automaticWorkflowEligible(?LengthAwarePaginator $tasks): Collection
+    {
+        return collect($this->testToken === '' ? $tasks?->items() : [])
+            ->filter(fn ($work) => $work['finding_id'] && ! in_array($work['step'], ['archived', 'complete'], true))
+            ->keyBy('key_id');
+    }
+
+    private function retainVisibleAutomaticWorkflowKeys(Collection $eligible): void
+    {
+        $keys = array_filter($this->automaticWorkflowKeys, fn ($key) => is_string($key) || is_int($key));
+        $this->automaticWorkflowKeys = array_values(array_unique(array_map(
+            'strval', array_intersect($keys, $eligible->keys()->all()),
+        )));
+    }
+
     public function prepareAutomaticWorkflow(): void
     {
         $this->authorizeAutomaticWorkflow();
         $this->resetValidation('automaticWorkflow');
+        $this->retainVisibleAutomaticWorkflowKeys($this->automaticWorkflowEligible($this->currentWorkTasks));
         $selection = $this->validate([
             'automaticWorkflowKeys' => 'required|array|min:1',
             'automaticWorkflowKeys.*' => 'required|integer|min:1',

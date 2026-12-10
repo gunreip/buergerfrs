@@ -1,11 +1,6 @@
 @php
     $workRows = $workTasks->items();
     $showAutomaticWorkflow = $testToken === '';
-    $automaticWorkflowEligible = $showAutomaticWorkflow
-        ? collect($workRows)
-            ->filter(fn($work) => $work['finding_id'] && !in_array($work['step'], ['archived', 'complete'], true))
-            ->keyBy('key_id')
-        : collect();
 @endphp
 
 <flux:callout

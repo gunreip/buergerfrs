@@ -12,8 +12,10 @@ use Gunreip\TranslationWorkbench\Generation\PublicationFileReserved;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Support\RuntimeOptionPreview;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -3061,15 +3063,12 @@ class TranslationWorkbench extends Component
         app(GenerationEditor::class)->scanRequirementSummary(true);
     }
 
-    public function render()
+    #[Computed]
+    public function currentWorkTasks(): ?LengthAwarePaginator
     {
-        $repository = app(GenerationEditor::class);
-
-        $workTarget = $this->reasonTargetLocale();
-        $recentWork = $this->overviewOpen ? $repository->recentWork($workTarget, (int) auth()->id()) : [];
-        $workTasks = $this->tab === 'in-progress'
-            ? $repository->workTasks(
-                $workTarget,
+        return $this->tab === 'in-progress'
+            ? app(GenerationEditor::class)->workTasks(
+                $this->reasonTargetLocale(),
                 $this->workOnlyMine === '1' ? (int) auth()->id() : null,
                 $this->workSearch,
                 (int) $this->getPage('workPage'),
@@ -3080,6 +3079,17 @@ class TranslationWorkbench extends Component
                 keyId: $this->workKeyId
             )
             : null;
+    }
+
+    public function render()
+    {
+        $repository = app(GenerationEditor::class);
+
+        $workTarget = $this->reasonTargetLocale();
+        $recentWork = $this->overviewOpen ? $repository->recentWork($workTarget, (int) auth()->id()) : [];
+        $workTasks = $this->currentWorkTasks;
+        $automaticWorkflowEligible = $this->automaticWorkflowEligible($workTasks);
+        $this->retainVisibleAutomaticWorkflowKeys($automaticWorkflowEligible);
         $workActors = [];
         $workLocales = [];
         foreach ([...$recentWork, ...($workTasks?->items() ?? [])] as $work) {
@@ -3214,6 +3224,7 @@ class TranslationWorkbench extends Component
             'archivableSourceIssueIds' => $archivableSourceIssueIds,
             'sourceIssueTotal' => $sourceIssues ? count($cases) : 0,
             'workTasks' => $workTasks,
+            'automaticWorkflowEligible' => $automaticWorkflowEligible,
             'automaticWorkflowSourceStatuses' => $workTasks !== null && $this->testToken === ''
                 ? $this->automaticWorkflowSourceStatuses($repository)
                 : [],
