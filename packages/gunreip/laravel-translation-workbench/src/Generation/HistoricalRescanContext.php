@@ -4,7 +4,7 @@ namespace Gunreip\TranslationWorkbench\Generation;
 
 use Closure;
 
-/** Recover a bound Blade attribute from hash-verified captures in the same file. */
+/** Recover Blade context from hash-verified captures in the same file. */
 final class HistoricalRescanContext
 {
     private array $snapshots = [];
@@ -13,16 +13,20 @@ final class HistoricalRescanContext
 
     public function __construct(private CommittedSourceVersions $versions, private array $lines, private Closure $captures) {}
 
-    public function pairs(string $expression, array $ids, array $positions, array $rows, array $blocked): array
+    public function pairs(string $expression, array $ids, array $positions, array $rows, array $blocked, bool $accordion = false): array
     {
         $this->current ??= $this->snapshot($this->lines);
+        if ($accordion && $this->current['accordions'] === []) {
+            return [];
+        }
         $targets = [];
+        $context = $accordion ? 'blade_echo' : 'blade_bound_attribute';
         foreach ($rows as $row) {
-            if ($row['raw_expression'] !== $expression || ($row['source_context']['context'] ?? null) !== 'blade_bound_attribute') {
+            if ($row['raw_expression'] !== $expression || ($row['source_context']['context'] ?? null) !== $context) {
                 continue;
             }
             $position = $row['source_line'].':'.$row['source_column'];
-            foreach ($this->anchors($this->current, $row['source_line'], $row['source_column'], $row['raw_expression']) as $anchor) {
+            foreach ($this->anchors($this->current, $row['source_line'], $row['source_column'], $expression, $accordion) as $anchor) {
                 $targets[$anchor][] = $position;
             }
         }
@@ -38,7 +42,15 @@ final class HistoricalRescanContext
             if ($snapshot === null) {
                 continue;
             }
-            foreach ($this->anchors($snapshot, $capture['source_line'], $capture['source_column'], $capture['raw_expression']) as $anchor) {
+            foreach ($this->anchors($snapshot, $capture['source_line'], $capture['source_column'], $expression, $accordion) as $anchor) {
+                if ($accordion) {
+                    foreach ($targets[$anchor] ?? [] as $position) {
+                        $owners[$position][$capture['root']] = true;
+                        $matches[$capture['root']][$position] ??= $capture;
+                    }
+
+                    continue;
+                }
                 if (count($targets[$anchor] ?? []) !== 1) {
                     continue;
                 }
@@ -58,7 +70,7 @@ final class HistoricalRescanContext
             }
             $capture = $candidates[$position];
             $pairs[] = [$id, $position, [
-                'method' => 'historical_blade_attribute',
+                'method' => $accordion ? 'historical_blade_accordion' : 'historical_blade_attribute',
                 'capture_finding' => $capture['id'],
                 'capture_hash' => $capture['capture_hash'],
                 'capture_position' => $capture['source_line'].':'.$capture['source_column'],
@@ -66,7 +78,7 @@ final class HistoricalRescanContext
             ]];
         }
 
-        if (count($pairs) === count($positions)) {
+        if ($accordion || count($pairs) === count($positions)) {
             return $pairs;
         }
         if ($pairs === [] || count($ids) !== count($positions)) {
@@ -104,16 +116,65 @@ final class HistoricalRescanContext
             }
         }
 
-        return ['lines' => $lines, 'normalized' => $normalized, 'counts' => array_count_values($pairs)];
+        return ['lines' => $lines, 'normalized' => $normalized, 'counts' => array_count_values($pairs), 'accordions' => $this->accordionBlocks($lines)];
     }
 
-    private function anchors(array $snapshot, int $line, int $column, string $expression): array
+    private function accordionBlocks(array $lines): array
+    {
+        // Use explicit item boundaries and literal headings. Skip commented and verbatim examples.
+        $source = implode("\n", $lines);
+        if (! str_contains($source, '<flux:accordion.item')) {
+            return [];
+        }
+        preg_match_all('~{{--.*?--}}|<!--.*?-->|@verbatim\b.*?@endverbatim\b|<flux:accordion\.item(?=[\s>])[^>]*>|</flux:accordion\.item\s*>|<flux:accordion\.heading\s*>\s*([\w.-]+)\s*</flux:accordion\.heading\s*>~s',
+            $source, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        $blocks = $stack = [];
+        $line = 1;
+        $offset = 0;
+        foreach ($tags as $match) {
+            [$tag, $position] = $match[0];
+            $heading = $match[1] ?? null;
+            $line += substr_count($source, "\n", $offset, $position - $offset);
+            $offset = $position;
+            if (str_starts_with($tag, '<flux:accordion.item')) {
+                $stack[] = ['start' => $line, 'heading' => null];
+            } elseif (str_starts_with($tag, '</flux:accordion.item')) {
+                $block = array_pop($stack);
+                if ($block !== null && $block['heading'] !== null) {
+                    $blocks[] = $block + ['end' => $line];
+                }
+            } elseif (isset($heading) && $stack !== []) {
+                $index = array_key_last($stack);
+                $stack[$index]['heading'] = $stack[$index]['heading'] === null ? $heading[0] : '';
+            }
+        }
+
+        return $blocks;
+    }
+
+    private function anchors(array $snapshot, int $line, int $column, string $expression, bool $accordion): array
     {
         $index = $line - 1;
         $text = $snapshot['lines'][$index] ?? '';
         $prefix = ltrim(substr($text, 0, $column - 1), " \t");
-        if (! preg_match('/^:[\w.:-]+\s*=\s*["\']$/D', $prefix)
-            || substr($text, $column - 1, strlen($expression)) !== $expression) {
+        if (substr($text, $column - 1, strlen($expression)) !== $expression) {
+            return [];
+        }
+        if ($accordion) {
+            if (! preg_match('/(?<!@)\{\{\s*$/D', $prefix)) {
+                return [];
+            }
+            $blocks = array_values(array_filter($snapshot['accordions'], static fn ($block) => $line > $block['start'] && $line < $block['end']));
+            if (count($blocks) !== 1 || $blocks[0]['heading'] === '') {
+                return [];
+            }
+            ['heading' => $name, 'start' => $start, 'end' => $end] = $blocks[0];
+            $body = implode("\n", array_slice($snapshot['lines'], $start, $end - $start - 1));
+
+            return count(array_keys(array_column($snapshot['accordions'], 'heading'), $name, true)) === 1
+                && substr_count($body, $expression) === 1 ? [$name] : [];
+        }
+        if (! preg_match('/^:[\w.:-]+\s*=\s*["\']$/D', $prefix)) {
             return [];
         }
 

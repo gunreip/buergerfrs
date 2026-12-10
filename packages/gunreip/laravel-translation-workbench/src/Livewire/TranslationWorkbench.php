@@ -68,7 +68,7 @@ class TranslationWorkbench extends Component
     }
 
     public string $sourceIssueSearch = '';
-    public array $sourceIssueFilters = ['finding' => '', 'key' => '', 'observation' => '', 'perPage' => 25];
+    public array $sourceIssueFilters = ['finding' => '', 'key' => '', 'observation' => '', 'status' => 'open', 'perPage' => 25];
 
     #[Locked]
     public array $selectedSourceIssues = [];
@@ -84,13 +84,18 @@ class TranslationWorkbench extends Component
         $this->resetPage('sourceIssuesPage');
     }
 
+    private function showsResolvedSourceIssues(): bool
+    {
+        return ($this->sourceIssueFilters['status'] ?? '') === 'resolved';
+    }
+
     public function updatedSourceIssueSearch(): void
     {
         $this->resetEmptyTextSearch('sourceIssueSearch');
         $this->resetPage('sourceIssuesPage');
     }
 
-    private function sourceIssuePage(GenerationEditor $repository, array $cases): array
+    private function sourceIssuePage(GenerationEditor $repository, array $cases, bool $resolved = false, bool $describeMoves = false): array
     {
         $finding = trim($this->sourceIssueFilters['finding']);
         $key = trim($this->sourceIssueFilters['key']);
@@ -99,15 +104,22 @@ class TranslationWorkbench extends Component
         $literal = preg_quote($search, '~');
         $pattern = !empty($options['word']) ? '(?<![\pL\pN])' . $literal . '(?![\pL\pN])' : $literal;
         $pattern = '~' . $pattern . '~u' . (empty($options['case']) ? 'i' : '');
-        $cases = array_values(array_filter($cases, static function ($case) use ($finding, $key, $search, $pattern) {
+        $cases = array_values(array_filter($cases, static function ($case) use ($finding, $key, $search, $pattern, $resolved) {
             $affected = $case['affected'] ?? [];
-            if ($finding !== '' && $finding !== (string) $case['id'] && !isset($affected[$finding])) return false;
-            if ($key !== '' && !in_array($key, array_map('strval', $affected), true)) return false;
+            $related = $resolved ? $finding === (string) ($case['successor'] ?? '') : isset($affected[$finding]);
+            if ($finding !== '' && $finding !== (string) $case['id'] && ! $related) {
+                return false;
+            }
+            $keys = $resolved ? [$case['key_id']] : $affected;
+            if ($key !== '' && ! in_array($key, array_map('strval', $keys), true)) {
+                return false;
+            }
+
             return $search === '' || preg_match($pattern, $case['path']) || preg_match($pattern, $case['raw_expression'] ?? '');
         }));
-        $cases = $cases === [] ? [] : $repository->describeSourceIssueRows($cases);
+        $cases = $cases === [] || $resolved ? $cases : $repository->describeSourceIssueRows($cases);
         $observationCounts = ['' => count($cases)];
-        $selected = $this->sourceIssueFilters['observation'];
+        $selected = $resolved ? '' : $this->sourceIssueFilters['observation'];
         $matching = [];
         $archivable = [];
         foreach ($cases as $case) {
@@ -129,6 +141,9 @@ class TranslationWorkbench extends Component
         $size = in_array($size, [10, 25, 50, 100], true) ? $size : 25;
         $page = max(1, min((int) $this->getPage('sourceIssuesPage'), (int) ceil(count($matching) / $size)));
         $rows = array_slice($matching, ($page - 1) * $size, $size);
+        if ($describeMoves && array_filter(array_column($rows, 'source_hash'))) {
+            $rows = $repository->describeSourceIssueScanMoves($rows);
+        }
 
         return [
             new \Illuminate\Pagination\LengthAwarePaginator($rows, count($matching), $size, $page, ['pageName' => 'sourceIssuesPage']),
@@ -139,6 +154,9 @@ class TranslationWorkbench extends Component
 
     private function archivableSourceIssueIds(GenerationEditor $editor): array
     {
+        if ($this->showsResolvedSourceIssues()) {
+            return [];
+        }
         [, , $archivable] = $this->sourceIssuePage($editor, $editor->sourceIssues($this->testToken));
 
         return $archivable;
@@ -3170,9 +3188,12 @@ class TranslationWorkbench extends Component
         $sourceIssues = null;
         $sourceIssueObservationCounts = [];
         $archivableSourceIssueIds = [];
+        $resolvedSourceIssues = $this->showsResolvedSourceIssues();
         if ($this->tab === 'source-issues') {
-            $cases = $repository->sourceIssues($this->testToken);
-            [$sourceIssues, $sourceIssueObservationCounts, $archivableSourceIssueIds] = $this->sourceIssuePage($repository, $cases);
+            $cases = $resolvedSourceIssues ? $repository->resolvedSourceIssues() : $repository->sourceIssues($this->testToken);
+            [$sourceIssues, $sourceIssueObservationCounts, $archivableSourceIssueIds] = $this->sourceIssuePage(
+                $repository, $cases, $resolvedSourceIssues, describeMoves: ! $resolvedSourceIssues,
+            );
         }
         $packageTranslationGroups = $this->tab === 'translation-files' ? app(PackageTranslationSources::class)->groups() : [];
         if ($this->tab === 'translation-files' && $this->translationFilesSection !== 'archive'
@@ -3188,6 +3209,7 @@ class TranslationWorkbench extends Component
             'packageTranslationGroups' => $packageTranslationGroups,
             'translationFileFlags' => $translationFileData ? $this->translationFlagCountries($translationFileData['locales']) : [],
             'sourceIssues' => $sourceIssues,
+            'resolvedSourceIssues' => $resolvedSourceIssues,
             'sourceIssueObservationCounts' => $sourceIssueObservationCounts,
             'archivableSourceIssueIds' => $archivableSourceIssueIds,
             'sourceIssueTotal' => $sourceIssues ? count($cases) : 0,

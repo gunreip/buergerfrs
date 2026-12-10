@@ -3,7 +3,7 @@
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
                 :heading="__('translation-workbench.finding.finding_id')"
-                :text="__('Find the issue for this finding or a replacement it blocks.')"
+                :text="$resolvedSourceIssues ? __('Find a resolved issue by its original or successor finding ID.') : __('Find the issue for this finding or a replacement it blocks.')"
             />
             <flux:input.group>
                 <flux:input.group.prefix>
@@ -23,8 +23,8 @@
     <x-slot name="keyId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="__('Blocked key ID')"
-                :text="__('Show issues blocking replacements for this translation key.')"
+                :heading="$resolvedSourceIssues ? __('translation-workbench.key.key_id') : __('Blocked key ID')"
+                :text="$resolvedSourceIssues ? __('Show resolved issues for this translation key.') : __('Show issues blocking replacements for this translation key.')"
             />
             <flux:input.group>
                 <flux:input.group.prefix>
@@ -35,7 +35,7 @@
                     copyable
                     inputmode="numeric"
                     wire:model.live.debounce.300ms="sourceIssueFilters.key"
-                    :placeholder="__('Blocked key ID')"
+                    :placeholder="$resolvedSourceIssues ? __('translation-workbench.key.key_id') : __('Blocked key ID')"
                 />
             </flux:input.group>
         </flux:field>
@@ -65,6 +65,7 @@
     </x-slot>
 
     <x-slot name="context">
+        @unless ($resolvedSourceIssues)
         <flux:field>
             <x-translation-workbench::ui.common.filter-label
                 :heading="__('Source observation')"
@@ -80,6 +81,17 @@
                         {{ $label }} ({{ number_format($sourceIssueObservationCounts[$value] ?? 0) }})
                     </flux:select.option>
                 @endforeach
+            </flux:select>
+        </flux:field>
+        @endunless
+    </x-slot>
+
+    <x-slot name="toggles">
+        <flux:field>
+            <flux:label>{{ __('Status') }}</flux:label>
+            <flux:select variant="listbox" options:class="min-w-36" wire:model.live="sourceIssueFilters.status">
+                <flux:select.option value="open">{{ __('Open') }}</flux:select.option>
+                <flux:select.option value="resolved">{{ __('Resolved') }}</flux:select.option>
             </flux:select>
         </flux:field>
     </x-slot>

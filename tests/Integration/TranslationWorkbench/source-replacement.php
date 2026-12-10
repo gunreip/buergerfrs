@@ -619,6 +619,10 @@ try {
     $op = (string) Str::uuid();
     $result = $decisions->apply($op, $duplicateId, null, $plan['fingerprint'], 'duplicate', 7, 'Verified both captures');
     $check($result['retained'] === $existingId && $result['archived'] === [$duplicateId], 'Duplicate archive receipt lost the finding references');
+    $resolved = array_column($issueEditor->resolvedSourceIssues(), null, 'id');
+    $check($resolved[$moveId]['resolution'] === 'source_movement_reconciled' && $resolved[$moveId]['key_id'] === $moveKey
+        && $resolved[$duplicateId]['resolution'] === 'duplicate_source_capture_archived' && $resolved[$duplicateId]['successor'] === $existingId,
+        'Completed issues must show saved movement and duplicate decisions with their related findings');
     $check($q("SELECT id FROM translation_workbench_findings WHERE source_file_id=? AND status='active'", [$duplicateFile])->fetchAll(PDO::FETCH_COLUMN) == [$existingId], 'Expected only the retained finding to stay active');
 
     $groupScope = ['decision-extra.blade.php'];

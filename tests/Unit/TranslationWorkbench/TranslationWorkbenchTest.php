@@ -2259,7 +2259,7 @@ it('opens the unresolved finding from source issues without selecting the affect
         'check' => ['state' => 'ambiguous_matches', 'detail' => 'Several matches.', 'positions' => [], 'contexts' => []],
     ]);
     Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')
-        ->assertSee('Several matching occurrences')
+        ->assertSee('Manual review required')
         ->assertSee('All observations (1)')->assertSee('Multiple candidates (1)')->assertSee('Duplicate finding (0)')
         ->assertSeeInOrder([__('Finding ID'), '#24729', __('Key ID'), '#1555'])
         ->set('sourceIssueFilters.finding', '24729')->set('sourceIssueFilters.key', '1555')
@@ -2273,6 +2273,34 @@ it('opens the unresolved finding from source issues without selecting the affect
         ->set('sourceIssueFilters.observation', '')
         ->call('openSourceIssue', 24227)->assertSet('sourceComparisonOpen', true)
         ->assertSet('sourceComparison.finding.id', 24227)->assertSet('sourceReplacementGroup', []);
+});
+
+it('shows resolved source issues separately and finds them by successor or key', function () {
+    [$editor] = translationWorkbenchFixture();
+    $issue = ['id' => 11, 'path' => 'example.php', 'source_line' => 2, 'source_column' => 3,
+        'raw_expression' => "__('Save')", 'reason' => 'ambiguous', 'affected' => [15 => 8]];
+    $editor->shouldReceive('sourceIssues')->andReturn([$issue]);
+    $editor->shouldReceive('describeSourceIssueRows')->andReturnUsing(static fn ($rows) => array_map(
+        static fn ($row) => $row + ['observations' => ['moved' => 2], 'source_hash' => 'fixture'],
+        $rows,
+    ));
+    $editor->shouldReceive('describeSourceIssueScanMoves')->andReturnUsing(static fn ($rows) => array_map(
+        static fn ($row) => $row + ['scan_move' => '8:3'],
+        $rows,
+    ));
+    $editor->shouldReceive('resolvedSourceIssues')->andReturn([$issue + [
+        'resolution' => 'source_movement_reconciled', 'resolved_at' => '2026-12-10 08:15:00+01',
+        'successor' => 20, 'key_id' => 8,
+    ]]);
+
+    Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')
+        ->assertSee('Move detected · New scan required')->assertSee('8:3')->assertDontSee('Moved manually')
+        ->set('sourceIssueFilters.observation', 'moved')
+        ->set('sourceIssueFilters.status', 'resolved')
+        ->assertSee('Moved manually')->assertSee('#20')->assertDontSee('Move detected · New scan required')
+        ->assertDontSeeHtml('wire:click="prepareSourceIssueArchive"')
+        ->set('sourceIssueFilters.finding', '20')->set('sourceIssueFilters.key', '8')->assertSee('Moved manually')
+        ->set('sourceIssueFilters.key', '99')->assertSee('No source issues match these filters.');
 });
 
 it('selects eligible source issues across pages and archives only still valid findings after confirmation', function () {

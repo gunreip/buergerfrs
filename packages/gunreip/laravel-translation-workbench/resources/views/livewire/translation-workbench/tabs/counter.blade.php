@@ -3,7 +3,7 @@
         wire:key="source-issue-page-count"
         class="ml-0.5"
         size="sm"
-        :color="$pageCount > 0 ? 'red' : null"
+        :color="$pageCount > 0 ? ($pageCountColor ?? 'red') : null"
         rounded
         inset
     >

@@ -169,7 +169,11 @@
             >
                 <flux:icon.exclamation-triangle class="size-5" />
                 {{ __('translation-workbench.tabs.source_issues') }}
-                @include('translation-workbench::livewire.translation-workbench.tabs.counter', ['counter' => 'source-issues', 'pageCount' => $sourceIssues?->total()])
+                @include('translation-workbench::livewire.translation-workbench.tabs.counter', [
+                    'counter' => 'source-issues',
+                    'pageCount' => $sourceIssues?->total(),
+                    'pageCountColor' => $resolvedSourceIssues ? 'green' : 'red',
+                ])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content
                 :heading="__('translation-workbench.tabs.source_issues')"

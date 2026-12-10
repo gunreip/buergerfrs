@@ -542,6 +542,7 @@ final class CompleteRescanPlan
         foreach ($newExpressions as $expression => $positions) {
             $ids = $oldExpressions[$expression] ?? [];
             $pairs = [];
+            $accordionPairs = [];
             if (count($ids) === 1 && count($positions) === 1 && $this->compatibleBladeAttributes($unmatched[$ids[0]], $remaining[$positions[0]])) {
                 $pairs[] = [$ids[0], $positions[0], null];
             } elseif ($ids !== []) {
@@ -550,6 +551,10 @@ final class CompleteRescanPlan
                 $attributes = $this->bladeAttributePairs($expression, $ids, $positions, $old, $ordered, $blocked);
                 $pairs = (count($windows) >= count($attributes) ? $windows : $attributes)
                     ?: $this->bladeContextPairs($ids, $positions, $unmatched, $currentPositions, $blocked, $neighbours);
+            }
+            if ($ids !== [] && ! $pairs) {
+                $accordionPairs = $history?->pairs($expression, $ids, $positions, $ordered, $blocked, accordion: true) ?? [];
+                $pairs = $accordionPairs;
             }
             if ($ids !== [] && !$pairs) {
                 $oldContexts = $newContexts = [];
@@ -625,7 +630,7 @@ final class CompleteRescanPlan
             // Otherwise the next identical scan would discover this move one pass later.
             $leftIds = array_values(array_diff($ids, array_column($pairs, 0)));
             $leftPositions = array_values(array_diff($positions, array_column($pairs, 1)));
-            if (count($leftIds) === 1 && count($leftPositions) === 1
+            if ($accordionPairs === [] && count($leftIds) === 1 && count($leftPositions) === 1
                 && $this->compatibleBladeAttributes($unmatched[$leftIds[0]], $remaining[$leftPositions[0]])) {
                 $attributeMatches = array_filter($pairs, fn ($pair) => ($pair[2]['method'] ?? null) === 'blade_attribute');
                 $evidence = $attributeMatches === [] ? null : [

@@ -833,6 +833,7 @@ class GenerationEditor
             LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
             WHERE f.status='active' AND f.id IN ($marks)", $ids)->fetchAll(PDO::FETCH_ASSOC);
         $checks = (new SourceOccurrenceCheck)->inspectGroup($rows, $this->sourceRoot ?? base_path(), includeChangedCalls: true);
+        $hashes = array_column($checks, 'sha256', 'id');
         $findings = array_column($rows, null, 'id');
         $observations = [];
         $targets = [];
@@ -883,6 +884,7 @@ class GenerationEditor
             }
         }
         foreach ($cases as $index => $case) {
+            $cases[$index]['source_hash'] = $hashes[$case['id']] ?? null;
             $cases[$index]['retained'] = $retained[$case['id']] ?? null;
             $cases[$index]['observations'] = $observations[$case['id']] ?? [];
             if (isset($cases[$index]['observations']['covered'])) {
@@ -890,6 +892,98 @@ class GenerationEditor
             }
         }
         return $cases;
+    }
+
+    public function describeSourceIssueScanMoves(array $cases): array
+    {
+        $plans = [];
+        $languageEvidence = null;
+        foreach ($cases as &$case) {
+            if (empty($case['source_hash']) || empty($case['observations']['moved']) || isset($case['pending_run'])) {
+                continue;
+            }
+            $path = $case['path'];
+            if (! array_key_exists($path, $plans)) {
+                try {
+                    $plans[$path] = [
+                        'hash' => $case['source_hash'],
+                        'moves' => CompleteRescanPlan::actionablePositions($this->sourceScanPlan($path, $case['source_hash'], $languageEvidence)),
+                    ];
+                } catch (RuntimeException) {
+                    $plans[$path] = [];
+                }
+            }
+            $position = ($plans[$path]['hash'] ?? null) === $case['source_hash'] ? $plans[$path]['moves'][$case['id']] ?? null : null;
+            if (($position['state'] ?? null) === 'unique_move') {
+                $case['scan_move'] = $position['to'];
+            }
+        }
+        unset($case);
+
+        return $cases;
+    }
+
+    /** Read completed source-position work from the decisions and scan receipts. */
+    public function resolvedSourceIssues(): array
+    {
+        return $this->query(<<<'SQL'
+            WITH prior_issues AS (
+                SELECT p.id::bigint AS finding, max(o.completed_at) AS observed_at
+                FROM translation_workbench_operations o
+                JOIN translation_workbench_scan_runs s USING (id)
+                CROSS JOIN LATERAL jsonb_each(
+                    CASE WHEN jsonb_typeof(s.scope_snapshot->'reviews')='object' THEN s.scope_snapshot->'reviews' END
+                ) AS file
+                CROSS JOIN LATERAL jsonb_array_elements_text(file.value->'preserved') AS p(id)
+                WHERE o.kind='complete_rescan' AND o.completed_at IS NOT NULL
+                GROUP BY p.id
+            ), resolutions AS (
+                SELECT COALESCE(e.details->>'finding', e.details->'successors'->0->>'predecessor')::bigint AS finding,
+                    COALESCE(e.details->>'retained', e.details->'successors'->0->>'successor')::bigint AS successor,
+                    e.event_type AS resolution, o.completed_at AS resolved_at,
+                    (e.details->>'key')::bigint AS key_id
+                FROM translation_workbench_events e
+                JOIN translation_workbench_operations o ON o.id=e.operation_id
+                WHERE o.kind='source_position_decision' AND o.completed_at IS NOT NULL
+                    AND e.event_type IN ('source_movement_reconciled', 'source_removal_confirmed', 'duplicate_source_capture_archived')
+                UNION ALL
+                SELECT (m.value->>'predecessor')::bigint, (m.value->>'successor')::bigint,
+                    'complete_rescan', o.completed_at, NULL
+                FROM translation_workbench_operations o
+                CROSS JOIN LATERAL jsonb_array_elements(o.result->'moved') AS m
+                LEFT JOIN prior_issues p ON p.finding=(m.value->>'predecessor')::bigint
+                WHERE o.kind='complete_rescan' AND o.completed_at IS NOT NULL
+                    AND (p.observed_at < o.completed_at OR m.value->'evidence'->>'method'='historical_blade_accordion')
+                UNION ALL
+                SELECT p.finding, NULL, 'complete_rescan', o.completed_at, NULL
+                FROM translation_workbench_operations o
+                CROSS JOIN LATERAL jsonb_array_elements_text(o.result->'removed') AS r(id)
+                JOIN prior_issues p ON p.finding=r.id::bigint AND p.observed_at < o.completed_at
+                WHERE o.kind='complete_rescan' AND o.completed_at IS NOT NULL
+                UNION ALL
+                SELECT p.finding, NULL, 'complete_rescan', min(o.completed_at), NULL
+                FROM prior_issues p
+                JOIN translation_workbench_scan_findings sf ON sf.finding_id=p.finding
+                JOIN translation_workbench_operations o ON o.id=sf.scan_run_id
+                WHERE o.kind='complete_rescan' AND o.completed_at > p.observed_at
+                GROUP BY p.finding
+            )
+            SELECT f.id,f.raw_expression,s.path,f.source_line,f.source_column,
+                r.resolution,r.resolved_at,r.successor,
+                COALESCE(r.key_id, assignment.key_id) AS key_id
+            FROM (
+                SELECT DISTINCT ON (finding) * FROM resolutions
+                ORDER BY finding,resolved_at DESC,successor NULLS LAST
+            ) r
+            JOIN translation_workbench_findings f ON f.id=r.finding
+            JOIN translation_workbench_source_files s ON s.id=f.source_file_id
+            LEFT JOIN LATERAL (
+                SELECT key_id FROM translation_workbench_key_findings
+                WHERE finding_id=f.id AND valid_from <= r.resolved_at
+                ORDER BY valid_from DESC,id DESC LIMIT 1
+            ) assignment ON true
+            ORDER BY r.resolved_at DESC,f.id DESC
+            SQL)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function workflowQueueCounts(): array
@@ -1649,12 +1743,12 @@ class GenerationEditor
         return ['finding' => $row, 'check' => $check, 'decision' => $decision];
     }
 
-    private function sourceScanPlan(string $path, string $sourceHash): array
+    private function sourceScanPlan(string $path, string $sourceHash, ?array &$languageEvidence = null): array
     {
         if (realpath($this->sourceRoot ?? base_path()) !== realpath(base_path())) {
             return [];
         }
-        $languageEvidence = (new GenerationDatabase)->languageEvidence($this->db);
+        $languageEvidence ??= (new GenerationDatabase)->languageEvidence($this->db);
         $scanner = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
         return (new CompleteRescanWriter($this->db, $scanner))->previewFile($path, $sourceHash, $languageEvidence);
     }

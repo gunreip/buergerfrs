@@ -1,8 +1,8 @@
 <flux:callout
     icon="exclamation-triangle"
-    :color="$sourceIssueTotal > 0 ? 'red' : 'sky'"
+    :color="!$resolvedSourceIssues && $sourceIssueTotal > 0 ? 'red' : 'sky'"
     :heading="__('translation-workbench.tabs.source_issues')"
-    text="{{ __('Open finding positions from the latest saved scan and blocked source replacements.') }}"
+    :text="$resolvedSourceIssues ? __('Saved source position decisions and issues resolved by a scan.') : __('Open finding positions from the latest saved scan and blocked source replacements.')"
 >
     @php
         $observationLabels = [
@@ -21,6 +21,7 @@
         $selected = array_intersect_key(array_fill_keys($selectedSourceIssues, true), $archivable);
     @endphp
     @include('translation-workbench::livewire.translation-workbench.tabs.source-issues.filters')
+    @unless ($resolvedSourceIssues)
     <div class="mb-2 flex justify-end">
         <flux:button.group>
             <flux:button
@@ -43,6 +44,7 @@
             </flux:button>
         </flux:button.group>
     </div>
+    @endunless
     {{-- Table --}}
     <flux:table container:class="max-h-120 overflow-auto app-table-scrollbar">
         {{-- Table Header Columns --}}
@@ -53,6 +55,11 @@
                     {{ __('Finding and captured position') }}
                 </flux:callout.heading>
             </flux:table.column>
+            @if ($resolvedSourceIssues)
+                <flux:table.column>{{ __('Resolution') }}</flux:table.column>
+                <flux:table.column>{{ __('Resolved at') }}</flux:table.column>
+                <flux:table.column>{{ __('Related finding') }}</flux:table.column>
+            @else
             {{-- Table Header Column Blocked replacements --}}
             <flux:table.column>
                 <flux:callout.heading>
@@ -94,6 +101,7 @@
                     {{ __('translation-workbench.action.actions') }}
                 </flux:callout.heading>
             </flux:table.column>
+            @endif
         </flux:table.columns>
         {{-- Table Body Rows --}}
         <flux:table.rows>
@@ -129,6 +137,32 @@
                             </x-translation-workbench::ui.common.details.item>
                         </x-translation-workbench::ui.common.details>
                     </flux:table.cell>
+                    @if ($resolvedSourceIssues)
+                        <flux:table.cell>
+                            <flux:badge size="sm" color="green">
+                                {{ match ($issue['resolution']) {
+                                    'source_movement_reconciled' => __('Moved manually'),
+                                    'duplicate_source_capture_archived' => __('Archived as duplicate'),
+                                    'source_removal_confirmed' => __('Archived as removed'),
+                                    'complete_rescan' => __('Resolved by scan'),
+                                } }}
+                            </flux:badge>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <time datetime="{{ \Illuminate\Support\Carbon::parse($issue['resolved_at'])->toIso8601String() }}">
+                                {{ \Illuminate\Support\Carbon::parse($issue['resolved_at'])->locale(app()->getLocale())->isoFormat('lll') }}
+                            </time>
+                        </flux:table.cell>
+                        <flux:table.cell class="tabular-nums">
+                            @if ($issue['successor'])
+                                <flux:button size="sm" icon="eye" wire:click="open({{ (int) $issue['successor'] }})">
+                                    #{{ $issue['successor'] }}
+                                </flux:button>
+                            @else
+                                —
+                            @endif
+                        </flux:table.cell>
+                    @else
                     {{-- Table Body Row Column Blocked replacements --}}
                     <flux:table.cell class="max-w-xs whitespace-normal">
                         @forelse ($issue['affected'] ?? [] as $finding => $key)
@@ -155,15 +189,19 @@
                     {{-- Table Body Row Column Cause --}}
                     <flux:table.cell class="max-w-sm whitespace-normal">
                         <flux:callout.text class="ml-2">
-                            {{ match ($issue['reason']) {
-                                'ambiguous' => __('Several matching occurrences'),
-                                'covered' => __('Matching positions already covered'),
-                                'no_match' => __('Stored occurrence could not be matched'),
-                                'occupied_destination' => __('Matching position is occupied'),
-                                'source_usage' => __('Source usage needs review'),
+                            {{ match (true) {
+                                isset($issue['scan_move']) => __('Move detected · New scan required'),
+                                $issue['reason'] === 'covered' => __('Matching positions already covered'),
+                                $issue['reason'] === 'occupied_destination' => __('Matching position is occupied'),
+                                $issue['reason'] === 'source_usage' => __('Source usage needs review'),
+                                $issue['reason'] === 'ambiguous' || isset($issue['observations']['ambiguous']) => __('Manual review required'),
+                                $issue['reason'] === 'no_match' => __('Stored occurrence could not be matched'),
                                 default => $issue['blocker'] ?? __('Unresolved scan position'),
                             } }}
                         </flux:callout.text>
+                        @if (isset($issue['scan_move']))
+                            <span class="ml-2 tabular-nums">{{ $issue['scan_move'] }}</span>
+                        @endif
                     </flux:table.cell>
                     {{-- Table Body Row Column Source observations --}}
                     <flux:table.cell class="w-36">
@@ -294,11 +332,12 @@
                             </flux:button>
                         </flux:button.group>
                     </flux:table.cell>
+                    @endif
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="6">
-                        {{ $sourceIssueTotal ? __('No source issues match these filters.') : __('No open source issues.') }}
+                    <flux:table.cell :colspan="$resolvedSourceIssues ? 4 : 6">
+                        {{ $sourceIssueTotal ? __('No source issues match these filters.') : ($resolvedSourceIssues ? __('No resolved source issues.') : __('No open source issues.')) }}
                     </flux:table.cell>
                 </flux:table.row>
             @endforelse

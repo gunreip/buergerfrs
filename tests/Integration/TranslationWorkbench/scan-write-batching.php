@@ -334,6 +334,44 @@ $check($q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_i
 $repeated = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
 $check($repeated['confirmed'] === 2 && !$repeated['created'] && !$repeated['moved'] && !$repeated['removed'] && !$repeated['review_files'], 'Unchanged rescan must only confirm the two remaining usages');
 
+$accordionScope = ['accordion-headings.blade.php'];
+$accordionPath = $dir.'/'.$accordionScope[0];
+$accordion = static fn (string $heading, string $table) => "<flux:accordion.item>\n"
+    ."<flux:accordion.heading>$heading</flux:accordion.heading>\n"
+    ."<flux:accordion.content>\n$table\n</flux:accordion.content>\n</flux:accordion.item>\n";
+$inline = "<flux:table.columns>{{ __('Prop / path') }} {{ __('Default / fallback') }}</flux:table.columns>";
+$multiline = "<flux:table.columns>\n<flux:table.column>{{ __('Prop / path') }}</flux:table.column>\n"
+    ."<flux:table.column>{{ __('Default / fallback') }}</flux:table.column>\n</flux:table.columns>";
+file_put_contents($accordionPath, $accordion('anchor-start', $inline).$accordion('condition-label', $inline));
+$runProcess(['git', '-C', $dir, 'add', '--', $accordionScope[0]]);
+$runProcess(['git', '-C', $dir, '-c', 'user.name=Tester', '-c', 'user.email=test@example.test',
+    '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Record inline accordion headers']);
+$firstScan = $rescan->apply((string) Str::uuid(), $rescan->prepare($accordionScope), actor: 7);
+$condition = $q('SELECT id FROM translation_workbench_findings WHERE captured_scan_id=? AND raw_literal=? ORDER BY source_line DESC LIMIT 1',
+    [$firstScan['scan'], 'Default / fallback'])->fetchColumn();
+$q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$condition, $batchKey]);
+file_put_contents($accordionPath, "\n".$accordion('condition-label', $multiline).$accordion('anchor-start', $multiline)
+    .$accordion('condition-label', $multiline));
+$ambiguousAccordion = $rescan->prepare($accordionScope)['plan']['files'][$accordionScope[0]];
+$check($ambiguousAccordion['position_preview'][$condition]['reason'] === 'ambiguous'
+    && ! in_array($condition, array_column($ambiguousAccordion['moved'], 'predecessor'), true),
+    'Repeated accordion headings must leave the unresolved occurrence untouched');
+file_put_contents($accordionPath, "\n".$accordion('condition-label', $multiline).$accordion('anchor-start', $multiline));
+$sourceIssue = $scanEditor->describeSourceIssueRows([['id' => $condition, 'path' => $accordionScope[0]]]);
+$scanMove = $scanEditor->describeSourceIssueScanMoves($sourceIssue)[0]['scan_move'] ?? null;
+$check($scanMove === '7:23', 'Open issues must show the destination from the same plan the regular scan applies');
+$checked = $rescan->prepare($accordionScope);
+$moved = $rescan->apply((string) Str::uuid(), $checked, actor: 7);
+$conditionMove = array_column($moved['moved'], null, 'predecessor')[$condition];
+$check(count($moved['moved']) === 4 && $moved['review_files'] === [] && $moved['created'] === []
+    && $conditionMove['evidence']['method'] === 'historical_blade_accordion'
+    && $conditionMove['evidence']['to'] === '7:23'
+    && $q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$conditionMove['successor']])->fetchColumn() === $batchKey,
+    'Reordered identical headers must retain their finding identity and assignment by named accordion: '.json_encode($moved));
+$resolved = array_column($scanEditor->resolvedSourceIssues(), null, 'id');
+$check($resolved[$condition]['resolution'] === 'complete_rescan' && $resolved[$condition]['successor'] === $conditionMove['successor'],
+    'The scan resolution must show its predecessor and successor in the completed source issues');
+
 // This file is never committed. Both calls move, and the placeholder keeps its field binding.
 $pairedScope = ['paired-context.blade.php'];
 $pairedPath = $dir.'/'.$pairedScope[0];

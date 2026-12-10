@@ -101,6 +101,12 @@ php artisan translations:backfill-audit-discovered-events
 
 Backfilled baselines are explicitly marked as historically incomplete because their field and usage details cannot be reconstructed perfectly.
 
+### Quellcodepositionen in der Translation Workbench
+
+Bei wiederholten Blade-Ausdrücken kann ein regulärer Scan einen eindeutig benannten Accordion-Block aus einer hash-verifizierten Quellversion mit dem aktuellen Block abgleichen. Der Ausdruck muss darin eindeutig vorkommen. Eine solche Verschiebung übernimmt die bestehende Zuordnung zum Übersetzungsschlüssel. Mehrdeutige Zuordnungen bleiben zur manuellen Prüfung offen.
+
+Unter **Probleme im Source-Code** zeigt der Statusfilter standardmäßig offene Fälle. **Erledigt** zeigt gespeicherte manuelle Entscheidungen sowie durch einen Scan aufgelöste Fälle mit Zeitpunkt und, sofern vorhanden, der ID der Nachfolgefundstelle oder der beibehaltenen Fundstelle.
+
 ## Generated Documentation
 
 ```bash

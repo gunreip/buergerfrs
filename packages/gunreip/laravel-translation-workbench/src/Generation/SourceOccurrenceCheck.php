@@ -40,7 +40,7 @@ final class SourceOccurrenceCheck
             if ($includeChangedCalls && !isset($file['error'])) {
                 $check = $this->includeChangedCalls($finding, $files[$finding['path']], $check);
             }
-            $results[] = ['id' => (int) $finding['id'], 'path' => $finding['path'], ...$check];
+            $results[] = ['id' => (int) $finding['id'], 'path' => $finding['path'], 'sha256' => $file['sha256'] ?? null, ...$check];
         }
         foreach ($files as $relative => $file) {
             if (isset($file['error'])) {
