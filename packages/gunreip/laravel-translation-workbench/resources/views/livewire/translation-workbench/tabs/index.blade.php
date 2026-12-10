@@ -8,13 +8,26 @@
     data-number-locale="{{ str_replace('_', '-', app()->getLocale()) }}"
     x-data="{
         tabCounts: null,
+        pendingTabCountRefreshes: 0,
+        init() {
+            const root = this.$el;
+            this.stopTrackingTabCounts = Livewire.interceptAction(({ action, onFinish }) => {
+                if (action.name !== 'refreshCounts' || action.metadata?.type === 'poll' || action.isCancelled()
+                    || !root.contains(action.component.el) || !action.component.el.hasAttribute('data-workbench-tab-counters')) return;
+                this.pendingTabCountRefreshes++;
+                onFinish(() => this.pendingTabCountRefreshes--);
+            });
+        },
+        destroy() {
+            this.stopTrackingTabCounts?.();
+        },
         formatTabCount(name) {
             const count = this.tabCount(name);
 
             return count == null ? '—' : new Intl.NumberFormat(this.$root.dataset.numberLocale).format(count);
         },
         tabCountsReady(name) {
-            return this.tabCounts !== null && this.tabCounts.testToken === this.$wire.testToken
+            return this.pendingTabCountRefreshes === 0 && this.tabCounts !== null && this.tabCounts.testToken === this.$wire.testToken
                 && (name !== 'in-progress' || this.tabCounts.onlyMine === (this.$wire.workOnlyMine === '1'));
         },
         tabCount(name) {
