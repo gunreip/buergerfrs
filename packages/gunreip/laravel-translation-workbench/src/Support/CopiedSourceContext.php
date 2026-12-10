@@ -137,30 +137,36 @@ final class CopiedSourceContext
     /** End delimiter outside PHP strings/comments, or balanced closing parenthesis. */
     private function close(string $bytes, int $start, string $delimiter): ?int
     {
-        $position = $start;
-        $depth = 0;
-        $tokens = token_get_all('<?php '.substr($bytes, $start));
-        array_shift($tokens);
-        foreach ($tokens as $token) {
-            $text = is_array($token) ? $token[1] : $token;
-            if (! is_array($token)) {
-                if ($delimiter === ')') {
-                    if ($token === '(') {
-                        $depth++;
-                    } elseif ($token === ')') {
-                        if ($depth === 0) {
-                            return $position;
+        // Most Blade expressions are short. Only tokenize more of the file when needed.
+        $remaining = strlen($bytes) - $start;
+        for ($length = min(1024, $remaining); ; $length = min($length * 2, $remaining)) {
+            $position = $start;
+            $depth = 0;
+            $tokens = token_get_all('<?php '.substr($bytes, $start, $length));
+            array_shift($tokens);
+            foreach ($tokens as $token) {
+                $text = is_array($token) ? $token[1] : $token;
+                if (! is_array($token)) {
+                    if ($delimiter === ')') {
+                        if ($token === '(') {
+                            $depth++;
+                        } elseif ($token === ')') {
+                            if ($depth === 0) {
+                                return $position;
+                            }
+                            $depth--;
                         }
-                        $depth--;
+                    } elseif (substr($bytes, $position, strlen($delimiter)) === $delimiter) {
+                        return $position;
                     }
-                } elseif (substr($bytes, $position, strlen($delimiter)) === $delimiter) {
-                    return $position;
                 }
+                $position += strlen($text);
             }
-            $position += strlen($text);
-        }
 
-        return null;
+            if ($length === $remaining) {
+                return null;
+            }
+        }
     }
 
     private function blade(string $bytes): void

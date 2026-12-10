@@ -95,6 +95,11 @@ SOURCE, "__('Fake')", 'excluded_string', 'fixture.php');
     $assertContext("@{{ __('Escaped') }}", "__('Escaped')", 'excluded_escaped_blade');
     $assertContext("{!! __('Raw echo') !!}", "__('Raw echo')", 'confirmed_call');
     $assertContext("@if(__('Condition')) yes @endif", "__('Condition')", 'confirmed_call');
+    $padding = str_repeat('x', 5000);
+    $assertContext("{{ '$padding }}' . __('After long string') }}", "__('After long string')", 'confirmed_call');
+    $assertContext("@if(/* $padding ) */ strlen(__('Nested condition')) > 0) yes @endif",
+        "__('Nested condition')", 'confirmed_call');
+    $assertContext("{{ '$padding }}' . __('Unclosed echo')", "__('Unclosed echo')", 'unresolved');
     $assertContext("@unknown(__('Custom'))", "__('Custom')", 'unresolved');
     $assertContext("<flux:heading :text=\"__('Bound')\" />", "__('Bound')", 'confirmed_call');
     $tag = "<x-input :placeholder=\"__('Label')\" wire:model.live='filters.search' />";
