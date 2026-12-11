@@ -21,7 +21,7 @@
         wire:key="automatic-workflow-selection-{{ hash('sha256', $automaticWorkflowEligible->keys()->sort()->implode(',')) }}"
         wire:model.live="automaticWorkflowKeys"
     >
-        @include('translation-workbench::livewire.translation-workbench.shared.work-table')
+        @include('translation-workbench::livewire.translation-workbench.shared.work-table', ['linkWorkFindings' => true])
     </flux:checkbox.group>
 
     <flux:pagination :paginator="$workTasks" />

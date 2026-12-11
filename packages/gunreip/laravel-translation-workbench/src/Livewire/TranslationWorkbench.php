@@ -707,6 +707,16 @@ class TranslationWorkbench extends Component
         $this->resetPage('findingsPage');
     }
 
+    public function openFindingInList(int $finding): void
+    {
+        $this->findingId = (string) $finding;
+        $this->status = 'active';
+        $this->unassignedOnly = false;
+        $this->search = '';
+        $this->updatedSearch();
+        $this->tab = 'findings';
+    }
+
     public function updatedStatus(): void
     {
         if ($this->status === '') $this->status = 'open';

@@ -3192,7 +3192,7 @@ it('skips hidden overview and findings queries when opening the translations tab
 
 it('lists manually started shared work and resets its filters independently', function () {
     app()->setLocale('en');
-    [$editor] = translationWorkbenchFixture();
+    [$editor, $context] = translationWorkbenchFixture();
     $user = new User;
     $user->id = 7;
     $this->actingAs($user);
@@ -3200,17 +3200,28 @@ it('lists manually started shared work and resets its filters independently', fu
         'finding_id' => 505, 'locales' => 'de, de-AT, en', 'step' => 'translations',
         'source_pending' => 20, 'occurred_at' => '2026-11-08 10:00:00+00', 'actor_id' => 7];
     $editor->shouldReceive('recentWork')->with('de', 7)->andReturn([$row]);
-    $editor->shouldReceive('workTasks')->with('de', 7, '', 1, 25)
+    $editor->shouldReceive('workTasks')->with('de', 7, '', 1, 25, false, false, '', '')
         ->andReturn(new LengthAwarePaginator([$row], 1, 25));
     $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'in-progress')
         ->assertSee('In progress')->set('overviewOpen', true)->assertSee('Recently edited')->assertSee('Shared key')
         ->assertSee('22 active')->assertSee('Continue with finding #505')
+        ->assertSee('View finding #505')->assertSeeHtml('wire:click="openFindingInList(505)"')
         ->assertSeeHtml('wire:click="resumeWork(8)"');
     $editor->shouldReceive('workTasks')->with('de', null, 'old/path.php', 1, 25, false, false, '', '')
         ->andReturn(new LengthAwarePaginator([], 0, 25));
     $component->set('paginators.workPage', 3)->set('workSearch', 'old/path.php')
         ->assertSet('paginators.workPage', 1)->set('workOnlyMine', '0')
         ->set('workPerPage', 999)->assertSet('workPerPage', 25);
+
+    $finding = array_replace($context['finding'], ['id' => 505]);
+    $editor->shouldReceive('page')->once()->with('', '505', 'active', 1, 'id', 'desc', 25, false, false, false, false, 'de', false, false)
+        ->andReturn(new LengthAwarePaginator([$finding], 1, 25));
+    $component->call('openFileKeyFindings', 'another key')->set('tab', 'in-progress')->set('findingId', '999')
+        ->set('status', 'obsolete')->set('unassignedOnly', true)->set('searchCaseSensitive', true)
+        ->set('paginators.findingsPage', 3)->call('openFindingInList', 505)
+        ->assertSet('tab', 'findings')->assertSet('findingId', '505')
+        ->assertSet('paginators.findingsPage', 1)->assertSee('#505')
+        ->assertSet('workSearch', 'old/path.php')->assertSet('editorOpen', false);
 });
 
 it('counts only checked keys from the current work page and clears selection when leaving it', function () {

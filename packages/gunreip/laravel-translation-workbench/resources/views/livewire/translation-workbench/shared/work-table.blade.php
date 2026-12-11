@@ -166,13 +166,27 @@
                             >{{ __('Shared key') }}</flux:badge>
                         @endif
                         @if ($work['finding_id'])
-                            <flux:callout.text class="text-xs">
-                                @if ($work['finding_count'] > 0)
-                                    {{ __('Continue with finding #:id', ['id' => $work['finding_id']]) }}
-                                @else
-                                    {{ __('Last linked finding #:id', ['id' => $work['finding_id']]) }}
-                                @endif
-                            </flux:callout.text>
+                            @if (($linkWorkFindings ?? false) && $work['finding_count'] > 0)
+                                <flux:badge
+                                    as="button"
+                                    type="button"
+                                    size="sm"
+                                    color="sky"
+                                    icon="eye"
+                                    class="cursor-pointer"
+                                    wire:click="openFindingInList({{ (int) $work['finding_id'] }})"
+                                >
+                                    {{ __('View finding #:id', ['id' => $work['finding_id']]) }}
+                                </flux:badge>
+                            @else
+                                <flux:callout.text class="text-xs">
+                                    @if ($work['finding_count'] > 0)
+                                        {{ __('Continue with finding #:id', ['id' => $work['finding_id']]) }}
+                                    @else
+                                        {{ __('Last linked finding #:id', ['id' => $work['finding_id']]) }}
+                                    @endif
+                                </flux:callout.text>
+                            @endif
                         @endif
                     </div>
                 </flux:table.cell>
