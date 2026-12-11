@@ -20,6 +20,7 @@
             $baseLocale = explode('-', str_replace('_', '-', $workflowGroup->first()['locale']))[0];
             $workflowState = $workflowGroup->firstWhere('locale', $baseLocale) ?? $workflowGroup->first();
             $additionalCount = $workflowGroup->count() - 1;
+            $workflowIcon = $workflowState['state'] === 'published' ? 'check-check' : null;
         @endphp
         @php
             [$workflowLabel, $workflowColor, $workflowDescription] = match ($workflowState['state']) {
@@ -65,6 +66,7 @@
                 as="button"
                 size="sm"
                 :color="$workflowColor"
+                :icon="$workflowIcon"
                 :aria-label="$workflowLabel.
                 ' · '.$workflowState['locale'].($additionalCount ? ' (+'.$additionalCount.
                     ')' : '')"
