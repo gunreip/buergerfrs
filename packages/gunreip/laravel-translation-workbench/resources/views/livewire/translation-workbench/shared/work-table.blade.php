@@ -1,12 +1,14 @@
 @php
     $workSteps = [
-        'translations' => __('translation-workbench.edits.edit_translations'),
-        'review' => __('Review translations'),
-        'publication' => __('Publish translations'),
-        'source' => __('Check source replacement'),
-        'scan' => __('Confirm source by scan'),
-        'complete' => __('Completed according to saved records'),
-        'archived' => __('No active linked findings'),
+        'translations' => [__('translation-workbench.edits.edit_translations'), 'language'],
+        'review' => [__('Review translations'), 'eye-dashed'],
+        'publication' => [__('Publish translations'), 'book-open'],
+        'source' => [__('Check source replacement'), 'replace-all'],
+        'scan' => [__('Confirm source by scan'), 'radar'],
+        'complete' => [__('Completed according to saved records'), 'check-check'],
+        'archived' => [__('No active linked findings'), 'package'],
+        'resume_publication' => [__('Resume publication'), 'book-open'],
+        'resume_source' => [__('Resume source replacement'), 'replace-all'],
     ];
 @endphp
 
@@ -163,6 +165,7 @@
                             <flux:badge
                                 color="sky"
                                 size="sm"
+                                icon="search-check"
                             >{{ __('Shared key') }}</flux:badge>
                         @endif
                         @if ($work['finding_id'])
@@ -218,11 +221,19 @@
                 </flux:table.cell>
                 {{-- Table Body Column NextStep --}}
                 <flux:table.cell>
+                    @php
+                        [$stepLabel, $stepIcon] = match (true) {
+                            !empty($work['open_publication']) => $workSteps['resume_publication'],
+                            !empty($work['open_source']) => $workSteps['resume_source'],
+                            default => $workSteps[$work['step']],
+                        };
+                    @endphp
                     <flux:badge
                         :color="$work['step'] === 'complete' ? 'green' : ($work['step'] === 'archived' ? 'zinc' : 'amber')"
                         size="sm"
+                        :icon="$stepIcon"
                     >
-                        {{ !empty($work['open_publication']) ? __('Resume publication') : (!empty($work['open_source']) ? __('Resume source replacement') : $workSteps[$work['step']]) }}
+                        {{ $stepLabel }}
                     </flux:badge>
                     @if ($work['source_pending'] > 0)
                         <flux:callout.text class="mt-1 text-xs">
