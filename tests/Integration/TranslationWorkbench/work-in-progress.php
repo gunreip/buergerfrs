@@ -245,6 +245,14 @@ try {
     $source = new SourceReplacementWriter($db, $dir, $dir.'/lang', $scanner);
     $scanWriter = new CompleteRescanWriter($db, $scanner);
     $automatic = new AutomaticWorkflow($db, $lists, $publisher, $source, $scanWriter);
+    $app['translator']->addLines([
+        'translation-workbench.automatic-workflow.save_a_translation_draft_for_locale_first' => 'Save a translation draft for :locale first.',
+    ], 'en');
+    $missingDraftKey = (int) $lists->inspect($member, 'de')['finding']['key_id'];
+    [$missingDraft] = $automatic->selection([$missingDraftKey], 'de', []);
+    $check($missingDraft['error'] === 'Save a translation draft for en first.'
+        && $missingDraft['missing_draft_finding_id'] === $member && $missingDraft['revisions'] === [],
+        'A missing draft must expose the actual finding ID without making the key runnable');
     $automaticDraft = static function (string $leaf, string $literal, string $target) use ($q, $dir, $scan, $lists): array {
         $path = $leaf.'.php';
         $bytes = "<?php\n__('".$literal."');\n";

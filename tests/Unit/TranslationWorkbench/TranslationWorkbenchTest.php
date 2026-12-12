@@ -3256,6 +3256,35 @@ it('counts only checked keys from the current work page and clears selection whe
         ->and(trim($buttons[1]->textContent))->toBe(__('translation-workbench.selection.check_selection'));
 });
 
+it('opens the finding editor from a missing draft in the automatic workflow preview', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $row = ['key_id' => 8, 'namespace' => '', 'full_name' => 'ui.button.save', 'finding_count' => 1,
+        'finding_id' => 11, 'locales' => 'de', 'step' => 'translations',
+        'source_pending' => 1, 'occurred_at' => '2026-11-08 10:00:00+00', 'actor_id' => 7];
+    $editor->shouldReceive('workTasks')->andReturn(new LengthAwarePaginator([$row], 1, 25));
+    $editor->shouldReceive('inspect')->once()->with(11, 'de')->andReturn($context);
+    $automatic = Mockery::mock(AutomaticWorkflow::class);
+    $automatic->shouldReceive('selection')->once()->with([8], 'de', ['de-AT'])->andReturn([[
+        'key' => 8, 'name' => 'ui.button.save', 'finding_count' => 1, 'revisions' => [],
+        'error' => 'Save a translation draft for en first.', 'missing_draft_finding_id' => 11,
+    ]]);
+    $automatic->shouldNotReceive('start');
+    app()->instance(AutomaticWorkflow::class, $automatic);
+
+    $component = Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
+        ->set('automaticWorkflowKeys', ['8'])->call('prepareAutomaticWorkflow');
+    $modal = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)->querySelector('dialog[data-modal="workbench-automatic-workflow"]');
+    $badge = $modal->querySelector('button[data-flux-badge][wire\:click="openAutomaticDraftFinding(8)"]');
+    expect(trim($badge->textContent))->toBe('Save a translation draft for en first.')
+        ->and($badge->getAttribute('aria-label'))->toContain('Open finding #11');
+    $component->call('openAutomaticDraftFinding', 8)
+        ->assertSet('automaticWorkflowOpen', false)->assertSet('editorOpen', true)
+        ->assertSet('selected', 11)->assertSet('automaticWorkflowKeys', ['8']);
+});
+
 it('confirms selected work before starting an automatic run and restores its results', function () {
     app()->setLocale('en');
     [$editor] = translationWorkbenchFixture();

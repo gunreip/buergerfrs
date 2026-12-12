@@ -54,7 +54,21 @@
                                 :mono="true"
                             />
                         @endif
-                        @if ($item['error'])
+                        @if (!empty($item['missing_draft_finding_id']))
+                            <flux:badge
+                                as="button"
+                                type="button"
+                                size="sm"
+                                color="amber"
+                                icon="pencil-square"
+                                class="cursor-pointer whitespace-normal text-start"
+                                wire:click="openAutomaticDraftFinding({{ (int) $item['key'] }})"
+                                wire:loading.attr="disabled"
+                                :aria-label="__('Open finding #:id', ['id' => $item['missing_draft_finding_id']]) . ' · ' . $item['error']"
+                            >
+                                {{ $item['error'] }}
+                            </flux:badge>
+                        @elseif ($item['error'])
                             <flux:text color="amber">{{ $item['error'] }}</flux:text>
                         @elseif ($item['languages'])
                             <div class="mt-1 space-y-2">

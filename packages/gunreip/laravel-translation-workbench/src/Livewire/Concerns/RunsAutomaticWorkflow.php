@@ -80,6 +80,17 @@ trait RunsAutomaticWorkflow
         $this->automaticWorkflowOpen = true;
     }
 
+    public function openAutomaticDraftFinding(int $key): void
+    {
+        $this->authorizeAutomaticWorkflow();
+        $item = collect($this->automaticWorkflowSelection)->firstWhere('key', $key);
+        $finding = $item['missing_draft_finding_id'] ?? null;
+        abort_unless($this->automaticWorkflowOpen && $finding > 0, 404);
+
+        $this->open($finding);
+        $this->automaticWorkflowOpen = false;
+    }
+
     public function startAutomaticWorkflow(): void
     {
         $actor = $this->authorizeAutomaticWorkflow();
@@ -296,6 +307,7 @@ trait RunsAutomaticWorkflow
             'key' => $item['key'],
             'name' => $item['name'],
             'finding_count' => $item['finding_count'] ?? 0,
+            'missing_draft_finding_id' => $item['missing_draft_finding_id'] ?? null,
             'error' => $item['error'],
             'languages' => array_map(fn ($revision) => $revision['id'], $item['revisions']),
         ], $selection);

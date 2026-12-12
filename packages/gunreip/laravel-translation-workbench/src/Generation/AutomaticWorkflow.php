@@ -36,6 +36,7 @@ class AutomaticWorkflow
                 $states = array_column($this->states($key), null, 'locale');
                 foreach ($required as $locale) {
                     if (!isset($states[$locale])) {
+                        $item['missing_draft_finding_id'] = (int) $task['finding_id'];
                         throw new RuntimeException(__('translation-workbench.automatic-workflow.save_a_translation_draft_for_locale_first', ['locale' => $locale]));
                     }
                 }
