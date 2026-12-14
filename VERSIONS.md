@@ -2,13 +2,13 @@
 
 | Komponente | Version |
 |------------|---------|
-| OS         | Linux DESKTOP-I7C75P2 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 |
-| PHP        | 8.4.21 |
-| Composer   | Composer version 2.9.8 2026-05-13 09:28:38 |
+| OS         | Linux DESKTOP-I7C75P2 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 |
+| PHP        | 8.5.13 |
+| Composer   | Composer version 2.10.2 2026-07-01 11:24:45 |
 | Node.js    | v22.20.0 |
 | npm        | 11.8.0 |
 
-**Stand:** 2026-05-29 17:37:16
+**Stand:** 2026-12-09 16:43:09
 
 ## Wichtige Composer-Packages (direkte Abhängigkeiten)
 
@@ -51,6 +51,8 @@
 | laravel-vite-plugin | 3.1.0 | Laravel plugin for Vite, integrates Vite with Laravel for modern frontend asset bundling. |
 | tailwindcss | 4.2.4 | Utility-first CSS framework for rapidly building custom user interfaces. |
 | vite | 8.0.10 | Fast frontend build tool and development server. |
+| @playwright/test | 1.65.2 |  |
+| fontaine | ^1.1.0 |  |
 | @rollup/rollup-linux-x64-gnu | 4.9.5 | Native bindings for Rollup, the JavaScript module bundler, for Linux x64 (glibc). |
 | @tailwindcss/oxide-linux-x64-gnu | 4.2.4 | Native binary for Tailwind CSS's Oxide engine on Linux x64. |
 | lightningcss-linux-x64-gnu | 1.32.0 | CSS parser, transformer, and minifier written in Rust, for Linux x64. |
