@@ -3,7 +3,7 @@
 <flux:card class="translation-workbench">
     @include('translation-workbench::livewire.tw-graph.data-driven.loading-overlay')
     <x-ui.headers.page
-        :title="__('TW-Graph Data Driven Datasets')"
+        :title="__('translation-workbench.datasets.tw_graph_data_driven_datasets')"
         :description="__('Select timeline-chain datasets by ID, history or random selection.')"
     >
         <x-slot:meta>

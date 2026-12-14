@@ -13,7 +13,7 @@
 
 <flux:tab.group class="mt-4 min-w-0 max-w-full">
     <flux:tabs wire:model.live="tabs.segments_index" scrollable scrollable:fade scrollable:scrollbar="hide">
-        <flux:tab name="idea-to-paper-segments-path">{{ __('Path') }}</flux:tab>
+        <flux:tab name="idea-to-paper-segments-path">{{ __('admin.translation_list.modal.path') }}</flux:tab>
         <flux:tab name="idea-to-paper-segments-start-end">{{ __('Start + End') }}</flux:tab>
         <flux:tab name="idea-to-paper-segments-arc">{{ __('Arc') }}</flux:tab>
         <flux:tab name="idea-to-paper-segments-labels">{{ __('Labels') }}</flux:tab>

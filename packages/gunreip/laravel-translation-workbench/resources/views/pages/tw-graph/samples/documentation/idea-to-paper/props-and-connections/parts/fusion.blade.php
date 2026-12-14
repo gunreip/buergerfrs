@@ -10,7 +10,7 @@
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
         <flux:table container:class="app-table-scrollbar" class="mt-3">
             <flux:table.columns class="app-table-header-rounded" sticky>
-                <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                 <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -77,7 +77,7 @@
                     <flux:text>{{ __('At least two parallel horizontal inputs; each input owns its key, anchor and optional color.') }}</flux:text>
                     <flux:table container:class="app-table-scrollbar" class="mt-3">
                         <flux:table.columns class="app-table-header-rounded" sticky>
-                            <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                             <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -110,7 +110,7 @@
                                 <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
                                 <flux:table container:class="app-table-scrollbar" class="mt-3">
                                     <flux:table.columns class="app-table-header-rounded" sticky>
-                                        <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                        <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                         <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -155,7 +155,7 @@
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
         <flux:table container:class="app-table-scrollbar" class="mt-3">
             <flux:table.columns class="app-table-header-rounded" sticky>
-                <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                 <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -177,7 +177,7 @@
         </flux:table>
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="fuchsia" icon="infinity">
-        <flux:callout.heading>{{ __('Validation and practical limits') }}</flux:callout.heading>
+        <flux:callout.heading>{{ __('translation-workbench.validation.validation_and_practical_limits') }}</flux:callout.heading>
         <flux:text>{{ __('Requires at least two inputs, resolvable rem coordinates/radius/min-stem-length, positive radius and left-right or right-left direction.') }}</flux:text>
     </flux:callout>
     <x-translation-workbench::ui.common.tw-graph-path-file

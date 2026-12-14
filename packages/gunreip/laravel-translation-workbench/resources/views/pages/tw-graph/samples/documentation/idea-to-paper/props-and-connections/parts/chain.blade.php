@@ -10,7 +10,7 @@
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
         <flux:table container:class="app-table-scrollbar" class="mt-3">
             <flux:table.columns class="app-table-header-rounded" sticky>
-                <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                 <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -76,7 +76,7 @@
                     <flux:text>{{ __('Sequential parts. Unsupported types do not render. This wrapper does not forward every public part prop: bridgeLabel, lineJumps and returnTo are not forwarded.') }}</flux:text>
                     <flux:table container:class="app-table-scrollbar" class="mt-3">
                         <flux:table.columns class="app-table-header-rounded" sticky>
-                            <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                             <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -121,7 +121,7 @@
                                 <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
                                 <flux:table container:class="app-table-scrollbar" class="mt-3">
                                     <flux:table.columns class="app-table-header-rounded" sticky>
-                                        <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                        <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                         <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -149,7 +149,7 @@
                                 <flux:text>{{ __('Fields forwarded only for type=start. Defaults resolve against the chain before the individual part.') }}</flux:text>
                                 <flux:table container:class="app-table-scrollbar" class="mt-3">
                                     <flux:table.columns class="app-table-header-rounded" sticky>
-                                        <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                        <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                         <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -237,7 +237,7 @@
                                             <flux:text>{{ __('Image at the endpoint. A nonempty source/src is required.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -289,7 +289,7 @@
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -383,7 +383,7 @@
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -477,7 +477,7 @@
                                             <flux:text>{{ __('Options accepted for this start label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -562,7 +562,7 @@
                                 <flux:text>{{ __('Fields forwarded only for type=sideways. Defaults resolve against the chain before the individual part.') }}</flux:text>
                                 <flux:table container:class="app-table-scrollbar" class="mt-3">
                                     <flux:table.columns class="app-table-header-rounded" sticky>
-                                        <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                        <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                         <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -650,7 +650,7 @@
                                             <flux:text>{{ __('Image at the endpoint. A nonempty source/src is required.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -702,7 +702,7 @@
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -796,7 +796,7 @@
                                             <flux:text>{{ __('Options accepted for this node label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -893,7 +893,7 @@
                                 <flux:text>{{ __('Fields forwarded only for type=end. Defaults resolve against the chain before the individual part.') }}</flux:text>
                                 <flux:table container:class="app-table-scrollbar" class="mt-3">
                                     <flux:table.columns class="app-table-header-rounded" sticky>
-                                        <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                        <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                         <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                         <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                         <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -951,7 +951,7 @@
                                             <flux:text>{{ __('Options accepted for this end label. Omit the label to use the parent default; partial arrays are not recursively merged.') }}</flux:text>
                                             <flux:table container:class="app-table-scrollbar" class="mt-3">
                                                 <flux:table.columns class="app-table-header-rounded" sticky>
-                                                    <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                                                    <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                                                     <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                                                     <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -1051,7 +1051,7 @@
                     <flux:text>{{ __('Coordinates in the current canvas; positive y points upwards.') }}</flux:text>
                     <flux:table container:class="app-table-scrollbar" class="mt-3">
                         <flux:table.columns class="app-table-header-rounded" sticky>
-                            <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                            <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                             <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                             <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -1092,7 +1092,7 @@
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
         <flux:table container:class="app-table-scrollbar" class="mt-3">
             <flux:table.columns class="app-table-header-rounded" sticky>
-                <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default / fallback') }}</flux:table.column>
                 <flux:table.column>{{ __('Meaning and limits') }}</flux:table.column>
@@ -1108,7 +1108,7 @@
         </flux:table>
     </flux:callout>
     <flux:callout class="min-w-0 space-y-3" color="fuchsia" icon="infinity">
-        <flux:callout.heading>{{ __('Validation and practical limits') }}</flux:callout.heading>
+        <flux:callout.heading>{{ __('translation-workbench.validation.validation_and_practical_limits') }}</flux:callout.heading>
         <flux:text>{{ __('Use resolvable lengths and unique IDs. This reference describes fields consumed by this component chain; unknown array keys are not generally validated and may have no effect.') }}</flux:text>
     </flux:callout>
     <x-translation-workbench::ui.common.tw-graph-path-file

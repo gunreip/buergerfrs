@@ -179,7 +179,7 @@ final class OverviewStructure
                 'levels' => OverviewLayoutDefaults::levels(),
                 'children' => [
                     'path' => [
-                        'id' => 'literature.overview.segments.tabs.path', 'text' => __('Path'),
+                        'id' => 'literature.overview.segments.tabs.path', 'text' => __('admin.translation_list.modal.path'),
                         'children' => [],
                     ],
                     'start-end' => [

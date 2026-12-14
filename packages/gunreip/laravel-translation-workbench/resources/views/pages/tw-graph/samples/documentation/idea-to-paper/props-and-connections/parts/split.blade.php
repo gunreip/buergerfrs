@@ -9,7 +9,7 @@
         <flux:callout.heading>{{ __('Public component props') }}</flux:callout.heading>
         <flux:table container:class="app-table-scrollbar">
             <flux:table.columns class="app-table-header-rounded">
-                <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default') }}</flux:table.column>
                 <flux:table.column>{{ __('Purpose') }}</flux:table.column>
@@ -80,7 +80,7 @@
                 <flux:accordion.content>
                     <flux:table container:class="app-table-scrollbar">
             <flux:table.columns class="app-table-header-rounded">
-                <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default') }}</flux:table.column>
                 <flux:table.column>{{ __('Purpose') }}</flux:table.column>
@@ -154,7 +154,7 @@
         <flux:callout.heading>{{ __('Connections') }}</flux:callout.heading>
         <flux:table container:class="app-table-scrollbar">
             <flux:table.columns class="app-table-header-rounded">
-                <flux:table.column>{{ __('Prop / path') }}</flux:table.column>
+                <flux:table.column>{{ __('translation-workbench.path.prop_path') }}</flux:table.column>
                 <flux:table.column>{{ __('ui.type') }}</flux:table.column>
                 <flux:table.column>{{ __('Default') }}</flux:table.column>
                 <flux:table.column>{{ __('Purpose') }}</flux:table.column>
@@ -180,7 +180,7 @@
         <flux:text>{{ __('The canvas supplies diagnostic settings and the fallback color. Each output may set its own color. Both bends use one calculated radius, resolved from the smaller absolute offset, arc-radius and min-stem-length. The horizontal displacement is twice that radius; vertical positions follow the signed output offsets.') }}</flux:text>
     </flux:callout>
     <flux:callout color="fuchsia" icon="information-circle">
-        <flux:callout.heading>{{ __('Validation and practical limits') }}</flux:callout.heading>
+        <flux:callout.heading>{{ __('translation-workbench.validation.validation_and_practical_limits') }}</flux:callout.heading>
         <flux:text>{{ __('Exactly two outputs with unique nonempty keys and nonzero offsets are required, one above and one below the input. Coordinates and lengths must resolve to rem values. The radius must be positive and min-stem-length nonnegative. Unequal offsets that leave a short compensator are rejected; adjust the authored offsets or radius.') }}</flux:text>
     </flux:callout>
 </section>
