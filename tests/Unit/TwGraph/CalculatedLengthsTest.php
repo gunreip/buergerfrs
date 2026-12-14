@@ -25,7 +25,7 @@ it('uses explicit provenance instead of treating every CSS calculation as calcul
         'ID: route',
         'Element: route.stem',
         'Property: remainingStemLength',
-        __('ui.source.source').': previous.branch',
+        'Source: previous.branch',
         'Default: Not recorded',
         'Result: 8rem',
     ]));
@@ -181,6 +181,6 @@ it('adds a producer default without replacing calculated provenance or using a c
             direction="top-bottom" start-x="0rem" start-y="0rem" />
     BLADE, ['details' => $details]);
     preg_match('/data-copy-text="([^"]*)"/s', $html, $copy);
-    expect(html_entity_decode($copy[1], ENT_QUOTES))->toContain("Default: 5.75rem", "Result: 24rem")
+    expect(html_entity_decode($copy[1], ENT_QUOTES))->toContain('Default: 5.75rem', 'Result: 24rem')
         ->not->toContain('Default: 15rem');
 });

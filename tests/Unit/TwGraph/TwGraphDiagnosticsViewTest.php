@@ -59,7 +59,7 @@ it('keeps diagnostics table columns aligned to the generated report fields', fun
         "{{ __('Group') }}",
         "{{ __('ui.state.status') }}",
         "{{ __('Duration') }}",
-        "{{ __('ui.nouns.summary') }}",
+        "{{ __('translation-workbench.summary.summary') }}",
         "{{ __('Command') }}",
     ] as $required) {
         // Report the missing field, not the entire Blade document.
@@ -79,7 +79,6 @@ it('renders readable escaped failure details including a location and preserves 
     expect(view($view, ['check' => ['output' => 'PHP Fatal error: memory exhausted']])->render())
         ->toContain('PHP Fatal error: memory exhausted');
 });
-
 
 it('renders five check columns and a separate full width row only for failures', function (): void {
     $source = file_get_contents(View::getFinder()->find('translation-workbench::pages.tw-graph.diagnostics'));

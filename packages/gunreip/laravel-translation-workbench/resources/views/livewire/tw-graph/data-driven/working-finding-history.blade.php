@@ -51,8 +51,7 @@
                         size="xs"
                         circle
                     />
-                    <span
-                        class="whitespace-pre-wrap">{{ match ($sourceLiteral) {
+                    <span class="whitespace-pre-wrap">{{ match ($sourceLiteral) {
                             null => __('translation-workbench.source.source_literal_missing'),
                             '' => __('translation-workbench.translation.intentionally_empty_translation'),
                             default => $sourceLiteral,
@@ -67,8 +66,7 @@
                         size="xs"
                         circle
                     />
-                    <span
-                        class="whitespace-pre-wrap">{{ match ($targetLiteral) {
+                    <span class="whitespace-pre-wrap">{{ match ($targetLiteral) {
                             null => __('translation-workbench.translation.missing_translation'),
                             '' => __('translation-workbench.translation.intentionally_empty_translation'),
                             default => $targetLiteral,
