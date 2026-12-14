@@ -23,6 +23,7 @@ return [
     'assignment' => [
         'confirm_assignment' => 'Confirm assignment',
         'the_proposed_assignment_changed_review_it_again_before_confirming' => 'The proposed assignment changed. Review it again before confirming.',
+        'save_assignment_and_draft' => 'Save assignment and draft',
     ],
     'automatic-workflow' => [
         'a_previous_review_decision_needs_manual_attention' => 'A previous review decision needs manual attention.',
@@ -38,9 +39,16 @@ return [
     ],
     'badge' => [
         'workflow_closed' => 'Workflow closed',
+        'explicit_badge_color' => 'Explicit badge color.',
+        'render_a_badge_around_the_caption' => 'Render a badge around the caption.',
     ],
     'blade-var-findings' => [
         'count_findings' => ':count findings',
+        'target_language_locale' => 'Target language :locale',
+        'selected_finding_id' => 'Selected finding #:id',
+        'timeline_for_id_id' => 'Timeline for ID #:id',
+        'this_key_is_shared_by_count_active_findings_translation_events_apply_to_the_shared_key' => 'This key is shared by :count active findings. Translation events apply to the shared key.',
+        'open_finding_id' => 'Open finding #:id',
     ],
     'blade-var-only' => [
         'count' => ':count',
@@ -131,6 +139,11 @@ return [
         'surplus_finding_archive_when_saving_the_scan' => 'Surplus finding — archive when saving the scan',
         'the_finding_at_line_column_needs_review_reason' => 'The finding at :line::column needs review (:reason).',
         'review_finding' => 'Review finding',
+        'run_run_successor_finding_ids_ids' => 'Run: :run · Successor finding IDs: :ids',
+        'finding_recorded_by_a_scan' => 'Finding recorded by a scan',
+        'finding_history_from_workbench_data' => 'Finding history from Workbench data',
+        'the_successor_finding_replaces_this_archived_finding' => 'The successor finding replaces this archived finding.',
+        'select_finding_id' => 'Select finding #:id',
     ],
     'findings' => [
         'affected_findings' => 'Affected findings',
@@ -142,6 +155,9 @@ return [
         'selected_findings' => 'Selected findings',
         'view_findings' => 'View findings',
         'open_active_findings_for_key' => 'Open active findings for :key',
+        'archive_selected_findings' => 'Archive selected findings',
+        'findings_to_link' => 'Findings to link',
+        'reason_for_additional_findings' => 'Reason for additional findings',
     ],
     'header' => [],
     'information' => [
@@ -156,11 +172,22 @@ return [
         'shared_key_assignment_could_not_be_confirmed' => 'Shared key assignment could not be confirmed',
         'suggested_key' => 'Suggested key',
         'lang_key' => 'Lang key',
+        'shared_key' => 'Shared key',
+        'key_created_and_assigned' => 'Key created and assigned',
+        'key_assigned' => 'Key assigned',
     ],
     'language' => [
         'language_file' => 'Language file',
         'language_file_sorted' => 'Language file sorted',
         'language_file_was_already_sorted' => 'Language file was already sorted',
+        'the_language_file_backup_could_not_be_written' => 'The language file backup could not be written.',
+        'choose_a_valid_input_language' => 'Choose a valid input language.',
+        'the_language_file_could_not_be_moved_to_its_backup_location' => 'The language file could not be moved to its backup location.',
+        'imported_language_file_evidence' => 'Imported language file evidence',
+        'language_variant' => 'Language variant',
+        'main_language' => 'Main language',
+        'language_file_archive' => 'Language file archive',
+        'the_target_language_changed_review_the_translation_for_the_current_language' => 'The target language changed. Review the translation for the current language.',
     ],
     'line' => [
         'line_column' => 'Line / column',
@@ -230,9 +257,21 @@ return [
         'to_classify_this_as_ui_edit_the_translation_key_and_save_it_with_the_ui_namespace_the' => 'To classify this as UI, edit the translation key and save it with the ui. namespace. The review controls no longer set UI yes/no separately.',
         'classify_three_independent_properties_argument_origin_direct_string_variable_or_expre' => 'Classify three independent properties: argument origin (direct string, variable or expression), text form (plain text, placeholders or plural forms), and a separately verified translation-key reference. These properties can coexist: a dynamic key can reference plural text with placeholders. Store the classification beside immutable raw_data, not instead of it.',
         'the_file_matches_the_recorded_workbench_state_every_key_in_this_file_has_at_least_one' => 'The file matches the recorded Workbench state. Every key in this file has at least one active finding.',
+        'database_id_of_the_assigned_translation_key_findings_that_share_a_key_have_the_same_key_id' => 'Database ID of the assigned translation key. Findings that share a key have the same Key ID.',
+        'select_or_clear_all_eligible_entries_on_this_page_for_the_automatic_workflow' => 'Select or clear all eligible entries on this page for the automatic workflow',
+        'these_recorded_snapshots_have_no_dated_revision_history' => 'These recorded snapshots have no dated revision history.',
+        'no_events_recorded_for_this_finding_and_target_language' => 'No events recorded for this finding and target language.',
+        'target_literal' => 'Target literal',
+        'choose_a_main_language_to_show_records_for_that_language_and_its_variants' => 'Choose a main language to show records for that language and its variants.',
+        'the_archive_lists_removed_language_files_and_translation_keys_open_a_verified_backup' => 'The archive lists removed language files and translation keys. Open a verified backup to see the original values and compare them with the current file.',
+        'anchor_node_start_and_return_anchor_node_end_coincide_before_the_condition_condition' => 'anchorNode-start and return.anchorNode-end coincide before the condition. condition.anchorNode-end is the TRUE/FALSE split. true.bridge.anchorNode-end connects the TRUE entry bridge to the action bridge and owns the TRUE information label. body.anchorNode-end is the downward continuation after the built-in action. anchorNode-return is the re-entry target before the condition. return.anchorNode-end exists only when the automatic return is rendered. anchorNode-end is exclusively the FALSE exit. Initialization attaches before the start; the next independent action attaches to the exit. The body may execute zero times.',
+        'side_must_be_left_or_right_length_props_must_resolve_to_positive_rem_values_including' => 'Side must be left or right. Length props must resolve to positive rem values (including resolvable calc expressions). An unresolved attach-to is an error. Dimensions are not silently reduced to fit the example. Removed global before-length, after-length, label-gap, bridge-length and bridge-out-length are rejected instead of being accepted as unused attributes. The author must leave enough label space; this component does not automatically avoid collisions or prove termination.',
+        'review_the_file_operations_and_confirm_to_write_the_changes' => 'Review the file operations and confirm to write the changes.',
+        'more_than_one_current_key_matches_review_the_key_records_first' => 'More than one current key matches. Review the key records first.',
     ],
     'literal-blade-value' => [
         'run_run_language_files_written_and_file_hashes_verified' => 'Run: :run. Language files written and file hashes verified.',
+        'key_key_files_files_run_a_new_scan_to_confirm_the_updated_source_positions' => 'Key #:key · Files: :files. Run a new scan to confirm the updated source positions.',
     ],
     'loading' => [
         'loading-dots' => 'Loading…',
@@ -284,6 +323,8 @@ return [
     'reason' => [
         'reason_for_review_decision' => 'Reason for review decision',
         'required_reason_is_missing' => 'Required reason is missing',
+        'the_removal_request_or_its_reason_is_invalid' => 'The removal request or its reason is invalid.',
+        'create_a_reason' => 'Create a reason',
     ],
     'replaced' => [
         'replaced' => 'Replaced',
@@ -294,6 +335,7 @@ return [
     ],
     'review' => [
         'review_status' => 'Review status',
+        'review_migration' => 'Review migration',
     ],
     'revision' => [
         'revision_approval_revoked' => 'Revision approval revoked',
@@ -312,6 +354,7 @@ return [
         'automatic_follow_up_saved' => 'The regular scan results have been saved.',
         'automatic_follow_up_completed' => 'Automatic follow-up scan completed',
         'scan_results' => 'Scan results',
+        'last_saved_regular_scan' => 'Last saved regular scan',
     ],
     'segment' => [
         'copy_last_segment' => 'Copy last segment',
@@ -345,6 +388,18 @@ return [
         'the_assigned_key_is_already_used_in_source' => 'The assigned key is already used in source.',
         'the_file_changed_after_source_replacement_run_a_regular_scan' => 'The file changed after source replacement. Run a regular scan.',
         'classify_source_usage' => 'Classify source usage',
+        'source_replacement_completed' => 'Source replacement completed',
+        'check_source_replacement_status' => 'Check source replacement status',
+        'source_movement_recorded' => 'Source movement recorded',
+        'source_replacement_recorded' => 'Source replacement recorded',
+        'source_occurrence' => 'Source occurrence',
+        'source_literal_missing' => 'Source literal missing',
+        'source_literal' => 'Source literal',
+        'source_code_path' => 'Source code path',
+        'compare_source' => 'Compare source',
+        'source_unavailable' => 'Source unavailable',
+        'selected_source_replacements_completed' => 'Selected source replacements completed',
+        'selected_source_replacements_prepared' => 'Selected source replacements prepared',
     ],
     'summary' => [
         'summary' => 'Summary',
@@ -406,6 +461,24 @@ return [
         'edit_translation_values' => 'Edit translation values',
         'edit_dynamic_translation_values' => 'Edit dynamic translation values',
         'all_translation_keys' => 'All translation keys',
+        'translation_file_details' => 'Translation file details',
+        'translation_key_or_text' => 'Translation key or text',
+        'search_translation_keys_or_texts' => 'Search translation keys or texts',
+        'translation_published' => 'Translation published',
+        'translation_approved' => 'Translation approved',
+        'translation_submitted_for_review' => 'Translation submitted for review',
+        'translation_draft_saved' => 'Translation draft saved',
+        'missing_translation' => 'Missing translation',
+        'intentionally_empty_translation' => 'Intentionally empty translation',
+        'translation_key_id' => 'Translation key ID',
+        'project_translation_files' => 'Project translation files',
+        'the_translation_draft_is_available_in_in_progress' => 'The translation draft is available in In Progress.',
+        'loading_translation' => 'Loading translation …',
+        'reason_for_translation_key_assignment' => 'Reason for translation key assignment',
+        'reason_for_translation_change' => 'Reason for translation change',
+        'empty_translation' => 'Empty translation',
+        'existing_translation' => 'Existing translation',
+        'previous_translation' => 'Previous translation',
     ],
     'tw' => [
         'graph' => [
@@ -436,6 +509,7 @@ return [
     ],
     'usage' => [
         'usage_decisions_considered' => 'Usage decisions considered',
+        'no_active_usage_recorded' => 'No active usage recorded',
     ],
     'value' => [
         'check_the_field_value' => 'Check the field value',
@@ -455,6 +529,8 @@ return [
         'view_the_workflow_status_for_this_finding' => 'View the workflow status for this finding.',
         'workflow_status' => 'Workflow status',
         'controlled_write_workflow' => 'Controlled write workflow',
+        'automatic_workflow' => 'Automatic workflow',
+        'last_workflow_results' => 'Last workflow results',
     ],
     'dynamic' => [
         'dynamic' => 'Dynamic',
@@ -541,8 +617,101 @@ return [
     ],
     'translations' => [
         'checking_selected_translation_entries' => 'Checking selected translation entries …',
+        'translation_draft' => 'Translation draft',
     ],
     'sync' => [
         'in_sync' => 'In sync',
+    ],
+    'languages' => [
+        'languages' => 'Languages',
+        'all_languages' => 'All languages',
+    ],
+    'step' => [
+        'next_step' => 'Next step',
+    ],
+    'edit' => [
+        'last_manual_edit' => 'Last manual edit',
+    ],
+    'blocked' => [
+        'blocked' => 'Blocked',
+        'blocked_entries_count_open_the_results_to_see_the_affected_keys_and_steps' => 'Blocked entries: :count. Open the results to see the affected keys and steps.',
+    ],
+    'pending' => [
+        'pending' => 'Pending',
+    ],
+    'file' => [
+        'the_language_file_backup_location_is_unavailable' => 'The language file backup location is unavailable.',
+        'the_file_source_usage_or_scan_changed_review_the_removal_again' => 'The file, source usage, or scan changed. Review the removal again.',
+        'file_requires_inspection' => 'File requires inspection',
+        'review_file_removal' => 'Review file removal',
+        'the_current_file_and_archive_could_not_be_compared' => 'The current file and archive could not be compared.',
+        'the_original_file_is_currently_absent' => 'The original file is currently absent.',
+        'archive_file_missing' => 'Archive file missing',
+    ],
+    'batch' => [
+        'could_not_confirm_the_batch_result' => 'Could not confirm the batch result',
+    ],
+    'approval' => [
+        'approval_revoked' => 'Approval revoked',
+    ],
+    'datasets' => [
+        'browse_stored_datasets' => 'Browse stored datasets',
+        'tw_graph_data_driven_datasets' => 'TW-Graph Data Driven Datasets',
+    ],
+    'view' => [
+        'view_in_tw_graph' => 'View in TW-Graph',
+    ],
+    'attention' => [
+        'needs_attention' => 'Needs attention',
+    ],
+    'ambiguous' => [
+        'ambiguous_matches' => 'Ambiguous matches',
+    ],
+    'ready' => [
+        'ready' => 'Ready',
+    ],
+    'archive' => [
+        'archive_file_unavailable' => 'Archive file unavailable',
+    ],
+    'workbench' => [
+        'no_workbench_record' => 'No Workbench record',
+    ],
+    'checksum' => [
+        'archive_checksum_mismatch' => 'Archive checksum mismatch',
+        'checksum_verified' => 'Checksum verified',
+    ],
+    'validation' => [
+        'validation_and_practical_limits' => 'Validation and practical limits',
+    ],
+    'caption' => [
+        'caption_color_false_label_color_also_colors_the_exit_stem_and_marker' => 'Caption color; false-label.color also colors the exit stem and marker.',
+        'displayed_caption_line_limit' => 'Displayed caption line limit.',
+        'informational_caption_it_does_not_introduce_an_action' => 'Informational caption; it does not introduce an action.',
+        'caption_width_preset' => 'Caption width preset.',
+    ],
+    'placement' => [
+        'placement_left_right_top_or_bottom' => 'Placement: left, right, top or bottom.',
+    ],
+    'anchor' => [
+        'connector_length_from_the_anchor' => 'Connector length from the anchor.',
+    ],
+    'text' => [
+        'text_alignment' => 'Text alignment.',
+    ],
+    'path' => [
+        'prop_path' => 'Prop / path',
+    ],
+    'short-track' => [
+        'short_track_saved' => 'Short track saved',
+        'short_track_requires_an_active_unassigned_finding_with_captured_source_text' => 'Short track requires an active, unassigned finding with captured source text.',
+    ],
+    'assignments' => [
+        'save_assignments' => 'Save assignments',
+    ],
+    'draft' => [
+        'draft' => 'Draft',
+    ],
+    'revoked' => [
+        'revoked' => 'Revoked',
     ],
 ];

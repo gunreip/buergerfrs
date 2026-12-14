@@ -23,6 +23,31 @@
     --tooltip-max-width: 16rem;
 }
 
+/* Sanftes Ein- und Ausblenden für Flux Tooltips */
+[data-flux-tooltip-content] {
+    opacity: 0;
+    transform: translateY(2px) scale(0.98);
+    transition:
+        opacity 150ms ease-out,
+        transform 150ms ease-out,
+        display 150ms allow-discrete,
+        overlay 150ms allow-discrete;
+}
+
+[data-flux-tooltip-content]:popover-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* Startzustand direkt im Moment des Öffnens */
+@starting-style {
+    [data-flux-tooltip-content]:popover-open {
+        opacity: 0;
+        transform: translateY(2px) scale(0.98);
+    }
+}
+
+/* Tooltip transition and animation styles */
 @layer components {
     .my-tooltip {
         --tooltip-bg: #27272a;

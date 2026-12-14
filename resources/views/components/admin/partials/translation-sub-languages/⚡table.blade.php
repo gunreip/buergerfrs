@@ -82,10 +82,10 @@
                         >
                             <x-ui.tooltip.trigger
                                 class="ml-3"
-                                :title="__('Main language')"
+                                :title="__('translation-workbench.language.main_language')"
                                 :text="__('Base language that the sub-language overlays and extends.')"
                             >
-                                {{ __('Main language') }}
+                                {{ __('translation-workbench.language.main_language') }}
                             </x-ui.tooltip.trigger>
                         </flux:table.column>
 

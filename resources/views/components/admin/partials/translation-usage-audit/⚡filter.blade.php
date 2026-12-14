@@ -228,7 +228,7 @@
                             :color="$decisionFilter === 'draft' ? 'yellow' : null"
                             wire:click="$set('decisionFilter', 'draft')"
                         >
-                            {{ __('Draft') }}
+                            {{ __('translation-workbench.draft.draft') }}
                             <span class="ml-1 opacity-70">{{ $draftDecisionCount }}</span>
                         </flux:button>
                     </x-ui.tooltip.trigger>
@@ -244,7 +244,7 @@
                             color="{{ $decisionFilter === 'ready' ? 'emerald' : null }}"
                             wire:click="$set('decisionFilter', 'ready')"
                         >
-                            {{ __('Ready') }}
+                            {{ __('translation-workbench.ready.ready') }}
                             <span class="ml-1 opacity-70">{{ $readyDecisionCount }}</span>
                         </flux:button>
                     </x-ui.tooltip.trigger>

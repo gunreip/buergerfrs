@@ -73,7 +73,7 @@
                             <flux:table.cell>
                                 {{ $language['locale'] }}
                                 @if ($language['locale'] === $workbench['source_locale'])
-                                    <flux:badge size="sm" color="sky">{{ __('Source language') }}</flux:badge>
+                                    <flux:badge size="sm" color="sky">{{ __('ui.source.source-language') }}</flux:badge>
                                 @endif
                             </flux:table.cell>
                             @foreach (['keys', 'published', 'unpublished', 'open_revisions'] as $field)

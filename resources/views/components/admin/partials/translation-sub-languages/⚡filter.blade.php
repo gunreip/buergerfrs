@@ -30,7 +30,7 @@
         </div>
 
         <div class="min-w-0 flex-1 basis-64">
-            <flux:label for="translation-sub-language-base-filter">{{ __('Main language') }}</flux:label>
+            <flux:label for="translation-sub-language-base-filter">{{ __('translation-workbench.language.main_language') }}</flux:label>
 
             <flux:input.group>
                 <flux:input.group.prefix>

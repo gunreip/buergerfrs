@@ -434,10 +434,10 @@
                                                                 'change_status'] ?? null) === 'already_target'"
                                                     >
                                                         <flux:select.option value="pending">
-                                                            {{ __('Pending') }}
+                                                            {{ __('translation-workbench.pending.pending') }}
                                                         </flux:select.option>
                                                         <flux:select.option value="ready">
-                                                            {{ __('Ready') }}
+                                                            {{ __('translation-workbench.ready.ready') }}
                                                         </flux:select.option>
                                                         <flux:select.option value="skipped">
                                                             {{ __('Skipped') }}

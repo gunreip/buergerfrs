@@ -682,10 +682,10 @@ class TranslationUsageAudit extends Component
     public function computedUsageAuditDecisionStatusLabel(): string
     {
         return match ($this->computedUsageAuditDecisionStatus()) {
-            'ready' => __('Ready'),
+            'ready' => __('translation-workbench.ready.ready'),
             'needs_key' => __('Needs key'),
             'applied' => __('ui.apply.applied'),
-            default => __('Draft'),
+            default => __('translation-workbench.draft.draft'),
         };
     }
 
@@ -724,10 +724,10 @@ class TranslationUsageAudit extends Component
     public function usageAuditDecisionStatusLabel(?string $status): string
     {
         return match ($status) {
-            'ready' => __('Ready'),
+            'ready' => __('translation-workbench.ready.ready'),
             'needs_key' => __('Needs key'),
             'applied' => __('ui.apply.applied'),
-            'draft' => __('Draft'),
+            'draft' => __('translation-workbench.draft.draft'),
             default => __('New'),
         };
     }
