@@ -174,6 +174,14 @@ it('documents the workbench commands and their distinct write and refresh gates'
     $documentation = collect(glob(base_path('packages/gunreip/laravel-translation-workbench/resources/views/livewire/workflow/workbench/*.blade.php')))
         ->map(fn ($path) => file_get_contents($path))->implode("\n");
 
+    // Published labels in the diagram resolve to the original English command names.
+    $english = require lang_path('en/translation-workbench.php');
+    $documentation = preg_replace_callback(
+        "/__\\('translation-workbench\\.([^']+)'\\)/",
+        static fn (array $match) => data_get($english, $match[1], $match[0]),
+        $documentation,
+    );
+
     foreach (array_unique($matches[1]) as $command) {
         expect($documentation)->toContain($command);
     }

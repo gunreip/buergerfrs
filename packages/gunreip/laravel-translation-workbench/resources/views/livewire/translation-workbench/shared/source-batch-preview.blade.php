@@ -169,7 +169,7 @@
                                     @if ($nested)
                                         {{ (int) $item['finding'] === $nested['inner_finding'] ? __('Nested call member') : __('File blocked by nested call') }}
                                     @else
-                                        {{ $item['already_set'] ? __('No change required') : ($item['ready'] ? __('Ready') : (!empty($item['scan_required']) ? __('translation-workbench.buttons.new_scan_required') : __('Blocked'))) }}
+                                        {{ $item['already_set'] ? __('No change required') : ($item['ready'] ? __('translation-workbench.ready.ready') : (!empty($item['scan_required']) ? __('translation-workbench.buttons.new_scan_required') : __('translation-workbench.blocked.blocked'))) }}
                                     @endif
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
@@ -235,7 +235,7 @@
                                     variant="outline"
                                     wire:click="openSourceComparison({{ $item['finding'] }})"
                                 >
-                                    {{ __('Compare source') }}
+                                    {{ __('translation-workbench.source.compare_source') }}
                                 </flux:button>
                             @endif
                             @if (!empty($item['pending_run']))
@@ -260,7 +260,7 @@
 <flux:callout
     :color="$sourcePreview['ready'] ? 'green' : ($sourcePreview['blocked'] ? 'red' : 'sky')"
     icon="triangle-exclamation-point"
-    heading="{{ $sourcePreview['ready'] ? __('Ready') : ($sourcePreview['blocked'] ? __('Blocked') : __('Pending')) }}"
+    heading="{{ $sourcePreview['ready'] ? __('translation-workbench.ready.ready') : ($sourcePreview['blocked'] ? __('translation-workbench.blocked.blocked') : __('translation-workbench.pending.pending')) }}"
     text="{{ $sourcePreview['ready'] ? __('All required replacements can be prepared together. One shared reason applies to this group.') : ($sourcePreview['blocked'] ? __('Resolve the blocked findings or open file operations first. No partial selection will be prepared.') : __('All selected calls already use their assigned key. No replacement is required.')) }}"
 />
 @if (collect($sourcePreview['items'])->contains(fn ($item) => isset($item['nested_replacement'])))

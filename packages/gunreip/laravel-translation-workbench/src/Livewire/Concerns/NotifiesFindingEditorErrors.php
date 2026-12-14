@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Livewire\Concerns;
 
+use Flux\Flux;
 use Illuminate\Validation\ValidationException;
 
 trait NotifiesFindingEditorErrors
@@ -25,6 +26,35 @@ trait NotifiesFindingEditorErrors
 
     private function notifyFindingEditorErrors(array $errors, array $failedRules = []): void
     {
+        if ($this->shortTrackOpen) {
+            if (isset($errors['shortTrackPrefix'])) {
+                $id = $this->shortTrackPrefixNoticeId();
+                $this->dispatch('toast-show',
+                    slots: [
+                        'heading' => __('Short track could not continue'),
+                        'text' => implode("\n", $errors['shortTrackPrefix']),
+                    ],
+                    dataset: ['variant' => 'danger', 'noticeScope' => $id, 'noticeId' => $id, 'replaceNoticeId' => $id],
+                    duration: 0,
+                );
+            }
+
+            $messages = array_filter($errors, static fn (string $field) => in_array(
+                explode('.', $field, 2)[0],
+                ['assignmentKey', 'shortTrackValue', 'shortTrackFindingIds', 'reason', 'shortTrack', 'newChangeReasonLocale'],
+                true,
+            ), ARRAY_FILTER_USE_KEY);
+            if ($messages !== []) {
+                Flux::toast(
+                    heading: __('Short track could not continue'),
+                    text: implode("\n", array_unique(array_merge(...array_values($messages)))),
+                    variant: 'danger',
+                );
+            }
+
+            return;
+        }
+
         if (! $this->editorOpen || $this->publicationOpen || $this->sourcePreviewOpen
             || $this->reviewOpen || $this->publicationSelectionOpen || $this->sharedOpen
             || $this->changeReasonOpen || $this->assignmentReasonOpen || $this->translationKeyOpen

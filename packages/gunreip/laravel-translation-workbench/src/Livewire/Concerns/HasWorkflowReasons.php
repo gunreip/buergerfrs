@@ -3,13 +3,17 @@
 namespace Gunreip\TranslationWorkbench\Livewire\Concerns;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 
 trait HasWorkflowReasons
 {
     public bool $workflowReasonOpen = false;
+
     public string $newWorkflowReason = '';
+
     public string $newWorkflowReasonLocale = 'en';
+
     public string $newWorkflowReasonCategory = '';
 
     #[Locked]
@@ -19,6 +23,7 @@ trait HasWorkflowReasons
     public array $createdWorkflowReasons = [];
 
     abstract protected function workflowReasonFields(): array;
+
     abstract protected function savedWorkflowReasons(string $field, string $kind): array;
 
     protected function workflowReasonLocale(string $field, string $kind, string $search): string
@@ -40,7 +45,9 @@ trait HasWorkflowReasons
 
     public function workflowReasonTitle(): string
     {
-        if ($this->workflowReasonField === '') return __('Create a reason');
+        if ($this->workflowReasonField === '') {
+            return __('translation-workbench.reason.create_a_reason');
+        }
 
         return match ($this->workflowReasonKind($this->workflowReasonField)) {
             'review' => __('Create a review reason'),
@@ -50,7 +57,7 @@ trait HasWorkflowReasons
             'closure' => __('Create a publication closure reason'),
             'source_closure' => __('Create a source replacement closure reason'),
             'usage', 'scan_usage' => __('Create a source usage decision reason'),
-            default => __('Create a reason'),
+            default => __('translation-workbench.reason.create_a_reason'),
         };
     }
 
@@ -126,7 +133,7 @@ trait HasWorkflowReasons
         $this->newWorkflowReason = trim($this->newWorkflowReason);
         $rules = ['newWorkflowReason' => 'required|string|min:3|max:2000'];
         if ($categories !== []) {
-            $rules['newWorkflowReasonCategory'] = ['required', \Illuminate\Validation\Rule::in(array_keys($categories))];
+            $rules['newWorkflowReasonCategory'] = ['required', Rule::in(array_keys($categories))];
         }
         $this->validate($rules);
         $kind = $categories === [] ? $activeKind : $this->newWorkflowReasonCategory;

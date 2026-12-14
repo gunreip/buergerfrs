@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Livewire;
 
+use Flux\Flux;
 use Gunreip\TranslationWorkbench\Foundation\PackageTranslationSources;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
@@ -9,23 +10,36 @@ use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\InvalidPublicationKey;
 use Gunreip\TranslationWorkbench\Generation\PublicationFileReserved;
+use Gunreip\TranslationWorkbench\Generation\PublishedWorklist;
+use Gunreip\TranslationWorkbench\Generation\ReviewWorklist;
+use Gunreip\TranslationWorkbench\Generation\ScanCacheMaintenance;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
+use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
+use Gunreip\TranslationWorkbench\Generation\SourceScanRequired;
+use Gunreip\TranslationWorkbench\Generation\TranslationKeyInput;
+use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
+use Gunreip\TranslationWorkbench\Support\FindingUsage;
 use Gunreip\TranslationWorkbench\Support\RuntimeOptionPreview;
+use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
+use Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
 
 class TranslationWorkbench extends Component
 {
-    use Concerns\HasTextSearchOptions;
     use Concerns\BrowsesTranslationFiles;
+    use Concerns\CapturesShortTrack;
+    use Concerns\HasTextSearchOptions;
+    use Concerns\ManagesLinkedCandidates;
 
     public string $completedTranslationSearch = '';
 
@@ -70,12 +84,16 @@ class TranslationWorkbench extends Component
     }
 
     public string $sourceIssueSearch = '';
+
     public array $sourceIssueFilters = ['finding' => '', 'key' => '', 'observation' => '', 'status' => 'open', 'perPage' => 25];
 
     #[Locked]
     public array $selectedSourceIssues = [];
+
     public bool $sourceIssueArchiveOpen = false;
+
     public string $sourceIssueArchiveReason = '';
+
     public bool $sourceIssueArchiveConfirmed = false;
 
     #[Locked]
@@ -83,6 +101,9 @@ class TranslationWorkbench extends Component
 
     public function updatedSourceIssueFilters(): void
     {
+        if (! $this->showsManualSourceDecisions() && $this->sourceIssueFilters['observation'] === 'manually_decided') {
+            $this->sourceIssueFilters['observation'] = '';
+        }
         $this->resetPage('sourceIssuesPage');
     }
 
@@ -91,22 +112,28 @@ class TranslationWorkbench extends Component
         return ($this->sourceIssueFilters['status'] ?? '') === 'resolved';
     }
 
+    private function showsManualSourceDecisions(): bool
+    {
+        return ($this->sourceIssueFilters['status'] ?? '') === 'open-with-manual-decisions';
+    }
+
     public function updatedSourceIssueSearch(): void
     {
         $this->resetEmptyTextSearch('sourceIssueSearch');
         $this->resetPage('sourceIssuesPage');
     }
 
-    private function sourceIssuePage(GenerationEditor $repository, array $cases, bool $resolved = false, bool $describeMoves = false): array
+    private function sourceIssuePage(GenerationEditor $repository, array $cases, bool $resolved = false, bool $describeMoves = false, array $manualDecisions = []): array
     {
         $finding = trim($this->sourceIssueFilters['finding']);
         $key = trim($this->sourceIssueFilters['key']);
         $search = trim($this->sourceIssueSearch);
         $options = $this->textSearchOptions['sourceIssueSearch'] ?? [];
         $literal = preg_quote($search, '~');
-        $pattern = !empty($options['word']) ? '(?<![\pL\pN])' . $literal . '(?![\pL\pN])' : $literal;
-        $pattern = '~' . $pattern . '~u' . (empty($options['case']) ? 'i' : '');
-        $cases = array_values(array_filter($cases, static function ($case) use ($finding, $key, $search, $pattern, $resolved) {
+        $pattern = ! empty($options['word']) ? '(?<![\pL\pN])'.$literal.'(?![\pL\pN])' : $literal;
+        $pattern = '~'.$pattern.'~u'.(empty($options['case']) ? 'i' : '');
+        $matchesSearch = static function ($case) use ($finding, $key, $search, $pattern) {
+            $resolved = isset($case['resolution']);
             $affected = $case['affected'] ?? [];
             $related = $resolved ? $finding === (string) ($case['successor'] ?? '') : isset($affected[$finding]);
             if ($finding !== '' && $finding !== (string) $case['id'] && ! $related) {
@@ -118,16 +145,22 @@ class TranslationWorkbench extends Component
             }
 
             return $search === '' || preg_match($pattern, $case['path']) || preg_match($pattern, $case['raw_expression'] ?? '');
-        }));
+        };
+        $decidedIds = array_fill_keys(array_column($manualDecisions, 'id'), true);
+        $cases = array_values(array_filter($cases, static fn ($case) => ! isset($decidedIds[$case['id']]) && $matchesSearch($case)));
         $cases = $cases === [] || $resolved ? $cases : $repository->describeSourceIssueRows($cases);
+        $cases = [...array_filter($manualDecisions, $matchesSearch), ...$cases];
         $observationCounts = ['' => count($cases)];
         $selected = $resolved ? '' : $this->sourceIssueFilters['observation'];
         $matching = [];
         $archivable = [];
         foreach ($cases as $case) {
             $observations = array_filter($case['observations'] ?? []);
-            if (!empty($case['retained'])) {
+            if (! empty($case['retained'])) {
                 $observations['duplicate'] = true;
+            }
+            if (isset($case['resolution']) && ! $resolved) {
+                $observations['manually_decided'] = true;
             }
             foreach (array_keys($observations) as $observation) {
                 $observationCounts[$observation] = ($observationCounts[$observation] ?? 0) + 1;
@@ -148,7 +181,7 @@ class TranslationWorkbench extends Component
         }
 
         return [
-            new \Illuminate\Pagination\LengthAwarePaginator($rows, count($matching), $size, $page, ['pageName' => 'sourceIssuesPage']),
+            new LengthAwarePaginator($rows, count($matching), $size, $page, ['pageName' => 'sourceIssuesPage']),
             $observationCounts,
             $archivable,
         ];
@@ -197,6 +230,7 @@ class TranslationWorkbench extends Component
                 $decision = $comparison['decision'];
                 if (empty($decision['can_remove']) || $decision['evidence']['state'] !== 'expression_missing') {
                     $skipped[] = $id;
+
                     continue;
                 }
                 $this->sourceIssueArchivePreview[$id] = [
@@ -211,7 +245,7 @@ class TranslationWorkbench extends Component
         $this->sourceIssueArchiveOpen = $this->sourceIssueArchivePreview !== [];
         if ($skipped !== []) {
             $this->notifySkippedSourceIssues($skipped);
-        } elseif (!$this->sourceIssueArchiveOpen) {
+        } elseif (! $this->sourceIssueArchiveOpen) {
             $this->notifySkippedSourceIssues($this->selectedSourceIssues);
         }
     }
@@ -219,7 +253,7 @@ class TranslationWorkbench extends Component
     public function applySourceIssueArchive(): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        if (!$this->sourceIssueArchiveOpen || $this->sourceIssueArchivePreview === []) {
+        if (! $this->sourceIssueArchiveOpen || $this->sourceIssueArchivePreview === []) {
             return;
         }
         $this->sourceIssueArchiveReason = trim($this->sourceIssueArchiveReason);
@@ -274,14 +308,14 @@ class TranslationWorkbench extends Component
         ];
     }
 
-    use WithPagination;
-    use Concerns\HasWorkflowReasons;
-    use Concerns\SelectsWorkflowLanguages;
     use Concerns\BrowsesTranslationKeySegments;
     use Concerns\HasReasonLanguages;
+    use Concerns\HasWorkflowReasons;
     use Concerns\NotifiesFindingEditorErrors;
     use Concerns\NotifiesWorkbenchFormErrors;
     use Concerns\RunsAutomaticWorkflow;
+    use Concerns\SelectsWorkflowLanguages;
+    use WithPagination;
 
     protected function workflowReasonFields(): array
     {
@@ -333,7 +367,6 @@ class TranslationWorkbench extends Component
         $this->rememberReasonLocale($kind, $this->newWorkflowReason, 'newWorkflowReasonLocale');
     }
 
-
     #[Locked]
     public string $testToken = '';
 
@@ -373,6 +406,7 @@ class TranslationWorkbench extends Component
         } catch (\Throwable $error) {
             report($error);
             $this->addError('testcase', __('The UI test environment could not be switched. Check the application log.'));
+
             return;
         }
         // Close all dialogs and discard IDs, drafts and pagination from the previous dataset.
@@ -388,7 +422,9 @@ class TranslationWorkbench extends Component
     public bool $overviewOpen = false;
 
     public string $workSearch = '';
+
     public int $workPerPage = 25;
+
     public string $workOnlyMine = '1';
 
     public function updatedWorkSearch(): void
@@ -405,7 +441,7 @@ class TranslationWorkbench extends Component
 
     public function updatedWorkPerPage(): void
     {
-        if (!in_array($this->workPerPage, [10, 25, 50, 100], true)) {
+        if (! in_array($this->workPerPage, [10, 25, 50, 100], true)) {
             $this->workPerPage = 25;
         }
         $this->resetPage('workPage');
@@ -416,19 +452,21 @@ class TranslationWorkbench extends Component
         $this->resetValidation('resumeWork');
         try {
             $task = app(GenerationEditor::class)->workItem($key, $this->reasonTargetLocale());
-            if (!$task || !$task['finding_id']) {
+            if (! $task || ! $task['finding_id']) {
                 throw new \RuntimeException(__('No finding is available for this work item.'));
             }
-            if (!empty($task['open_publication'])) {
+            if (! empty($task['open_publication'])) {
                 $this->inspectPublicationRun($task['open_publication'], $key, (int) $task['finding_id']);
+
                 return;
             }
-            if (!empty($task['open_source'])) {
+            if (! empty($task['open_source'])) {
                 $this->openSourceRun($task['open_source']);
+
                 return;
             }
             $this->openWorkflowStatus((int) $task['finding_id']);
-            if (!in_array($task['step'], ['archived', 'complete'], true)) {
+            if (! in_array($task['step'], ['archived', 'complete'], true)) {
                 $this->continueWorkflow();
                 if ($this->tab === 'source-replacement') {
                     $this->sourceReplacementSearch = $task['full_name'];
@@ -468,7 +506,6 @@ class TranslationWorkbench extends Component
     #[Locked]
     public array $scanUsageReasonOptions = [];
 
-
     public string $scanUsageNotice = '';
 
     #[Locked]
@@ -488,6 +525,7 @@ class TranslationWorkbench extends Component
     public bool $searchCaseSensitive = false;
 
     public bool $searchWholeWord = false;
+
     public bool $searchWholeLiteral = false;
 
     public string $translationKeyId = '';
@@ -561,7 +599,6 @@ class TranslationWorkbench extends Component
 
     public string $sourceLanguageValue = '';
 
-
     public string $reason = '';
 
     public string $newChangeReason = '';
@@ -594,6 +631,7 @@ class TranslationWorkbench extends Component
     public bool $reviewOpen = false;
 
     public string $reviewReason = '';
+
     public string $reviewReasonLocale = 'en';
 
     public function updatedReviewReasonLocale(): void
@@ -616,6 +654,7 @@ class TranslationWorkbench extends Component
     public bool $publicationOpen = false;
 
     public string $publicationReason = '';
+
     public string $publicationReasonLocale = 'en';
 
     public function updatedPublicationReasonLocale(): void
@@ -719,7 +758,9 @@ class TranslationWorkbench extends Component
 
     public function updatedStatus(): void
     {
-        if ($this->status === '') $this->status = 'open';
+        if ($this->status === '') {
+            $this->status = 'open';
+        }
         $this->resetPage('findingsPage');
     }
 
@@ -805,18 +846,18 @@ class TranslationWorkbench extends Component
 
     private function selectableSharedIds(iterable $rows): array
     {
-        return collect($rows)->filter(fn($match) => ($this->sharedReference['status'] ?? null) === 'active'
-            && !empty($this->sharedReference['key_id'])
+        return collect($rows)->filter(fn ($match) => ($this->sharedReference['status'] ?? null) === 'active'
+            && ! empty($this->sharedReference['key_id'])
             && $match['key_id'] != $this->sharedReference['key_id']
             && trim((string) ($this->sharedReference['literal'] ?? '')) !== ''
             && $match['literal'] === $this->sharedReference['literal'])
-            ->map(fn($match) => (string) $match['id'])->values()->all();
+            ->map(fn ($match) => (string) $match['id'])->values()->all();
     }
 
     private function allSelectableSharedIds(GenerationEditor $repository): array
     {
         if (
-            !$this->sharedOpen || ($this->sharedReference['status'] ?? null) !== 'active'
+            ! $this->sharedOpen || ($this->sharedReference['status'] ?? null) !== 'active'
             || empty($this->sharedReference['key_id']) || trim((string) ($this->sharedReference['literal'] ?? '')) === ''
         ) {
             return [];
@@ -827,7 +868,7 @@ class TranslationWorkbench extends Component
 
     private function selectedSharedCount(array $eligible): int
     {
-        $selected = array_filter($this->sharedSelection, fn($id) => is_string($id) || is_int($id));
+        $selected = array_filter($this->sharedSelection, fn ($id) => is_string($id) || is_int($id));
 
         return count(array_intersect($eligible, $selected));
     }
@@ -889,6 +930,7 @@ class TranslationWorkbench extends Component
         ) {
             $this->sharedConfirmOpen = false;
             $this->addError('sharedAssignment', __('translation-workbench.assignment.the_proposed_assignment_changed_review_it_again_before_confirming'));
+
             return;
         }
         try {
@@ -947,6 +989,7 @@ class TranslationWorkbench extends Component
 
     public function open(int $finding): void
     {
+        $this->closeShortTrack();
         $this->returnToSharedAfterAssignment = false;
         $this->selected = $finding;
         $this->linkedFindingsOpen = false;
@@ -1008,13 +1051,13 @@ class TranslationWorkbench extends Component
                 $this->assignmentReason,
             ]));
         }
-        $this->context['uiUsage'] = \Gunreip\TranslationWorkbench\Support\FindingUsage::forFinding(
+        $this->context['uiUsage'] = FindingUsage::forFinding(
             $finding,
             app(WorkbenchTestEnvironment::class)->root()
         );
         $this->sourceLanguageValue = (string) ($this->context['sourceText'] ?? $finding['raw_literal'] ?? $finding['suggested_literal'] ?? '');
         $this->assignmentKey = $finding['key_id']
-            ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'] . '::' : '') . $finding['full_name']
+            ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'].'::' : '').$finding['full_name']
             : '';
         $this->assignmentSelection = [];
         $this->confirmOpen = false;
@@ -1037,7 +1080,7 @@ class TranslationWorkbench extends Component
         // Restore persisted variants on opening/reloading, in the configured language order.
         $this->selectedSubLanguages = array_values(array_filter(
             $allowed,
-            fn($code) => isset($saved[$code]) || in_array($code, $this->selectedSubLanguages, true)
+            fn ($code) => isset($saved[$code]) || in_array($code, $this->selectedSubLanguages, true)
         ));
         foreach ($saved as $code => $revision) {
             $this->subLanguageValues[$code] = (string) $revision['value'];
@@ -1087,6 +1130,7 @@ class TranslationWorkbench extends Component
         ]);
         if ($this->locale !== $this->loadedLocale) {
             $this->addError('locale', __('translation-workbench.locale.reload_the_locale_before_copying'));
+
             return;
         }
         $this->value = $this->sourceLanguageValue;
@@ -1107,11 +1151,12 @@ class TranslationWorkbench extends Component
         ]);
         if ($this->locale !== $this->loadedLocale) {
             $this->addError('locale', __('translation-workbench.locale.reload_the_locale_before_copying'));
+
             return;
         }
         foreach ($this->selectedSubLanguages as $code) {
             $this->subLanguageValues[$code] = $this->value;
-            $this->resetValidation('subLanguageValues.' . $code);
+            $this->resetValidation('subLanguageValues.'.$code);
         }
     }
 
@@ -1211,38 +1256,21 @@ class TranslationWorkbench extends Component
     {
         $finding = $this->context['finding'] ?? [];
         if (
-            !$this->translationKeyOpen || ($finding['status'] ?? null) !== 'active'
-            || !\Gunreip\TranslationWorkbench\Generation\TranslationKeyInput::canAppendSegment($this->newTranslationKey)
-        ) return;
-
-        $segment = Str::afterLast(trim($finding['suggested_key'] ?? ''), '.');
-        if ($segment === '') return;
-
-        $hashSuffix = '/_(?:[0-9a-f]{10}|[0-9a-f]{12})$/iD';
-        $ordinalSuffix = '/_(?:[2-9]|[1-9][0-9]+)$/D';
-        if (preg_match($hashSuffix, $segment) || preg_match($ordinalSuffix, $segment)) {
-            $factory = new \Gunreip\TranslationWorkbench\Scanner\SuggestedKeyFactory;
-            $path = $finding['path'];
-            $literal = $finding['raw_literal'] ?? $finding['suggested_literal'] ?? null;
-            $base = match (true) {
-                $literal !== null => $factory->forLiteral($literal, $path),
-                isset($finding['raw_source_code_literal']) => $factory->forExistingKeyAtSource($finding['raw_source_code_literal'], $path),
-                default => $factory->forDynamicExpressionAtSource($finding['raw_expression'] ?? '', $path),
-            };
-            $baseLeaf = Str::afterLast($base->key, '.');
-            if ($segment !== $baseLeaf) {
-                $segment = preg_replace($ordinalSuffix, '', $segment);
-            }
-            if ($segment === $baseLeaf && $base->copyableLeaf !== $baseLeaf) {
-                $segment = $base->copyableLeaf;
-            } elseif ($literal === null || $segment !== $baseLeaf) {
-                $segment = preg_replace($hashSuffix, '', $segment);
-            }
+            ! $this->translationKeyOpen || ($finding['status'] ?? null) !== 'active'
+            || ! TranslationKeyInput::canAppendSegment($this->newTranslationKey)
+        ) {
+            return;
         }
+
+        $segment = TranslationKeyInput::suggestedLeaf($finding);
+        if ($segment === '') {
+            return;
+        }
+
         $prefix = rtrim(trim($this->newTranslationKey), '.');
-        $this->newTranslationKey = $prefix . '.' . $segment;
+        $this->newTranslationKey = $prefix.'.'.$segment;
         $this->resetValidation('newTranslationKey');
-        \Flux\Flux::toast(
+        Flux::toast(
             heading: __('Last key segment copied'),
             text: $this->newTranslationKey,
             variant: 'success',
@@ -1253,7 +1281,7 @@ class TranslationWorkbench extends Component
     {
         abort_unless(($this->context['finding']['status'] ?? null) === 'active', 403);
         $this->newTranslationKey = trim($this->newTranslationKey);
-        $this->validateOnly('newTranslationKey', ['newTranslationKey' => ['required', 'string', 'max:255', 'regex:' . \Gunreip\TranslationWorkbench\Generation\TranslationKeyInput::PATTERN]]);
+        $this->validateOnly('newTranslationKey', ['newTranslationKey' => ['required', 'string', 'max:255', 'regex:'.TranslationKeyInput::PATTERN]]);
         $this->validateAssignedKey($this->newTranslationKey, 'newTranslationKey');
         $this->assignmentKey = $this->newTranslationKey;
         $this->assignmentSelection = [];
@@ -1261,6 +1289,7 @@ class TranslationWorkbench extends Component
         $this->translationKeyOpen = false;
         $this->newTranslationKey = '';
         $this->clearCorrectedAssignmentKeyError();
+        $this->refreshShortTrackTranslation();
     }
 
     private function resolveAssignment(): array
@@ -1273,16 +1302,17 @@ class TranslationWorkbench extends Component
         $this->validateAssignedKey($this->assignmentKey, 'assignmentKey');
         $matches = $this->matchingAssignmentKeys($this->assignmentKey);
         if (count($matches) > 1) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['assignmentKey' => __('More than one current key matches. Review the key records first.')]);
+            throw ValidationException::withMessages(['assignmentKey' => __('translation-workbench.literal.more_than_one_current_key_matches_review_the_key_records_first')]);
         }
         if ($matches === []) {
-            $this->validate(['assignmentKey' => ['regex:' . \Gunreip\TranslationWorkbench\Generation\TranslationKeyInput::PATTERN]]);
+            $this->validate(['assignmentKey' => ['regex:'.TranslationKeyInput::PATTERN]]);
         }
+
         return [
             'key' => $matches === [] ? null : (int) $matches[0]['key_id'],
             'name' => $this->assignmentKey,
             'reason' => $this->assignmentReason,
-            'reason_locale' => $this->selectedReasonLocale('assignment', $this->assignmentReason)
+            'reason_locale' => $this->selectedReasonLocale('assignment', $this->assignmentReason),
         ];
     }
 
@@ -1294,8 +1324,8 @@ class TranslationWorkbench extends Component
 
     private function successToast(string $heading, string $text): void
     {
-        $this->dispatch('buergerfrs:clear-notices', scope: 'finding-editor:' . $this->getId());
-        \Flux\Flux::toast(heading: $heading, text: $text, variant: 'success', duration: 6000);
+        $this->dispatch('buergerfrs:clear-notices', scope: 'finding-editor:'.$this->getId());
+        Flux::toast(heading: $heading, text: $text, variant: 'success', duration: 6000);
     }
 
     public function assign(): void
@@ -1304,6 +1334,7 @@ class TranslationWorkbench extends Component
         if (! $this->confirmOpen || $selection !== $this->assignmentSelection) {
             $this->confirmOpen = false;
             $this->addError('assignment', __('translation-workbench.assignment.the_proposed_assignment_changed_review_it_again_before_confirming'));
+
             return;
         }
         $finding = $this->context['finding'] ?? [];
@@ -1363,18 +1394,21 @@ class TranslationWorkbench extends Component
             'reason.max' => __('The reason for translation change must not exceed 2000 characters.'),
         ]);
         foreach ($this->selectedSubLanguages as $code) {
-            $this->validate(['subLanguageValues.' . $code => 'present|string|max:100000']);
+            $this->validate(['subLanguageValues.'.$code => 'present|string|max:100000']);
             if (! array_key_exists($code, $this->subLanguageRevisions)) {
-                $this->addError('subLanguageValues.' . $code, __('Reload the language variant before saving.'));
+                $this->addError('subLanguageValues.'.$code, __('Reload the language variant before saving.'));
+
                 return;
             }
         }
         if ($this->locale !== $this->loadedLocale) {
             $this->addError('locale', __('Reload the locale before saving.'));
+
             return;
         }
         if ($this->locale === 'en' && $this->sourceLanguageValue !== $this->value) {
             $this->addError('value', __('Source and target both use English. Their text must match before saving.'));
+
             return;
         }
         $finding = $this->context['finding'] ?? [];
@@ -1416,7 +1450,7 @@ class TranslationWorkbench extends Component
 
     public function sortReview(string $column): void
     {
-        if (! isset(\Gunreip\TranslationWorkbench\Generation\ReviewWorklist::SORTS[$column])) {
+        if (! isset(ReviewWorklist::SORTS[$column])) {
             return;
         }
         $this->reviewDirection = $this->reviewSort === $column && $this->reviewDirection === 'asc' ? 'desc' : 'asc';
@@ -1439,6 +1473,7 @@ class TranslationWorkbench extends Component
     }
 
     public string $reviewSearch = '';
+
     public int $reviewPerPage = 25;
 
     public function updatedReviewSearch(): void
@@ -1471,8 +1506,8 @@ class TranslationWorkbench extends Component
             'value.required' => __('Enter the main target-language translation before submitting for review.'),
         ]);
         foreach ($this->selectedSubLanguages as $code) {
-            $this->validate(['subLanguageValues.' . $code => 'required|string'], [
-                'subLanguageValues.' . $code . '.required' => __('Enter the translation for :locale or deselect this language variant before submitting for review.', ['locale' => $code]),
+            $this->validate(['subLanguageValues.'.$code => 'required|string'], [
+                'subLanguageValues.'.$code.'.required' => __('Enter the translation for :locale or deselect this language variant before submitting for review.', ['locale' => $code]),
             ]);
         }
         $drafts = [
@@ -1557,20 +1592,22 @@ class TranslationWorkbench extends Component
             && collect($step['languages'])->contains('state', 'review');
         if ($reviewReady || $step['id'] === 'publication') {
             $tab = $reviewReady ? 'review' : 'publication';
-            $this->{$tab . 'KeyId'} = $key;
-            $this->{$tab . 'Language'} = '';
-            $this->{$tab . 'Search'} = '';
-            $this->resetPage($tab . 'Page');
+            $this->{$tab.'KeyId'} = $key;
+            $this->{$tab.'Language'} = '';
+            $this->{$tab.'Search'} = '';
+            $this->resetPage($tab.'Page');
             $this->tab = $tab;
             $this->editorOpen = false;
             $this->workflowStatusOpen = false;
             $this->dispatch('workflow-focus', target: 'workbench-task-tabs');
+
             return;
         }
         if ($step['id'] === 'scan') {
             $this->workflowStatusOpen = false;
             $this->editorOpen = false;
             $this->dispatch('workflow-focus', target: 'workbench-scan-results');
+
             return;
         }
 
@@ -1579,6 +1616,7 @@ class TranslationWorkbench extends Component
             $this->tab = 'source-replacement';
             $this->workflowStatusOpen = false;
             $this->editorOpen = false;
+
             return;
         }
 
@@ -1603,8 +1641,11 @@ class TranslationWorkbench extends Component
     }
 
     public array $selectedReviewRevisions = [];
+
     public bool $reviewBatchOpen = false;
+
     public string $reviewBatchReason = '';
+
     public string $reviewBatchReasonLocale = 'en';
 
     #[Locked]
@@ -1635,12 +1676,12 @@ class TranslationWorkbench extends Component
             }
             $this->reviewBatch = $tasks;
             $this->reviewBatchOpen = true;
-        } catch (\Illuminate\Validation\ValidationException $error) {
-            \Flux\Flux::toast(heading: __('Check the review selection'), text: $error->validator->errors()->first(), variant: 'danger', duration: 8000);
+        } catch (ValidationException $error) {
+            Flux::toast(heading: __('Check the review selection'), text: $error->validator->errors()->first(), variant: 'danger', duration: 8000);
             throw $error;
         } catch (\RuntimeException $error) {
             $this->addError('reviewBatch', $error->getMessage());
-            \Flux\Flux::toast(heading: __('Review could not be opened'), text: $error->getMessage(), variant: 'danger', duration: 8000);
+            Flux::toast(heading: __('Review could not be opened'), text: $error->getMessage(), variant: 'danger', duration: 8000);
         }
     }
 
@@ -1664,11 +1705,11 @@ class TranslationWorkbench extends Component
             $this->reviewBatch = [];
             $this->successToast(
                 $approve ? __('translation-workbench.revisions.revisions_approved') : __('Revisions returned for correction'),
-                __('Revision IDs: :ids', ['ids' => '#' . implode(', #', array_keys($revisions))])
+                __('Revision IDs: :ids', ['ids' => '#'.implode(', #', array_keys($revisions))])
             );
         } catch (\RuntimeException $error) {
             $this->addError('reviewBatch', $error->getMessage());
-            \Flux\Flux::toast(heading: __('Review decision could not be saved'), text: $error->getMessage(), variant: 'danger', duration: 8000);
+            Flux::toast(heading: __('Review decision could not be saved'), text: $error->getMessage(), variant: 'danger', duration: 8000);
         }
     }
 
@@ -1694,9 +1735,10 @@ class TranslationWorkbench extends Component
             if (! $approve) {
                 $this->reviewChoices = array_intersect_key($this->reviewChoices, [$this->loadedLocale => true]);
             }
-            $this->reviewLocales = array_keys(array_filter($this->reviewChoices, fn($choice) => $choice['unchanged'] && (! $approve || ! $choice['approved'])));
+            $this->reviewLocales = array_keys(array_filter($this->reviewChoices, fn ($choice) => $choice['unchanged'] && (! $approve || ! $choice['approved'])));
         } catch (\RuntimeException $error) {
             $this->addError('review', $error->getMessage());
+
             return;
         }
         $this->reviewDecision = ['revision' => (int) $this->context['revision']['id'], 'fingerprint' => $review['fingerprint'], 'approve' => $approve];
@@ -1737,7 +1779,7 @@ class TranslationWorkbench extends Component
                 $approved ? __('translation-workbench.revisions.revisions_approved') : __('translation-workbench.revision.revision_approval_revoked'),
                 __('Key record #:key · Revision IDs: :ids', [
                     'key' => $this->context['finding']['key_id'],
-                    'ids' => '#' . implode(', #', array_keys($revisions)),
+                    'ids' => '#'.implode(', #', array_keys($revisions)),
                 ])
             );
         } catch (\RuntimeException $error) {
@@ -1753,7 +1795,7 @@ class TranslationWorkbench extends Component
 
     public function sortPublished(string $column): void
     {
-        if (! isset(\Gunreip\TranslationWorkbench\Generation\PublishedWorklist::SORTS[$column])) {
+        if (! isset(PublishedWorklist::SORTS[$column])) {
             return;
         }
         $this->publishedDirection = $this->publishedSort === $column && $this->publishedDirection === 'asc' ? 'desc' : 'asc';
@@ -1776,6 +1818,7 @@ class TranslationWorkbench extends Component
     }
 
     public string $publishedSearch = '';
+
     public int $publishedPerPage = 25;
 
     public function updatedPublishedSearch(): void
@@ -1800,7 +1843,7 @@ class TranslationWorkbench extends Component
 
     public function sortPublication(string $column): void
     {
-        if (! isset(\Gunreip\TranslationWorkbench\Generation\ReviewWorklist::PUBLICATION_SORTS[$column])) {
+        if (! isset(ReviewWorklist::PUBLICATION_SORTS[$column])) {
             return;
         }
         $this->publicationDirection = $this->publicationSort === $column && $this->publicationDirection === 'asc' ? 'desc' : 'asc';
@@ -1823,7 +1866,9 @@ class TranslationWorkbench extends Component
     }
 
     public string $publicationSearch = '';
+
     public int $publicationPerPage = 25;
+
     #[Locked]
     public array $sourceReplacementGroup = [];
 
@@ -1836,6 +1881,7 @@ class TranslationWorkbench extends Component
         $this->sourceGroupCheck = [];
         if ($this->sourceReplacementGroup === []) {
             $this->addError('sourceReplacementGroup', __('translation-workbench.translation.select_a_translation_key_first'));
+
             return;
         }
         try {
@@ -1853,9 +1899,13 @@ class TranslationWorkbench extends Component
     public string $sourcePositionFailure = '';
 
     public string $sourcePositionTarget = '';
+
     public string $sourcePositionChoice = '';
+
     public string $sourcePositionReason = '';
+
     public bool $sourcePositionConfirmed = false;
+
     #[Locked]
     public string $sourcePositionOperation = '';
 
@@ -1877,14 +1927,14 @@ class TranslationWorkbench extends Component
 
     public function updatedSourcePositionConfirmed(): void
     {
-        if ($this->sourcePositionConfirmed && !$this->canConfirmSourcePositionDecision()) {
+        if ($this->sourcePositionConfirmed && ! $this->canConfirmSourcePositionDecision()) {
             $this->sourcePositionConfirmed = false;
         }
     }
 
     public function canConfirmSourcePositionDecision(): bool
     {
-        if (!$this->sourceComparisonOpen || trim($this->sourcePositionReason) === '') {
+        if (! $this->sourceComparisonOpen || trim($this->sourcePositionReason) === '') {
             return false;
         }
 
@@ -1892,31 +1942,32 @@ class TranslationWorkbench extends Component
         if ($this->sourcePositionChoice !== 'moved') {
             return match ($this->sourcePositionChoice) {
                 'removed' => (bool) ($decision['can_remove'] ?? false),
-                'duplicate' => !empty($decision['retained']),
+                'duplicate' => ! empty($decision['retained']),
                 default => false,
             };
         }
 
         $positions = $this->sourceComparison['check']['positions'] ?? [];
-        $coordinates = array_map(fn ($position) => $position['line'] . ':' . $position['column'], $positions);
+        $coordinates = array_map(fn ($position) => $position['line'].':'.$position['column'], $positions);
         $target = $this->sourcePositionTarget === '' && count($coordinates) === 1
             ? $coordinates[0] : $this->sourcePositionTarget;
 
-        return !empty($decision['can_move'])
+        return ! empty($decision['can_move'])
             && in_array($target, $coordinates, true)
-            && !isset($decision['occupied'][$target]);
+            && ! isset($decision['occupied'][$target]);
     }
 
     public function selectSourcePosition(int $line, int $column): void
     {
-        $coordinate = $line . ':' . $column;
+        $coordinate = $line.':'.$column;
         $decision = $this->sourceComparison['decision'] ?? [];
         $positions = $this->sourceComparison['check']['positions'] ?? [];
         if (
-            !$this->sourceComparisonOpen || empty($decision['can_move']) || isset($decision['occupied'][$coordinate])
-            || !collect($positions)->contains(fn($position) => $position['line'] . ':' . $position['column'] === $coordinate)
+            ! $this->sourceComparisonOpen || empty($decision['can_move']) || isset($decision['occupied'][$coordinate])
+            || ! collect($positions)->contains(fn ($position) => $coordinate === $position['line'].':'.$position['column'])
         ) {
             $this->reportSourcePositionFailure(__('This position is unavailable. Reopen the source comparison.'));
+
             return;
         }
         if ($this->sourcePositionChoice !== 'moved') {
@@ -1937,17 +1988,18 @@ class TranslationWorkbench extends Component
     {
         $finding = (int) ($this->sourceComparison['finding']['id'] ?? 0);
         if (
-            ! $this->sourceComparisonOpen || (!($this->sourceComparison['from_issue'] ?? false) && ! in_array($finding, $this->sourceReplacementGroup['finding_ids'] ?? [], true))
+            ! $this->sourceComparisonOpen || (! ($this->sourceComparison['from_issue'] ?? false) && ! in_array($finding, $this->sourceReplacementGroup['finding_ids'] ?? [], true))
             || $this->sourcePositionOperation === '' || empty($this->sourceComparison['decision']['fingerprint'])
         ) {
             $this->reportSourcePositionFailure(__('Reopen the source comparison before applying a decision.'));
+
             return;
         }
         try {
             $this->validate([
                 'sourcePositionChoice' => 'required|in:moved,removed,duplicate',
                 'sourcePositionReason' => 'required|string|min:3|max:2000',
-                'sourcePositionConfirmed' => 'accepted'
+                'sourcePositionConfirmed' => 'accepted',
             ]);
             $result = app(GenerationEditor::class)->applySourcePositionDecision(
                 $this->sourcePositionOperation,
@@ -1962,7 +2014,7 @@ class TranslationWorkbench extends Component
             $fromScanPreview = (bool) ($this->sourceComparison['from_scan_preview'] ?? false);
             $competitors = $this->sourceComparison['decision']['group']['stored'] ?? [];
             $next = ($this->sourceComparison['from_issue'] ?? false)
-                ? collect($competitors)->first(fn($row) => (int) $row['id'] !== $finding && ! $row['confirmed']) : null;
+                ? collect($competitors)->first(fn ($row) => (int) $row['id'] !== $finding && ! $row['confirmed']) : null;
             $this->releaseSourceReplacementGroup();
             $message = isset($result['successors'][0])
                 ? __(
@@ -1993,11 +2045,14 @@ class TranslationWorkbench extends Component
 
     public function inspectSourcePositionOccupant(int $finding): void
     {
-        if (!$this->sourceComparisonOpen) return;
+        if (! $this->sourceComparisonOpen) {
+            return;
+        }
         foreach ($this->sourceComparison['decision']['occupied'] ?? [] as $occupants) {
             if (in_array($finding, array_column($occupants, 'id'), true)) {
                 $this->open($finding);
                 $this->sourceComparisonOpen = false;
+
                 return;
             }
         }
@@ -2010,8 +2065,9 @@ class TranslationWorkbench extends Component
 
     public function openSourceComparison(int $finding): void
     {
-        if (!in_array($finding, $this->sourceReplacementGroup['finding_ids'] ?? [], true)) {
+        if (! in_array($finding, $this->sourceReplacementGroup['finding_ids'] ?? [], true)) {
             $this->addError('sourceReplacementGroup', __('Select this translation key before inspecting its findings.'));
+
             return;
         }
         $this->showSourceComparison($finding, $this->sourceReplacementGroup['key_id']);
@@ -2021,8 +2077,9 @@ class TranslationWorkbench extends Component
     {
         $cases = app(GenerationEditor::class)->sourceIssues($this->testToken);
         $previewCauses = array_column(array_column($this->sourcePreview['items'] ?? [], 'blocking_finding'), 'finding');
-        if (!in_array($finding, array_column($cases, 'id')) && !in_array($finding, $previewCauses)) {
+        if (! in_array($finding, array_column($cases, 'id')) && ! in_array($finding, $previewCauses)) {
             $this->reportSourcePositionFailure(__('This finding no longer has an open source issue.'), __('translation-workbench.source.source_comparison'));
+
             return;
         }
         $this->showSourceComparison($finding, null);
@@ -2049,6 +2106,7 @@ class TranslationWorkbench extends Component
         foreach ($stored as $row) {
             if ((int) $row['id'] === $finding && ! $row['confirmed']) {
                 $this->showSourceComparison($finding, null, (bool) ($this->sourceComparison['from_scan_preview'] ?? false));
+
                 return;
             }
         }
@@ -2062,7 +2120,7 @@ class TranslationWorkbench extends Component
         $this->sourcePositionChoice = '';
         $this->sourcePositionReason = '';
         $this->sourcePositionConfirmed = false;
-        $this->sourcePositionOperation = (string) \Illuminate\Support\Str::uuid();
+        $this->sourcePositionOperation = (string) Str::uuid();
         $this->resetValidation('sourceReplacementGroup');
         $this->sourceComparisonOpen = false;
         $this->sourceComparison = [];
@@ -2107,6 +2165,7 @@ class TranslationWorkbench extends Component
     public int $sourceReplacementCheckVersion = 0;
 
     public string $sourceReplacementSearch = '';
+
     public int $sourceReplacementPerPage = 25;
 
     public function updatedSourceReplacementPerPage(): void
@@ -2231,7 +2290,7 @@ class TranslationWorkbench extends Component
 
     private function publicationPreparationError(\RuntimeException $error, array $revisions): void
     {
-        \Illuminate\Support\Facades\Log::warning('Workbench publication preparation failed', [
+        Log::warning('Workbench publication preparation failed', [
             'actor_id' => auth()->id(),
             'revision_ids' => $revisions,
             'test_mode' => $this->testToken !== '',
@@ -2239,19 +2298,21 @@ class TranslationWorkbench extends Component
         ]);
         if ($error instanceof InvalidPublicationKey) {
             $this->notifyInvalidPublicationKey($error, $this->editorOpen ? (int) ($this->context['finding']['key_id'] ?? 0) : null, $this->selected);
+
             return;
         }
-        \Flux\Flux::toast(heading: __('Publication preview could not be prepared'), text: $error->getMessage(), variant: 'danger', duration: 0);
+        Flux::toast(heading: __('Publication preview could not be prepared'), text: $error->getMessage(), variant: 'danger', duration: 0);
     }
 
     private function notifyInvalidPublicationKey(InvalidPublicationKey $error, ?int $originKey, ?int $originFinding): void
     {
         $finding = $originFinding;
-        if (!$finding || $originKey !== $error->keyId) {
+        if (! $finding || $originKey !== $error->keyId) {
             try {
                 $finding = app(GenerationEditor::class)->workflowFindingForKey($error->keyId);
             } catch (\RuntimeException $unavailable) {
-                \Flux\Flux::toast(heading: $error->heading, text: $error->detail . ' ' . $unavailable->getMessage(), variant: 'danger', duration: 0);
+                Flux::toast(heading: $error->heading, text: $error->detail.' '.$unavailable->getMessage(), variant: 'danger', duration: 0);
+
                 return;
             }
         }
@@ -2270,7 +2331,7 @@ class TranslationWorkbench extends Component
 
     public function editKeyFinding(int $finding): void
     {
-        if (!$this->editorOpen || $this->selected !== $finding) {
+        if (! $this->editorOpen || $this->selected !== $finding) {
             $this->open($finding);
         }
         $this->publicationOpen = $this->publicationTaskOpen = $this->publicationSelectionOpen = $this->workflowStatusOpen = false;
@@ -2279,7 +2340,7 @@ class TranslationWorkbench extends Component
 
     private function notifyPublicationReservation(PublicationFileReserved $error): void
     {
-        $scope = 'publication-reservation:' . $this->getId();
+        $scope = 'publication-reservation:'.$this->getId();
         $this->dispatch(
             'toast-show',
             slots: [
@@ -2332,7 +2393,7 @@ class TranslationWorkbench extends Component
             if ($this->editorOpen) {
                 $this->reload();
             }
-            \Flux\Flux::toast(
+            Flux::toast(
                 heading: __('Publication completed'),
                 text: __('translation-workbench.literal-blade-value.run_run_language_files_written_and_file_hashes_verified', ['run' => $run]),
                 // text: __('Run: :run. Language files written and file hashes verified.', ['run' => $run]),
@@ -2383,7 +2444,7 @@ class TranslationWorkbench extends Component
     private function publicationActionError(string $message, ?string $heading = null): void
     {
         parent::addError('publication', $message);
-        \Flux\Flux::toast(heading: $heading ?? __('Publication action could not be completed'), variant: 'danger', text: $message, duration: 8000);
+        Flux::toast(heading: $heading ?? __('Publication action could not be completed'), variant: 'danger', text: $message, duration: 8000);
     }
 
     public function previewSelectedSourceGroup(): void
@@ -2394,6 +2455,7 @@ class TranslationWorkbench extends Component
         $this->sourceReason = '';
         if ($this->sourceReplacementGroup === []) {
             $this->addError('sourcePreview', __('translation-workbench.translation.select_a_translation_key_first'));
+
             return;
         }
         try {
@@ -2402,6 +2464,7 @@ class TranslationWorkbench extends Component
             if ($pending !== null) {
                 $this->editorOpen = $this->sourceComparisonOpen = false;
                 $this->openSourceRun($pending);
+
                 return;
             }
             $this->sourcePreview = $writer->previewBatch(
@@ -2429,6 +2492,7 @@ class TranslationWorkbench extends Component
         $this->sourceReason = '';
         if (! in_array($finding, $this->sourceReplacementGroup['finding_ids'] ?? [], true)) {
             $this->addError('sourcePreview', __('Select this translation key before opening its source preview.'));
+
             return;
         }
         try {
@@ -2508,12 +2572,12 @@ class TranslationWorkbench extends Component
             $this->openSourceRun($run);
             if ($this->sourceRunOpen && ($this->sourceRun['batch'] ?? false)) {
                 $this->successToast(
-                    __('Selected source replacements prepared'),
-                    __('Review the file operations and confirm to write the changes.')
+                    __('translation-workbench.source.selected_source_replacements_prepared'),
+                    __('translation-workbench.literal.review_the_file_operations_and_confirm_to_write_the_changes')
                 );
             }
         } catch (\RuntimeException $error) {
-            if ($error instanceof \Gunreip\TranslationWorkbench\Generation\SourceScanRequired) {
+            if ($error instanceof SourceScanRequired) {
                 $this->sourcePreview['ready'] = false;
                 $this->sourcePreview['blocker'] = $error->getMessage();
                 $this->sourcePreview['scan_required'] = $error->details();
@@ -2548,9 +2612,9 @@ class TranslationWorkbench extends Component
         try {
             $result = $writer->apply($run, (int) auth()->id());
             if ($batch) {
-                \Flux\Flux::toast(
-                    heading: __('Selected source replacements completed'),
-                    text: __('Key #:key · Files: :files. Run a new scan to confirm the updated source positions.', [
+                Flux::toast(
+                    heading: __('translation-workbench.source.selected_source_replacements_completed'),
+                    text: __('translation-workbench.literal-blade-value.key_key_files_files_run_a_new_scan_to_confirm_the_updated_source_positions', [
                         'key' => $result['key'],
                         'files' => count($this->sourceRun['files']),
                     ]),
@@ -2559,10 +2623,10 @@ class TranslationWorkbench extends Component
                 );
             } else {
                 $this->successToast(
-                    __('Source replacement completed'),
-                    __('Run: :run · Successor finding IDs: :ids', [
+                    __('translation-workbench.source.source_replacement_completed'),
+                    __('translation-workbench.finding.run_run_successor_finding_ids_ids', [
                         'run' => $this->sourceRun['run'],
-                        'ids' => '#' . implode(', #', array_column($result['successors'], 'successor')),
+                        'ids' => '#'.implode(', #', array_column($result['successors'], 'successor')),
                     ])
                 );
             }
@@ -2588,8 +2652,8 @@ class TranslationWorkbench extends Component
                 // Keep the original error visible if the file has disappeared.
             }
             if ($batch) {
-                \Flux\Flux::toast(
-                    heading: __('Check source replacement status'),
+                Flux::toast(
+                    heading: __('translation-workbench.source.check_source_replacement_status'),
                     text: $error->getMessage(),
                     variant: 'danger',
                     duration: 0
@@ -2602,7 +2666,7 @@ class TranslationWorkbench extends Component
 
     public function acknowledgeSourceBatch(): void
     {
-        if (!$this->sourceRunOpen || !($this->sourceRun['batch'] ?? false) || $this->sourceRun['state'] !== 'complete') {
+        if (! $this->sourceRunOpen || ! ($this->sourceRun['batch'] ?? false) || $this->sourceRun['state'] !== 'complete') {
             return;
         }
 
@@ -2611,7 +2675,7 @@ class TranslationWorkbench extends Component
             $this->sourceRunOpen = false;
             $this->sourceRun = [];
         } catch (\RuntimeException $error) {
-            \Flux\Flux::toast(heading: __('Could not confirm the batch result'), text: $error->getMessage(), variant: 'danger');
+            Flux::toast(heading: __('translation-workbench.batch.could_not_confirm_the_batch_result'), text: $error->getMessage(), variant: 'danger');
         }
     }
 
@@ -2651,7 +2715,9 @@ class TranslationWorkbench extends Component
 
     public function updatedScanPerPage(): void
     {
-        if (!in_array($this->scanPerPage, [10, 25, 50, 100], true)) $this->scanPerPage = 25;
+        if (! in_array($this->scanPerPage, [10, 25, 50, 100], true)) {
+            $this->scanPerPage = 25;
+        }
         $this->resetPage('scanResultsPage');
     }
 
@@ -2718,12 +2784,12 @@ class TranslationWorkbench extends Component
             ? [
                 __('translation-workbench.value.value_comes_from_the_database_and_is_displayed_unchanged'),
                 __('translation-workbench.literal.user_entered_content_is_displayed_unchanged'),
-                __('translation-workbench.value.runtime_value_is_a_technical_identifier_and_does_not_require_translation')
+                __('translation-workbench.value.runtime_value_is_a_technical_identifier_and_does_not_require_translation'),
             ]
             : [
                 __('translation-workbench.literal.runtime_value_contains_text_that_requires_translation'),
                 __('translation-workbench.translation.dynamic_translation_key_needs_an_explicit_assignment'),
-                __('translation-workbench.source.source_usage_requires_further_review_before_translation')
+                __('translation-workbench.source.source_usage_requires_further_review_before_translation'),
             ];
         foreach ([...$defaults, ...app(GenerationEditor::class)->scanUsageReasons($this->scanUsageChoice)] as $reason) {
             $reason = trim($reason);
@@ -2770,6 +2836,7 @@ class TranslationWorkbench extends Component
         $this->validate(['scanUsageChoice' => 'required|in:translate,database_value', 'scanUsageReason' => 'required|string|min:3|max:2000']);
         if ($this->scanUsageContext === []) {
             $this->addError('scanUsage', __('translation-workbench.source.open_a_captured_source_occurrence_first'));
+
             return;
         }
         try {
@@ -2825,19 +2892,23 @@ class TranslationWorkbench extends Component
 
     public function refreshScanStorage(): void
     {
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
-        if (!$this->scanWorkflowOpen || $this->testToken !== '') return;
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+        if (! $this->scanWorkflowOpen || $this->testToken !== '') {
+            return;
+        }
         try {
             $this->scanStorage = app(GenerationEditor::class)->scanStorageSummary();
-            $this->scanStorage['cache'] = app(\Gunreip\TranslationWorkbench\Generation\ScanCacheMaintenance::class)->summary();
+            $this->scanStorage['cache'] = app(ScanCacheMaintenance::class)->summary();
         } catch (\Throwable $error) {
             $this->addError('scanWorkflow', $error->getMessage());
         }
     }
 
     public bool $scanWorkflowOpen = false;
+
     #[Locked]
     public string $scanWorkflowId = '';
+
     #[Locked]
     public array $scanWorkflow = [];
 
@@ -2846,11 +2917,13 @@ class TranslationWorkbench extends Component
 
     public function refreshScanFreshness(): void
     {
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
         $this->scanFreshness = ['reusable' => false];
-        if ($this->testToken !== '') return;
+        if ($this->testToken !== '') {
+            return;
+        }
         try {
-            $this->scanFreshness = app(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class)->inspect();
+            $this->scanFreshness = app(ScanResultFreshness::class)->inspect();
         } catch (\Throwable $error) {
             $this->scanFreshness['reason'] = __('translation-workbench.literal.the_latest_scan_could_not_be_verified_open_the_scan_dialog_to_check_the_source');
             report($error);
@@ -2862,6 +2935,7 @@ class TranslationWorkbench extends Component
         if ($requirement['required']) {
             return ['reusable' => false, 'reason' => __('translation-workbench.literal.stored_finding_positions_need_to_be_checked_by_a_new_scan')];
         }
+
         return $this->scanFreshness;
     }
 
@@ -2871,6 +2945,7 @@ class TranslationWorkbench extends Component
         $action = $this->scanAction(app(GenerationEditor::class)->scanRequirementSummary());
         if ($action['reusable'] ?? false) {
             $this->openScan($action['run']);
+
             return;
         }
         $this->openNewSourceScan();
@@ -2888,11 +2963,12 @@ class TranslationWorkbench extends Component
         }
 
         if ($expires === null || now()->getTimestamp() >= $expires) {
-            \Flux\Flux::toast(
+            Flux::toast(
                 heading: __('translation-workbench.buttons.run_new_scan'),
                 text: __('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit'),
                 variant: 'warning',
             );
+
             return;
         }
 
@@ -2901,33 +2977,41 @@ class TranslationWorkbench extends Component
 
     public function openNewSourceScan(): void
     {
-        if ($this->automaticWorkflowFollowUpRunning()) return;
+        if ($this->automaticWorkflowFollowUpRunning()) {
+            return;
+        }
         $this->openScanWorkflow();
-        if ($this->testToken !== '') return;
+        if ($this->testToken !== '') {
+            return;
+        }
         // Keep running work or a prepared preview; do not reopen an obsolete completed result.
         if (($this->scanWorkflow['state'] ?? '') === 'complete') {
             $this->scanWorkflowId = '';
             session()->forget('workbench.scan_workflow');
-            $this->scanWorkflow = ['state' => 'idle', 'target' => app(\Gunreip\TranslationWorkbench\Generation\WorkingScanService::class)->target()];
+            $this->scanWorkflow = ['state' => 'idle', 'target' => app(WorkingScanService::class)->target()];
         }
     }
 
     public function openScanWorkflow(): void
     {
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
         $this->resetValidation('scanWorkflow');
         $this->scanWorkflowOpen = true;
         if ($this->testToken !== '') {
             $this->addError('scanWorkflow', __('translation-workbench.literal.regular_source_scans_are_available_for_working_data_ui_test_fixtures_are_reset_throug'));
+
             return;
         }
         try {
-            if ($this->scanWorkflowId === '') $this->scanWorkflowId = (string) session('workbench.scan_workflow', '');
+            if ($this->scanWorkflowId === '') {
+                $this->scanWorkflowId = (string) session('workbench.scan_workflow', '');
+            }
             if ($this->scanWorkflowId !== '') {
                 $this->pollScanWorkflow();
+
                 return;
             }
-            $this->scanWorkflow = ['state' => 'idle', 'target' => app(\Gunreip\TranslationWorkbench\Generation\WorkingScanService::class)->target()];
+            $this->scanWorkflow = ['state' => 'idle', 'target' => app(WorkingScanService::class)->target()];
         } catch (\Throwable $error) {
             $this->addError('scanWorkflow', $error->getMessage());
         }
@@ -2940,13 +3024,15 @@ class TranslationWorkbench extends Component
 
     public function previewComparisonPositions(): void
     {
-        if (!$this->sourceComparisonOpen || empty($this->sourceComparison['finding']) || $this->testToken !== ''
-            || $this->automaticWorkflowFollowUpRunning()) return;
+        if (! $this->sourceComparisonOpen || empty($this->sourceComparison['finding']) || $this->testToken !== ''
+            || $this->automaticWorkflowFollowUpRunning()) {
+            return;
+        }
 
         $finding = $this->sourceComparison['finding'];
         $this->openScanWorkflow();
         $this->sourceComparisonOpen = false;
-        if (!in_array($this->scanWorkflow['state'] ?? '', ['queued_preview', 'scanning', 'preview_ready', 'queued_apply', 'applying'], true)) {
+        if (! in_array($this->scanWorkflow['state'] ?? '', ['queued_preview', 'scanning', 'preview_ready', 'queued_apply', 'applying'], true)) {
             $this->startScanPreview();
         }
         $this->scanPositionPath = $finding['path'];
@@ -2969,7 +3055,7 @@ class TranslationWorkbench extends Component
             return;
         }
         try {
-            $positions = app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class)
+            $positions = app(ScanRunCoordinator::class)
                 ->positionPreview($this->scanWorkflowId, (int) auth()->id(), $this->scanPositionPath);
             if (($positions[$finding]['reason'] ?? null) === 'ambiguous') {
                 $this->showSourceComparison($finding, null, true);
@@ -3002,15 +3088,19 @@ class TranslationWorkbench extends Component
 
     private function startScan(bool $save): void
     {
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
-        if (!$this->scanWorkflowOpen || $this->testToken !== '' || $this->automaticWorkflowFollowUpRunning()) return;
-        if (in_array($this->scanWorkflow['state'] ?? '', ['queued_preview', 'scanning', 'queued_apply', 'applying'], true)) return;
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+        if (! $this->scanWorkflowOpen || $this->testToken !== '' || $this->automaticWorkflowFollowUpRunning()) {
+            return;
+        }
+        if (in_array($this->scanWorkflow['state'] ?? '', ['queued_preview', 'scanning', 'queued_apply', 'applying'], true)) {
+            return;
+        }
         try {
             $this->resetValidation('scanWorkflow');
             $this->scanPositionPath = '';
             $this->scanPositionFinding = null;
             $this->resetPage('scanPositionPage');
-            $this->scanWorkflowId = app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class)->start((int) auth()->id(), $save);
+            $this->scanWorkflowId = app(ScanRunCoordinator::class)->start((int) auth()->id(), $save);
             session(['workbench.scan_workflow' => $this->scanWorkflowId]);
             $this->pollScanWorkflow();
         } catch (\Throwable $error) {
@@ -3020,11 +3110,13 @@ class TranslationWorkbench extends Component
 
     public function confirmScan(): void
     {
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
-        if (!$this->scanWorkflowOpen || $this->testToken !== '' || $this->automaticWorkflowFollowUpRunning()) return;
+        app(TranslationWorkbenchEditorAccess::class)->authorize();
+        if (! $this->scanWorkflowOpen || $this->testToken !== '' || $this->automaticWorkflowFollowUpRunning()) {
+            return;
+        }
         try {
             $this->resetValidation('scanWorkflow');
-            app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class)->confirm($this->scanWorkflowId, (int) auth()->id());
+            app(ScanRunCoordinator::class)->confirm($this->scanWorkflowId, (int) auth()->id());
             $this->pollScanWorkflow();
         } catch (\Throwable $error) {
             $this->addError('scanWorkflow', $error->getMessage());
@@ -3033,10 +3125,12 @@ class TranslationWorkbench extends Component
 
     public function pollScanWorkflow(): void
     {
-        if (!$this->scanWorkflowOpen || $this->scanWorkflowId === '' || $this->testToken !== '') return;
+        if (! $this->scanWorkflowOpen || $this->scanWorkflowId === '' || $this->testToken !== '') {
+            return;
+        }
         try {
             $previous = $this->scanWorkflow['state'] ?? '';
-            $this->scanWorkflow = app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class)->status($this->scanWorkflowId, (int) auth()->id());
+            $this->scanWorkflow = app(ScanRunCoordinator::class)->status($this->scanWorkflowId, (int) auth()->id());
             if (in_array($this->scanWorkflow['state'], ['preview_ready', 'changed'], true) && $previous !== $this->scanWorkflow['state']) {
                 $this->sourceReplacementCheckVersion++;
             }
@@ -3062,7 +3156,9 @@ class TranslationWorkbench extends Component
     public function showWorkflowScanResult(): void
     {
         $this->pollScanWorkflow();
-        if (($this->scanWorkflow['state'] ?? '') !== 'complete') return;
+        if (($this->scanWorkflow['state'] ?? '') !== 'complete') {
+            return;
+        }
         $run = $this->scanWorkflow['result']['scan'];
         $this->scanWorkflowOpen = false;
         $this->openScan($run);
@@ -3105,17 +3201,17 @@ class TranslationWorkbench extends Component
         foreach ([...$recentWork, ...($workTasks?->items() ?? [])] as $work) {
             array_push($workLocales, ...array_filter(array_map('trim', explode(',', $work['locales'] ?? ''))));
             $actor = (int) $work['actor_id'];
-            if (!array_key_exists($actor, $workActors)) {
-                $workActors[$actor] = app(\Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary::class)->find($actor);
+            if (! array_key_exists($actor, $workActors)) {
+                $workActors[$actor] = app(WorkbenchUserSummary::class)->find($actor);
             }
         }
 
-        if ($this->tab === 'in-progress' && !array_key_exists((int) auth()->id(), $workActors)) {
-            $workActors[(int) auth()->id()] = app(\Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary::class)->find((int) auth()->id());
+        if ($this->tab === 'in-progress' && ! array_key_exists((int) auth()->id(), $workActors)) {
+            $workActors[(int) auth()->id()] = app(WorkbenchUserSummary::class)->find((int) auth()->id());
         }
 
         $sharedRows = $this->sharedOpen ? $repository->sharedFindings($this->sharedFinding, (int) $this->getPage('sharedFindingsPage'), $this->sharedPerPage, $this->sharedSort, $this->sharedDirection) : null;
-        $sharedCounts = $sharedRows?->hasPages() && !empty($this->sharedReference['key_id'])
+        $sharedCounts = $sharedRows?->hasPages() && ! empty($this->sharedReference['key_id'])
             ? $repository->selectableSharedFindingCounts($this->sharedFinding, (int) $this->sharedReference['key_id'], $this->sharedSelection)
             : ['total' => 0, 'selected' => 0];
         $editorKey = (int) ($this->context['finding']['key_id'] ?? 0);
@@ -3182,7 +3278,7 @@ class TranslationWorkbench extends Component
         foreach ($captureRows ?? [] as $capture) {
             $actorId = $capture['usage_decision']['actor_id'] ?? null;
             if ($actorId !== null && ($capture['can_classify'] ?? false) && ! array_key_exists($actorId, $decisionActors)) {
-                $decisionActors[$actorId] = app(\Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary::class)->find((int) $actorId);
+                $decisionActors[$actorId] = app(WorkbenchUserSummary::class)->find((int) $actorId);
             }
         }
         $scanPositionRows = null;
@@ -3190,13 +3286,13 @@ class TranslationWorkbench extends Component
             $this->scanWorkflowOpen && in_array($this->scanWorkflow['state'] ?? '', ['preview_ready', 'changed'], true)
             && in_array($this->scanPositionPath, $this->scanWorkflow['preview']['position_files'] ?? [], true)
         ) {
-            $positions = app(\Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator::class)
+            $positions = app(ScanRunCoordinator::class)
                 ->positionPreview($this->scanWorkflowId, (int) auth()->id(), $this->scanPositionPath);
             if (isset($positions[$this->scanPositionFinding])) {
                 $positions = [$this->scanPositionFinding => $positions[$this->scanPositionFinding]] + $positions;
             }
             $page = max(1, min((int) $this->getPage('scanPositionPage'), (int) ceil(count($positions) / 25)));
-            $scanPositionRows = new \Illuminate\Pagination\LengthAwarePaginator(
+            $scanPositionRows = new LengthAwarePaginator(
                 array_slice($positions, ($page - 1) * 25, 25, true),
                 count($positions),
                 25,
@@ -3209,20 +3305,25 @@ class TranslationWorkbench extends Component
         $sourceIssueObservationCounts = [];
         $archivableSourceIssueIds = [];
         $resolvedSourceIssues = $this->showsResolvedSourceIssues();
+        $showsManualSourceDecisions = $this->showsManualSourceDecisions();
+        $manualSourceDecisions = [];
         if ($this->tab === 'source-issues') {
             $cases = $resolvedSourceIssues ? $repository->resolvedSourceIssues() : $repository->sourceIssues($this->testToken);
+            $manualSourceDecisions = $showsManualSourceDecisions ? $repository->resolvedSourceIssues(recentManualOnly: true) : [];
             [$sourceIssues, $sourceIssueObservationCounts, $archivableSourceIssueIds] = $this->sourceIssuePage(
                 $repository, $cases, $resolvedSourceIssues, describeMoves: ! $resolvedSourceIssues,
+                manualDecisions: $manualSourceDecisions,
             );
         }
         $packageTranslationGroups = $this->tab === 'translation-files' ? app(PackageTranslationSources::class)->groups() : [];
         if ($this->tab === 'translation-files' && $this->translationFilesSection !== 'archive'
-            && !isset($packageTranslationGroups[$this->translationFilesSection])) {
+            && ! isset($packageTranslationGroups[$this->translationFilesSection])) {
             $this->translationFilesSection = 'project';
         }
         $translationFileData = $this->tab === 'translation-files' && $this->translationFilesSection === 'project'
             ? $this->translationFileData($repository) : null;
         $scanRequirement = $repository->scanRequirementSummary();
+
         return view('translation-workbench::livewire.translation-workbench', [
             'tabCountTarget' => $workTarget,
             'translationFileData' => $translationFileData,
@@ -3230,9 +3331,11 @@ class TranslationWorkbench extends Component
             'translationFileFlags' => $translationFileData ? $this->translationFlagCountries($translationFileData['locales']) : [],
             'sourceIssues' => $sourceIssues,
             'resolvedSourceIssues' => $resolvedSourceIssues,
+            'showsManualSourceDecisions' => $showsManualSourceDecisions,
             'sourceIssueObservationCounts' => $sourceIssueObservationCounts,
             'archivableSourceIssueIds' => $archivableSourceIssueIds,
-            'sourceIssueTotal' => $sourceIssues ? count($cases) : 0,
+            'sourceIssueTotal' => $sourceIssues ? count($cases) + count($manualSourceDecisions) : 0,
+            'openSourceIssueTotal' => $sourceIssues && ! $resolvedSourceIssues ? count($cases) : 0,
             'workTasks' => $workTasks,
             'automaticWorkflowEligible' => $automaticWorkflowEligible,
             'automaticWorkflowSourceStatuses' => $workTasks !== null && $this->testToken === ''
@@ -3255,7 +3358,7 @@ class TranslationWorkbench extends Component
             'scanFindingsInProgress' => $scanFindingsInProgress,
             'publications' => $this->overviewOpen ? app(GenerationPublisher::class)->recent() : [],
             'publicationActor' => $this->publicationOpen && $this->publication
-                ? app(\Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary::class)->find((int) $this->publication['actor']) : null,
+                ? app(WorkbenchUserSummary::class)->find((int) $this->publication['actor']) : null,
             'sourceRuns' => $this->overviewOpen ? app(SourceReplacementWriter::class)->recent() : [],
             'rows' => $rows,
             'findingWorkflowStates' => $findingStates,

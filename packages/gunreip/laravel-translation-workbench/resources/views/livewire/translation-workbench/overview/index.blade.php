@@ -27,7 +27,7 @@
                     @endif
                     @if ($scanRequirement['last_scan_at'] ?? null)
                         <span class="inline-flex flex-wrap items-baseline gap-x-2 font-normal">
-                            {{ __('Last saved regular scan') }}
+                            {{ __('translation-workbench.scan.last_saved_regular_scan') }}
                             <x-ui.date-time.date-time :value="$scanRequirement['last_scan_at']" />
                             <x-ui.date-time.ago :value="$scanRequirement['last_scan_at']" />
                         </span>

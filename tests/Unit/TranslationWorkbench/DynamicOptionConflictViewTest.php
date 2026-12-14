@@ -1,12 +1,15 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchEntries;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\ViewErrorBag;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 it('shows source conflict provenance safely in the existing Flux editor', function (bool $conflicting) {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $row = ['field_key' => 'v_test', 'value_key' => 'test', 'source' => 'Reviewed source', 'target' => 'Reviewed target', 'native_label' => null, 'status' => 'active'];
     if ($conflicting) {
         $row['source_conflicts'] = [
@@ -28,10 +31,20 @@ it('shows source conflict provenance safely in the existing Flux editor', functi
     }
 })->with([false, true]);
 
-it('shows a stale source assignment error in the source link confirmation dialog', function () {
-    view()->share('errors', (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag([
-        'dynamicSourceLinkRelatedSourceId' => 'The source assignment has changed.',
-    ])));
+it('routes stale source assignments to a persistent error toast for the confirmation dialog', function () {
     $html = Blade::render('@include("translation-workbench::livewire.entries.modal-dynamic-source-link-confirm")', ['dynamicSourceLinkPreview' => null]);
-    expect($html)->toContain('The source assignment has changed.');
+    expect($html)->toContain('data-workbench-notice-form="entries-dynamic-source-link"');
+
+    $editor = new TranslationWorkbenchEntries;
+    $editor->setId('source-link');
+    $exception = ValidationException::withMessages([
+        'dynamicSourceLinkRelatedSourceId' => 'The source assignment has changed.',
+    ]);
+    $editor->exceptionNotifiesWorkbenchFormErrors($exception, static function () {});
+    $toast = collect(\Livewire\store($editor)->get('dispatched'))->sole()->serialize();
+    expect($toast['name'])->toBe('toast-show')
+        ->and($toast['params']['dataset']['noticeScope'])->toBe('workbench-form:source-link:entries-dynamic-source-link')
+        ->and($toast['params']['dataset']['variant'])->toBe('danger')
+        ->and($toast['params']['duration'])->toBe(0)
+        ->and($toast['params']['slots']['text'])->toBe('The source assignment has changed.');
 });

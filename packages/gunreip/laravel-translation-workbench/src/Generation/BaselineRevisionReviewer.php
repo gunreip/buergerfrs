@@ -25,7 +25,7 @@ final class BaselineRevisionReviewer
         }
         ksort($revisions, SORT_NUMERIC);
 
-        return (new BaselineOperation($this->db))->run($operation, 'review_multiple', [$revisions, $approve, $actor, $reason, $reasonLocale], function () use ($operation, $revisions, $approve, $actor, $reason, $reasonLocale) {
+        return (new BaselineOperation($this->db))->run($operation, 'review_multiple', [$revisions, $approve, $actor, $reason, $reasonLocale], function () use ($revisions, $approve, $actor, $reason, $reasonLocale) {
             $marks = implode(',', array_fill(0, count($revisions), '?'));
             $keys = $this->query("SELECT DISTINCT s.key_id FROM translation_workbench_value_revisions r JOIN translation_workbench_value_slots s ON s.id=r.slot_id WHERE r.id IN ($marks) ORDER BY s.key_id", array_keys($revisions))->fetchAll(PDO::FETCH_COLUMN);
             foreach ($keys as $key) {
@@ -42,7 +42,7 @@ final class BaselineRevisionReviewer
 
     private function applyDecision(string $operation, int $revision, string $expectedFingerprint, bool $approve, int $actor, string $reason, ?string $reasonLocale = null): array
     {
-        if ($reasonLocale !== null && !preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D', $reasonLocale)) {
+        if ($reasonLocale !== null && ! preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D', $reasonLocale)) {
             throw new RuntimeException('Invalid reason language.');
         }
         if ($actor < 1 || trim($reason) === '') {
@@ -79,10 +79,24 @@ final class BaselineRevisionReviewer
         $snapshot = RevisionReviewContext::snapshot($this->db, $revision);
         $last = $this->query('SELECT * FROM translation_workbench_reviews WHERE id=?', [$snapshot['latest_decision']])->fetch(PDO::FETCH_ASSOC);
 
-        return $snapshot['context']['current_revision_id'] === $revision
-            && $snapshot['context']['usages'] !== [] && $last
-            && $last['decision'] === 'approved'
-            && ReviewUsageContinuity::contextMatches($this->db, json_decode($last['context_snapshot'], true, flags: JSON_THROW_ON_ERROR), $snapshot['context']);
+        $current = $snapshot['context'];
+        if ($current['current_revision_id'] !== $revision || $current['usages'] === [] || ! $last || $last['decision'] !== 'approved') {
+            return false;
+        }
+
+        $approved = json_decode($last['context_snapshot'], true, flags: JSON_THROW_ON_ERROR);
+        if ($current['kind'] !== 'scalar' || $approved['usages'] == $current['usages']) {
+            return ReviewUsageContinuity::contextMatches($this->db, $approved, $current);
+        }
+
+        // Use the worklist's continuity and publication checks for changed usages.
+        // Prepared operations still compare their own complete usage snapshots.
+        unset($approved['usages'], $current['usages']);
+
+        return $approved == $current && (bool) $this->query(
+            'SELECT 1 FROM ('.ReviewWorklist::APPROVED.') a WHERE a.revision=?',
+            [$revision]
+        )->fetchColumn();
     }
 
     private function event(string $operation, string $type, int $actor, string $reason, array $details): void

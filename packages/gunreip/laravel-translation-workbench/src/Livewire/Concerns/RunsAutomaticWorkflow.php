@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Livewire\Concerns;
 
+use Flux\Flux;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
@@ -96,7 +97,7 @@ trait RunsAutomaticWorkflow
         $actor = $this->authorizeAutomaticWorkflow();
         $this->resetValidation('automaticWorkflow');
         $draft = session('workbench.automatic-draft');
-        if (!$this->automaticWorkflowOpen || !$draft || $draft['id'] !== $this->automaticWorkflowDraft) {
+        if (! $this->automaticWorkflowOpen || ! $draft || $draft['id'] !== $this->automaticWorkflowDraft) {
             $this->addError('automaticWorkflow', __('translation-workbench.selection.the_selection_changed_check_it_again_before_starting'));
 
             return;
@@ -138,7 +139,7 @@ trait RunsAutomaticWorkflow
             return;
         }
 
-        if (!($run['applySource'] ?? false) || ($this->automaticWorkflowSourceScan['pending'] ?? false)) {
+        if (! ($run['applySource'] ?? false) || ($this->automaticWorkflowSourceScan['pending'] ?? false)) {
             return;
         }
 
@@ -157,7 +158,7 @@ trait RunsAutomaticWorkflow
 
     public function pollAutomaticWorkflowFollowUp(): void
     {
-        if (!$this->automaticWorkflowFollowUpRunning()) {
+        if (! $this->automaticWorkflowFollowUpRunning()) {
             $this->skipRender();
 
             return;
@@ -188,7 +189,7 @@ trait RunsAutomaticWorkflow
         $this->automaticWorkflowFollowUp = $status;
         if ($previousState !== 'complete' && $status['state'] === 'complete') {
             $this->refreshAfterSavedScan();
-            \Flux\Flux::toast(
+            Flux::toast(
                 heading: __('translation-workbench.scan.automatic_follow_up_completed'),
                 text: __('translation-workbench.scan.automatic_follow_up_saved'),
                 variant: 'success',
@@ -223,12 +224,12 @@ trait RunsAutomaticWorkflow
             'toast-show',
             slots: [
                 'heading' => __('Automatic workflow has blocked entries'),
-                'text' => __('Blocked entries: :count. Open the results to see the affected keys and steps.', ['count' => $blocked]),
+                'text' => __('translation-workbench.blocked.blocked_entries_count_open_the_results_to_see_the_affected_keys_and_steps', ['count' => $blocked]),
             ],
             dataset: ['variant' => 'warning', 'noticeId' => $notice, 'replaceNoticeId' => $notice],
             duration: 0,
             action: [
-                'label' => __('Last workflow results'),
+                'label' => __('translation-workbench.workflow.last_workflow_results'),
                 'event' => 'workbench-open-automatic-workflow-results',
                 'params' => ['component' => $this->getId()],
             ]
@@ -239,7 +240,7 @@ trait RunsAutomaticWorkflow
     {
         $this->authorizeAutomaticWorkflow();
         $this->resetValidation('automaticWorkflow');
-        if (!collect($this->automaticWorkflowResults)->contains(fn ($item) => $item['key'] === $key && ($item['preview'] ?? false))) {
+        if (! collect($this->automaticWorkflowResults)->contains(fn ($item) => $item['key'] === $key && ($item['preview'] ?? false))) {
             return;
         }
 
@@ -256,7 +257,7 @@ trait RunsAutomaticWorkflow
 
     private function restoreAutomaticWorkflow(): void
     {
-        if ($this->testToken !== '' || !auth()->id()) {
+        if ($this->testToken !== '' || ! auth()->id()) {
             return;
         }
 
@@ -316,7 +317,7 @@ trait RunsAutomaticWorkflow
     private function authorizeAutomaticWorkflow(): int
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        abort_if($this->testToken !== '' || !auth()->id(), 403);
+        abort_if($this->testToken !== '' || ! auth()->id(), 403);
 
         return (int) auth()->id();
     }

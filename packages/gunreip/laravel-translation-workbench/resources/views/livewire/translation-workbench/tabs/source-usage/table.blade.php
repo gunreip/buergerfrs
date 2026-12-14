@@ -1,10 +1,17 @@
 {{-- Table --}}
-<flux:table container:class="max-h-[100vh] overflow-x-auto app-table-scrollbar">
-    {{-- Table Header --}}
+<flux:table container:class="max-h-120 overflow-auto app-table-scrollbar">
+    {{-- Table Header Row --}}
     <flux:table.columns
         class="app-table-header-rounded"
         sticky
     >
+        {{-- Table --}}
+        {{-- <flux:table container:class="max-h-[100vh] overflow-x-auto rounded-t-lg"> --}}
+        {{-- Table Header --}}
+        {{-- <flux:table.columns
+        class="bg-white dark:bg-zinc-800"
+        sticky
+    > --}}
         {{-- Header Column Source --}}
         <flux:table.column
             sortable

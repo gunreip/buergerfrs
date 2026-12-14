@@ -16,9 +16,9 @@
                     searchable
                     clearable
                     wire:model.live="fileFilters.locale"
-                    :placeholder="__('All languages')"
+                    :placeholder="__('translation-workbench.languages.all_languages')"
                 >
-                    <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
+                    <flux:select.option value="">{{ __('translation-workbench.languages.all_languages') }}</flux:select.option>
                     @foreach ($translationFileData['locales'] as $locale)
                         <flux:select.option :value="$locale">
                             <span class="inline-flex items-center gap-2">
@@ -89,7 +89,7 @@
                     <flux:select.option value="allowed">{{ __('Allowed') }}</flux:select.option>
                     <flux:select.option value="migration">{{ __('Migration required') }}</flux:select.option>
                     <flux:select.option value="separate">{{ __('Namespace / JSON') }}</flux:select.option>
-                    <flux:select.option value="error">{{ __('File requires inspection') }}</flux:select.option>
+                    <flux:select.option value="error">{{ __('translation-workbench.file.file_requires_inspection') }}</flux:select.option>
                 </flux:select>
             </flux:input.group>
         </flux:field>

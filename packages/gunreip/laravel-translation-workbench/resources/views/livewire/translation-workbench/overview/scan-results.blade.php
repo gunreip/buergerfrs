@@ -9,7 +9,7 @@
 >
     {{-- Don't change this slot-code --}}
     <x-slot name="heading">
-        <span class="-mb-3 block md:min-h-8 md:pe-64">{{ __('Scan results') }}</span>
+        <span class="-mb-3 block md:min-h-8 md:pe-64">{{ __('translation-workbench.scan.scan_results') }}</span>
     </x-slot>
     <x-slot:controls
         class="inset-e-4 absolute top-4 hidden md:block"

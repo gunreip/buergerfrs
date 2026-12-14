@@ -1,0 +1,114 @@
+<flux:callout
+    color="cyan"
+    icon="table"
+    :heading="__('Automatic workflow shared candidates')"
+>
+    <div
+        class="max-h-120 app-table-scrollbar overflow-auto pe-3"
+        data-candidate-accordion
+    >
+        <div class="min-w-[56rem]">
+            <div
+                class="tw-candidate-grid sticky top-0 z-10 rounded-t-lg border-b border-zinc-200 bg-white py-3 text-sm font-medium dark:border-white/10 dark:bg-zinc-800">
+                <span>
+                    <flux:callout.heading class="mx-2 inline">
+                        {{ __('Key ID') }}
+                    </flux:callout.heading>
+                </span>
+                <span>
+                    <flux:callout.heading class="mx-2 inline">
+                        {{ __('Captured source expression') }}
+                    </flux:callout.heading>
+                </span>
+                <span>
+                    <flux:callout.heading class="mx-2 inline">
+                        {{ __('Existing translation key') }}
+                    </flux:callout.heading>
+                </span>
+                <div class="tw-candidate-selection">
+                    <x-translation-workbench::ui.common.candidate-selection
+                        :ids="array_column($linkedCandidateRows, 'id')"
+                        :label="__('Select all matching findings')"
+                    />
+                </div>
+            </div>
+            <flux:accordion transition>
+                @foreach ($groups as $keyId => $group)
+                    @php
+                        $keyName = $group->first()['full_name'];
+                    @endphp
+                    <flux:callout
+                        class="mt-1 p-0"
+                        color="cyan"
+                    >
+                        <flux:accordion.item
+                            class="py-0!"
+                            wire:key="candidate-accordion-{{ $keyId }}"
+                        >
+                            <div class="tw-candidate-grid">
+                                <flux:accordion.heading>
+                                    <flux:callout.text class="inline">
+                                        #{{ $keyId }}
+                                    </flux:callout.text>
+                                    <span class="block">
+                                        @foreach ($group->pluck('raw_expression')->uniqueStrict() as $expression)
+                                            <flux:callout.text>{{ $expression }}</flux:callout.text>
+                                        @endforeach
+                                    </span>
+                                    <flux:callout.text class="inline">
+                                        {{ $keyName }}
+                                    </flux:callout.text>
+                                </flux:accordion.heading>
+                                <div class="tw-candidate-selection">
+                                    <x-translation-workbench::ui.common.candidate-selection
+                                        :ids="$group->pluck('id')->all()"
+                                        :label="__('Select all findings for :key', ['key' => $keyName])"
+                                    />
+                                </div>
+                            </div>
+                            <flux:accordion.content>
+                                <div
+                                    x-data="{
+                                        html: '',
+                                        loading: false,
+                                        async load() {
+                                            if (this.html || this.loading) return;
+                                            this.loading = true;
+                                            try {
+                                                this.html = await $wire.loadLinkedCandidateDetails({{ (int) $keyId }});
+                                            } finally {
+                                                this.loading = false;
+                                            }
+                                        }
+                                    }"
+                                    x-init="$watch('open', expanded => { if (expanded) load() })"
+                                >
+                                    <flux:callout.text x-show="loading">{{ __('Loading findings …') }}
+                                    </flux:callout.text>
+                                    <flux:button.group>
+                                        <flux:button
+                                            size="sm"
+                                            square
+                                            x-show="!loading && !html"
+                                            x-on:click="load()"
+                                        >
+                                            <flux:icon.refresh-ccw class="size-5" />
+                                        </flux:button>
+                                        <flux:button
+                                            size="sm"
+                                            x-show="!loading && !html"
+                                            x-on:click="load()"
+                                        >
+                                            {{ __('Retry loading findings') }}
+                                        </flux:button>
+                                    </flux:button.group>
+                                    <div x-html="html"></div>
+                                </div>
+                            </flux:accordion.content>
+                        </flux:accordion.item>
+                    </flux:callout>
+                @endforeach
+            </flux:accordion>
+        </div>
+    </div>
+</flux:callout>

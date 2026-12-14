@@ -56,7 +56,7 @@
             <div class="space-y-2 text-sm">
                 <div class="space-y-1">
                     <flux:callout.heading>
-                        <span class="text-xs uppercase">{{ __('Path') }}</span>
+                        <span class="text-xs uppercase">{{ __('admin.translation_list.modal.path') }}</span>
                         <x-ui.tooltip.simple
                             :header="__('translation-workbench.source.source_path')"
                             :text="__('Absolute path to the source file that produced this finding.')"

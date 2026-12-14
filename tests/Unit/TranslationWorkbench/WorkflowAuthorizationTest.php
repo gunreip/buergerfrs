@@ -17,13 +17,15 @@ function translationPersistentMiddleware(string $routeName): array
     expect($route)->not->toBeNull();
     $mechanism = new class extends PersistentMiddleware
     {
-        public function forRequest(Request $request): array
+        public function forRequest(Request $request, $originalRoute): array
         {
+            $this->routeContext = $this->getRouteContext($originalRoute);
+
             return $this->getApplicablePersistentMiddleware($request);
         }
     };
 
-    return $mechanism->forRequest(Request::create('/'.$route->uri()));
+    return $mechanism->forRequest(Request::create('/'.$route->uri()), $route);
 }
 
 it('retains the administration role requirement on livewire follow-up requests', function (string $routeName) {

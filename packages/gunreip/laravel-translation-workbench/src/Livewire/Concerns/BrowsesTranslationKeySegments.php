@@ -4,13 +4,15 @@ namespace Gunreip\TranslationWorkbench\Livewire\Concerns;
 
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\TranslationKeySegments;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Renderless;
 
 trait BrowsesTranslationKeySegments
 {
     public function updatedAssignmentKey(): void
     {
         $finding = $this->context['finding'] ?? [];
-        $storedKey = !empty($finding['key_id'])
+        $storedKey = ! empty($finding['key_id'])
             ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'].'::' : '').($finding['full_name'] ?? '')
             : null;
         $storedReason = (string) ($finding['assignment_reason'] ?? '');
@@ -26,6 +28,7 @@ trait BrowsesTranslationKeySegments
         $this->assignmentSelection = [];
         $this->confirmOpen = false;
         $this->clearCorrectedAssignmentKeyError();
+        $this->refreshShortTrackTranslation();
     }
 
     private function clearCorrectedAssignmentKeyError(): void
@@ -46,11 +49,11 @@ trait BrowsesTranslationKeySegments
         }));
     }
 
-    #[\Livewire\Attributes\Renderless]
+    #[Renderless]
     public function searchAssignmentKeyOptions(string $search): string
     {
         $search = trim($search);
-        if (strlen($search) > 255 || !preg_match('/^([a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.)([a-zA-Z0-9_-]{2,}|[a-z0-9_-]+\.)$/D', $search, $segments)) {
+        if (strlen($search) > 255 || ! preg_match('/^([a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.)([a-zA-Z0-9_-]{2,}|[a-z0-9_-]+\.)$/D', $search, $segments)) {
             return '';
         }
 
@@ -70,7 +73,7 @@ trait BrowsesTranslationKeySegments
         try {
             TranslationKeySegments::configured()->assertAllowed($key);
         } catch (\RuntimeException $error) {
-            throw \Illuminate\Validation\ValidationException::withMessages(
+            throw ValidationException::withMessages(
                 [$field => $error->getMessage()] + $this->errorBagExcept($field)->toArray(),
             );
         }

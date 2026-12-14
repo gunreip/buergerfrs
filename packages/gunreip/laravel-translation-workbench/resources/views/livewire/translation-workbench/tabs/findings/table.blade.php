@@ -1,4 +1,7 @@
 <div class="flex flex-wrap justify-end gap-2">
+    <flux:button size="sm" icon="link" wire:click="openLinkedCandidates">
+        {{ __('Automatic workflow shared candidates') }}
+    </flux:button>
     @include('translation-workbench::livewire.translation-workbench.shared.scan-actions')
 </div>
 
@@ -165,7 +168,9 @@
                             <flux:badge
                                 size="sm"
                                 color="zinc"
-                            >{{ __('translation-workbench.blade-var-findings.count_findings', ['count' => $row['compact_count']]) }}</flux:badge>
+                                icon="tally-5"
+                            >{{ __('translation-workbench.blade-var-findings.count_findings', ['count' => $row['compact_count']]) }}
+                            </flux:badge>
                         </flux:tooltip>
                     @endif
                 </flux:table.cell>
@@ -218,7 +223,7 @@
                                 size="xs"
                                 color="sky"
                                 variant="ghost"
-                                {{-- icon="external-link" --}}
+                                square
                                 :href="$editorUrl"
                                 :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
                             >
@@ -245,10 +250,12 @@
                             <flux:tooltip toggleable>
                                 <flux:button
                                     variant="subtle"
-                                    icon="x"
                                     color="red"
                                     size="xs"
-                                />
+                                    square
+                                >
+                                    <flux:icon.x class="size-5" />
+                                </flux:button>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Source not available anymore')"
                                     :text="[__('This source code has been deleted and is no longer available.')]"
@@ -285,10 +292,13 @@
                             side="center"
                         />
                     @else
-                        <flux:tooltip :content="__('translation-workbench.finding.capture_inconsistency_this_finding_has_no_suggested_key')">
+                        <flux:tooltip
+                            :content="__('translation-workbench.finding.capture_inconsistency_this_finding_has_no_suggested_key')"
+                        >
                             <flux:badge
                                 size="sm"
                                 color="red"
+                                icon="exclamation"
                             >{{ __('Missing suggested key') }}</flux:badge>
                         </flux:tooltip>
                     @endif
@@ -313,6 +323,7 @@
                                 as="button"
                                 size="sm"
                                 color="amber"
+                                icon="shield-exclamation-point"
                                 label="{{ __('translation-workbench.assigned.not_assigned') }}"
                             />
                             <x-translation-workbench::ui.common.tooltip-content
@@ -332,6 +343,7 @@
                                     as="button"
                                     size="sm"
                                     color="zinc"
+                                    icon="package"
                                     label="{{ __('translation-workbench.archived.archived') }}"
                                 />
                                 <flux:tooltip.content class="max-w-24 space-y-2 hyphens-auto text-justify">
@@ -344,6 +356,14 @@
                                 </flux:tooltip.content>
                             </flux:tooltip>
                             @if ($row['successor_id'] ?? null)
+                                @php
+                                    $successorTooltip =
+                                        ($row['successor_kind'] ?? '') === 'nested_updated'
+                                            ? __(
+                                                'A nested replacement updated the recorded expression of this enclosing call.',
+                                            )
+                                            : __('translation-workbench.finding.the_successor_finding_replaces_this_archived_finding');
+                                @endphp
                                 <flux:tooltip toggleable>
                                     <flux:badge
                                         class="hover:cursor-pointer"
@@ -358,9 +378,7 @@
                                     />
                                     <x-translation-workbench::ui.common.tooltip-content
                                         :heading="__('Successor finding: #:id', ['id' => $row['successor_id']])"
-                                        :text="($row['successor_kind'] ?? '') === 'nested_updated'
-                                            ? __('A nested replacement updated the recorded expression of this enclosing call.')
-                                            : __('The successor finding replaces this archived finding.')"
+                                        :text="$successorTooltip"
                                     />
                                 </flux:tooltip>
                             @elseif (($row['retired_reason'] ?? '') === 'Absent from completed scan inventory')
@@ -370,6 +388,7 @@
                                         as="button"
                                         size="sm"
                                         color="zinc"
+                                        icon="x"
                                         label="{{ __('translation-workbench.deleted.deleted') }}"
                                     />
                                     <x-translation-workbench::ui.common.tooltip-content
@@ -389,6 +408,7 @@
                                 <flux:badge
                                     size="sm"
                                     color="zinc"
+                                    icon="square-activity"
                                 >{{ __('translation-workbench.active.active') }}</flux:badge>
                             @endif
                             @include(
@@ -437,7 +457,9 @@
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
                                 :heading="__('translation-workbench.workflow.workflow_status')"
-                                :text="__('translation-workbench.workflow.view_the_workflow_status_for_this_finding')"
+                                :text="__(
+                                    'translation-workbench.workflow.view_the_workflow_status_for_this_finding',
+                                )"
                             />
                         </flux:tooltip>
                         @if ($testToken === '' && !empty($row['key_id']))

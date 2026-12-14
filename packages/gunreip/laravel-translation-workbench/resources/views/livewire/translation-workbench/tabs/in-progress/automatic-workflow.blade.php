@@ -13,7 +13,7 @@
                     aria-haspopup="dialog"
                     size="sm"
                 >
-                    {{ __('Last workflow results') }}
+                    {{ __('translation-workbench.workflow.last_workflow_results') }}
                 </flux:button>
             </flux:button.group>
         </flux:modal.trigger>

@@ -30,6 +30,13 @@ echo Illuminate\\Support\\Facades\\Blade::render(<<<'BLADE'
 <flux:modal name="fallback-test" wire:model="workflowReasonOpen">
     <x-translation-workbench::ui.common.modal-loading target="createWorkflowReason" />
 </flux:modal>
+@include('translation-workbench::livewire.translation-workbench.modals.short-track', ['shortTrackOpen' => false])
+<flux:modal name="key-entry-test">
+    @include('translation-workbench::livewire.translation-workbench.shared.key-segment-selector', [
+        'assignmentKey' => '',
+        'directAssignmentKeyPattern' => '^ui[.][a-z0-9_-]+[.][a-zA-Z0-9_-]+$',
+    ])
+</flux:modal>
 BLADE, [
     'labels' => ['saveDraft' => 'Saving draft', 'confirmAssignment' => 'Checking assignment',
         'selectedSubLanguages' => 'Loading variants', 'openWorkflowReason' => 'Loading workflow reasons'],
@@ -49,7 +56,7 @@ async function expectRequest(requests) {
         page.setDefaultTimeout(6000);
         const manifest = JSON.parse(fs.readFileSync(root + '/public/build/manifest.json'));
         const requests = [];
-        const snapshot = JSON.stringify({ data: { reason: '', workflowReasonOpen: false }, memo: { id: 'loading-fixture', name: 'loading-fixture', children: [] } });
+        const snapshot = JSON.stringify({ data: { reason: '', workflowReasonOpen: false, shortTrackOpen: false, assignmentKey: '' }, memo: { id: 'loading-fixture', name: 'loading-fixture', children: [] } });
         const component = `<main x-data="{}" wire:id="loading-fixture" wire:snapshot='${snapshot}' wire:effects="{}">${markup}</main>`;
         await page.route('https://loading.test/**', async route => {
             const name = new URL(route.request().url()).pathname;
@@ -62,11 +69,14 @@ async function expectRequest(requests) {
                     if (entry.calls.some(call => call.method === 'openWorkflowReason')) {
                         updated.data.workflowReasonOpen = true;
                     }
-                    return { snapshot: JSON.stringify(updated), effects: { html: component, returns: entry.calls.map(() => null) } };
+                    const returns = entry.calls.map(call => call.method === 'searchAssignmentKeyOptions' && call.params[0] === 'ui.button.Save'
+                        ? '<ui-option value="ui.button.Save">Save</ui-option>'
+                        : null);
+                    return { snapshot: JSON.stringify(updated), effects: { html: component, returns } };
                 }), assets: [] } });
             }
             const files = { '/app.css': 'public/build/' + manifest['resources/css/app.css'].file, '/flux.js': 'vendor/livewire/flux-pro/dist/flux.js', '/livewire.js': 'vendor/livewire/livewire/dist/livewire.js' };
-            return route.fulfill(files[name] ? { contentType: name.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(root + '/' + files[name], 'utf8') } : { contentType: 'text/html; charset=utf-8', body: `<html><head><link rel="stylesheet" href="/app.css"></head><body>${name === '/real-actions' ? component : markup}<script src="/flux.js"></script><script src="/livewire.js" data-csrf="test" data-update-uri="/update"></script>${name === '/real-actions' ? '' : '<script>Livewire.interceptMessage = callback => { window.trackLoading = callback; return () => {}; }; Livewire.interceptAction = callback => { window.trackAction = callback; return () => {}; };</script>'}</body></html>` });
+            return route.fulfill(files[name] ? { contentType: name.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(root + '/' + files[name], 'utf8') } : { contentType: 'text/html; charset=utf-8', body: `<html><head><link rel="stylesheet" href="/app.css"></head><body>${name === '/real-actions' ? component : markup}<script src="/flux.js"></script><script src="/livewire.js" data-csrf="test" data-update-uri="/update"></script>${name === '/real-actions' ? '' : '<script>Livewire.interceptMessage = callback => { (window.loadingInterceptors ??= []).push(callback); return () => {}; }; Livewire.interceptAction = callback => { window.trackAction = callback; return () => {}; };</script>'}</body></html>` });
         });
         await page.goto('https://loading.test/');
         const dialog = page.locator('dialog[data-modal="loading-test"]');
@@ -100,15 +110,15 @@ async function expectRequest(requests) {
             const label = overlay.querySelector('[x-text="loadingText"]');
             const dialog = overlay.closest('dialog');
             const send = (payload, el = dialog) => {
-                let start;
-                let finish;
-                window.trackLoading({
+                const starts = [];
+                const finishes = [];
+                window.loadingInterceptors.forEach(intercept => intercept({
                     message: { component: { el } },
-                    onSend: callback => { start = callback; },
-                    onFinish: callback => { finish = callback; },
-                });
-                start?.({ payload });
-                return () => finish?.();
+                    onSend: callback => starts.push(callback),
+                    onFinish: callback => finishes.push(callback),
+                }));
+                starts.forEach(start => start({ payload }));
+                return () => finishes.forEach(finish => finish());
             };
             const text = async () => {
                 await Alpine.nextTick();
@@ -277,6 +287,79 @@ async function expectRequest(requests) {
         await fallbackModal.waitFor({ state: 'visible' });
         await loader.waitFor({ state: 'hidden' });
 
+        await fallbackModal.evaluate(el => el.close());
+        await dialog.evaluate(el => el.close());
+        const shortTrack = page.locator('dialog[data-modal="workbench-short-track"]');
+        const shortTrackLoader = shortTrack.locator('[data-workbench-modal-loading]');
+        await shortTrack.evaluate(el => el.showModal());
+        for (const [key, loadsTranslation] of [
+            ['ui.', false],
+            ['ui.button', false],
+            ['ui.button.', false],
+            ['not-configured.button.save', false],
+            ['ui.Button.save', false],
+            ['ui.button.' + 'x'.repeat(246), false],
+            ['ui.button.Save', true],
+            ['ui.button.actions.save', true],
+        ]) {
+            await page.evaluate(value => {
+                Livewire.find('loading-fixture').$set('assignmentKey', value);
+            }, key);
+            await expectRequest(requests);
+            const update = requests.shift();
+            assert.equal(update.payload.components[0].updates.assignmentKey, key);
+            await page.waitForFunction(() => document.querySelector('dialog[data-modal="workbench-short-track"] [data-workbench-modal-loading]').classList.contains('block'));
+            assert.equal(await shortTrackLoader.isVisible(), loadsTranslation, key);
+            if (loadsTranslation) {
+                assert.equal(await shortTrackLoader.locator('[x-text="loadingText"]').textContent(), 'Loading translation …');
+            }
+            update.resolve();
+            await page.waitForFunction(() => !document.querySelector('dialog[data-modal="workbench-short-track"] [data-workbench-modal-loading]').classList.contains('block'));
+        }
+
+        await shortTrack.evaluate(el => el.close());
+        await expectRequest(requests);
+        const close = requests.shift();
+        assert.equal(close.payload.components[0].updates.shortTrackOpen, false);
+        close.resolve();
+        const keyEntry = page.locator('dialog[data-modal="key-entry-test"]');
+        await keyEntry.evaluate(el => el.showModal());
+        await keyEntry.locator('[data-flux-select-button]').first().click();
+        const input = keyEntry.locator('[data-translation-key-input]');
+        await input.fill('ui.button.');
+        assert.equal(await keyEntry.locator('ui-option-create').isVisible(), true);
+        assert.equal(await keyEntry.locator('[data-entered-key-label]').count(), 0);
+        await input.fill('ui.button.BrandNew');
+        await expectRequest(requests);
+        const options = requests.shift();
+        assert.equal(options.payload.components[0].calls[0].method, 'searchAssignmentKeyOptions');
+        options.resolve();
+        const enteredKey = keyEntry.getByRole('option', { name: 'Use entered key: ui.button.BrandNew' });
+        await enteredKey.click();
+        await expectRequest(requests);
+        const selection = requests.shift();
+        assert.equal(selection.payload.components[0].updates.assignmentKey, 'ui.button.BrandNew');
+        assert.ok(selection.payload.components[0].calls.every(call => call.method === '$commit'));
+        selection.resolve();
+
+        await keyEntry.locator('[data-flux-select-button]').first().click();
+        await input.fill('ui.button.Save');
+        await expectRequest(requests);
+        const existing = requests.shift();
+        assert.equal(existing.payload.components[0].calls[0].method, 'searchAssignmentKeyOptions');
+        existing.resolve();
+        await keyEntry.getByRole('option', { name: 'Save', exact: true }).waitFor();
+        assert.equal(await keyEntry.locator('ui-option[value="ui.button.Save"]').count(), 1);
+        await input.fill('ui.');
+        await keyEntry.locator('ui-option-create').click();
+        await expectRequest(requests);
+        const createKey = requests.shift();
+        assert.equal(createKey.payload.components[0].calls[0].method, 'openTranslationKey');
+        assert.deepEqual(createKey.payload.components[0].calls[0].params, ['ui.']);
+        createKey.resolve();
+
         console.log('PASS: modal loading covers scrolled dialogs and real clicks show feedback before queued Livewire actions are sent');
+        console.log('PASS: Short Track shows translation loading only for valid key updates');
+        console.log('PASS: Short Track offers direct key entry and opens the key dialog with the entered prefix');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error.message); process.exit(1); });

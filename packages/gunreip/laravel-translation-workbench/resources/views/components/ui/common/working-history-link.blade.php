@@ -7,8 +7,8 @@
     :href="route('admin.tw-graph.data-driven.datasets', ['workingFinding' => $finding, 'locale' => $locale])"
     target="_blank"
     rel="noopener"
-    :tooltip="__('View in TW-Graph')"
-    :aria-label="__('View in TW-Graph')"
+    :tooltip="__('translation-workbench.view.view_in_tw_graph')"
+    :aria-label="__('translation-workbench.view.view_in_tw_graph')"
 >
     <flux:icon.history class="size-5" />
 </flux:button>

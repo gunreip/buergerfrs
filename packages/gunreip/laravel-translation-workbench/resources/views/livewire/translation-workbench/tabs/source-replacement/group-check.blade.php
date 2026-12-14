@@ -82,7 +82,7 @@
                                         wire:click="openSourceComparison({{ $result['id'] }})"
                                         wire:loading.attr="disabled"
                                     >
-                                        {{ __('Compare source') }}
+                                        {{ __('translation-workbench.source.compare_source') }}
                                     </flux:button>
                                 </flux:button.group>
                             </flux:table.cell>

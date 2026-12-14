@@ -3,7 +3,9 @@
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
                 :heading="__('translation-workbench.finding.finding_id')"
-                :text="$resolvedSourceIssues ? __('Find a resolved issue by its original or successor finding ID.') : __('Find the issue for this finding or a replacement it blocks.')"
+                :text="$showsManualSourceDecisions
+                    ? __('Find an open issue or a saved decision by its finding ID or related finding ID.')
+                    : ($resolvedSourceIssues ? __('Find a resolved issue by its original or successor finding ID.') : __('Find the issue for this finding or a replacement it blocks.'))"
             />
             <flux:input.group>
                 <flux:input.group.prefix>
@@ -23,8 +25,10 @@
     <x-slot name="keyId">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label
-                :heading="$resolvedSourceIssues ? __('translation-workbench.key.key_id') : __('Blocked key ID')"
-                :text="$resolvedSourceIssues ? __('Show resolved issues for this translation key.') : __('Show issues blocking replacements for this translation key.')"
+                :heading="$resolvedSourceIssues || $showsManualSourceDecisions ? __('translation-workbench.key.key_id') : __('Blocked key ID')"
+                :text="$showsManualSourceDecisions
+                    ? __('Show open issues and saved decisions for this translation key.')
+                    : ($resolvedSourceIssues ? __('Show resolved issues for this translation key.') : __('Show issues blocking replacements for this translation key.'))"
             />
             <flux:input.group>
                 <flux:input.group.prefix>
@@ -35,7 +39,7 @@
                     copyable
                     inputmode="numeric"
                     wire:model.live.debounce.300ms="sourceIssueFilters.key"
-                    :placeholder="$resolvedSourceIssues ? __('translation-workbench.key.key_id') : __('Blocked key ID')"
+                    :placeholder="$resolvedSourceIssues || $showsManualSourceDecisions ? __('translation-workbench.key.key_id') : __('Blocked key ID')"
                 />
             </flux:input.group>
         </flux:field>
@@ -91,6 +95,7 @@
             <flux:label>{{ __('Status') }}</flux:label>
             <flux:select variant="listbox" options:class="min-w-36" wire:model.live="sourceIssueFilters.status">
                 <flux:select.option value="open">{{ __('Open') }}</flux:select.option>
+                <flux:select.option value="open-with-manual-decisions">{{ __('Open + manually decided') }}</flux:select.option>
                 <flux:select.option value="resolved">{{ __('Resolved') }}</flux:select.option>
             </flux:select>
         </flux:field>

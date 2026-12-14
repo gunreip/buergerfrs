@@ -1,18 +1,26 @@
 <?php
 
 use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
+use Gunreip\TranslationWorkbench\Generation\BaselineValueReader;
 use Gunreip\TranslationWorkbench\Generation\CompleteRescanWriter;
 use Gunreip\TranslationWorkbench\Generation\CopiedSourceCapture;
+use Gunreip\TranslationWorkbench\Generation\FindingSearch;
+use Gunreip\TranslationWorkbench\Generation\GenerationDatabase;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\RevisionReviewContext;
+use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Generation\WorkInProgress;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use Illuminate\Config\Repository;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Str;
+use Illuminate\Translation\ArrayLoader;
+use Illuminate\Translation\Translator;
 use Symfony\Component\Process\Process;
 
 $root = dirname(__DIR__, 3);
@@ -46,7 +54,7 @@ try {
         ['Finding', false, true, ['Finding', 'finding', 'ui.finding_label']],
         ['Finding', true, true, ['Finding']],
     ] as [$needle, $caseSensitive, $wholeWord, $expected]) {
-        [$operator, $pattern] = \Gunreip\TranslationWorkbench\Generation\FindingSearch::condition($needle, $caseSensitive, $wholeWord);
+        [$operator, $pattern] = FindingSearch::condition($needle, $caseSensitive, $wholeWord);
         $stmt = $db->prepare("SELECT value FROM (VALUES (1,'Finding'),(2,'finding'),(3,'Findings'),(4,'ui.finding_label'),(5,'Findin')) words(position,value) WHERE value {$operator} ? ORDER BY position");
         $stmt->execute([$pattern]);
         $check($stmt->fetchAll(PDO::FETCH_COLUMN) === $expected, 'PostgreSQL search options disagree with word and case rules.');
@@ -63,7 +71,6 @@ try {
 
     $scan = (string) Str::uuid();
     $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$scan, json_encode(['mode' => 'generation_rescan'])]);
-    $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now())", [$scan, str_repeat('b', 64)]);
     $file = (int) $q("INSERT INTO translation_workbench_source_files(path) VALUES('fixture.php') RETURNING id")->fetchColumn();
     $create = static fn ($line, $key = null, $predecessor = null) => (int) $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance,predecessor_id) VALUES(?,?,?,1,?,?,?,'fixture.source.example','{}',?) RETURNING id",
         [$file, $scan, $line, "__('".($key ?? 'Example')."')", $key ?? 'Example', $key === null ? 'Example' : null, $predecessor])->fetchColumn();
@@ -122,6 +129,7 @@ try {
     $doneFinding = $create(5, 'ui.button.2fa_done');
     $done = $editor->assign($doneFinding, 0, null, 7, 'Start complete workflow', 'ui.button.2fa_done');
     $q('INSERT INTO translation_workbench_scan_findings VALUES(?,?)', [$scan, $doneFinding]);
+    $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now())", [$scan, str_repeat('b', 64)]);
     $drafts = $editor->saveDrafts($doneFinding, $done['key'], $done['link'], [
         'en' => ['value' => 'Done', 'revision' => null],
         'de' => ['value' => 'Fertig', 'revision' => null],
@@ -146,13 +154,13 @@ try {
         $app->setBasePath($dir);
         $app->useLangPath($dir.'/lang');
         try {
-            return (new \Gunreip\TranslationWorkbench\Generation\GenerationDatabase)->languageEvidence($db);
+            return (new GenerationDatabase)->languageEvidence($db);
         } finally {
             $app->setBasePath($root);
             $app->useLangPath($root.'/lang');
         }
     };
-    $check(!isset($readEvidence()['ui.button.2fa_done']), 'Prepared publications are not scanner evidence');
+    $check(! isset($readEvidence()['ui.button.2fa_done']), 'Prepared publications are not scanner evidence');
     $publisher->publish($publication, $plan['fingerprint']);
     $check(($readEvidence()['ui.button.2fa_done']['value'] ?? null) === 'Done', 'Completed publication supplies verified English scanner evidence');
     $check($editor->sourceReplacementPage('ui.button.2fa_done', 1, findingId: (string) $doneFinding, keyId: (string) $done['key'])->total() === 1, 'Source replacement combines all filters');
@@ -163,7 +171,7 @@ try {
     $sourceFile = $dir.'/fixture.php';
     $sourceBytes = "<?php\n\n\n\n__('ui.button.2fa_done');\n";
     file_put_contents($sourceFile, $sourceBytes);
-    $q("UPDATE translation_workbench_scan_runs SET scope_snapshot=?::jsonb WHERE id=?", [json_encode([
+    $q('UPDATE translation_workbench_scan_runs SET scope_snapshot=?::jsonb WHERE id=?', [json_encode([
         'mode' => 'generation_rescan', 'inventory' => ['hashes' => ['fixture.php' => hash('sha256', $sourceBytes)]],
     ]), $scan]);
     $lists = new GenerationEditor($db, $dir, $dir.'/lang');
@@ -173,9 +181,8 @@ try {
     $check($findingCount('active', 'de') === 1 && $findingCount('open', 'de') === 0, 'Completed findings stay active but leave Open');
     $check($findingCount('open', 'fr') === 1, 'Missing target translation keeps a finding open');
     $check($listCount(true) === 1 && $listCount(false) === 0, 'A completed finding appears only in Completed');
-    $completedText = fn (string $text, string $search = '', bool $caseSensitive = false, bool $wholeWord = false) =>
-        $lists->sourceReplacementPage($search, 1, completed: true, target: 'de', translationSearch: $text,
-            translationCaseSensitive: $caseSensitive, translationWholeWord: $wholeWord)->total();
+    $completedText = fn (string $text, string $search = '', bool $caseSensitive = false, bool $wholeWord = false) => $lists->sourceReplacementPage($search, 1, completed: true, target: 'de', translationSearch: $text,
+        translationCaseSensitive: $caseSensitive, translationWholeWord: $wholeWord)->total();
     $check($completedText('fertig', 'fixture.php') === 1 && $completedText('Fertig', 'unrelated.php') === 0,
         'Completed translation text must match independently and combine with the path filter');
     $check($completedText('Done', wholeWord: true) === 1 && $completedText('fertig', caseSensitive: true) === 0
@@ -190,7 +197,7 @@ try {
     $requiresScan = fn (string $target) => $lists->sourceReplacementPage('', 1, keyId: (string) $done['key'], target: $target, includeAwaitingScan: true)->items()[0]['needs_scan'];
     $selection = fn (string $target) => $lists->sourceReplacementPage('', 1, keyId: (string) $done['key'], target: $target);
     $check($selection('fr')->allAssigned && $selection('fr')->awaitingScan === 0, 'Already confirmed positions do not offer a new scan');
-    $check(!$requiresScan('fr'), 'A missing translation does not invalidate scan confirmation');
+    $check(! $requiresScan('fr'), 'A missing translation does not invalidate scan confirmation');
     file_put_contents($sourceFile, $sourceBytes."\n");
     $check($listCount(false) === 0 && $listCount(true) === 0, 'Awaiting confirmation is separate from both open replacements and completed findings');
     $check($selection('de')->allAssigned && $selection('de')->awaitingScan === 1, 'Offer a scan when all matching positions are assigned and a confirmation is missing');
@@ -201,7 +208,7 @@ try {
     $englishFile = $dir.'/lang/en/ui.php';
     $englishBytes = file_get_contents($englishFile);
     file_put_contents($englishFile, "<?php return ['button' => ['2fa_done' => 'Changed externally']];");
-    $check(!isset($readEvidence()['ui.button.2fa_done']), 'Changed language values cannot confirm a source key');
+    $check(! isset($readEvidence()['ui.button.2fa_done']), 'Changed language values cannot confirm a source key');
     file_put_contents($englishFile, $englishBytes);
 
     $check($work->find($done['key'], 'de')['step'] === 'complete', 'Published languages and scan-confirmed source complete the task');
@@ -235,10 +242,10 @@ try {
     $check($work->page('de', 7, '%', 1)->total() === 0, 'Search wildcards must be literal');
     $check($q('SELECT count(*) FROM public.translation_workbench_findings')->fetchColumn() == 1, 'Legacy table untouched');
 
-    $app->instance('translator', new \Illuminate\Translation\Translator(new \Illuminate\Translation\ArrayLoader, 'en'));
+    $app->instance('translator', new Translator(new ArrayLoader, 'en'));
     $app['translator']->addLines(['translation-workbench.finding.blade-var.finding_id_reason' => 'Finding #:id: :reason'], 'en');
-    $app->instance('files', new \Illuminate\Filesystem\Filesystem);
-    \Illuminate\Support\Facades\Facade::setFacadeApplication($app);
+    $app->instance('files', new Filesystem);
+    Facade::setFacadeApplication($app);
     $app->setBasePath($dir);
     $app->useLangPath($dir.'/lang');
     $scanner = $app->make(TranslationWorkbenchScanner::class);
@@ -246,6 +253,7 @@ try {
     $scanWriter = new CompleteRescanWriter($db, $scanner);
     $automatic = new AutomaticWorkflow($db, $lists, $publisher, $source, $scanWriter);
     $app['translator']->addLines([
+        'translation-workbench.file.the_file_source_usage_or_scan_changed_review_the_removal_again' => 'The file, source usage, or scan changed. Review the removal again.',
         'translation-workbench.automatic-workflow.save_a_translation_draft_for_locale_first' => 'Save a translation draft for :locale first.',
     ], 'en');
     $missingDraftKey = (int) $lists->inspect($member, 'de')['finding']['key_id'];
@@ -289,13 +297,13 @@ try {
     $check((int) $q("SELECT count(*) FROM translation_workbench_events WHERE event_type='revision_approved' AND reason=?",
         [$automaticReviewReason])->fetchColumn() > 0, 'Automatic approval reasons must remain in the audit history');
     $reviewReasons = $lists->workflowReasons('review');
-    $check(in_array('Approve both languages', $reviewReasons, true) && !in_array($automaticReviewReason, $reviewReasons, true),
+    $check(in_array('Approve both languages', $reviewReasons, true) && ! in_array($automaticReviewReason, $reviewReasons, true),
         'Reusable review reasons must retain manual approvals and exclude automatic approvals');
     $automaticPublicationReason = 'Automatically published approved revisions (automatic workflow '.$runId.', key #'.$previewOnly['key'].').';
     $check((int) $q("SELECT count(*) FROM translation_workbench_publication_runs WHERE plan::jsonb->>'reason'=?",
         [$automaticPublicationReason])->fetchColumn() === 1, 'Automatic publication reasons must remain in the publication history');
     $publicationReasons = $lists->workflowReasons('publication');
-    $check(in_array('Publish both languages', $publicationReasons, true) && !in_array($automaticPublicationReason, $publicationReasons, true),
+    $check(in_array('Publish both languages', $publicationReasons, true) && ! in_array($automaticPublicationReason, $publicationReasons, true),
         'Reusable publication reasons must retain manual reasons and exclude automatic publications');
     $reasons = $q("SELECT reason FROM translation_workbench_events WHERE actor_id=7 AND reason LIKE ? AND event_type IN ('revision_submitted','revision_approved','revisions_published')", ['%'.$runId.'%'])->fetchAll(PDO::FETCH_COLUMN);
     $check(count($reasons) === 5, 'Automatic reasons must be recorded for both submissions, approvals and the publication');
@@ -358,6 +366,8 @@ try {
     $check($changed['files'][$apply['path']]['state'] === 'blocked' && $scanStatuses()[$apply['key']] === 'awaiting_scan',
         'A subsequent file edit must be reported and must not be confirmed automatically');
     $appliedFinding = $lists->workflowFindingForKey($apply['key']);
+    $openFinding = fn () => $lists->page('', (string) $appliedFinding, 'open', 1, target: 'de')->total();
+    $check($openFinding() === 1, 'Open Findings must include the occurrence while the edited bytes are unconfirmed');
     $newScan = (string) Str::uuid();
     $hash = hash_file('sha256', $dir.'/'.$apply['path']);
     $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$newScan, json_encode([
@@ -366,6 +376,11 @@ try {
     $check($scanStatuses()[$apply['key']] === 'awaiting_scan', 'A saved scan that did not confirm this finding must not update the result');
     $q('INSERT INTO translation_workbench_scan_findings VALUES(?,?)', [$newScan, $appliedFinding]);
     $check($scanStatuses()[$apply['key']] === 'confirmed', 'Saved matching evidence must replace the scan reminder');
+    $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now())", [$newScan, str_repeat('c', 64)]);
+    $check($openFinding() === 0, 'Open Findings must use the current confirmation for matching bytes');
+    file_put_contents($dir.'/'.$apply['path'], $bytes);
+    $check($openFinding() === 0, 'Open Findings must retain the previous confirmation when the file is reverted');
+    file_put_contents($dir.'/'.$apply['path'], $bytes."\n");
     $check($automatic->status($runId, 7)['last_executed_at'] === $statusAfterScan['last_executed_at'],
         'A later scan must not change the timestamp of the automatic workflow');
     file_put_contents($dir.'/'.$apply['path'], "\n", FILE_APPEND);
@@ -408,6 +423,43 @@ try {
             ], 7, 'Save shared fixture');
         }
     }
+    $db->beginTransaction();
+    try {
+        $addCandidate = static fn (int $line, string $text) => (int) $q("INSERT INTO translation_workbench_findings
+            (source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
+            VALUES(?,?,?,1,?,?,?,'ui.button.example','{}') RETURNING id",
+            [$sharedFile, $scan, $line, "__('$text')", $text, $text])->fetchColumn();
+        $newB = $addCandidate(30, 'B');
+        $newC = $addCandidate(31, 'C');
+        $otherB = $addCandidate(32, 'B');
+        $unlinked = $addCandidate(33, 'Unmatched literal');
+        $rows = $lists->linkedCandidates('de');
+        $check($rows[$newB]['linked'] === 2 && $rows[$newB]['key_id'] === $sharedKeys['B']
+            && ! isset($rows[$unlinked]) && ! isset($rows[$finding]), 'Show only unassigned findings with a unique linked key');
+        $details = $lists->linkedCandidateDetails($sharedKeys['B'], $rows[$newB]['full_name'], 'de', ['B']);
+        $check(count($details['linked']) === 2 && $details['source'] === 'B' && $details['target'] === 'B'
+            && $details['linked'][0]['path'] === $sharedPath, 'Load existing translations and linked occurrences separately');
+        $check(! isset($lists->linkedCandidates('fr')[$newB]), 'Require a translation in the target language');
+        $selected = [$newC => $rows[$newC], $newB => $rows[$newB]];
+        $db->exec('SAVEPOINT before_conflict');
+        $lists->assign($otherB, $sharedKeys['C'], null, 7, 'Introduce a conflicting key');
+        $check(! isset($lists->linkedCandidates('de')[$newB]), 'Exclude ambiguous keys');
+        try {
+            $lists->assignLinkedCandidates($selected, 'de', 7);
+            throw new LogicException('A stale selection must fail');
+        } catch (RuntimeException $error) {
+            $check(str_contains($error->getMessage(), 'shared candidates changed') && $lists->shortTrackFindingIsOpen($newC),
+                'A stale candidate must roll back the entire selection');
+        }
+        $db->exec('ROLLBACK TO SAVEPOINT before_conflict');
+        $check($lists->assignLinkedCandidates($selected, 'de', 7) === 2, 'Assign multiple different keys together');
+        $after = $lists->sharedSummaries([$newB, $newC, $otherB]);
+        $check($after[$newB]['key_id'] === $sharedKeys['B'] && $after[$newC]['key_id'] === $sharedKeys['C']
+            && $after[$otherB]['key_id'] === null && $lists->sharedAssignmentReason($newB) === GenerationEditor::linkedCandidateReason(),
+            'Preserve unchecked rows and record the reason for the assigned keys');
+    } finally {
+        $db->rollBack();
+    }
     $sharedRun = (string) Str::uuid();
     $separateRun = (string) Str::uuid();
     $automatic->start($separateRun, $automatic->selection([$sharedKeys['C']], 'de', []), 7, true);
@@ -443,26 +495,32 @@ try {
             [$file, $scan, $expression, $literal, $literal, 'ui.button.automatic_shared_'.strtolower($symbol)])->fetchColumn();
         $lists->assign($finding, $sharedKeys[$symbol], null, 7, 'Add a usage after publication');
     }
+    $check($work->find($sharedKeys['A'], 'de')['step'] === 'source', 'Published translations only need source replacement for additional usages');
+    $check($work->find($sharedKeys['B'], 'de')['step'] === 'translations', 'A revoked approval cannot cover additional usages');
+    $reviewsBefore = $q('SELECT count(*) FROM translation_workbench_reviews')->fetchColumn();
     $reviewRun = (string) Str::uuid();
     $automatic->start($reviewRun, $automatic->selection($reviewedKeys, 'de', []), 7, true);
     $targetBytes = file_get_contents($targetFile);
     file_put_contents($targetFile, "<?php return [];\n");
     try {
         $changedPublication = $automatic->run($reviewRun, 7)['outcomes'][$sharedKeys['A']];
-        $check($changedPublication['state'] === 'blocked' && $changedPublication['stage'] === 'review',
-            'An altered language file must block automatic reapproval');
+        $check($changedPublication['state'] === 'blocked' && $changedPublication['stage'] === 'publication',
+            'An altered language file must block source replacement');
     } finally {
         file_put_contents($targetFile, $targetBytes);
     }
     $reviewResult = $automatic->run($reviewRun, 7)['outcomes'];
     $check($reviewResult[$sharedKeys['A']]['state'] === 'complete' && $work->find($sharedKeys['A'], 'de')['step'] === 'complete',
-        'An unchanged published revision can be approved for its new usages: '.json_encode($reviewResult));
+        'An unchanged published revision must cover its new usages: '.json_encode($reviewResult));
+    $check($reviewsBefore === $q('SELECT count(*) FROM translation_workbench_reviews')->fetchColumn(),
+        'Additional usages must not trigger a repeat review');
     $check($reviewResult[$sharedKeys['B']]['state'] === 'blocked' && $reviewResult[$sharedKeys['B']]['stage'] === 'review',
         'An explicit revocation still requires manual review');
     $check((int) $q("SELECT count(*) FROM translation_workbench_events WHERE event_type='revisions_published' AND reason LIKE ?",
-        ['%'.$reviewRun.'%'])->fetchColumn() === 0, 'Reapproving an unchanged published revision must not republish it');
+        ['%'.$reviewRun.'%'])->fetchColumn() === 0, 'Adding usages to an unchanged published revision must not republish it');
 
-    $freshness = new class extends \Gunreip\TranslationWorkbench\Generation\ScanResultFreshness {
+    $freshness = new class extends ScanResultFreshness
+    {
         public bool $reusable = true;
 
         public function inspect(): array
@@ -471,7 +529,7 @@ try {
                 'reason' => 'Scan expired'];
         }
     };
-    $app->instance(\Gunreip\TranslationWorkbench\Generation\ScanResultFreshness::class, $freshness);
+    $app->instance(ScanResultFreshness::class, $freshness);
     $legacy = "<?php return ['example' => 'Example'];";
     $legacyPath = $dir.'/lang/en/legacy.php';
     file_put_contents($legacyPath, $legacy);
@@ -484,6 +542,7 @@ try {
         } catch (RuntimeException $error) {
             $check(str_contains($error->getMessage(), 'Review the removal again') && file_get_contents($legacyPath) === $legacy,
                 'A stale or newly used language file must be preserved');
+
             return;
         }
         throw new RuntimeException('An unsafe language file removal was accepted');
@@ -498,7 +557,7 @@ try {
     $q("UPDATE translation_workbench_findings SET status='obsolete',retired_at=now(),retired_reason='Fixture' WHERE id=?", [$usage]);
     $removed = $remove();
     $check($removed['archive'] === '.removed/.workbench-removed-'.$operation.'.bak'
-        && !file_exists($legacyPath) && file_get_contents($dir.'/lang/'.$removed['archive']) === $legacy
+        && ! file_exists($legacyPath) && file_get_contents($dir.'/lang/'.$removed['archive']) === $legacy
         && file_get_contents($dir.'/lang/de/legacy.php') === $legacy, 'Remove one locale and keep an exact recovery copy');
     $check($remove() == $removed && $q("SELECT count(*) FROM translation_workbench_operations
         WHERE id=? AND kind='language_file_removed' AND result->>'reason'='Migration verified' AND result->>'reason_locale'='en'", [$operation])->fetchColumn() === 1,
@@ -527,6 +586,7 @@ try {
             $removeEntries();
         } catch (RuntimeException $error) {
             $check(str_contains($error->getMessage(), $message) && file_get_contents($cleanupPath) === $cleanup, 'Unsafe entry removal: '.$error->getMessage());
+
             return;
         }
         throw new RuntimeException('An unsafe entry removal was accepted');
@@ -538,7 +598,7 @@ try {
     $rejectEntries('still has active source usage');
     $q("UPDATE translation_workbench_findings SET status='obsolete',retired_at=now(),retired_reason='Fixture' WHERE id=?", [$branchUsage]);
     $removedEntries = $removeEntries();
-    $tree = (new \Gunreip\TranslationWorkbench\Generation\BaselineValueReader)->treeFromBytes(file_get_contents($cleanupPath), true);
+    $tree = (new BaselineValueReader)->treeFromBytes(file_get_contents($cleanupPath), true);
     $check($tree === ['group' => ['keep' => 'Keep']]
         && file_get_contents($dir.'/lang/'.$removedEntries['archive']) === $cleanup
         && file_get_contents($dir.'/lang/de/cleanup.php') === $cleanup, 'Entry removal preserves siblings, the other locale and the original backup');

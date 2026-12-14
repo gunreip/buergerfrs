@@ -27,7 +27,7 @@ final class ReviewWorklist
         JOIN LATERAL (SELECT e.details->'context'->'usages' AS review_usages, s.key_id AS review_key) usage_inputs ON true
         WHERE s.kind='scalar'
             AND e.details->'context'->>'key_name_id'=n.id::text
-        SQL. ' AND '.ReviewUsageContinuity::RESOLVED.<<<'SQL'
+        SQL.' AND '.ReviewUsageContinuity::RESOLVED.<<<'SQL'
              = (
                 SELECT COALESCE(jsonb_agg(jsonb_build_object('link',l.id,'finding',f.id) ORDER BY l.id),'[]'::jsonb)
                 FROM translation_workbench_key_findings l
@@ -45,6 +45,8 @@ final class ReviewWorklist
             )
         SQL;
 
+    // RESOLVED only returns active links of this key and requires continuity for
+    // every reviewed usage. Only a current publication can cover additional links.
     public const APPROVED = <<<'SQL'
         SELECT r.id AS revision,s.key_id,s.locale,n.namespace,n.full_name,
             NULL::bigint AS submission,d.actor_id,NULL::timestamptz AS occurred_at
@@ -53,16 +55,20 @@ final class ReviewWorklist
         JOIN translation_workbench_key_names n ON n.key_id=s.key_id AND n.valid_to IS NULL
         JOIN LATERAL (SELECT * FROM translation_workbench_reviews WHERE revision_id=r.id ORDER BY id DESC LIMIT 1) d ON true
         JOIN LATERAL (SELECT d.context_snapshot->'usages' AS review_usages, s.key_id AS review_key) usage_inputs ON true
+        JOIN LATERAL (SELECT
+        SQL.ReviewUsageContinuity::RESOLVED.<<<'SQL'
+            AS resolved OFFSET 0) continuity ON true
         WHERE s.kind='scalar' AND d.decision='approved'
             AND d.context_snapshot->>'key_name_id'=n.id::text
-        SQL. ' AND '.ReviewUsageContinuity::RESOLVED.<<<'SQL'
-             = (
+            AND continuity.resolved IS NOT NULL
+            AND (continuity.resolved = (
                 SELECT COALESCE(jsonb_agg(jsonb_build_object('link',l.id,'finding',f.id) ORDER BY l.id),'[]'::jsonb)
                 FROM translation_workbench_key_findings l
                 JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'
                 WHERE l.key_id=s.key_id AND l.valid_to IS NULL
-            )
-            AND jsonb_array_length(d.context_snapshot->'usages')>0
+            ) OR r.id IN (SELECT revision FROM (
+        SQL.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
+            ) published WHERE working_state=0))
         SQL;
 
     public const PROGRESSED = self::PENDING.' UNION '.self::APPROVED;
@@ -86,6 +92,7 @@ final class ReviewWorklist
             throw new RuntimeException('Invalid publication sort.');
         }
         $order = self::PUBLICATION_SORTS[$sort].' '.$direction.', revision '.$direction;
+
         return $this->workPage(self::PUBLICATION_PENDING, 'publicationPage', $search, $page, $perPage, $order, $keyId, $locale, $caseSensitive, $wholeWord);
     }
 
@@ -94,6 +101,7 @@ final class ReviewWorklist
         if (! $this->query('SELECT 1 FROM ('.self::PUBLICATION_PENDING.') p WHERE revision=?', [$revision])->fetchColumn()) {
             throw new RuntimeException('This revision is no longer waiting for publication.');
         }
+
         return RevisionReviewContext::snapshot($this->db, $revision);
     }
 
@@ -103,6 +111,7 @@ final class ReviewWorklist
             throw new RuntimeException('Saved revisions and an actor are required.');
         }
         $operation = (string) Str::uuid();
+
         return (new BaselineOperation($this->db))->run($operation, 'submit_revisions', [$expected, $actor, $reason], function () use ($operation, $expected, $actor, $reason) {
             $submitted = [];
             foreach ($expected as $revision => $fingerprint) {
@@ -128,6 +137,7 @@ final class ReviewWorklist
                         json_encode(['revision' => (int) $revision, 'context' => $snapshot['context']], JSON_THROW_ON_ERROR)]);
                 $submitted[] = (int) $revision;
             }
+
             return ['submitted' => $submitted];
         });
     }
@@ -140,6 +150,7 @@ final class ReviewWorklist
             throw new RuntimeException('Invalid review sort.');
         }
         $order = self::SORTS[$sort].' '.$direction.' NULLS LAST, submission '.$direction.', revision '.$direction;
+
         return $this->workPage(self::PENDING, 'reviewPage', $search, $page, $perPage, $order, $keyId, $locale, $caseSensitive, $wholeWord);
     }
 
@@ -174,12 +185,14 @@ final class ReviewWorklist
         if (! $this->query('SELECT 1 FROM ('.self::PENDING.') p WHERE revision=?', [$revision])->fetchColumn()) {
             throw new RuntimeException('This revision is no longer waiting for review.');
         }
+
         return RevisionReviewContext::snapshot($this->db, $revision);
     }
 
     public function decide(int $revision, string $fingerprint, bool $approve, int $actor, string $reason, ?string $reasonLocale = null): array
     {
         $this->inspect($revision);
+
         return (new BaselineRevisionReviewer($this->db))->decide((string) Str::uuid(), $revision, $fingerprint, $approve, $actor, $reason, $reasonLocale);
     }
 
@@ -190,6 +203,7 @@ final class ReviewWorklist
             throw new RuntimeException('Select at least one saved revision.');
         }
         ksort($revisions, SORT_NUMERIC);
+
         return (new BaselineOperation($this->db))->run((string) Str::uuid(), 'review_worklist_batch', [$revisions, $approve, $actor, $reason, $reasonLocale], function () use ($revisions, $approve, $actor, $reason, $reasonLocale) {
             $marks = implode(',', array_fill(0, count($revisions), '?'));
             $keys = $this->query("SELECT DISTINCT s.key_id FROM translation_workbench_value_revisions r JOIN translation_workbench_value_slots s ON s.id=r.slot_id WHERE r.id IN ($marks) ORDER BY s.key_id", array_keys($revisions))->fetchAll(PDO::FETCH_COLUMN);
@@ -199,6 +213,7 @@ final class ReviewWorklist
             foreach ($revisions as $revision => $fingerprint) {
                 $this->inspect((int) $revision);
             }
+
             return (new BaselineRevisionReviewer($this->db))->decideMany((string) Str::uuid(), $revisions, $approve, $actor, $reason, $reasonLocale);
         });
     }
@@ -207,6 +222,7 @@ final class ReviewWorklist
     {
         $statement = $this->db->prepare($sql);
         $statement->execute($params);
+
         return $statement;
     }
 }

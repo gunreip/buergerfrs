@@ -2,6 +2,9 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
+use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use PDO;
@@ -10,6 +13,8 @@ use RuntimeException;
 /** Repository for the new schema only. No legacy model or file-export writes. */
 class GenerationEditor
 {
+    use AssignsLinkedCandidates;
+
     public function __construct(private PDO $db, private ?string $sourceRoot = null, private ?string $languageRoot = null) {}
 
     private function query(string $sql, array $parameters = []): \PDOStatement
@@ -31,15 +36,18 @@ class GenerationEditor
             FROM translation_workbench_findings WHERE status='active'")->fetch(PDO::FETCH_ASSOC);
         $root = $this->sourceRoot ?? base_path();
         $key = 'tw-source-location-summary:'.hash('sha256', json_encode([$identity, $version, $latestScan, $root]));
-        if ($refresh) cache()->forget($key);
+        if ($refresh) {
+            cache()->forget($key);
+        }
 
         return cache()->remember($key, 30, function () use ($root, $latestScan) {
-            $snapshot = $latestScan ? $this->query("SELECT scope_snapshot FROM translation_workbench_scan_runs WHERE id=?",
+            $snapshot = $latestScan ? $this->query('SELECT scope_snapshot FROM translation_workbench_scan_runs WHERE id=?',
                 [$latestScan['id']])->fetchColumn() : false;
             $snapshot = $snapshot === false ? [] : json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
             $rows = $this->query("SELECT f.id, s.path, f.source_line, f.source_column, f.raw_expression
                 FROM translation_workbench_findings f JOIN translation_workbench_source_files s ON s.id=f.source_file_id
                 WHERE f.status='active' ORDER BY s.path, f.id");
+
             return (new SourceLocationSummary)->inspect($rows, $root, $snapshot);
         }) + ['last_scan_at' => $latestScan['completed_at'] ?? null, 'last_scan_id' => $latestScan['id'] ?? null];
     }
@@ -115,8 +123,8 @@ class GenerationEditor
             array_push($parameters, $term, $term, $term);
         }
         $sql = self::FINDINGS.($where ? ' WHERE '.implode(' AND ', $where) : '');
-        if ($status === 'open' && !$unassignedOnly) {
-            $completion = $this->sourceCompletion($sql.' AND '.self::HAS_PUBLICATION, $parameters, $target);
+        if ($status === 'open' && ! $unassignedOnly) {
+            $completion = $this->sourceCompletion($sql.' AND '.self::HAS_PUBLICATION, $parameters, $target, compactConfirmations: true);
             if ($completion['finished']) {
                 $sql .= ' AND f.id NOT IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))';
                 $parameters[] = json_encode($completion['finished'], JSON_THROW_ON_ERROR);
@@ -137,7 +145,7 @@ class GenerationEditor
         }
         $count = (int) $this->query($prefix.'SELECT count(*)'.$sql, $parameters)->fetchColumn();
         $page = max(1, min($page, max(1, (int) ceil($count / $perPage))));
-        $rows = $this->query($prefix."SELECT ".$compactCount." AS compact_count,f.id,f.status,f.retired_reason,f.raw_expression,f.suggested_key,s.path,f.source_line,f.source_column,l.key_id,n.full_name,
+        $rows = $this->query($prefix.'SELECT '.$compactCount." AS compact_count,f.id,f.status,f.retired_reason,f.raw_expression,f.suggested_key,s.path,f.source_line,f.source_column,l.key_id,n.full_name,
             (SELECT next.id FROM translation_workbench_findings next WHERE next.predecessor_id=f.id) AS successor_id,
             (SELECT CASE WHEN next.provenance->>'mode'='confirmed_rewrite' THEN 'replaced'
                 WHEN next.provenance->>'mode'='confirmed_nested_update' THEN 'nested_updated'
@@ -150,7 +158,9 @@ class GenerationEditor
     private function withNestedFindings(array $rows): array
     {
         $paths = array_values(array_unique(array_column(array_filter($rows, fn ($row) => $row['status'] === 'active'), 'path')));
-        if ($paths === []) return $rows;
+        if ($paths === []) {
+            return $rows;
+        }
         $marks = implode(',', array_fill(0, count($paths), '?'));
         $callsByPath = [];
         foreach ($this->query("SELECT s.path,f.id,f.source_line,f.source_column,f.raw_expression
@@ -160,10 +170,16 @@ class GenerationEditor
             $callsByPath[$call['path']][] = $call;
         }
         foreach ($rows as &$row) {
-            if ($row['status'] !== 'active') continue;
+            if ($row['status'] !== 'active') {
+                continue;
+            }
             foreach ($callsByPath[$row['path']] ?? [] as $call) {
-                if (SourceReplacementFilePlan::containsStoredCall($row, $call)) $row['nested_members'][] = (int) $call['id'];
-                if (SourceReplacementFilePlan::containsStoredCall($call, $row)) $row['nested_parents'][] = (int) $call['id'];
+                if (SourceReplacementFilePlan::containsStoredCall($row, $call)) {
+                    $row['nested_members'][] = (int) $call['id'];
+                }
+                if (SourceReplacementFilePlan::containsStoredCall($call, $row)) {
+                    $row['nested_parents'][] = (int) $call['id'];
+                }
             }
         }
         unset($row);
@@ -225,6 +241,7 @@ class GenerationEditor
             $row['locales'] = $languages[$row['key_id']] ?? [];
         }
         unset($row);
+
         return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => 'translationsPage']);
     }
 
@@ -258,7 +275,10 @@ class GenerationEditor
     public function workflowFindingForKey(int $key): int
     {
         $id = $this->query("SELECT f.id FROM translation_workbench_key_findings l JOIN translation_workbench_findings f ON f.id=l.finding_id WHERE l.key_id=? AND l.valid_to IS NULL AND f.status='active' ORDER BY f.id LIMIT 1", [$key])->fetchColumn();
-        if ($id === false) throw new RuntimeException('No active finding linked to this key.');
+        if ($id === false) {
+            throw new RuntimeException('No active finding linked to this key.');
+        }
+
         return (int) $id;
     }
 
@@ -291,13 +311,14 @@ class GenerationEditor
                 $sourceSet = $source['already_set'];
                 if ($sourceSet) {
                     $confirmed = (bool) $this->query("SELECT 1 FROM translation_workbench_scan_findings sf JOIN translation_workbench_scan_runs s ON s.id=sf.scan_run_id WHERE sf.finding_id=? AND s.status='completed' AND s.scope_snapshot->>'mode'='generation_rescan' AND s.scope_snapshot->'inventory'->'hashes'->>? = ? LIMIT 1", [$finding, $row['path'], $source['source_sha256']])->fetchColumn();
-                } elseif (!$source['ready']) {
+                } elseif (! $source['ready']) {
                     $sourceIssue = $source['blocker'];
                 }
             } catch (RuntimeException $error) {
                 $sourceIssue = $error->getMessage();
             }
         }
+
         return [
             'finding' => $row,
             'successor' => $context['successor'],
@@ -314,6 +335,7 @@ class GenerationEditor
             // Current working revisions always take precedence over imported publications.
             $states += (new WorkflowFileEvidence)->languages($evidence, $this->languageRoot ?? lang_path());
         }
+
         return $states;
     }
 
@@ -402,6 +424,7 @@ class GenerationEditor
             $row['linked_targets'] = json_decode($row['linked_targets'] ?? '[]', true, flags: JSON_THROW_ON_ERROR);
         }
         unset($row);
+
         return array_column($rows, null, 'id');
     }
 
@@ -486,10 +509,13 @@ class GenerationEditor
     /** Search captured source evidence and current assigned keys without duplicating findings. */
     private function scanFindingSearch(string $search, array &$params): string
     {
-        if (trim($search) === '') return '';
+        if (trim($search) === '') {
+            return '';
+        }
         $search = trim($search);
         $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
         $params = [...$params, ltrim($search, '#'), $pattern, $pattern, $pattern];
+
         return " AND (f.id::text=? OR s.path ILIKE ? OR f.raw_source_code_literal ILIKE ?
             OR EXISTS (SELECT 1 FROM translation_workbench_key_findings l
                 JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
@@ -519,28 +545,33 @@ class GenerationEditor
         $from .= $this->scanFindingSearch($search, $params);
         $total = (int) $this->query($scope.'SELECT count(*) '.$from, $params)->fetchColumn();
         $page = max(1, min($page, max(1, (int) ceil($total / $perPage))));
-        $rows = $this->query($scope."SELECT f.id,s.path,f.source_line,f.raw_source_code_literal AS captured_key,
-            NULL AS predecessor ".$from.' ORDER BY f.raw_source_code_literal,s.path,f.source_line,f.id LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $params)->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $this->query($scope.'SELECT f.id,s.path,f.source_line,f.raw_source_code_literal AS captured_key,
+            NULL AS predecessor '.$from.' ORDER BY f.raw_source_code_literal,s.path,f.source_line,f.id LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $params)->fetchAll(PDO::FETCH_ASSOC);
 
         return new LengthAwarePaginator($rows, $total, $perPage, $page, ['pageName' => 'scanResultsPage']);
     }
 
     public function scanCategoryCounts(string $run): array
     {
-        if (!Str::isUuid($run)) throw new RuntimeException('Invalid scan.');
+        if (! Str::isUuid($run)) {
+            throw new RuntimeException('Invalid scan.');
+        }
         $row = $this->query("SELECT COALESCE((result->>'confirmed')::int,0) AS confirmed,
             jsonb_array_length(result->'created') AS created,jsonb_array_length(result->'moved') AS moved,
             jsonb_array_length(result->'removed') AS removed,jsonb_array_length(result->'review_files') AS review_files,
             COALESCE(jsonb_array_length(result->'usage_decisions'),0) AS usage_decisions
             FROM translation_workbench_operations WHERE id=? AND kind='complete_rescan'", [$run])->fetch(PDO::FETCH_ASSOC);
-        if (!$row) throw new RuntimeException('Scan not found.');
+        if (! $row) {
+            throw new RuntimeException('Scan not found.');
+        }
         $row['missing_immutable'] = $this->missingImmutablePage($run, 1)->total();
+
         return array_map('intval', $row);
     }
 
     private function confirmedScanPage(string $run, int $page, string $search = '', int $perPage = 25): LengthAwarePaginator
     {
-        if (!Str::isUuid($run) || !$this->query("SELECT 1 FROM translation_workbench_operations WHERE id=? AND kind='complete_rescan'", [$run])->fetchColumn()) {
+        if (! Str::isUuid($run) || ! $this->query("SELECT 1 FROM translation_workbench_operations WHERE id=? AND kind='complete_rescan'", [$run])->fetchColumn()) {
             throw new RuntimeException('Scan not found.');
         }
         // New captures and moved successors also have scan links, but are separate result categories.
@@ -554,13 +585,16 @@ class GenerationEditor
         $page = max(1, min($page, max(1, (int) ceil($total / $perPage))));
         $rows = $this->query('SELECT f.id,s.path,f.source_line,NULL AS predecessor'.$from.
             ' ORDER BY s.path,f.source_line,f.id LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $params)->fetchAll(PDO::FETCH_ASSOC);
+
         return new LengthAwarePaginator($rows, $total, $perPage, $page, ['pageName' => 'scanResultsPage']);
     }
 
     public function scanPage(string $run, string $category, int $page, string $search = '', int $perPage = 25): LengthAwarePaginator
     {
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
-        if ($category === 'confirmed') return $this->confirmedScanPage($run, $page, $search, $perPage);
+        if ($category === 'confirmed') {
+            return $this->confirmedScanPage($run, $page, $search, $perPage);
+        }
         if ($category === 'missing_immutable') {
             return $this->missingImmutablePage($run, $page, $search, $perPage);
         }
@@ -595,6 +629,7 @@ class GenerationEditor
             if ($category === 'usage_decisions') {
                 $rows[] = ['id' => null, 'predecessor' => null, 'path' => $item['path'], 'source_line' => $item['line'],
                     'usage_decision' => $item['decision'], 'decision_event_id' => $item['event_id']];
+
                 continue;
             }
             if ($category === 'review_files') {
@@ -611,6 +646,7 @@ class GenerationEditor
                 }
                 $rows[] = ['id' => null, 'predecessor' => null, 'path' => $item, 'source_line' => null,
                     'issues' => $issues, 'preserved_count' => $review ? (int) $review['preserved_count'] : null];
+
                 continue;
             }
             $id = $category === 'moved' ? $item['successor'] : $item;
@@ -736,7 +772,7 @@ class GenerationEditor
     /** Match an exact branch if the search ends in a dot, or list matching child segments. */
     public function assignmentKeyChildren(string $prefix, string $search, int $limit): array
     {
-        if (!in_array(explode('.', $prefix, 2)[0], TranslationKeySegments::configured()->options([]), true)) {
+        if (! in_array(explode('.', $prefix, 2)[0], TranslationKeySegments::configured()->options([]), true)) {
             return [];
         }
 
@@ -764,12 +800,13 @@ class GenerationEditor
     /** One case per active finding, with the replacements actually blocked by it. */
     public function sourceIssues(string $testToken): array
     {
-        $version = $this->db->query("SELECT current_database(), current_schema(),
+        $version = $this->db->query('SELECT current_database(), current_schema(),
             (SELECT max(id) FROM translation_workbench_events) AS event,
             (SELECT id FROM translation_workbench_operations ORDER BY completed_at DESC,id DESC LIMIT 1) AS operation
-        ")->fetch(PDO::FETCH_ASSOC);
+        ')->fetch(PDO::FETCH_ASSOC);
         $root = $this->sourceRoot ?? base_path();
         $cacheKey = 'tw-source-issues:'.hash('sha256', json_encode([$version, $root, $testToken]));
+
         return cache()->remember($cacheKey, 30, function () use ($root) {
             $rows = $this->query("WITH latest AS (
                 SELECT s.scope_snapshot->'reviews' AS reviews FROM translation_workbench_operations o
@@ -783,12 +820,12 @@ class GenerationEditor
                 JOIN translation_workbench_source_files s ON s.id=f.source_file_id AND s.path=file.key")->fetchAll(PDO::FETCH_ASSOC);
             $cases = array_column($rows, null, 'id');
             $writer = new SourceReplacementWriter($this->db, $root, $this->languageRoot ?? lang_path(),
-                app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class));
+                app(TranslationWorkbenchScanner::class));
             $published = $this->query(self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION)->fetchAll(PDO::FETCH_ASSOC);
             $assigned = array_column($this->verifiedAssignedOccurrences($published), null, 'id');
             $groups = [];
             foreach ($published as $row) {
-                if (!isset($assigned[$row['id']])) {
+                if (! isset($assigned[$row['id']])) {
                     $groups[$row['key_id']][] = (int) $row['id'];
                 }
             }
@@ -799,13 +836,19 @@ class GenerationEditor
                 } catch (RuntimeException $error) {
                     // A concurrent assignment can invalidate this group between reads.
                     $currentIds = $this->remainingSourceGroupIds($key);
-                    if ($ids === $currentIds) throw $error;
+                    if ($ids === $currentIds) {
+                        throw $error;
+                    }
                     $ids = $currentIds;
-                    if (!$ids) continue;
+                    if (! $ids) {
+                        continue;
+                    }
                     $preview = $writer->previewBatch($key, $ids);
                 }
                 foreach ($preview['items'] as $item) {
-                    if ($item['ready'] || $item['already_set']) continue;
+                    if ($item['ready'] || $item['already_set']) {
+                        continue;
+                    }
                     $cause = $item['blocking_finding'] ?? $item['scan_required'] ?? $item;
                     $id = $cause['finding'];
                     $cases[$id] ??= ['id' => $id, 'path' => $cause['path'], 'source_line' => $cause['line'],
@@ -813,19 +856,24 @@ class GenerationEditor
                         'reason' => null];
                     $cases[$id]['affected'][$item['finding']] = (int) $key;
                     $cases[$id]['blocker'] = $item['blocker'];
-                    if (isset($item['pending_run'])) $cases[$id]['pending_run'] = $item['pending_run'];
+                    if (isset($item['pending_run'])) {
+                        $cases[$id]['pending_run'] = $item['pending_run'];
+                    }
                 }
             }
             // List blocking cases first, with a stable order across pages.
             usort($cases, static fn ($a, $b) => [empty($a['affected']), $a['path'], $a['source_line'], $a['id']]
                 <=> [empty($b['affected']), $b['path'], $b['source_line'], $b['id']]);
+
             return $cases;
         });
     }
 
     public function describeSourceIssueRows(array $cases): array
     {
-        if (!$cases) return [];
+        if (! $cases) {
+            return [];
+        }
         $ids = array_column($cases, 'id');
         $marks = implode(',', array_fill(0, count($ids), '?'));
         $rows = $this->query("SELECT f.id,f.source_file_id,l.key_id,s.path,f.source_line,f.source_column,f.raw_expression,f.raw_source_code_literal,f.raw_literal
@@ -851,7 +899,9 @@ class GenerationEditor
                 }
                 $targets[] = ['id' => $id, 'file' => $finding['source_file_id'], 'line' => $position['line'], 'col' => $position['column']];
             }
-            if (count($check['positions']) > 1) $counts['ambiguous'] = count($check['positions']);
+            if (count($check['positions']) > 1) {
+                $counts['ambiguous'] = count($check['positions']);
+            }
             if (in_array($check['state'], ['expression_missing', 'source_unavailable', 'source_changed'], true)) {
                 $counts[$check['state']] = 1;
             }
@@ -891,6 +941,7 @@ class GenerationEditor
                 $cases[$index]['reason'] = 'covered';
             }
         }
+
         return $cases;
     }
 
@@ -924,10 +975,12 @@ class GenerationEditor
     }
 
     /** Read completed source-position work from the decisions and scan receipts. */
-    public function resolvedSourceIssues(): array
+    public function resolvedSourceIssues(bool $recentManualOnly = false): array
     {
         return $this->query(<<<'SQL'
-            WITH prior_issues AS (
+            WITH options AS (
+                SELECT ?::boolean AS recent_manual_only
+            ), prior_issues AS (
                 SELECT p.id::bigint AS finding, max(o.completed_at) AS observed_at
                 FROM translation_workbench_operations o
                 JOIN translation_workbench_scan_runs s USING (id)
@@ -936,6 +989,7 @@ class GenerationEditor
                 ) AS file
                 CROSS JOIN LATERAL jsonb_array_elements_text(file.value->'preserved') AS p(id)
                 WHERE o.kind='complete_rescan' AND o.completed_at IS NOT NULL
+                    AND NOT (SELECT recent_manual_only FROM options)
                 GROUP BY p.id
             ), resolutions AS (
                 SELECT COALESCE(e.details->>'finding', e.details->'successors'->0->>'predecessor')::bigint AS finding,
@@ -946,6 +1000,12 @@ class GenerationEditor
                 JOIN translation_workbench_operations o ON o.id=e.operation_id
                 WHERE o.kind='source_position_decision' AND o.completed_at IS NOT NULL
                     AND e.event_type IN ('source_movement_reconciled', 'source_removal_confirmed', 'duplicate_source_capture_archived')
+                    AND (NOT (SELECT recent_manual_only FROM options) OR o.completed_at > COALESCE((
+                        SELECT max(scan.completed_at)
+                        FROM translation_workbench_operations scan
+                        JOIN translation_workbench_scan_runs s ON s.id=scan.id
+                        WHERE scan.kind='complete_rescan' AND s.status='completed'
+                    ), '-infinity'))
                 UNION ALL
                 SELECT (m.value->>'predecessor')::bigint, (m.value->>'successor')::bigint,
                     'complete_rescan', o.completed_at, NULL
@@ -953,6 +1013,7 @@ class GenerationEditor
                 CROSS JOIN LATERAL jsonb_array_elements(o.result->'moved') AS m
                 LEFT JOIN prior_issues p ON p.finding=(m.value->>'predecessor')::bigint
                 WHERE o.kind='complete_rescan' AND o.completed_at IS NOT NULL
+                    AND NOT (SELECT recent_manual_only FROM options)
                     AND (p.observed_at < o.completed_at OR m.value->'evidence'->>'method'='historical_blade_accordion')
                 UNION ALL
                 SELECT p.finding, NULL, 'complete_rescan', o.completed_at, NULL
@@ -983,7 +1044,7 @@ class GenerationEditor
                 ORDER BY valid_from DESC,id DESC LIMIT 1
             ) assignment ON true
             ORDER BY r.resolved_at DESC,f.id DESC
-            SQL)->fetchAll(PDO::FETCH_ASSOC);
+            SQL, [$recentManualOnly ? 'true' : 'false'])->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function workflowQueueCounts(): array
@@ -1097,14 +1158,14 @@ class GenerationEditor
 
     public function tabCounts(string $target, ?int $actor, string $testToken): array
     {
-        $version = $this->db->query("SELECT current_database(), current_schema(),
+        $version = $this->db->query('SELECT current_database(), current_schema(),
             (SELECT max(id) FROM translation_workbench_events) AS event,
             (SELECT id FROM translation_workbench_operations ORDER BY completed_at DESC,id DESC LIMIT 1) AS operation
-        ")->fetch(PDO::FETCH_ASSOC);
+        ')->fetch(PDO::FETCH_ASSOC);
         $key = 'tw-tab-counts-v3:'.hash('sha256', json_encode([$version, $this->sourceRoot ?? base_path(), $testToken, $target, $actor]));
         $counts = cache()->remember($key, 30, function () use ($target, $actor, $testToken) {
             $publishedSources = self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION;
-            $completion = $this->sourceCompletion($publishedSources, [], $target);
+            $completion = $this->sourceCompletion($publishedSources, [], $target, compactConfirmations: true);
             $complete = count($completion['finished']);
             $awaitingScan = count($completion['verified']) - count($completion['confirmed']);
             $active = (int) $this->db->query("SELECT count(*) FROM translation_workbench_findings WHERE status='active'")->fetchColumn();
@@ -1118,13 +1179,14 @@ class GenerationEditor
             ];
             $counts['published'] = (int) $this->db->query('SELECT count(*) FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') eligible')->fetchColumn();
             try {
-                $service = app(\Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions::class);
+                $service = app(GenerationCaseDecisions::class);
                 $snapshot = $service->snapshot();
                 $counts['source-usage'] = count(array_diff_key($snapshot['cases'], $service->decisions($service->connection($snapshot))));
             } catch (\Throwable $error) {
                 report($error);
                 $counts['source-usage'] = null;
             }
+
             return $counts;
         });
 
@@ -1161,6 +1223,7 @@ class GenerationEditor
         $publications = $this->query('SELECT published.* FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.
             ") published JOIN translation_workbench_publication_runs p ON p.id=published.run WHERE published.key_id=? AND p.plan::jsonb->>'directory'=?",
             [$key, realpath($root) ?: $root])->fetchAll(PDO::FETCH_ASSOC);
+
         return (new TranslationFileOverview)->inspect($root, $name, $locales,
             array_values($this->savedLanguageVariants($key, $locales)), $publications);
     }
@@ -1174,6 +1237,7 @@ class GenerationEditor
         $rows = $this->query("SELECT s.locale,r.id,r.value FROM translation_workbench_value_slots s
             JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id
             WHERE s.key_id=? AND s.kind='scalar' AND s.locale IN ($marks)", [$key, ...$locales])->fetchAll(PDO::FETCH_ASSOC);
+
         return array_column($rows, null, 'locale');
     }
 
@@ -1205,7 +1269,7 @@ class GenerationEditor
             if (! $forSourceReplacement && $row['assignment_reason'] === null && $row['link_id'] !== null && $row['predecessor_id'] !== null) {
                 $row['assignment_reason'] = $this->inheritedAssignmentReason((int) $row['link_id']);
             }
-            $revision = $this->query("SELECT r.* FROM translation_workbench_value_slots s JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id WHERE s.key_id=? AND s.locale=? AND s.kind='scalar'", [$row['key_id'], $locale])->fetch(PDO::FETCH_ASSOC) ?: null;
+            $revision = $this->scalarRevision(isset($row['key_id']) ? (int) $row['key_id'] : null, $locale);
             $review = $this->findingRevisionReview($revision);
             if ($forSourceReplacement) {
                 $this->db->commit();
@@ -1213,35 +1277,13 @@ class GenerationEditor
                 return ['finding' => $row, 'revision' => $revision, 'review' => $review];
             }
 
-            $published = $this->query("SELECT e.value,e.path,s.sha256 FROM published_value_evidence e JOIN published_value_sources s USING(baseline_hash,path,locale) WHERE e.key_id=? AND e.locale=? AND e.state='linked' AND e.full_name=?", [$row['key_id'], $locale, $row['full_name']])->fetchAll(PDO::FETCH_ASSOC);
-            foreach ($published as &$evidence) {
-                $evidence['current'] = ! str_starts_with($evidence['path'], '/') && ! in_array('..', explode('/', $evidence['path']), true)
-                    && @hash_file('sha256', ($this->sourceRoot ?? base_path()).'/'.$evidence['path']) === $evidence['sha256'];
-            }
-            unset($evidence);
-            $sourceRevision = $locale === 'en' ? $revision : ($this->query("SELECT r.id,r.value FROM translation_workbench_value_slots s JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id WHERE s.key_id=? AND s.locale='en' AND s.kind='scalar'", [$row['key_id']])->fetch(PDO::FETCH_ASSOC) ?: null);
-            $fileValue = null;
-            $sourceFileValue = null;
-            if (($revision === null || $sourceRevision === null) && $row['key_id'] && ($row['namespace'] ?? '') === ''
-                && preg_match('/^[a-z0-9_-]+\.[a-zA-Z0-9_.-]+$/D', $row['full_name'])) {
-                foreach ($this->translationFiles((int) $row['key_id'], $row['full_name'], array_unique([$locale, 'en'])) as $file) {
-                    if (array_key_exists('value', $file)) {
-                        if ($file['locale'] === $locale && $revision === null) $fileValue = $file;
-                        if ($file['locale'] === 'en') $sourceFileValue = $file['value'];
-                    }
-                }
-            }
-            $sourceText = $sourceRevision['value'] ?? $sourceFileValue;
-            if ($sourceText === null) {
-                $sourceEvidence = $this->query("SELECT e.value,e.path,s.sha256 FROM published_value_evidence e JOIN published_value_sources s USING(baseline_hash,path,locale) WHERE e.key_id=? AND e.locale='en' AND e.state='linked' AND e.full_name=?", [$row['key_id'], $row['full_name']])->fetchAll(PDO::FETCH_ASSOC);
-                if (count($sourceEvidence) === 1) {
-                    $e = $sourceEvidence[0];
-                    if (! str_starts_with($e['path'], '/') && ! in_array('..', explode('/', $e['path']), true)
-                        && @hash_file('sha256', ($this->sourceRoot ?? base_path()).'/'.$e['path']) === $e['sha256']) {
-                        $sourceText = $e['value'];
-                    }
-                }
-            }
+            $values = $this->translationEditorValues(
+                isset($row['key_id']) ? (int) $row['key_id'] : null,
+                $row['full_name'],
+                $row['namespace'],
+                $locale,
+                $revision,
+            );
 
             $usageCount = (int) $this->query('SELECT count(*) FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL', [$row['key_id']])->fetchColumn();
             $successor = $this->query('SELECT id FROM translation_workbench_findings WHERE predecessor_id=?', [$finding])->fetchColumn();
@@ -1249,24 +1291,240 @@ class GenerationEditor
             $publication = $this->query('SELECT p.id,p.state FROM translation_workbench_publication_runs p JOIN translation_workbench_operations o ON o.id=p.id WHERE p.plan::jsonb @> ?::jsonb ORDER BY o.completed_at DESC LIMIT 1', [json_encode(['contexts' => [['context' => ['key_id' => $row['key_id'], 'locale' => $locale]]]], JSON_THROW_ON_ERROR)])->fetch(PDO::FETCH_ASSOC) ?: null;
             $this->db->commit();
 
-            return ['finding' => $row, 'sourceText' => $sourceText, 'sourceRevision' => $sourceRevision['id'] ?? null, 'revision' => $revision, 'fileValue' => $fileValue, 'published' => $published, 'usageCount' => $usageCount, 'successor' => $successor ?: null, 'history' => $history, 'review' => $review, 'publication' => $publication];
+            return ['finding' => $row, ...$values, 'revision' => $revision, 'usageCount' => $usageCount, 'successor' => $successor ?: null, 'history' => $history, 'review' => $review, 'publication' => $publication];
         } catch (\Throwable $error) {
             $this->db->rollBack();
             throw $error;
         }
     }
 
-    public function linkedFindings(int $key, int $page, int $perPage): LengthAwarePaginator
+    private function scalarRevision(?int $key, string $locale): ?array
+    {
+        if ($key === null) {
+            return null;
+        }
+
+        return $this->query("SELECT r.* FROM translation_workbench_value_slots s JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id WHERE s.key_id=? AND s.locale=? AND s.kind='scalar'", [$key, $locale])->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    private function translationEditorValues(?int $key, ?string $name, ?string $namespace, string $locale, ?array $revision): array
+    {
+        if ($name === null) {
+            return ['sourceText' => null, 'sourceRevision' => null, 'fileValue' => null, 'published' => []];
+        }
+
+        $published = $this->query("SELECT e.value,e.path,s.sha256 FROM published_value_evidence e JOIN published_value_sources s USING(baseline_hash,path,locale) WHERE e.key_id=? AND e.locale=? AND e.state='linked' AND e.full_name=?", [$key, $locale, $name])->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($published as &$evidence) {
+            $evidence['current'] = ! str_starts_with($evidence['path'], '/') && ! in_array('..', explode('/', $evidence['path']), true)
+                && @hash_file('sha256', ($this->sourceRoot ?? base_path()).'/'.$evidence['path']) === $evidence['sha256'];
+        }
+        unset($evidence);
+        $sourceRevision = $locale === 'en' ? $revision : $this->scalarRevision($key, 'en');
+        $fileValue = null;
+        $sourceFileValue = null;
+        if (($revision === null || $sourceRevision === null) && ($namespace ?? '') === ''
+            && preg_match('/^[a-z0-9_-]+\.[a-zA-Z0-9_.-]+$/D', $name)) {
+            foreach ($this->translationFiles((int) $key, $name, array_unique([$locale, 'en'])) as $file) {
+                if (array_key_exists('value', $file)) {
+                    if ($file['locale'] === $locale && $revision === null) {
+                        $fileValue = $file;
+                    }
+                    if ($file['locale'] === 'en') {
+                        $sourceFileValue = $file['value'];
+                    }
+                }
+            }
+        }
+        $sourceText = $sourceRevision['value'] ?? $sourceFileValue;
+        if ($key !== null && $sourceText === null) {
+            $sourceEvidence = $this->query("SELECT e.value,e.path,s.sha256 FROM published_value_evidence e JOIN published_value_sources s USING(baseline_hash,path,locale) WHERE e.key_id=? AND e.locale='en' AND e.state='linked' AND e.full_name=?", [$key, $name])->fetchAll(PDO::FETCH_ASSOC);
+            if (count($sourceEvidence) === 1) {
+                $e = $sourceEvidence[0];
+                if (! str_starts_with($e['path'], '/') && ! in_array('..', explode('/', $e['path']), true)
+                    && @hash_file('sha256', ($this->sourceRoot ?? base_path()).'/'.$e['path']) === $e['sha256']) {
+                    $sourceText = $e['value'];
+                }
+            }
+        }
+
+        return ['sourceText' => $sourceText, 'sourceRevision' => $sourceRevision['id'] ?? null, 'fileValue' => $fileValue, 'published' => $published];
+    }
+
+    private function openShortTrackSource(int $finding): ?string
+    {
+        $row = $this->query("SELECT COALESCE(f.raw_literal,f.suggested_literal) AS source
+            FROM translation_workbench_findings f
+            WHERE f.id=? AND f.status='active' AND NOT EXISTS (
+                SELECT 1 FROM translation_workbench_key_findings l WHERE l.finding_id=f.id AND l.valid_to IS NULL
+            )", [$finding])->fetch(PDO::FETCH_ASSOC);
+
+        return $row['source'] ?? null;
+    }
+
+    public function shortTrackFindingIsOpen(int $finding): bool
+    {
+        return $this->openShortTrackSource($finding) !== null;
+    }
+
+    private const SHORT_TRACK_CANDIDATES = " WHERE f.id<>? AND f.status='active' AND l.id IS NULL
+        AND COALESCE(f.raw_literal,f.suggested_literal)=?";
+
+    private const SHORT_TRACK_FINDING_FIELDS = 'SELECT f.id,s.path,f.source_line,f.source_column';
+
+    public function shortTrackCandidates(int $finding, int $page): LengthAwarePaginator
+    {
+        $source = $this->openShortTrackSource($finding);
+        $perPage = 25;
+        $rows = [];
+        $count = 0;
+        if ($source !== null && trim($source) !== '') {
+            $from = self::FINDINGS.self::SHORT_TRACK_CANDIDATES;
+            $count = (int) $this->query('SELECT count(*)'.$from, [$finding, $source])->fetchColumn();
+            $page = max(1, min($page, (int) ceil($count / $perPage)));
+            $rows = $this->query(self::SHORT_TRACK_FINDING_FIELDS.',f.raw_expression'.$from.' ORDER BY f.id LIMIT ? OFFSET ?',
+                [$finding, $source, $perPage, ($page - 1) * $perPage])->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => 'shortTrackCandidatesPage']);
+    }
+
+    public function shortTrackCandidateIds(int $finding): array
+    {
+        $source = $this->openShortTrackSource($finding);
+        if ($source === null || trim($source) === '') {
+            return [];
+        }
+
+        return array_map('strval', $this->query(
+            'SELECT f.id'.self::FINDINGS.self::SHORT_TRACK_CANDIDATES.' ORDER BY f.id',
+            [$finding, $source],
+        )->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    public function shortTrackFindingSelection(int $finding, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $source = $this->openShortTrackSource($finding);
+        $rows = $source === null || trim($source) === '' ? [] : $this->query(
+            self::SHORT_TRACK_FINDING_FIELDS.self::FINDINGS.self::SHORT_TRACK_CANDIDATES.
+            ' AND f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb)) ORDER BY f.id',
+            [$finding, $source, json_encode($ids, JSON_THROW_ON_ERROR)],
+        )->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows) !== count($ids)) {
+            throw new RuntimeException(__('Select open findings with the same captured source text.'));
+        }
+
+        return $rows;
+    }
+
+    public function shortTrackPreview(int $finding, ?int $key, string $name, string $locale): array
+    {
+        $captured = $this->openShortTrackSource($finding);
+        if ($captured === null) {
+            throw new RuntimeException(__('translation-workbench.short-track.short_track_requires_an_active_unassigned_finding_with_captured_source_text'));
+        }
+
+        return $this->shortTrackTranslationContext($finding, $captured, $key, $name, $locale);
+    }
+
+    private function shortTrackTranslationContext(int $finding, string $captured, ?int $key, string $name, string $locale): array
+    {
+        if ($key !== null && ! $this->query("SELECT 1 FROM translation_workbench_key_names WHERE key_id=? AND namespace='' AND full_name=? AND valid_to IS NULL", [$key, $name])->fetchColumn()) {
+            throw new RuntimeException(__('The selected translation key changed. Choose the key again.'));
+        }
+
+        $revision = $this->scalarRevision($key, $locale);
+        $values = $this->translationEditorValues($key, $name, '', $locale, $revision);
+        $published = array_values(array_filter($values['published'], static fn (array $evidence) => $evidence['current']));
+        $target = $revision['value'] ?? $values['fileValue']['value'] ?? null;
+        if ($target === null && count($published) > 1) {
+            throw new RuntimeException(__('Multiple published values are available for this translation. Review them in the finding editor.'));
+        }
+        $target ??= $published[0]['value'] ?? null;
+        $others = $key === null ? 0 : (int) $this->query("SELECT count(*) FROM translation_workbench_key_findings l JOIN translation_workbench_findings f ON f.id=l.finding_id WHERE l.key_id=? AND l.valid_to IS NULL AND f.status='active' AND f.id<>?", [$key, $finding])->fetchColumn();
+
+        return [
+            'source' => (string) ($values['sourceText'] ?? $captured),
+            'sourceRevision' => isset($values['sourceRevision']) ? (int) $values['sourceRevision'] : null,
+            'target' => $target === null ? null : (string) $target,
+            'targetRevision' => isset($revision['id']) ? (int) $revision['id'] : null,
+            'otherFindings' => $others,
+        ];
+    }
+
+    public static function shortTrackAdditionalAssignmentReason(): string
+    {
+        return __('Initial assigning of shared / ui translations translation key for shared / ui candidates.', locale: 'en');
+    }
+
+    public function saveShortTrack(string $operation, int $finding, array $selection, string $locale, array $preview, ?string $value, int $actor, ?string $reason, ?string $reasonLocale, array $additionalFindings = []): array
+    {
+        return (new BaselineOperation($this->db))->run($operation, 'short_track',
+            [$finding, $selection, $locale, $preview, $value, $actor, $reason, $reasonLocale, $additionalFindings],
+            function () use ($operation, $finding, $selection, $locale, $preview, $value, $actor, $reason, $reasonLocale, $additionalFindings) {
+                $additionalIds = array_map('intval', array_column($additionalFindings, 'id'));
+                $ids = array_unique([$finding, ...$additionalIds]);
+                sort($ids, SORT_NUMERIC);
+                foreach ($ids as $id) {
+                    $this->activeLink($id, null);
+                }
+                if ($this->shortTrackFindingSelection($finding, $additionalIds) !== $additionalFindings) {
+                    throw new RuntimeException(__('The reviewed findings changed. Review the selection again.'));
+                }
+                $captured = $this->openShortTrackSource($finding);
+                if ($captured === null) {
+                    throw new RuntimeException(__('translation-workbench.short-track.short_track_requires_an_active_unassigned_finding_with_captured_source_text'));
+                }
+
+                $key = $selection['key'];
+                $name = $selection['name'];
+                $assignment = $this->assign($finding, (int) $key, null, $actor, $selection['reason'], $key === null ? $name : null, $selection['reason_locale']);
+
+                if ($this->shortTrackTranslationContext($finding, $captured, $assignment['key'], $name, $locale) !== $preview) {
+                    throw new RuntimeException(__('The source text, translation or linked findings changed. Review the current values before saving.'));
+                }
+
+                $additionalReason = self::shortTrackAdditionalAssignmentReason();
+                foreach ($additionalIds as $index => $id) {
+                    $this->writeKeyAssignment($id, $assignment['key'], null, $operation, $actor, $additionalReason,
+                        eventIndex: $index, reasonLocale: 'en');
+                }
+
+                if ($key === null) {
+                    if ($value === null || $reason === null) {
+                        throw new RuntimeException(__('Enter a translation draft and reason for the new key.'));
+                    }
+
+                    $drafts = [
+                        'en' => ['value' => $preview['source'], 'revision' => $preview['sourceRevision']],
+                        $locale => ['value' => $value, 'revision' => $preview['targetRevision']],
+                    ];
+                    $this->saveDrafts($finding, $assignment['key'], $assignment['link'], $drafts, $actor, $reason, $reasonLocale);
+                }
+
+                return $assignment;
+            });
+    }
+
+    public function linkedFindings(int $key, int $page, int $perPage, string $pageName = 'linkedFindingsPage', bool $activeOnly = false): LengthAwarePaginator
     {
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
-        $count = (int) $this->query('SELECT count(*) FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL', [$key])->fetchColumn();
+        $from = ' FROM translation_workbench_key_findings l
+            JOIN translation_workbench_findings f ON f.id=l.finding_id
+            WHERE l.key_id=? AND l.valid_to IS NULL'.($activeOnly ? " AND f.status='active'" : '');
+        $count = (int) $this->query('SELECT count(*)'.$from, [$key])->fetchColumn();
         $page = max(1, min($page, (int) ceil($count / $perPage)));
+        $active = $activeOnly ? " AND f.status='active'" : '';
         $rows = $this->query('SELECT f.id,f.status,s.path,f.source_line FROM translation_workbench_key_findings l
             JOIN translation_workbench_findings f ON f.id=l.finding_id JOIN translation_workbench_source_files s ON s.id=f.source_file_id
-            WHERE l.key_id=? AND l.valid_to IS NULL ORDER BY f.id LIMIT ? OFFSET ?',
+            WHERE l.key_id=? AND l.valid_to IS NULL'.$active.' ORDER BY f.id LIMIT ? OFFSET ?',
             [$key, $perPage, ($page - 1) * $perPage])->fetchAll(PDO::FETCH_ASSOC);
 
-        return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => 'linkedFindingsPage']);
+        return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => $pageName]);
     }
 
     /** Read current-generation history without resolving a legacy timeline-chain ID. */
@@ -1394,6 +1652,7 @@ class GenerationEditor
                     AND count(DISTINCT plan::jsonb->>'reasonLocale') = 1
                 THEN min(plan::jsonb->>'reasonLocale') ELSE NULL END AS locale
                 FROM translation_workbench_publication_runs GROUP BY plan::jsonb->>'reason'")->fetchAll(PDO::FETCH_ASSOC);
+
             return array_column($rows, 'locale', 'reason');
         }
         $types = match ($kind) {
@@ -1415,7 +1674,7 @@ class GenerationEditor
 
     private function validateReasonLocale(?string $locale): void
     {
-        if ($locale !== null && !preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D', $locale)) {
+        if ($locale !== null && ! preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*$/D', $locale)) {
             throw new RuntimeException('Invalid reason language.');
         }
     }
@@ -1471,6 +1730,7 @@ class GenerationEditor
             $manualReviewOnly = "AND (event_type <> 'revision_approved' OR trim(reason) !~ ?)";
             $types[] = '^Automatically approved saved revision \(automatic workflow [[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}, key #[0-9]+\)\.$';
         }
+
         return $this->query("SELECT reason FROM translation_workbench_events WHERE event_type IN ($marks)
             AND length(trim(reason)) BETWEEN 3 AND 2000 $manualReviewOnly
             GROUP BY reason ORDER BY max(id) DESC LIMIT 100", $types)->fetchAll(PDO::FETCH_COLUMN);
@@ -1480,7 +1740,7 @@ class GenerationEditor
     {
         return $this->query(
             "SELECT reason FROM translation_workbench_events WHERE event_type IN ('key_assigned', 'key_created_and_assigned') AND length(trim(reason)) BETWEEN 3 AND 2000 GROUP BY reason ORDER BY max(id) DESC LIMIT 100"
-        )->fetchAll(\PDO::FETCH_COLUMN);
+        )->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public function sharedAssignmentReason(int $finding): ?string
@@ -1580,6 +1840,7 @@ class GenerationEditor
                     throw new RuntimeException('Unknown key.');
                 }
             }
+
             return $this->writeKeyAssignment($finding, $key, $link, $operation, $actor, $reason, $newName !== null, reasonLocale: $reasonLocale);
         });
     }
@@ -1612,7 +1873,7 @@ class GenerationEditor
         foreach ($rows as $row) {
             $sameKey = (int) $row['key_id'] === (int) $source['key_id'];
             $sameLiteral = trim((string) $source['literal']) !== '' && $row['literal'] === $source['literal'];
-            if ($row['status'] !== 'active' || (!$sameKey && !$sameLiteral)) {
+            if ($row['status'] !== 'active' || (! $sameKey && ! $sameLiteral)) {
                 throw new RuntimeException('Select active findings with matching captured text or the same assigned key.');
             }
         }
@@ -1675,16 +1936,17 @@ class GenerationEditor
 
     public function remainingSourceGroupIds(int $key): array
     {
-        $rows = $this->query("SELECT f.id,f.status,s.path,f.source_line,f.source_column,f.raw_expression,
-            f.raw_source_code_literal,l.key_id,l.id AS link_id,n.namespace,n.full_name".self::FINDINGS.
+        $rows = $this->query('SELECT f.id,f.status,s.path,f.source_line,f.source_column,f.raw_expression,
+            f.raw_source_code_literal,l.key_id,l.id AS link_id,n.namespace,n.full_name'.self::FINDINGS.
             " WHERE f.status='active' AND l.key_id=? ORDER BY f.id", [$key])->fetchAll(PDO::FETCH_ASSOC);
         $applied = $this->verifiedAssignedOccurrences($rows);
+
         return array_values(array_diff(array_map('intval', array_column($rows, 'id')), array_column($applied, 'id')));
     }
 
     public function checkSourceReplacementGroup(int $key, array $expectedIds): array
     {
-        $sql = "SELECT f.id,f.raw_expression,f.source_line,f.source_column,s.path,l.id AS link_id".
+        $sql = 'SELECT f.id,f.raw_expression,f.source_line,f.source_column,s.path,l.id AS link_id'.
             self::FINDINGS." WHERE f.status='active' AND l.key_id=? ORDER BY f.id";
         $rows = $this->query($sql, [$key])->fetchAll(PDO::FETCH_ASSOC);
         $ids = $this->remainingSourceGroupIds($key);
@@ -1697,6 +1959,7 @@ class GenerationEditor
         if ($this->query($sql, [$key])->fetchAll(PDO::FETCH_ASSOC) !== $rows) {
             throw new RuntimeException('The findings or assignments changed during inspection. Release the selection and check again.');
         }
+
         return ['checked_at' => now()->toIso8601String(), 'total' => count($results),
             'confirmed' => count(array_filter($results, fn ($row) => $row['state'] === 'position_confirmed')),
             'attention' => array_values(array_filter($results, fn ($row) => $row['state'] !== 'position_confirmed'))];
@@ -1704,7 +1967,7 @@ class GenerationEditor
 
     public function sourceReplacementComparison(int $finding, ?int $key): array
     {
-        $row = $this->query("SELECT f.id,f.suggested_key,f.raw_expression,f.raw_source_code_literal,f.raw_literal,f.source_line,f.source_column,s.path,l.key_id,n.full_name,scan.created_at AS captured_at".
+        $row = $this->query('SELECT f.id,f.suggested_key,f.raw_expression,f.raw_source_code_literal,f.raw_literal,f.source_line,f.source_column,s.path,l.key_id,n.full_name,scan.created_at AS captured_at'.
             self::FINDINGS." JOIN translation_workbench_scan_runs scan ON scan.id=f.captured_scan_id WHERE f.id=? AND f.status='active'".($key === null ? '' : ' AND l.key_id=?'), $key === null ? [$finding] : [$finding, $key])->fetch(PDO::FETCH_ASSOC);
         if (! $row) {
             throw new RuntimeException('The finding or its key assignment changed. Release the selection and check again.');
@@ -1749,7 +2012,8 @@ class GenerationEditor
             return [];
         }
         $languageEvidence ??= (new GenerationDatabase)->languageEvidence($this->db);
-        $scanner = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
+        $scanner = app(TranslationWorkbenchScanner::class);
+
         return (new CompleteRescanWriter($this->db, $scanner))->previewFile($path, $sourceHash, $languageEvidence);
     }
 
@@ -1770,21 +2034,23 @@ class GenerationEditor
         if ($link === false) {
             throw new RuntimeException('The finding assignment changed. Reopen the preview.');
         }
+
         return $this->sourcePreview($finding, $key, (int) $link, 'en');
     }
 
     public function sourceReplacementGroup(int $finding): array
     {
-        $row = $this->query("SELECT l.key_id,n.full_name".self::FINDINGS.
+        $row = $this->query('SELECT l.key_id,n.full_name'.self::FINDINGS.
             " WHERE f.id=? AND f.status='active' AND EXISTS (SELECT 1 FROM (".PublishedWorklist::CURRENT_PUBLICATIONS.
-            ") published WHERE published.key_id=l.key_id)", [$finding])->fetch(PDO::FETCH_ASSOC);
+            ') published WHERE published.key_id=l.key_id)', [$finding])->fetch(PDO::FETCH_ASSOC);
         if (! $row) {
             throw new RuntimeException('This finding is no longer an active source replacement candidate. Refresh the list.');
         }
         $ids = $this->remainingSourceGroupIds((int) $row['key_id']);
-        if (!in_array($finding, $ids, true)) {
+        if (! in_array($finding, $ids, true)) {
             throw new RuntimeException('The assigned key is already in the source at this position.');
         }
+
         return ['key_id' => (int) $row['key_id'], 'full_name' => $row['full_name'], 'finding_ids' => $ids];
     }
 
@@ -1795,15 +2061,19 @@ class GenerationEditor
     }
 
     private const HAS_PUBLICATION = 'EXISTS (SELECT 1 FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') published WHERE published.key_id=l.key_id)';
+
     private const SOURCE_FIELDS = 'SELECT f.id,f.status,s.path,f.source_line,f.source_column,f.raw_expression,
             f.raw_source_code_literal,l.key_id,l.id AS link_id,n.namespace,n.full_name';
 
-    private function sourceCompletion(string $from, array $params, string $target): array
+    private function sourceCompletion(string $from, array $params, string $target, bool $compactConfirmations = false): array
     {
         $candidates = $this->query(self::SOURCE_FIELDS.$from." AND f.raw_source_code_literal=n.full_name AND n.namespace=''", $params)->fetchAll(PDO::FETCH_ASSOC);
         $verified = $this->verifiedAssignedOccurrences($candidates);
-        $confirmed = $this->scanConfirmedFindingIds($verified);
+        $confirmed = $verified && $compactConfirmations && WorkingGenerationSchema::hasFindingConfirmations($this->db)
+            ? $this->currentScanConfirmedFindingIds($verified)
+            : $this->scanConfirmedFindingIds($verified);
         $finished = $this->completedSourceFindings($candidates, $target, $confirmed);
+
         return compact('verified', 'confirmed', 'finished');
     }
 
@@ -1871,7 +2141,9 @@ class GenerationEditor
             array_push($params, $pattern, $pattern);
         }
         foreach (['f.id' => $findingId, 'l.key_id' => $keyId] as $column => $id) {
-            if (trim($id) === '') continue;
+            if (trim($id) === '') {
+                continue;
+            }
             $id = trim($id);
             if (! ctype_digit($id) || strlen($id) > 18) {
                 $where .= ' AND FALSE';
@@ -1892,6 +2164,7 @@ class GenerationEditor
         $rows = $this->query(self::SOURCE_FIELDS.$from.' ORDER BY '.$order.' LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $params)->fetchAll(PDO::FETCH_ASSOC);
         if ($completed) {
             $rows = $this->withCompletedTranslations($rows, $translationCondition, $translationParams);
+
             return new LengthAwarePaginator($rows, $total, $perPage, $page, ['pageName' => 'completedPage']);
         }
 
@@ -1907,13 +2180,14 @@ class GenerationEditor
                 $row['check_detail'] = $hasCandidates
                     ? 'Run a scan to match the current occurrences with the active findings.'
                     : $occurrence['detail'];
+
                 continue;
             }
             try {
                 // This read-only table needs the English value and its approval, shared by all rows of a key.
                 // Prepare and apply still verify the live assignment and review independently.
                 $key = (int) $row['key_id'];
-                if (!isset($keyContexts[$key])) {
+                if (! isset($keyContexts[$key])) {
                     $revision = $this->query("SELECT r.id,r.value FROM translation_workbench_value_slots s
                         JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id
                         WHERE s.key_id=? AND s.locale='en' AND s.kind='scalar'", [$key])->fetch(PDO::FETCH_ASSOC);
@@ -1927,6 +2201,7 @@ class GenerationEditor
                 if ($preview['source_sha256'] !== $occurrence['sha256']) {
                     $row['check_state'] = 'source_changed';
                     $row['check_detail'] = 'The source file changed during inspection. Check it again.';
+
                     continue;
                 }
                 $row['check_state'] = $preview['already_set'] ? 'already_set' : ($preview['ready'] ? 'ready' : 'blocked');
@@ -1939,13 +2214,14 @@ class GenerationEditor
         unset($row);
         $confirmedIds = array_fill_keys($confirmed, true);
         foreach ($rows as &$item) {
-            $item['needs_scan'] = $item['check_state'] === 'already_set' && !isset($confirmedIds[$item['id']]);
+            $item['needs_scan'] = $item['check_state'] === 'already_set' && ! isset($confirmedIds[$item['id']]);
         }
         unset($item);
         $result = new SourceReplacementPage($this->withNestedFindings($rows), $total, $perPage, $page, ['pageName' => 'sourceReplacementPage']);
         $matchingTotal = $total + ($includeAwaitingScan ? 0 : count($waiting));
         $result->allAssigned = $matchingTotal > 0 && $matchingTotal === count($verified) - count($finished);
         $result->awaitingScan = count($waiting);
+
         return $result;
     }
 
@@ -1972,7 +2248,9 @@ class GenerationEditor
     private function completedSourceFindings(array $assigned, string $target, array $confirmed): array
     {
         $assigned = array_intersect_key(array_column($assigned, null, 'id'), array_flip($confirmed));
-        if (!$assigned) return [];
+        if (! $assigned) {
+            return [];
+        }
 
         // Shared members have the same revisions. Only published states can complete a key.
         $keys = array_column($assigned, null, 'key_id');
@@ -1989,8 +2267,10 @@ class GenerationEditor
         foreach ($keys as $key => $row) {
             $languages = array_column($states[$row['id']] ?? [], null, 'locale');
             $languages += $fileEvidence->languages($evidenceByKey[$key] ?? [], $this->languageRoot ?? lang_path());
-            if (!isset($languages['en'], $languages[$target])) continue;
-            if (!array_diff(array_column($languages, 'state'), ['published', 'existing_publication'])) {
+            if (! isset($languages['en'], $languages[$target])) {
+                continue;
+            }
+            if (! array_diff(array_column($languages, 'state'), ['published', 'existing_publication'])) {
                 $publishedKeys[$key] = true;
             }
         }
@@ -2040,6 +2320,7 @@ class GenerationEditor
         foreach ($files as $key => $file) {
             if (is_array($cached[$key] ?? null)) {
                 array_push($verified, ...$cached[$key]);
+
                 continue;
             }
 
@@ -2064,7 +2345,9 @@ class GenerationEditor
         // Group by file to reuse the content-checked source parser.
         usort($assigned, static fn ($a, $b) => strcmp($a['path'], $b['path']));
         foreach ($assigned as $row) {
-            if ($row['raw_source_code_literal'] !== $row['full_name'] || $row['namespace'] !== '') continue;
+            if ($row['raw_source_code_literal'] !== $row['full_name'] || $row['namespace'] !== '') {
+                continue;
+            }
             try {
                 $check = $source->inspect(['finding' => $row], 'en', $this->sourceRoot ?? base_path(), $this->languageRoot ?? lang_path());
                 if ($check['already_set']) {
@@ -2077,12 +2360,28 @@ class GenerationEditor
                 // An unavailable or changed source belongs in the replacement worklist.
             }
         }
+
         return $verified;
+    }
+
+    private function currentScanConfirmedFindingIds(array $verified): array
+    {
+        $confirmed = $this->query(<<<'SQL'
+            SELECT c.finding_id
+            FROM jsonb_to_recordset(?::jsonb) AS v(id bigint,hash text)
+            JOIN translation_workbench_finding_confirmations c ON c.finding_id=v.id AND c.source_sha256=v.hash
+            SQL, [json_encode($verified, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
+        $remaining = array_diff_key(array_column($verified, null, 'id'), array_fill_keys($confirmed, true));
+
+        // A reverted file can match an earlier confirmation of this occurrence.
+        return [...$confirmed, ...$this->scanConfirmedFindingIds(array_values($remaining))];
     }
 
     private function scanConfirmedFindingIds(array $verified): array
     {
-        if (!$verified) return [];
+        if (! $verified) {
+            return [];
+        }
 
         $remaining = array_column($verified, null, 'id');
         // Only runs that recorded a confirmation can contain evidence for these findings.
@@ -2115,13 +2414,16 @@ class GenerationEditor
             JOIN matching_files m ON m.path=v.path AND m.hash=v.hash
             JOIN translation_workbench_scan_findings sf ON sf.scan_run_id=m.scan_id AND sf.finding_id=v.id
             SQL,
-            [json_encode(array_values($remaining), JSON_THROW_ON_ERROR), json_encode($batch, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
+                [json_encode(array_values($remaining), JSON_THROW_ON_ERROR), json_encode($batch, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
             foreach ($ids as $id) {
                 $confirmed[$id] = true;
                 unset($remaining[$id]);
             }
-            if ($remaining === []) break;
+            if ($remaining === []) {
+                break;
+            }
         }
+
         return array_keys($confirmed);
     }
 
@@ -2151,6 +2453,7 @@ class GenerationEditor
             }
         }
         $operation = (string) Str::uuid();
+
         return (new BaselineOperation($this->db))->run($operation, 'save_translation_drafts',
             [$finding, $key, $link, $drafts, $actor, $reason, $reasonLocale], function () use ($operation, $finding, $key, $link, $drafts, $actor, $reason, $reasonLocale) {
                 $current = $this->activeLink($finding, $link);
@@ -2163,6 +2466,7 @@ class GenerationEditor
                 foreach ($drafts as $locale => $draft) {
                     $result[$locale] = $writer->save($operation, $key, $locale, $draft['value'], $draft['revision'], $actor, $reason, null, $eventIndex++, $reasonLocale);
                 }
+
                 return $result;
             });
     }

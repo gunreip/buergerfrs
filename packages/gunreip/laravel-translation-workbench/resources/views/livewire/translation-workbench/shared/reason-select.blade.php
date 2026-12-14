@@ -54,7 +54,7 @@
                     wire:click="openWorkflowReason({{ \Illuminate\Support\Js::from($reasonField) }}, reasonSearch)"
                     wire:target="openWorkflowReason"
                 >
-                    {{ __('Create a reason') }}
+                    {{ __('translation-workbench.reason.create_a_reason') }}
                 </flux:select.option.create>
                 @foreach ($this->workflowReasonOptions($reasonField) as $reasonOption)
                     <flux:select.option :value="$reasonOption">

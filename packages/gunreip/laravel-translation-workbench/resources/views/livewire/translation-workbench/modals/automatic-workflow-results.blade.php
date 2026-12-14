@@ -52,12 +52,12 @@
                                     size="sm"
                                     color="amber"
                                 >
-                                    {{ __('Blocked') }}
+                                    {{ __('translation-workbench.blocked.blocked') }}
                                     @isset($item['stage'])
                                         ·
                                         {{ match ($item['stage']) {
-                                            'review' => __('Review'),
-                                            'publication' => __('Publication'),
+                                            'review' => __('translation-workbench.tabs.review'),
+                                            'publication' => __('translation-workbench.tabs.publication'),
                                             'source' => __('translation-workbench.source.source_replacement'),
                                         } }}
                                     @endisset

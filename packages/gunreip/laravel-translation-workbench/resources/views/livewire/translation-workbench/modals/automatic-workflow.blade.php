@@ -13,7 +13,7 @@
             size="xl"
         >
             <flux:icon.diagram-flow-vertical class="inline size-8" />
-            {{ __('Automatic workflow') }}
+            {{ __('translation-workbench.workflow.automatic_workflow') }}
         </flux:heading>
         <flux:text>
             {{ __('This will automatically submit, approve and publish the listed saved revisions. It will then check the source replacement for each key.') }}
@@ -25,7 +25,7 @@
             icon="list"
         >
             <flux:callout.heading class="flex flex-wrap items-center gap-2">
-                {{ __('Automatic workflow') }}
+                {{ __('translation-workbench.workflow.automatic_workflow') }}
                 <flux:badge
                     color="sky"
                     size="sm"
@@ -55,19 +55,22 @@
                             />
                         @endif
                         @if (!empty($item['missing_draft_finding_id']))
-                            <flux:badge
-                                as="button"
-                                type="button"
-                                size="sm"
-                                color="amber"
-                                icon="pencil-square"
-                                class="cursor-pointer whitespace-normal text-start"
-                                wire:click="openAutomaticDraftFinding({{ (int) $item['key'] }})"
-                                wire:loading.attr="disabled"
-                                :aria-label="__('Open finding #:id', ['id' => $item['missing_draft_finding_id']]) . ' · ' . $item['error']"
-                            >
-                                {{ $item['error'] }}
-                            </flux:badge>
+                            <flux:field class="justify-start">
+                                <flux:badge
+                                    class="cursor-pointer whitespace-normal text-start"
+                                    type="button"
+                                    as="button"
+                                    size="sm"
+                                    color="amber"
+                                    icon="pencil-square"
+                                    wire:click="openAutomaticDraftFinding({{ (int) $item['key'] }})"
+                                    wire:loading.attr="disabled"
+                                    :aria-label="__('translation-workbench.blade-var-findings.open_finding_id', ['id' => $item['missing_draft_finding_id']]).
+                                    ' · '.$item['error']"
+                                >
+                                    {{ $item['error'] }}
+                                </flux:badge>
+                            </flux:field>
                         @elseif ($item['error'])
                             <flux:text color="amber">{{ $item['error'] }}</flux:text>
                         @elseif ($item['languages'])
@@ -114,7 +117,7 @@
                     variant="ghost"
                     icon="x"
                 >
-                    {{ __('Cancel') }}
+                    {{ __('translation-workbench.cancel.cancel') }}
                 </flux:button>
             </flux:modal.close>
             <flux:button.group>

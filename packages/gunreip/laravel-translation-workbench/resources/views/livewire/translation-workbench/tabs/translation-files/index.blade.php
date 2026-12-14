@@ -126,7 +126,7 @@
                 size="xl"
             >
                 <flux:icon.receipt-text class="size-8 shrink-0" />
-                {{ __('Translation file details') }}
+                {{ __('translation-workbench.translation.translation_file_details') }}
             </flux:heading>
 
             <flux:callout
@@ -147,7 +147,7 @@
             >
                 <flux:field>
                     <x-translation-workbench::ui.common.filter-label
-                        :heading="__('Translation key or text')"
+                        :heading="__('translation-workbench.translation.translation_key_or_text')"
                         :text="__(
                             'Search keys and translation texts in this file. A match in either column includes the entry. Use Match case or Whole word to narrow the results.',
                         )"
@@ -158,7 +158,7 @@
                         </flux:input.group.prefix>
                         <x-translation-workbench::ui.common.search-input
                             wire:model.live.debounce.300ms="translationFileKeySearch"
-                            :placeholder="__('Search translation keys or texts')"
+                            :placeholder="__('translation-workbench.translation.search_translation_keys_or_texts')"
                             :case-sensitive="$textSearchOptions['translationFileKeySearch']['case'] ?? false"
                             :whole-word="$textSearchOptions['translationFileKeySearch']['word'] ?? false"
                             case-action="toggleTextSearchOption('translationFileKeySearch', 'case')"
@@ -174,7 +174,7 @@
                         class="me-auto shrink-0"
                         icon="language"
                     >
-                        {{ __('Translation file details') }}
+                        {{ __('translation-workbench.translation.translation_file_details') }}
                     </flux:callout.heading>
                     @if ($canReviewEntries)
                         <flux:button.group>

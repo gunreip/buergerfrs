@@ -152,7 +152,7 @@
                             <flux:badge
                                 size="sm"
                                 color="amber"
-                            >{{ __('Ambiguous matches') }}</flux:badge>
+                            >{{ __('translation-workbench.ambiguous.ambiguous_matches') }}</flux:badge>
                         @endif
                     </div>
                     <flux:callout.text>

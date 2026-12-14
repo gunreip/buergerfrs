@@ -591,12 +591,12 @@
                                                 {{-- Review --}}
                                                 <flux:table.cell class="whitespace-normal">
                                                     <flux:callout.text>
-                                                        {{ $editing? match ($editing['approval']) {'approved' => __('Approved, not yet published by this preview'),'revoked' => __('Revoked'),'stale' => __('Review context changed'),default => __('Unreviewed')}: __('No review; file evidence is not an approval') }}
+                                                        {{ $editing? match ($editing['approval']) {'approved' => __('Approved, not yet published by this preview'),'revoked' => __('translation-workbench.revoked.revoked'),'stale' => __('Review context changed'),default => __('Unreviewed')}: __('No review; file evidence is not an approval') }}
                                                     </flux:callout.text>
                                                     @if ($editing && $editing['recorded_decision'])
                                                         <flux:callout.text>
                                                             {{ __('Recorded decision') }}:
-                                                            {{ $editing['recorded_decision'] === 'approved' ? __('Approved') : __('Revoked') }}
+                                                            {{ $editing['recorded_decision'] === 'approved' ? __('ui.labels.approved') : __('translation-workbench.revoked.revoked') }}
                                                         </flux:callout.text>
                                                     @endif
                                                 </flux:table.cell>

@@ -18,7 +18,7 @@
                 <flux:badge
                     class="shrink-0"
                     color="sky"
-                >{{ __('Shared key') }} · {{ $workflowStatus['shared']['shared'] }}</flux:badge>
+                >{{ __('translation-workbench.key.shared_key') }} · {{ $workflowStatus['shared']['shared'] }}</flux:badge>
             @elseif (($workflowStatus['shared']['candidates'] ?? 0) > 1)
                 <flux:badge
                     class="shrink-0"

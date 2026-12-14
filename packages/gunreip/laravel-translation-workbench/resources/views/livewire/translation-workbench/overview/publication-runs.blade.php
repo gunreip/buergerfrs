@@ -37,7 +37,7 @@
                                 {{-- Table Header Column Reason --}}
                                 <flux:table.column>
                                     <flux:callout.heading>
-                                        {{ __('Reason') }}
+                                        {{ __('ui.table.header.reason') }}
                                     </flux:callout.heading>
                                 </flux:table.column>
                                 {{-- Table Header Column Open --}}

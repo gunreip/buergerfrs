@@ -40,7 +40,7 @@
             <flux:field>
                 <flux:label>
                     <flux:callout.heading>
-                        {{ __('Reason for translation key assignment') }}
+                        {{ __('translation-workbench.translation.reason_for_translation_key_assignment') }}
                     </flux:callout.heading>
                 </flux:label>
                 <flux:textarea

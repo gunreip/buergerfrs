@@ -195,10 +195,10 @@
                                     color="fuchsia"
                                     icon="eye-slash"
                                 >
-                                    {{ __('No active usage recorded') }}
+                                    {{ __('translation-workbench.usage.no_active_usage_recorded') }}
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('No active usage recorded')"
+                                    :heading="__('translation-workbench.usage.no_active_usage_recorded')"
                                     :text="__(
                                         'The scan data contains no active findings or key assignments for this file. Check dynamic key usage and language fallbacks before removing it.',
                                     )"
@@ -212,9 +212,9 @@
                                     size="sm"
                                     color="red"
                                     icon="exclamation-triangle"
-                                >{{ __('File requires inspection') }}</flux:badge>
+                                >{{ __('translation-workbench.file.file_requires_inspection') }}</flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('File requires inspection')"
+                                    :heading="__('translation-workbench.file.file_requires_inspection')"
                                     :text="$file['error']"
                                 />
                             </flux:tooltip>
@@ -290,7 +290,7 @@
                                     size="sm"
                                     wire:click="reviewTranslationFileRemoval({{ \Illuminate\Support\Js::from($file['relative']) }})"
                                 >
-                                    {{ __('Review file removal') }}
+                                    {{ __('translation-workbench.file.review_file_removal') }}
                                 </flux:button>
                             </flux:button.group>
                         @elseif ($file['status'] === 'migration' && !$file['error'])
@@ -306,7 +306,7 @@
                                     size="sm"
                                     wire:click="showTranslationFileMigration({{ \Illuminate\Support\Js::from($file['relative']) }})"
                                 >
-                                    {{ __('Review migration') }}
+                                    {{ __('translation-workbench.review.review_migration') }}
                                 </flux:button>
                             </flux:button.group>
                         @endif

@@ -58,3 +58,38 @@
         @apply bg-white dark:bg-zinc-700;
     } */
 }
+
+/* The header and disclosure share the same tracks. The checkbox is a sibling
+   of the Flux button so selecting a key never toggles the disclosure. */
+.tw-candidate-grid {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1.2fr) 6rem 2rem;
+    align-items: center;
+    overflow-wrap: anywhere;
+}
+
+.tw-candidate-grid > button[data-flux-accordion-heading],
+.tw-candidate-grid > button[data-flux-accordion-heading] > span {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+}
+
+.tw-candidate-grid > button[data-flux-accordion-heading] > span {
+    grid-column-end: 4;
+}
+
+.tw-candidate-grid > button[data-flux-accordion-heading] > svg {
+    grid-column: 5;
+    margin-inline: 0;
+    justify-self: center;
+}
+
+.tw-candidate-grid > .tw-candidate-selection {
+    grid-area: 1 / 4;
+    justify-self: center;
+    z-index: 1;
+}

@@ -11,7 +11,8 @@
         clearable
         clear="none"
         filter="manual"
-        :placeholder="__('translation-workbench.translation.choose_a_translation_key')"
+        :data-direct-assignment-pattern="$directAssignmentKeyPattern ?? null"
+        :placeholder="$keySelectPlaceholder ?? __('translation-workbench.translation.choose_a_translation_key')"
         x-data="{
             optionsLoading: false,
             optionsRequest: 0,
@@ -32,10 +33,23 @@
                     options.replaceChildren(roots);
                 } else {
                     options.replaceChildren();
+                    if (searching && this.offerEnteredKey(search, options)) return;
                     if (!this.optionsLoading) {
                         options.append(this.$root.querySelector('[data-translation-key-hint]').content.cloneNode(true));
                     }
                 }
+            },
+            offerEnteredKey(search, options) {
+                const pattern = this.$root.dataset.directAssignmentPattern;
+                if (!pattern || search === this.$wire.assignmentKey || !new RegExp(pattern).test(search)) return false;
+                if (Array.from(options.querySelectorAll('ui-option')).some(option => option.getAttribute('value') === search)) return true;
+
+                const entry = this.$root.querySelector('[data-entered-translation-key]').content.cloneNode(true);
+                entry.querySelector('ui-option').setAttribute('value', search);
+                const label = entry.querySelector('[data-entered-key-label]');
+                label.textContent = label.textContent.replace(':key', search);
+                options.prepend(entry);
+                return true;
             },
             async loadOptions(search) {
                 if (!this.optionsLoading) return;
@@ -44,7 +58,9 @@
                 try {
                     const html = await this.$wire.searchAssignmentKeyOptions(search);
                     if (request === this.optionsRequest) {
-                        this.$root.querySelector('[data-translation-key-options]').innerHTML = html;
+                        const options = this.$root.querySelector('[data-translation-key-options]');
+                        options.innerHTML = html;
+                        this.offerEnteredKey(search.trim(), options);
                     }
                 } finally {
                     if (request === this.optionsRequest) this.optionsLoading = false;
@@ -74,9 +90,9 @@
                     class="min-w-0 flex-1 truncate text-start text-zinc-700 dark:text-zinc-300 data-flux-select-placeholder:text-zinc-400 dark:data-flux-select-placeholder:text-zinc-400"
                     x-bind:data-selected="$wire.assignmentKey !== '' ? '' : null"
                     x-bind:data-flux-select-placeholder="$wire.assignmentKey === '' ? '' : null"
-                    x-text="$wire.assignmentKey || @js(__('translation-workbench.translation.choose_a_translation_key'))"
+                    x-text="$wire.assignmentKey || @js($keySelectPlaceholder ?? __('translation-workbench.translation.choose_a_translation_key'))"
                 >
-                    {{ $assignmentKey !== '' ? $assignmentKey : __('translation-workbench.translation.choose_a_translation_key') }}
+                    {{ $assignmentKey !== '' ? $assignmentKey : ($keySelectPlaceholder ?? __('translation-workbench.translation.choose_a_translation_key')) }}
                 </span>
             </flux:select.button>
         </x-slot>
@@ -95,6 +111,13 @@
             <flux:select.option.empty class="hidden!" />
         </x-slot>
 
+        @if (isset($directAssignmentKeyPattern))
+            <template data-entered-translation-key>
+                <flux:select.option variant="listbox" value="">
+                    <span data-entered-key-label>{{ __('Use entered key: :key') }}</span>
+                </flux:select.option>
+            </template>
+        @endif
         {{-- Keep this action independent of Flux's automatic create suggestion. --}}
         <div>
             <flux:select.option.create
@@ -119,7 +142,7 @@
         </template>
         <template data-translation-key-hint>
             <p class="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400" role="status">
-                {{ __('translation-workbench.characters.type_at_least_two_characters_in_the_current_key_segment_to_search') }}
+                {{ $keySearchHint ?? __('translation-workbench.characters.type_at_least_two_characters_in_the_current_key_segment_to_search') }}
             </p>
         </template>
         <div wire:ignore data-translation-key-options></div>

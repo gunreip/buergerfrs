@@ -35,7 +35,7 @@
                 class="max-h-90 space-y-3 overflow-auto"
                 color="sky"
                 icon="package-minus"
-                heading="{{ __('Archive selected findings') }}"
+                heading="{{ __('translation-workbench.findings.archive_selected_findings') }}"
             >
                 @foreach ($sourceIssueArchivePreview as $entry)
                     @php($finding = $entry['finding'])
@@ -70,12 +70,22 @@
                 icon="square-check-big"
                 heading="{{ __('Confirm Decision') }}"
             >
-                <flux:checkbox
-                    wire:model.live="sourceIssueArchiveConfirmed"
-                    :invalid="$errors->has('sourceIssueArchiveConfirmed')"
-                    x-bind:disabled="!hasArchiveReason"
-                    :label="__('I checked that these occurrences were removed and did not move to another position or file.')"
-                />
+                <flux:field
+                    class="hover:cursor-pointer"
+                    variant="inline"
+                >
+                    <flux:checkbox
+                        wire:model.live="sourceIssueArchiveConfirmed"
+                        :invalid="$errors->has('sourceIssueArchiveConfirmed')"
+                        x-bind:disabled="!hasArchiveReason"
+                        {{-- :label="__('I checked that these occurrences were removed and did not move to another position or file.')" --}}
+                    />
+                    <flux:label>
+                        <flux:callout.text>
+                            {{ __('I checked that these occurrences were removed and did not move to another position or file.') }}
+                        </flux:callout.text>
+                    </flux:label>
+                </flux:field>
             </flux:callout>
 
             <div class="flex justify-end">
@@ -93,7 +103,7 @@
                         variant="danger"
                         wire:click="applySourceIssueArchive"
                         x-bind:disabled="!hasArchiveReason || !$wire.sourceIssueArchiveConfirmed"
-                    >{{ __('Archive selected findings') }}</flux:button>
+                    >{{ __('translation-workbench.findings.archive_selected_findings') }}</flux:button>
                 </flux:button.group>
             </div>
         </div>

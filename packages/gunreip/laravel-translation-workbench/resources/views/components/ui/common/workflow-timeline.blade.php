@@ -92,13 +92,13 @@
                                                                 wire:loading.attr="disabled"
                                                                 wire:target="continueWorkflow"
                                                             >
-                                                                {{ __('Next step') }}
+                                                                {{ __('translation-workbench.step.next_step') }}
                                                             </flux:button>
                                                         </flux:button.group>
                                                     </flux:tooltip>
                                                 @elseif ($translationStep['status'] !== 'disabled')
                                                     <flux:text>
-                                                        {{ $translationStep['summary'] ?? ($translationStep['done'] ? __('translation-workbench.complete.complete') : ($translationStep['status'] === 'current' ? __('Next step') : __('Pending'))) }}
+                                                        {{ $translationStep['summary'] ?? ($translationStep['done'] ? __('translation-workbench.complete.complete') : ($translationStep['status'] === 'current' ? __('translation-workbench.step.next_step') : __('translation-workbench.pending.pending'))) }}
                                                     </flux:text>
                                                 @endif
                                             </div>
@@ -113,9 +113,9 @@
                                                                             'Existing publication verified in the language file',
                                                                         ),
                                                                         'published' => __('translation-workbench.tabs.published'),
-                                                                        'approved' => __('Approved'),
+                                                                        'approved' => __('ui.labels.approved'),
                                                                         'review' => __('Waiting for review'),
-                                                                        'draft' => __('Draft'),
+                                                                        'draft' => __('translation-workbench.draft.draft'),
                                                                         default => __('Not saved'),
                                                                     };
                                                                     $languageDetails =
@@ -288,7 +288,7 @@
                                             wire:loading.attr="disabled"
                                             wire:target="continueWorkflow"
                                         >
-                                            {{ __('Next step') }}
+                                            {{ __('translation-workbench.step.next_step') }}
                                         </flux:button>
                                         <flux:button
                                             size="xs"
@@ -326,7 +326,7 @@
                                 </flux:tooltip>
                             @elseif ($step['status'] !== 'disabled')
                                 <flux:callout.text size="sm">
-                                    {{ $step['summary'] ?? ($step['done'] ? __('translation-workbench.complete.complete') : ($step['status'] === 'current' ? __('Next step') : __('Pending'))) }}
+                                    {{ $step['summary'] ?? ($step['done'] ? __('translation-workbench.complete.complete') : ($step['status'] === 'current' ? __('translation-workbench.step.next_step') : __('translation-workbench.pending.pending'))) }}
                                 </flux:callout.text>
                             @endif
 
@@ -343,9 +343,9 @@
                                                             'Existing publication verified in the language file',
                                                         ),
                                                         'published' => __('translation-workbench.tabs.published'),
-                                                        'approved' => __('Approved'),
+                                                        'approved' => __('ui.labels.approved'),
                                                         'review' => __('Waiting for review'),
-                                                        'draft' => __('Draft'),
+                                                        'draft' => __('translation-workbench.draft.draft'),
                                                         default => __('Not saved'),
                                                     };
                                                     $stepExplanation = $language['done']

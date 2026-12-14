@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use Illuminate\Pagination\LengthAwarePaginator;
 use PDO;
 
@@ -15,6 +16,7 @@ final class WorkInProgress
     public function countOpen(string $target, ?int $actor): int
     {
         [$sql, $params] = $this->tasks($target, $actor);
+
         return (int) $this->query($sql.' SELECT count(*) FROM tasks'.self::OPEN, $params)->fetchColumn();
     }
 
@@ -50,7 +52,7 @@ final class WorkInProgress
     {
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
         $keyId = trim($keyId);
-        if ($keyId !== '' && (!ctype_digit($keyId) || strlen($keyId) > 18)) {
+        if ($keyId !== '' && (! ctype_digit($keyId) || strlen($keyId) > 18)) {
             return new LengthAwarePaginator([], 0, $perPage, 1, ['pageName' => 'workPage']);
         }
         [$sql, $params] = $this->tasks($target, $actor, $keyId === '' ? null : (int) $keyId);
@@ -66,7 +68,7 @@ final class WorkInProgress
         }
         $findingId = trim($findingId);
         if ($findingId !== '') {
-            if (!ctype_digit($findingId) || strlen($findingId) > 18) {
+            if (! ctype_digit($findingId) || strlen($findingId) > 18) {
                 $where .= ' AND FALSE';
             } else {
                 $where .= ' AND EXISTS (
@@ -142,6 +144,15 @@ final class WorkInProgress
             $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM requested_keys)';
             $reviewFilter = ' AND s.key_id IN (SELECT key_id FROM requested_keys)';
         }
+        $scanned = WorkingGenerationSchema::hasFindingConfirmations($this->db)
+            ? 'EXISTS (SELECT 1 FROM translation_workbench_finding_confirmations c WHERE c.finding_id=f.id)'
+            : <<<'SQL'
+                EXISTS (SELECT 1 FROM translation_workbench_scan_findings sf
+                    JOIN translation_workbench_scan_runs sr ON sr.id=sf.scan_run_id AND sr.status='completed'
+                    JOIN translation_workbench_operations op ON op.id=sr.id
+                        AND op.kind IN ('complete_rescan','automatic_source_confirmation')
+                    WHERE sf.finding_id=f.id)
+                SQL;
         $sql = <<<'SQL'
             WITH input AS (SELECT ?::text AS target, ?::bigint AS actor
             SQL.$keyInput.<<<'SQL'
@@ -186,16 +197,12 @@ final class WorkInProgress
             SQL.$lastWorkFilter.<<<'SQL'
 
                 ORDER BY key_id,occurred_at DESC,id DESC
-            -- Evaluate confirmations once and use the small operation receipt, not the large scan JSON.
             ), active AS MATERIALIZED (
                 SELECT l.key_id,f.id,f.raw_source_code_literal,
                     (f.raw_source_code_literal IS NOT DISTINCT FROM
                         CASE WHEN n.namespace='' THEN n.full_name ELSE n.namespace||'::'||n.full_name END) AS source_set,
-                    EXISTS (SELECT 1 FROM translation_workbench_scan_findings sf
-                        JOIN translation_workbench_scan_runs sr ON sr.id=sf.scan_run_id AND sr.status='completed'
-                        JOIN translation_workbench_operations op ON op.id=sr.id
-                            AND op.kind IN ('complete_rescan','automatic_source_confirmation')
-                        WHERE sf.finding_id=f.id) AS scanned
+            SQL.' '.$scanned.<<<'SQL'
+                     AS scanned
                 FROM translation_workbench_key_findings l
                 JOIN last_work w ON w.key_id=l.key_id
                 JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'

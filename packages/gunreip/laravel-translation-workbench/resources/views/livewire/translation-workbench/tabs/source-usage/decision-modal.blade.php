@@ -83,7 +83,7 @@
 
                 @include('translation-workbench::livewire.translation-workbench.shared.reason-select', [
                     'reasonField' => 'reason',
-                    'reasonLabel' => __('Reason'),
+                    'reasonLabel' => __('ui.table.header.reason'),
                     'reasonCalloutClass' => 'min-w-0 **:data-[slot=content]:justify-start',
                 ])
             </div>

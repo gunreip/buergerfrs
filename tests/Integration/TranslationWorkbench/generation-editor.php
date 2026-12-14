@@ -1,17 +1,23 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Generation\BaselineValueReader;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
+use Gunreip\TranslationWorkbench\Generation\TranslationFileInventory;
 use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Str;
+use Illuminate\Translation\ArrayLoader;
+use Illuminate\Translation\Translator;
 use Symfony\Component\Process\Process;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = new Application($root);
-$app->instance('translator', new Illuminate\Translation\Translator(new Illuminate\Translation\ArrayLoader, 'en'));
-$app->instance('config', new Illuminate\Config\Repository(['translation-workbench' => ['allowed_first_translation_key_segments' => ['ui']]]));
+$app->instance('translator', new Translator(new ArrayLoader, 'en'));
+$app->instance('config', new Repository(['translation-workbench' => ['allowed_first_translation_key_segments' => ['ui']]]));
 $bin = '/usr/lib/postgresql/18/bin';
 $dir = sys_get_temp_dir().'/tw-editor-'.bin2hex(random_bytes(8));
 mkdir($dir, 0700);
@@ -74,7 +80,7 @@ try {
     $translationPage = $editor->translationTasks('', 9999, 10, 'findings', 'desc');
     $check($translationPage->total() === 1 && $translationPage->currentPage() === 1, 'Translation pagination did not count shared keys or clamp the page');
     $check((int) $translationPage->items()[0]['findings_count'] === 2, 'Translation pagination lost shared finding count');
-    $check(!array_key_exists('filtered_total', $translationPage->items()[0]), 'Internal pagination count leaked into translation rows');
+    $check(! array_key_exists('filtered_total', $translationPage->items()[0]), 'Internal pagination count leaked into translation rows');
     $check($editor->translationTasks('no-such-key', 9999)->total() === 0, 'Empty translation search retained a total');
     $check($editor->translationTasks('', 1, keyId: (string) $key)->total() === 1, 'Translation key filter changed');
 
@@ -83,7 +89,9 @@ try {
     $db->beginTransaction();
     $sortIds = [$one, $two];
     for ($line = 3; $line <= 30; $line++) {
-        $sortIds[] = $create($line, match ($line) { 3 => 'Apple', 4 => 'Zebra', default => 'example' });
+        $sortIds[] = $create($line, match ($line) {
+            3 => 'Apple', 4 => 'Zebra', default => 'example'
+        });
     }
     $ids = static fn ($page) => array_map('intval', array_column($page->items(), 'id'));
     $smallPage = $editor->page('', '', 'active', 2, 'id', 'asc', 10);
@@ -198,10 +206,10 @@ try {
     $check(count(array_filter($events, fn ($event) => $event['scope'] === 'source' && $event['finding_ids'] !== '#'.$two)) === 0,
         'Source assignments from other members of the shared key must stay outside the selected history');
     $otherLocale = $editor->workingFindingHistory($two, 'de', 1);
-    $check(!in_array('translation', array_column($otherLocale['events']->items(), 'scope'), true),
+    $check(! in_array('translation', array_column($otherLocale['events']->items(), 'scope'), true),
         'Translation events must stay scoped to the requested target locale');
     $check($editor->workingFindingHistory(999999, 'en', 1) === null, 'Unknown working IDs must not fall through to another dataset');
-    $tree = (new Gunreip\TranslationWorkbench\Generation\BaselineValueReader)->treeFromBytes(file_get_contents($path), true);
+    $tree = (new BaselineValueReader)->treeFromBytes(file_get_contents($path), true);
     $check($tree === ['button' => ['example' => '', 'other' => 'Untouched']], 'Unrelated values changed');
     clearstatcache(true, $path);
     $check((fileperms($path) & 0777) === 0640, 'Original permissions changed');
@@ -220,7 +228,9 @@ try {
     $unchanged = $publisher->prepare((string) Str::uuid(), [$empty], 7, 'Confirm existing value');
     $stable = file_get_contents($path);
     $publisher->publish($unchanged['run'], $unchanged['fingerprint'], function ($stage) {
-        if ($stage === 'after_write') throw new RuntimeException('Unchanged file was rewritten');
+        if ($stage === 'after_write') {
+            throw new RuntimeException('Unchanged file was rewritten');
+        }
     });
     $check(file_get_contents($path) === $stable, 'Confirmation changed existing value');
     $event = json_decode($q("SELECT details FROM translation_workbench_events WHERE operation_id=? AND event_type='revisions_published'", [$unchanged['run']])->fetchColumn(), true);
@@ -284,8 +294,8 @@ try {
         $bulk[] = $create($line);
     }
     $eligible = $editor->selectableSharedFindingIds($two, $key);
-    $check(array_values(array_intersect($eligible, $bulk)) === $bulk && !in_array($one, $eligible, true)
-        && !in_array($two, $eligible, true), 'Cross-page selection must cover active matching findings and exclude the archived and already assigned entries');
+    $check(array_values(array_intersect($eligible, $bulk)) === $bulk && ! in_array($one, $eligible, true)
+        && ! in_array($two, $eligible, true), 'Cross-page selection must cover active matching findings and exclude the archived and already assigned entries');
     $check($editor->selectableSharedFindingCounts($two, $key, [$bulk[0], (string) $bulk[1], $two, -1])
         === ['total' => count($eligible), 'selected' => 2], 'Cross-page counts must match eligibility and count only current selections');
     $plan = $editor->previewSharedAssignment($two, $bulk);
@@ -304,10 +314,10 @@ try {
     $sortedBytes = file_get_contents($dir.'/lang/de/ui.php');
     $check($sort['changed'] && str_contains($sortedBytes, "'a' => 'A',\n    'z' => 'Z'")
         && $sort['sha256'] === hash('sha256', $sortedBytes), 'Sorting must write only the selected allowed language file');
-    $check(!$publisher->sortLanguageFile('de/ui.php', 7)['changed']
+    $check(! $publisher->sortLanguageFile('de/ui.php', 7)['changed']
         && file_get_contents($dir.'/lang/de/ui.php') === $sortedBytes, 'Sorting an already sorted file must keep its bytes');
-    $app->instance('cache', new Illuminate\Cache\Repository(new Illuminate\Cache\ArrayStore));
-    $inventory = new Gunreip\TranslationWorkbench\Generation\TranslationFileInventory;
+    $app->instance('cache', new Illuminate\Cache\Repository(new ArrayStore));
+    $inventory = new TranslationFileInventory;
     $sortedFiles = array_column($inventory->inspect($dir.'/lang', $db), null, 'relative');
     $check($sortedFiles['de/ui.php']['sorted_at'] !== null, 'Inventory must show the verified sort timestamp');
     file_put_contents($dir.'/lang/de/ui.php', $sortedBytes."\n");
@@ -331,6 +341,83 @@ try {
     $sourceIds = array_column($older->items(), 'finding_ids');
     $check(in_array('#'.$two, $sourceIds, true) && in_array('#'.$successor, $sourceIds, true),
         'Source history must follow the selected occurrence through its predecessor');
+    $shortFinding = $create(500);
+    $untouchedFinding = $create(501);
+    $newPeer = $create(502);
+    $existingPeer = $create(503);
+    $missingTargetFinding = $create(504);
+    $candidateIds = array_map('intval', array_column($editor->shortTrackCandidates($shortFinding, 1)->items(), 'id'));
+    $check(in_array($newPeer, $candidateIds, true) && ! in_array($shortFinding, $candidateIds, true)
+        && ! in_array($two, $candidateIds, true), 'Candidates must include matching open occurrences and exclude the reference and assigned occurrences');
+    $newPeers = $editor->shortTrackFindingSelection($shortFinding, [$newPeer]);
+    $reject(fn () => $editor->shortTrackFindingSelection($shortFinding, [$two]), 'Select open findings');
+    $selection = ['key' => null, 'name' => 'ui.button.short_track', 'reason' => 'Use a separate key', 'reason_locale' => 'en'];
+    $preview = $editor->shortTrackPreview($shortFinding, null, $selection['name'], 'de');
+    $check($preview['source'] === 'Example' && $preview['target'] === null && $preview['otherFindings'] === 0, 'New short track must preview captured source and a missing target');
+    $reject(fn () => $editor->saveShortTrack((string) Str::uuid(), $shortFinding, $selection, 'de', $preview, 'Beispiel', 7, '', null, $newPeers), 'drafts and reason');
+    $check($editor->inspect($shortFinding, 'de')['finding']['key_id'] === null
+        && $editor->inspect($newPeer, 'de')['finding']['key_id'] === null
+        && ! in_array($selection['name'], array_column($editor->keys(), 'full_name'), true), 'Rejected draft must roll back both key creation and assignment');
+    $operation = (string) Str::uuid();
+    $save = fn () => $editor->saveShortTrack($operation, $shortFinding, $selection, 'de', $preview, '0', 7, 'Initial translation', 'en', $newPeers);
+    $assigned = $save();
+    $check($save() === $assigned, 'Retry must return the original short track assignment');
+    $shortContext = $editor->inspect($shortFinding, 'de');
+    $additionalReason = 'Initial assigning of shared / ui translations translation key for shared / ui candidates.';
+    $check($shortContext['finding']['assignment_reason'] === $selection['reason']
+        && $q("SELECT reason, details->>'reason_locale' AS locale FROM translation_workbench_events WHERE operation_id=? AND event_type='key_assigned'", [$operation])
+            ->fetch(PDO::FETCH_ASSOC) === ['reason' => $additionalReason, 'locale' => 'en'],
+        'The primary and additional findings must retain their respective assignment reasons');
+    $check($shortContext['sourceText'] === 'Example' && $shortContext['revision']['value'] === '0', 'Short track must save source and target drafts and preserve zero');
+    $check($editor->inspect($newPeer, 'de')['finding']['key_id'] === $assigned['key']
+        && $editor->inspect($newPeer, 'de')['revision']['id'] === $shortContext['revision']['id'], 'A new shared key must assign both findings and create one target draft');
+    $check($editor->inspect($existingPeer, 'de')['finding']['key_id'] === null, 'A matching unselected finding must retain its assignment state');
+    $check($editor->workItem($assigned['key'], 'de') !== null, 'Short track drafts must be available to In Progress');
+    $check(! $editor->shortTrackFindingIsOpen($shortFinding) && $editor->shortTrackFindingIsOpen($untouchedFinding), 'Short track must distinguish assigned and unassigned findings');
+    $reject(fn () => $editor->shortTrackPreview($shortFinding, null, $selection['name'], 'de'),
+        __('translation-workbench.short-track.short_track_requires_an_active_unassigned_finding_with_captured_source_text'));
+    $reject(fn () => $editor->saveShortTrack((string) Str::uuid(), $shortFinding, $selection, 'de', $preview, 'New text', 7, 'Stale dialog', 'en'), 'assignment changed');
+    $sharedSelection = array_replace($selection, ['key' => $assigned['key']]);
+    $sharedPreview = $editor->shortTrackPreview($untouchedFinding, $sharedSelection['key'], $selection['name'], 'de');
+    $check($sharedPreview['target'] === '0' && $sharedPreview['otherFindings'] === 2, 'Shared key preview must show its current draft and other linked findings');
+    $editor->save($shortFinding, $assigned['key'], $assigned['link'], 'de', '', $sharedPreview['targetRevision'], 7, 'Intentional empty value');
+    $reject(fn () => $editor->saveShortTrack((string) Str::uuid(), $untouchedFinding, $sharedSelection, 'de', $sharedPreview, 'Übersetzung', 7, 'Edit translation', 'en'), 'linked findings changed');
+    $check($editor->inspect($untouchedFinding, 'de')['finding']['key_id'] === null, 'A stale shared draft must leave the additional finding unassigned');
+    $currentPreview = $editor->shortTrackPreview($untouchedFinding, $sharedSelection['key'], $selection['name'], 'de');
+    $check($currentPreview['target'] === '', 'An intentional empty target must stay empty in the preview');
+    $existingPeers = $editor->shortTrackFindingSelection($untouchedFinding, [$existingPeer]);
+    $revisionCount = $q('SELECT count(*) FROM translation_workbench_value_revisions')->fetchColumn();
+    $editor->saveShortTrack((string) Str::uuid(), $untouchedFinding, $sharedSelection, 'de', $currentPreview, 'Übersetzung', 7, 'Edit translation', 'en', $existingPeers);
+    $check($editor->inspect($shortFinding, 'de')['revision']['value'] === ''
+        && $editor->inspect($untouchedFinding, 'de')['finding']['key_id'] === $assigned['key']
+        && $editor->inspect($existingPeer, 'de')['finding']['key_id'] === $assigned['key'], 'Reusing a key must only add selected assignments and preserve the existing empty target');
+    $check($editor->inspect($existingPeer, 'de')['finding']['assignment_reason'] === $additionalReason,
+        'Reusing a key must record the default reason for each additional assignment');
+    $missingPreview = $editor->shortTrackPreview($missingTargetFinding, $sharedSelection['key'], $selection['name'], 'fr');
+    $check($missingPreview['target'] === null, 'The existing key has no French target');
+    $editor->saveShortTrack((string) Str::uuid(), $missingTargetFinding, $sharedSelection, 'fr', $missingPreview, null, 7, null, null);
+    $check($editor->inspect($missingTargetFinding, 'fr')['finding']['key_id'] === $assigned['key']
+        && $editor->inspect($missingTargetFinding, 'fr')['revision'] === null
+        && $q('SELECT count(*) FROM translation_workbench_value_revisions')->fetchColumn() === $revisionCount, 'Reusing an existing key must never write a target revision, including for a missing locale');
+    $staleReference = $create(505);
+    $stalePeer = $create(506);
+    $staleSelection = array_replace($selection, ['name' => 'ui.button.stale_short_track']);
+    $stalePreview = $editor->shortTrackPreview($staleReference, null, $staleSelection['name'], 'de');
+    $stalePeers = $editor->shortTrackFindingSelection($staleReference, [$stalePeer]);
+    $editor->assign($stalePeer, $assigned['key'], null, 7, 'Assign elsewhere');
+    $reject(fn () => $editor->saveShortTrack((string) Str::uuid(), $staleReference, $staleSelection, 'de', $stalePreview, 'Beispiel', 7, 'Initial translation', 'en', $stalePeers), 'assignment changed');
+    $check($editor->inspect($staleReference, 'de')['finding']['key_id'] === null
+        && ! in_array($staleSelection['name'], array_column($editor->keys(), 'full_name'), true), 'A concurrently assigned occurrence must block the full batch');
+    $laterCandidates = [];
+    foreach (range(510, 535) as $line) {
+        $laterCandidates[] = (string) $create($line, "__('Example')");
+    }
+    $allCandidates = $editor->shortTrackCandidateIds($staleReference);
+    $candidatePage = $editor->shortTrackCandidates($staleReference, 2);
+    $check(array_diff($laterCandidates, $allCandidates) === [] && ! in_array((string) $stalePeer, $allCandidates, true)
+        && count($allCandidates) === $candidatePage->total(), 'Select all must include every page and exclude assigned occurrences');
+    $check($candidatePage->items() !== [] && in_array(end($laterCandidates), array_map('strval', array_column($candidatePage->items(), 'id')), true)
+        && $candidatePage->items()[0]['raw_expression'] === "__('Example')", 'Candidate pages must show the captured expression');
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {
     if ($started) {

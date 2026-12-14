@@ -180,7 +180,7 @@
                                     color="sky"
                                     icon="key"
                                     icon-variant="outline"
-                                >{{ __('Shared key') }}</flux:badge>
+                                >{{ __('translation-workbench.key.shared_key') }}</flux:badge>
                             </flux:tooltip>
                         @endif
                     </flux:table.cell>

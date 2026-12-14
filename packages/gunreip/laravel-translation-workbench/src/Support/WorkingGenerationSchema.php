@@ -9,7 +9,7 @@ use Throwable;
 /** Explicit installation into a new schema; never registered as an automatic migration. */
 final class WorkingGenerationSchema
 {
-    public const VERSION = 4;
+    public const VERSION = 5;
 
     private const BASE_FILES = [
         'v1/baseline.sql', 'v1/capture-ledger.sql', 'v1/source-roles.sql', 'v1/source-arguments.sql',
@@ -20,7 +20,13 @@ final class WorkingGenerationSchema
     private const UPGRADE_FILES = [
         3 => 'v3/suggested-key-initialization.sql',
         4 => 'v4/workflow-lookup-indexes.sql',
+        5 => 'v5/finding-confirmations.sql',
     ];
+
+    public static function hasFindingConfirmations(PDO $db): bool
+    {
+        return (bool) $db->query('SELECT version >= 5 FROM workbench_generation')->fetchColumn();
+    }
 
     public function install(PDO $db, string $database, string $schema, string $generation): array
     {
@@ -117,10 +123,14 @@ final class WorkingGenerationSchema
             $db->exec('LOCK TABLE workbench_generation IN ACCESS EXCLUSIVE MODE');
             $row = $db->query('SELECT * FROM workbench_generation')->fetch(PDO::FETCH_ASSOC);
             $version = (int) $row['version'];
-            if ($version === self::VERSION) { $db->commit(); return ['version' => self::VERSION, 'changed' => false]; }
+            if ($version === self::VERSION) {
+                $db->commit();
+
+                return ['version' => self::VERSION, 'changed' => false];
+            }
             $db->exec('SET LOCAL search_path TO pg_catalog');
             if ($version < 2 || $version > self::VERSION || $row['generation'] !== $generation
-                || !hash_equals($row['catalog_sha256'], $this->catalogHash($db, $schema))) {
+                || ! hash_equals($row['catalog_sha256'], $this->catalogHash($db, $schema))) {
                 throw new RuntimeException('Schema changed before upgrade');
             }
             $db->exec('SET LOCAL search_path TO "'.$schema.'", pg_catalog');
@@ -129,7 +139,9 @@ final class WorkingGenerationSchema
                 $db->exec('LOCK TABLE translation_workbench_findings IN ACCESS EXCLUSIVE MODE');
             }
             foreach (self::UPGRADE_FILES as $introduced => $file) {
-                if ($introduced <= $version) continue;
+                if ($introduced <= $version) {
+                    continue;
+                }
                 $sql = file_get_contents($this->directory().'/'.$file);
                 if ($sql === false) {
                     throw new RuntimeException('Generation schema source is unreadable: '.$file);
@@ -145,9 +157,12 @@ final class WorkingGenerationSchema
             $query->execute([self::VERSION, json_encode($manifest, JSON_THROW_ON_ERROR), $catalog]);
             $db->exec('ALTER TABLE workbench_generation ENABLE TRIGGER immutable_generation');
             $db->commit();
+
             return ['version' => self::VERSION, 'changed' => true];
         } catch (Throwable $error) {
-            if ($db->inTransaction()) $db->rollBack();
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
             throw $error;
         }
     }

@@ -1,28 +1,32 @@
 <div>
     @php
-        $statusLabel = fn (string $state) => match ($state) {
-            'verified' => __('Checksum verified'),
-            'missing' => __('Archive file missing'),
-            'mismatch' => __('Archive checksum mismatch'),
-            'unlinked' => __('No Workbench record'),
-            'active_missing' => __('The original file is currently absent.'),
-            'comparison_unavailable' => __('The current file and archive could not be compared.'),
-            default => __('Archive file unavailable'),
+        $statusLabel = fn(string $state) => match ($state) {
+            'verified' => __('translation-workbench.checksum.checksum_verified'),
+            'missing' => __('translation-workbench.file.archive_file_missing'),
+            'mismatch' => __('translation-workbench.checksum.archive_checksum_mismatch'),
+            'unlinked' => __('translation-workbench.workbench.no_workbench_record'),
+            'active_missing' => __('translation-workbench.file.the_original_file_is_currently_absent'),
+            'comparison_unavailable' => __(
+                'translation-workbench.file.the_current_file_and_archive_could_not_be_compared',
+            ),
+            default => __('translation-workbench.archive.archive_file_unavailable'),
         };
     @endphp
 
     <flux:callout
         color="sky"
         icon="archive-box"
-        :heading="__('Language file archive')"
-        :text="__('The archive lists removed language files and translation keys. Open a verified backup to see the original values and compare them with the current file.')"
+        :heading="__('translation-workbench.language.language_file_archive')"
+        :text="__('translation-workbench.literal.the_archive_lists_removed_language_files_and_translation_keys_open_a_verified_backup')"
     >
         <x-translation-workbench::ui.common.filter-bar>
             <x-slot name="findingId">
                 <flux:field class="min-w-0">
                     <x-translation-workbench::ui.common.filter-label
-                        :heading="__('Main language')"
-                        :text="__('Choose a main language to show records for that language and its variants.')"
+                        :heading="__('translation-workbench.language.main_language')"
+                        :text="__(
+                            'translation-workbench.literal.choose_a_main_language_to_show_records_for_that_language_and_its_variants',
+                        )"
                     />
                     <flux:input.group>
                         <flux:input.group.prefix>
@@ -33,18 +37,19 @@
                             searchable
                             clearable
                             wire:model.live="filterLanguage"
-                            :aria-label="__('Main language')"
-                            :placeholder="__('All languages')"
+                            :aria-label="__('translation-workbench.language.main_language')"
+                            :placeholder="__('translation-workbench.languages.all_languages')"
                         >
-                            <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
+                            <flux:select.option value="">{{ __('translation-workbench.languages.all_languages') }}
+                            </flux:select.option>
                             @foreach ($languageOptions as $locale)
                                 <flux:select.option :value="$locale">
                                     <span class="inline-flex items-center gap-2">
                                         <flux:flag
+                                            aria-hidden="true"
                                             :country="$flagCountries[$locale] ?? null"
                                             size="xs"
                                             circle
-                                            aria-hidden="true"
                                         />
                                         {{ $locale }}
                                     </span>
@@ -57,9 +62,12 @@
 
             @if ($filterLanguage !== '')
                 <x-slot name="keyId">
-                    <flux:field class="min-w-0" wire:key="archive-locales-{{ $filterLanguage }}">
+                    <flux:field
+                        class="min-w-0"
+                        wire:key="archive-locales-{{ $filterLanguage }}"
+                    >
                         <x-translation-workbench::ui.common.filter-label
-                            :heading="__('Language variant')"
+                            :heading="__('translation-workbench.language.language_variant')"
                             :text="__('Choose the exact locale within the selected main language.')"
                         />
                         <flux:input.group>
@@ -71,7 +79,7 @@
                                 searchable
                                 clearable
                                 wire:model.live="filterLocale"
-                                :aria-label="__('Language variant')"
+                                :aria-label="__('translation-workbench.language.language_variant')"
                                 :placeholder="__('All variants')"
                             >
                                 <flux:select.option value="">{{ __('All variants') }}</flux:select.option>
@@ -79,10 +87,10 @@
                                     <flux:select.option :value="$locale">
                                         <span class="inline-flex items-center gap-2">
                                             <flux:flag
+                                                aria-hidden="true"
                                                 :country="$flagCountries[$locale] ?? null"
                                                 size="xs"
                                                 circle
-                                                aria-hidden="true"
                                             />
                                             {{ $locale }}
                                         </span>
@@ -106,6 +114,7 @@
                         </flux:input.group.prefix>
                         <flux:input
                             clearable
+                            copyable
                             wire:model.live.debounce.300ms="search"
                             :aria-label="__('Search archive')"
                             :placeholder="__('File path, language, editor, or reason')"
@@ -128,26 +137,18 @@
                             variant="listbox"
                             searchable
                             clearable
+                            options:class="min-w-84"
                             wire:model.live="filterActor"
                             :aria-label="__('Edited by')"
                             :placeholder="__('All users')"
                         >
                             <flux:select.option value="">{{ __('All users') }}</flux:select.option>
                             @foreach ($editorOptions as $id => $editor)
-                                <flux:select.option :value="(string) $id">
-                                    <span class="inline-flex items-center gap-2">
-                                        @if ($editor['hasProfile'])
-                                            <flux:avatar
-                                                :src="$editor['avatarUrl']"
-                                                :name="$editor['name']"
-                                                size="xs"
-                                                circle
-                                                aria-hidden="true"
-                                            />
-                                        @endif
-                                        {{ $editor['name'] }}
-                                    </span>
-                                </flux:select.option>
+                                <flux:select.option
+                                    :value="(string) $id"
+                                    :label="$editor['name']"
+                                    avatar="{{ $editor['avatarUrl'] }}"
+                                />
                             @endforeach
                         </flux:select>
                     </flux:input.group>
@@ -166,7 +167,10 @@
                             :aria-label="__('translation-workbench.page.per_page')"
                         >
                             @foreach ($perPageOptions as $pageSize)
-                                <flux:select.option :value="$pageSize" icon="list">{{ $pageSize }}</flux:select.option>
+                                <flux:select.option
+                                    :value="$pageSize"
+                                    icon="list"
+                                >{{ $pageSize }}</flux:select.option>
                             @endforeach
                         </flux:select>
                     </flux:input.group>
@@ -174,269 +178,448 @@
             </x-slot>
         </x-translation-workbench::ui.common.filter-bar>
 
-        <div class="mt-4 overflow-x-auto">
-            {{-- Table --}}
-            <flux:table
-                container:class="overflow-auto max-h-120 app-table-scrollbar"
-                :paginate="$rows"
+        {{-- Table --}}
+        <flux:table
+            container:class="overflow-auto max-h-120 app-table-scrollbar"
+            :paginate="$rows"
+        >
+            {{-- Table Header Rows --}}
+            <flux:table.columns
+                class="app-table-header-rounded"
+                sticky
             >
-                {{-- Table Header Rows --}}
-                <flux:table.columns
-                    class="app-table-header-rounded"
-                    sticky
+                {{-- Table Header Row Column Original File --}}
+                <flux:table.column
+                    sortable
+                    :sorted="$sortColumn === 'path'"
+                    :direction="$sortDirection"
+                    wire:click="sortBy('path')"
                 >
-                    {-- Table Header Row Column Original File --}
-                    <flux:table.column
-                        sortable
-                        :sorted="$sortColumn === 'path'"
-                        :direction="$sortDirection"
-                        wire:click="sortBy('path')"
-                    >
-                        <flux:tooltip>
-                            <flux:callout.heading class="ml-2">{{ __('Original file') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Original file')"
-                                :text="__('The original project path. For a backup without a Workbench record, the archive path is shown.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                    {-- Table Header Row Column Language --}
-                    <flux:table.column
-                        sortable
-                        :sorted="$sortColumn === 'locale'"
-                        :direction="$sortDirection"
-                        wire:click="sortBy('locale')"
-                    >
-                        <flux:tooltip>
-                            <flux:callout.heading>{{ __('Language') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Language')"
-                                :text="__('The locale of the original language file.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                    {-- Table Header Row Column Removal type --}
-                    <flux:table.column>
-                        <flux:tooltip>
-                            <flux:callout.heading>{{ __('Removal type') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Removal type')"
-                                :text="__('Shows whether the whole file or only selected translation keys were removed.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                    {-- Table Header Row Column Removed at --}
-                    <flux:table.column
-                        sortable
-                        :sorted="$sortColumn === 'completed_at'"
-                        :direction="$sortDirection"
-                        wire:click="sortBy('completed_at')"
-                    >
-                        <flux:tooltip>
-                            <flux:callout.heading>{{ __('Removed at') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Removed at')"
-                                :text="__('The date and time the Workbench recorded the removal.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                    {-- Table Header Row Column Edited by --}
-                    <flux:table.column
-                        sortable
-                        :sorted="$sortColumn === 'actor'"
-                        :direction="$sortDirection"
-                        wire:click="sortBy('actor')"
-                    >
-                        <flux:tooltip>
-                            <flux:callout.heading>{{ __('Edited by') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Edited by')"
-                                :text="__('The account that confirmed the removal. The account ID is shown if its name is unavailable.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                    {-- Table Header Row Column Reason --}
-                    <flux:table.column>
-                        <flux:tooltip>
-                            <flux:callout.heading>{{ __('Reason') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Reason')"
-                                :text="__('The reason recorded when the removal was confirmed.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                    {-- Table Header Row Column Archive status --}
-                    <flux:table.column>
-                        <flux:tooltip>
-                            <flux:callout.heading>{{ __('Archive status') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Archive status')"
-                                :text="__('Shows whether the backup matches the recorded checksum, is missing or has no Workbench record.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                    {-- Table Header Row Column Actions --}
-                    <flux:table.column>
-                        <flux:tooltip>
-                            <flux:callout.heading>{{ __('Actions') }}</flux:callout.heading>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Actions')"
-                                :text="__('Open the removal record to inspect the backup and compare it with the current file.')"
-                            />
-                        </flux:tooltip>
-                    </flux:table.column>
-                </flux:table.columns>
-                {{-- Table Body Rows --}}
-                <flux:table.rows>
-                    @forelse ($rows as $row)
-                        <flux:table.row :key="$row['id'] ?? $row['archive']">
-                            <flux:table.cell class="whitespace-normal">
-                                <span class="break-anywhere font-mono"><x-ui.text.highlight :value="($row['path'] ?? '') ?: $row['archive']" :search="$searchTerm" /></span>
-                            </flux:table.cell>
-                            <flux:table.cell>
-                                <flux:callout.text class="flex items-center gap-2">
-                                    @if (isset($row['locale']))
-                                        <flux:flag
-                                            :country="$flagCountries[$row['locale']] ?? null"
-                                            size="xs"
-                                            circle
-                                            aria-hidden="true"
-                                        />
-                                    @endif
-                                    <x-ui.text.highlight :value="$row['locale'] ?? '—'" :search="$searchTerm" />
-                                </flux:callout.text>
-                            </flux:table.cell>
-                            <flux:table.cell>
+                    <flux:tooltip>
+                        <flux:callout.heading class="ml-2">{{ __('Original file') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Original file')"
+                            :text="__(
+                                'The original project path. For a backup without a Workbench record, the archive path is shown.',
+                            )"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+                {{-- Table Header Row Column Language --}}
+                <flux:table.column
+                    sortable
+                    :sorted="$sortColumn === 'locale'"
+                    :direction="$sortDirection"
+                    wire:click="sortBy('locale')"
+                >
+                    <flux:tooltip>
+                        <flux:callout.heading>{{ __('Language') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Language')"
+                            :text="__('The locale of the original language file.')"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+                {{-- Table Header Row Column Removal type --}}
+                <flux:table.column>
+                    <flux:tooltip>
+                        <flux:callout.heading>{{ __('Removal type') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Removal type')"
+                            :text="__(
+                                'Shows whether the whole file or only selected translation keys were removed.',
+                            )"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+                {{-- Table Header Row Column Removed at --}}
+                <flux:table.column
+                    sortable
+                    :sorted="$sortColumn === 'completed_at'"
+                    :direction="$sortDirection"
+                    wire:click="sortBy('completed_at')"
+                >
+                    <flux:tooltip>
+                        <flux:callout.heading>{{ __('Removed at') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Removed at')"
+                            :text="__('The date and time the Workbench recorded the removal.')"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+                {{-- Table Header Row Column Edited by --}}
+                <flux:table.column
+                    sortable
+                    :sorted="$sortColumn === 'actor'"
+                    :direction="$sortDirection"
+                    wire:click="sortBy('actor')"
+                >
+                    <flux:tooltip>
+                        <flux:callout.heading>{{ __('Edited by') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Edited by')"
+                            :text="__(
+                                'The account that confirmed the removal. The account ID is shown if its name is unavailable.',
+                            )"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+                {{-- Table Header Row Column Reason --}}
+                <flux:table.column>
+                    <flux:tooltip>
+                        <flux:callout.heading>{{ __('ui.table.header.reason') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('ui.table.header.reason')"
+                            :text="__('The reason recorded when the removal was confirmed.')"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+                {{-- Table Header Row Column Archive status --}}
+                <flux:table.column>
+                    <flux:tooltip>
+                        <flux:callout.heading>{{ __('Archive status') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Archive status')"
+                            :text="__(
+                                'Shows whether the backup matches the recorded checksum, is missing or has no Workbench record.',
+                            )"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+                {{-- Table Header Row Column Actions --}}
+                <flux:table.column>
+                    <flux:tooltip>
+                        <flux:callout.heading>{{ __('translation-workbench.action.actions') }}</flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('translation-workbench.action.actions')"
+                            :text="__(
+                                'Open the removal record to inspect the backup and compare it with the current file.',
+                            )"
+                        />
+                    </flux:tooltip>
+                </flux:table.column>
+            </flux:table.columns>
+            {{-- Table Body Rows --}}
+            <flux:table.rows>
+                @forelse ($rows as $row)
+                    {{-- Table Body Row --}}
+                    <flux:table.row :key="$row['id'] ?? $row['archive']">
+                        {{-- Table Body Row Original File --}}
+                        <flux:table.cell class="whitespace-normal">
+                            <flux:callout.text class="break-anywhere ml-2 font-mono">
+                                <x-ui.text.highlight
+                                    :value="$row['path'] ?? '' ?: $row['archive']"
+                                    :search="$searchTerm"
+                                />
+                            </flux:callout.text>
+                        </flux:table.cell>
+                        {{-- Table Body Row Language --}}
+                        <flux:table.cell>
+                            <flux:callout.text class="flex items-center gap-2">
+                                @if (isset($row['locale']))
+                                    <flux:flag
+                                        aria-hidden="true"
+                                        :country="$flagCountries[$row['locale']] ?? null"
+                                        size="xs"
+                                        circle
+                                    />
+                                @endif
+                                <x-ui.text.highlight
+                                    :value="$row['locale'] ?? '—'"
+                                    :search="$searchTerm"
+                                />
+                            </flux:callout.text>
+                        </flux:table.cell>
+                        {{-- Table Body Row Removal type --}}
+                        <flux:table.cell>
+                            <flux:callout.text>
                                 {{ match ($row['kind'] ?? null) {
                                     'language_entries_removed' => __('Selected translation keys'),
                                     'language_file_removed' => __('Entire file'),
                                     default => '—',
                                 } }}
-                            </flux:table.cell>
-                            <flux:table.cell>
-                                @if (isset($row['completed_at']))
-                                    <x-ui.date-time.date-time :value="$row['completed_at']" />
-                                @else
-                                    —
+                            </flux:callout.text>
+                        </flux:table.cell>
+                        {{-- Table Body Row Removed at --}}
+                        <flux:table.cell>
+                            @if (isset($row['completed_at']))
+                                <x-ui.date-time.date-time :value="$row['completed_at']" />
+                            @else
+                                —
+                            @endif
+                        </flux:table.cell>
+                        {{-- Table Body Row Edited by --}}
+                        <flux:table.cell>
+                            <flux:callout.text class="flex items-center gap-2">
+                                @if ($row['actorHasProfile'])
+                                    <flux:avatar
+                                        class="shrink-0"
+                                        aria-hidden="true"
+                                        :src="$row['actorAvatarUrl']"
+                                        :name="$row['actorName']"
+                                        size="xs"
+                                        circle
+                                    />
                                 @endif
-                            </flux:table.cell>
-                            <flux:table.cell>
-                                <flux:callout.text class="flex items-center gap-2">
-                                    @if ($row['actorHasProfile'])
-                                        <flux:avatar
-                                            :src="$row['actorAvatarUrl']"
-                                            :name="$row['actorName']"
-                                            size="xs"
-                                            circle
-                                            class="shrink-0"
-                                            aria-hidden="true"
-                                        />
-                                    @endif
-                                    <x-ui.text.highlight :value="$row['actorName'] ?? '—'" :search="$searchTerm" />
-                                </flux:callout.text>
-                            </flux:table.cell>
-                            <flux:table.cell class="whitespace-normal"><x-ui.text.highlight :value="$row['reason'] ?? '—'" :search="$searchTerm" /></flux:table.cell>
-                            <flux:table.cell>
-                                <flux:badge
-                                    size="sm"
-                                    :icon="match($row['state']) {
-                                        'verified' => 'check',
-                                        'missing', 'mismatch' => 'exclamation-circle',
-                                        default => 'question-mark-circle',
-                                    }"
-                                    :color="match($row['state']) {
-                                        'verified' => 'green',
-                                        'missing', 'mismatch' => 'red',
-                                        default => 'amber',
-                                    }"
-                                >{{ $statusLabel($row['state']) }}</flux:badge>
-                            </flux:table.cell>
-                            <flux:table.cell>
-                                @if ($row['id'] !== null)
+                                <x-ui.text.highlight
+                                    :value="$row['actorName'] ?? '—'"
+                                    :search="$searchTerm"
+                                />
+                            </flux:callout.text>
+                        </flux:table.cell>
+                        {{-- Table Body Row Reason --}}
+                        <flux:table.cell class="whitespace-normal">
+                            <flux:callout.text>
+                                <x-ui.text.highlight
+                                    :value="$row['reason'] ?? '—'"
+                                    :search="$searchTerm"
+                                />
+                            </flux:callout.text>
+                        </flux:table.cell>
+                        {{-- Table Body Row Archive status --}}
+                        <flux:table.cell>
+                            <flux:badge
+                                size="sm"
+                                :icon="match($row['state']) {
+                                    'verified' => 'check',
+                                    'missing', 'mismatch' => 'exclamation-circle',
+                                    default => 'question-mark-circle',
+                                }"
+                                :color="match($row['state']) {
+                                    'verified' => 'green',
+                                    'missing', 'mismatch' => 'red',
+                                    default => 'amber',
+                                }"
+                            >{{ $statusLabel($row['state']) }}</flux:badge>
+                        </flux:table.cell>
+                        {{-- Table Body Row Actions --}}
+                        <flux:table.cell>
+                            @if ($row['id'] !== null)
+                                <flux:button.group>
+                                    <flux:button
+                                        size="sm"
+                                        variant="outline"
+                                        square
+                                        wire:click="openDetails({{ \Illuminate\Support\Js::from($row['id']) }}, '{{ $row['kind'] === 'language_entries_removed' ? 'removed' : 'snapshot' }}')"
+                                    >
+                                        <flux:icon.eye class="size-5" />
+                                    </flux:button>
                                     <flux:button
                                         size="sm"
                                         variant="outline"
                                         wire:click="openDetails({{ \Illuminate\Support\Js::from($row['id']) }}, '{{ $row['kind'] === 'language_entries_removed' ? 'removed' : 'snapshot' }}')"
-                                    >{{ __('View archive details') }}</flux:button>
-                                @endif
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @empty
-                        <flux:table.row>
-                            <flux:table.cell colspan="8">{{ match (true) {
-                                        $filterLanguage !== '' || $filterActor !== '' => __('No archive records match your filters.'),
-                                        $searchTerm !== '' => __('No archive records match your search.'),
-                                        default => __('No archived language files found.'),
-                                    } }}</flux:table.cell>
-                        </flux:table.row>
-                    @endforelse
-                </flux:table.rows>
-            </flux:table>
-        </div>
+                                    >
+                                        {{ __('View archive details') }}
+                                    </flux:button>
+                                </flux:button.group>
+                            @endif
+                        </flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    {{-- Table Body Row Empty State --}}
+                    <flux:table.row>
+                        {{-- Table Body Row Empty State --}}
+                        <flux:table.cell colspan="8">
+                            <flux:callout.text class="ml-2">
+                                {{ match (true) {
+                                    $filterLanguage !== '' || $filterActor !== '' => __('No archive records match your filters.'),
+                                    $searchTerm !== '' => __('No archive records match your search.'),
+                                    default => __('No archived language files found.'),
+                                } }}
+                            </flux:callout.text>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
     </flux:callout>
 
-    <flux:modal name="language-file-archive-details" wire:model="detailsOpen" class="w-full max-w-5xl">
+    <flux:modal
+        class="w-full max-w-7xl"
+        name="language-file-archive-details"
+        wire:model="detailsOpen"
+    >
         @if ($record !== null)
             <div class="space-y-4">
-                <flux:heading size="lg">{{ __('Language file archive') }}</flux:heading>
-                <dl>
-                    <dt>{{ __('Original file') }}</dt>
-                    <dd class="break-anywhere font-mono">{{ $record['path'] }}</dd>
-                    <dt>{{ __('Archive file') }}</dt>
-                    <dd class="break-anywhere font-mono">{{ $record['archive'] }}</dd>
-                    <dt>{{ __('SHA-256 checksum') }}</dt>
-                    <dd class="break-anywhere font-mono">{{ $record['sha256'] }}</dd>
-                </dl>
+                <flux:heading
+                    class="flex items-center gap-2"
+                    size="xl"
+                >
+                    <flux:icon.file-exclamation-point class="size-8" />
+                    {{ __('translation-workbench.language.language_file_archive') }}
+                </flux:heading>
+                <flux:callout
+                    heading="{{ __('Language file archive overview') }}"
+                    icon="target"
+                    color="pink"
+                >
+                    <x-translation-workbench::ui.common.details class="mt-3">
+                        <x-translation-workbench::ui.common.details.item
+                            class="font-mono"
+                            :label="__('Original file')"
+                            :item="$record['path']"
+                        />
+                        <x-translation-workbench::ui.common.details.item
+                            class="font-mono"
+                            :label="__('Archive file')"
+                            :item="$record['archive']"
+                        />
+                        <x-translation-workbench::ui.common.details.item
+                            class="tabular-nums"
+                            :label="__('SHA-256 checksum')"
+                            :item="$record['sha256']"
+                        />
+                    </x-translation-workbench::ui.common.details>
+                </flux:callout>
+
                 @if (in_array($detail['state'], ['verified', 'active_missing', 'comparison_unavailable'], true))
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap justify-end gap-2">
                         @if ($record['kind'] === 'language_entries_removed')
-                            <flux:button size="sm" :variant="$mode === 'removed' ? 'filled' : 'outline'"
-                                :aria-pressed="$mode === 'removed' ? 'true' : 'false'" wire:click="$set('detailMode', 'removed')"
-                            >{{ __('Removed translation keys') }}</flux:button>
+                            <flux:button.group>
+                                <flux:button
+                                    size="sm"
+                                    square
+                                    :variant="$mode === 'removed' ? 'filled' : 'outline'"
+                                    :aria-pressed="$mode === 'removed' ? 'true' : 'false'"
+                                    wire:click="$set('detailMode', 'removed')"
+                                >
+                                    <flux:icon.delete class="size-5" />
+                                </flux:button>
+                                <flux:button
+                                    size="sm"
+                                    :variant="$mode === 'removed' ? 'filled' : 'outline'"
+                                    :aria-pressed="$mode === 'removed' ? 'true' : 'false'"
+                                    wire:click="$set('detailMode', 'removed')"
+                                >
+                                    {{ __('Removed translation keys') }}
+                                </flux:button>
+                            </flux:button.group>
                         @endif
-                        <flux:button size="sm" :variant="$mode === 'snapshot' ? 'filled' : 'outline'"
-                            :aria-pressed="$mode === 'snapshot' ? 'true' : 'false'" wire:click="$set('detailMode', 'snapshot')"
-                        >{{ __('Complete archived file') }}</flux:button>
-                        <flux:button size="sm" :variant="$mode === 'comparison' ? 'filled' : 'outline'"
-                            :aria-pressed="$mode === 'comparison' ? 'true' : 'false'" wire:click="$set('detailMode', 'comparison')"
-                        >{{ __('Compare with current file') }}</flux:button>
+                        <flux:button.group>
+                            <flux:button
+                                size="sm"
+                                square
+                                :variant="$mode === 'snapshot' ? 'filled' : 'outline'"
+                                :aria-pressed="$mode === 'snapshot' ? 'true' : 'false'"
+                                wire:click="$set('detailMode', 'snapshot')"
+                            >
+                                <flux:icon.file-check class="size=5" />
+                            </flux:button>
+                            <flux:button
+                                size="sm"
+                                :variant="$mode === 'snapshot' ? 'filled' : 'outline'"
+                                :aria-pressed="$mode === 'snapshot' ? 'true' : 'false'"
+                                wire:click="$set('detailMode', 'snapshot')"
+                            >
+                                {{ __('Complete archived file') }}
+                            </flux:button>
+                        </flux:button.group>
+                        <flux:button.group>
+                            <flux:button
+                                size="sm"
+                                square
+                                :variant="$mode === 'comparison' ? 'filled' : 'outline'"
+                                :aria-pressed="$mode === 'comparison' ? 'true' : 'false'"
+                                wire:click="$set('detailMode', 'comparison')"
+                            >
+                                <flux:icon.git-compare-arrows class="size-5" />
+                            </flux:button>
+                            <flux:button
+                                size="sm"
+                                :variant="$mode === 'comparison' ? 'filled' : 'outline'"
+                                :aria-pressed="$mode === 'comparison' ? 'true' : 'false'"
+                                wire:click="$set('detailMode', 'comparison')"
+                            >
+                                {{ __('Compare with current file') }}
+                            </flux:button>
+                        </flux:button.group>
                     </div>
                 @endif
 
                 @if ($detail['state'] !== 'verified')
-                    <flux:callout color="amber" :heading="$statusLabel($detail['state'])" />
-                @elseif ($mode === 'snapshot')
-                    <x-translation-workbench::ui.tw-graph.code-box
-                        :source="$detail['snapshot']"
-                        max-height="30rem"
-                        :line-numbers="true"
-                        :aria-label="__('Complete archived file')"
+                    <flux:callout
+                        color="amber"
+                        icon="badge-check"
+                        :heading="$statusLabel($detail['state'])"
                     />
+                @elseif ($mode === 'snapshot')
+                    <flux:callout
+                        color="amber"
+                        icon="badge-check"
+                        :heading="__('Complete archive file')"
+                    >
+                        <x-translation-workbench::ui.tw-graph.code-box
+                            :source="$detail['snapshot']"
+                            max-height="30rem"
+                            :line-numbers="true"
+                            :aria-label="__('Complete archived file')"
+                        />
+                    </flux:callout>
                 @elseif ($detail['rows'] === [])
                     <flux:text>{{ __('No differences in translation values.') }}</flux:text>
                 @else
-                    <div class="max-h-96 overflow-auto">
-                        <flux:table container:class="app-table-scrollbar">
-                            <flux:table.columns class="app-table-header-rounded">
-                                <flux:table.column>{{ __('Translation key') }}</flux:table.column>
-                                <flux:table.column>{{ __('Archived value') }}</flux:table.column>
+                    <flux:callout
+                        color="sky"
+                        icon="badge-check"
+                        heading="Language file archive content"
+                    >
+                        {{-- Table --}}
+                        <flux:table container:class="max-h-120 overflow-auto app-table-scrollbar">
+                            {{-- Table Header Row --}}
+                            <flux:table.columns
+                                class="app-table-header-rounded"
+                                sticky
+                            >
+                                {{-- Table Header Row Column Translation Key --}}
+                                <flux:table.column>
+                                    <flux:callout.heading class="ml-2">
+                                        {{ __('translation-workbench.translation.translation_key') }}
+                                    </flux:callout.heading>
+                                </flux:table.column>
+                                {{-- Table Header Row Column Archived Value --}}
+                                <flux:table.column>
+                                    <flux:callout.heading>
+                                        {{ __('Archived value') }}
+                                    </flux:callout.heading>
+                                </flux:table.column>
                                 @if ($mode === 'comparison')
-                                    <flux:table.column>{{ __('Current value') }}</flux:table.column>
+                                    {{-- Table Header Row Column Current Value --}}
+                                    <flux:table.column>
+                                        <flux:callout.heading>
+                                            {{ __('Current value') }}
+                                        </flux:callout.heading>
+                                    </flux:table.column>
                                 @endif
                             </flux:table.columns>
+                            {{-- Table Body Rows --}}
                             <flux:table.rows>
                                 @foreach ($detail['rows'] as $entry)
+                                    {{-- Table Body Row --}}
                                     <flux:table.row :key="$entry['key']">
-                                        <flux:table.cell class="break-anywhere whitespace-normal font-mono">{{ $entry['key'] }}</flux:table.cell>
-                                        <flux:table.cell class="whitespace-normal"><span class="break-anywhere whitespace-pre-wrap">{{ $entry['value'] === '' ? __('Intentionally empty translation') : ($entry['value'] ?? '—') }}</span></flux:table.cell>
+                                        {{-- Table Body Row Column Ttarnslation Key --}}
+                                        <flux:table.cell>
+                                            <flux:callout.text class="break-anywhere ml-2 whitespace-normal font-mono">
+                                                {{ $entry['key'] }}
+                                            </flux:callout.text>
+                                        </flux:table.cell>
+                                        {{-- Table Body Row Column Archived Value --}}
+                                        <flux:table.cell>
+                                            <flux:callout.text class="break-anywhere">
+                                                {{ $entry['value'] === '' ? __('Intentionally empty translation') : $entry['value'] ?? '—' }}
+                                            </flux:callout.text>
+                                        </flux:table.cell>
                                         @if ($mode === 'comparison')
-                                            <flux:table.cell class="whitespace-normal"><span class="break-anywhere whitespace-pre-wrap">{{ $entry['current'] === '' ? __('Intentionally empty translation') : ($entry['current'] ?? '—') }}</span></flux:table.cell>
+                                            <flux:table.cell class="whitespace-normal">
+                                                <flux:callout.text class="break-anywhere whitespace-pre-wrap">
+                                                    {{ $entry['current'] === '' ? __('Intentionally empty translation') : $entry['current'] ?? '—' }}
+                                                </flux:callout.text>
+                                            </flux:table.cell>
                                         @endif
                                     </flux:table.row>
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </flux:callout>
                 @endif
             </div>
         @elseif ($this->detailsOpen)

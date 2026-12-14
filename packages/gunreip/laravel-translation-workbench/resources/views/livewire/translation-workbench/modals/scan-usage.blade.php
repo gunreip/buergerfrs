@@ -108,7 +108,7 @@
             <div class="">
                 @include('translation-workbench::livewire.translation-workbench.shared.reason-select', [
                     'reasonField' => 'scanUsageReason',
-                    'reasonLabel' => __('Reason'),
+                    'reasonLabel' => __('ui.table.header.reason'),
                 ])
             </div>
 

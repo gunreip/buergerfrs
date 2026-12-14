@@ -286,7 +286,7 @@
                                                     wire:model.live="sharedSelection"
                                                     :value="(string) $match['id']"
                                                     :disabled="!in_array((string) $match['id'], $selectableSharedIds, true)"
-                                                    :aria-label="__('Select finding #:id', ['id' => $match['id']])"
+                                                    :aria-label="__('translation-workbench.finding.select_finding_id', ['id' => $match['id']])"
                                                 />
                                             @endif
                                         </div>

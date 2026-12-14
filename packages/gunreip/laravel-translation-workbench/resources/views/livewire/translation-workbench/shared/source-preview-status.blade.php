@@ -32,7 +32,7 @@
         {{ $blocker ? __($blocker) : ($ready ? __('The exact source occurrence and the published, approved source-language value match this preview.') : __('The source replacement is not ready.')) }}
     </flux:callout.text>
     <div class="flex items-baseline gap-2">
-        <flux:callout.heading class="shrink-0">{{ __('Next step') }}:</flux:callout.heading>
+        <flux:callout.heading class="shrink-0">{{ __('translation-workbench.step.next_step') }}:</flux:callout.heading>
         <flux:callout.text class="min-w-0">{{ $nextStep }}</flux:callout.text>
     </div>
 </flux:callout>

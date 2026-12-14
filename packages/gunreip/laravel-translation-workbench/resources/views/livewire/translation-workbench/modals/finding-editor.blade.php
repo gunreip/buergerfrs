@@ -61,6 +61,7 @@
         :immediate="['confirmAssignment', 'saveDraft']"
         :labels="[
             'open' => __('Loading finding …'),
+            'openShortTrack' => __('Opening short track …'),
             'openWorkflowStatus' => __('Loading workflow status …'),
             'previewSource' => __('Checking source replacement …'),
             'confirmAssignment' => __('Checking translation key assignment …'),
@@ -125,11 +126,40 @@
                 />
             @endif
 
-            <flux:callout
-                icon="key"
-                heading="{{ __('translation-workbench.translation.translation_key') }}"
-                text="{{ __('The translation key associated with this finding.') }}"
-            >
+            <flux:callout icon="key">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <flux:field>
+                        <flux:callout.heading>
+                            {{ __('translation-workbench.translation.translation_key') }}
+                        </flux:callout.heading>
+                        <flux:callout.text>
+                            {{ __('The translation key associated with this finding.') }}
+                        </flux:callout.text>
+                    </flux:field>
+
+                    @if ($this->canOpenShortTrack())
+                        <flux:button.group class="ms-auto">
+                            <flux:button
+                                size="sm"
+                                variant="outline"
+                                color="red"
+                                square
+                                wire:click="openShortTrack"
+                            >
+                                <flux:icon.bolt class="size-5" />
+                            </flux:button>
+                            <flux:button
+                                size="sm"
+                                variant="outline"
+                                color="red"
+                                wire:click="openShortTrack"
+                            >
+                                {{ __('Short track') }}
+                            </flux:button>
+                        </flux:button.group>
+                    @endif
+                </div>
+
                 <div class="grid items-stretch gap-4 lg:grid-cols-2">
                     <div class="flex min-w-0 flex-col gap-4">
                         <flux:callout
@@ -433,7 +463,7 @@
                                     <div class="flex flex-wrap items-center justify-between gap-2">
                                         <flux:label>
                                             <flux:callout.heading>
-                                                {{ __('Reason for translation key assignment') }}
+                                                {{ __('translation-workbench.translation.reason_for_translation_key_assignment') }}
                                             </flux:callout.heading>
                                         </flux:label>
                                         @if ($assignmentUnchanged)
@@ -618,11 +648,11 @@
                                                             size="xs"
                                                             circle
                                                         />
-                                                        {{ __('Source language') }}
+                                                        {{ __('ui.source.source-language') }}
                                                     </flux:callout.text>
                                                 </flux:label>
                                                 <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('Source language')"
+                                                    :heading="__('ui.source.source-language')"
                                                     :text="__('The language of the original source text.')"
                                                 />
                                             </flux:tooltip>
@@ -699,11 +729,11 @@
                                                             size="xs"
                                                             circle
                                                         />
-                                                        {{ __('Target language') }}
+                                                        {{ __('ui.target.target-language') }}
                                                     </flux:callout.text>
                                                 </flux:label>
                                                 <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('Target language') . ' · ' . $locale"
+                                                    :heading="__('ui.target.target-language') . ' · ' . $locale"
                                                     :text="__(
                                                         'Translation targets follow the active language in Settings and its enabled sublanguages.',
                                                     )"
@@ -759,7 +789,8 @@
                                                     color="red"
                                                     icon="x"
                                                     icon-variant="outline"
-                                                >{{ __('Missing translation') }}</flux:badge>
+                                                >{{ __('translation-workbench.translation.missing_translation') }}
+                                                </flux:badge>
                                             </span>
                                             <span
                                                 x-cloak
@@ -1011,7 +1042,8 @@
                                                                 circle
                                                             />
                                                             <flux:callout.heading>
-                                                                {{ __('Language variant') }} · {{ $code }}
+                                                                {{ __('translation-workbench.language.language_variant') }}
+                                                                · {{ $code }}
                                                             </flux:callout.heading>
                                                         </span>
                                                     </flux:label>
@@ -1089,10 +1121,10 @@
                                             <flux:label>
                                                 <flux:tooltip>
                                                     <flux:callout.heading>
-                                                        {{ __('Reason for translation change') }}
+                                                        {{ __('translation-workbench.translation.reason_for_translation_change') }}
                                                     </flux:callout.heading>
                                                     <x-translation-workbench::ui.common.tooltip-content
-                                                        :heading="__('Reason for translation change')"
+                                                        :heading="__('translation-workbench.translation.reason_for_translation_change')"
                                                         :text="__(
                                                             'Please provide a reason for the translation change.',
                                                         )"
@@ -1282,10 +1314,10 @@
                                         <x-translation-workbench::ui.common.details.item :label="__('Decision date')">
                                             <x-ui.date-time.date-time :value="$context['review']['latest']['occurred_at']" />
                                         </x-translation-workbench::ui.common.details.item>
-                                        <x-translation-workbench::ui.common.details.item :label="__('Reason')">
+                                        <x-translation-workbench::ui.common.details.item :label="__('ui.table.header.reason')">
                                             <x-translation-workbench::ui.common.text-preview
                                                 :text="$context['review']['latest']['reason']"
-                                                :heading="__('Reason')"
+                                                :heading="__('ui.table.header.reason')"
                                             />
                                         </x-translation-workbench::ui.common.details.item>
                                     </x-translation-workbench::ui.common.details>
@@ -1415,7 +1447,10 @@
                 >
                     <flux:accordion>
                         {{-- Linked Findings --}}
-                        <flux:accordion.item transition wire:model.live="linkedFindingsOpen">
+                        <flux:accordion.item
+                            transition
+                            wire:model.live="linkedFindingsOpen"
+                        >
                             <flux:accordion.heading>
                                 <flux:tooltip>
                                     <flux:callout.heading>
@@ -1459,7 +1494,9 @@
                                                     </flux:callout.heading>
                                                     <x-translation-workbench::ui.common.tooltip-content
                                                         :heading="__('translation-workbench.source.source')"
-                                                        :text="__('The source file and line number of the finding.')"
+                                                        :text="__(
+                                                            'The source file and line number of the finding.',
+                                                        )"
                                                     />
                                                 </flux:tooltip>
                                             </flux:table.column>
@@ -1610,10 +1647,10 @@
                                         <flux:table.column>
                                             <flux:tooltip>
                                                 <flux:callout.heading>
-                                                    {{ __('Reason') }}
+                                                    {{ __('ui.table.header.reason') }}
                                                 </flux:callout.heading>
                                                 <x-translation-workbench::ui.common.tooltip-content
-                                                    :heading="__('Reason')"
+                                                    :heading="__('ui.table.header.reason')"
                                                     :text="__('The reason for this finding event.')"
                                                 />
                                             </flux:tooltip>

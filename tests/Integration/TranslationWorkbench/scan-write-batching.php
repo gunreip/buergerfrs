@@ -1,5 +1,9 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
+use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
+use Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity;
 use Illuminate\Support\Str;
 
 // Included by source-replacement.php: uses only its isolated PostgreSQL database and source tree.
@@ -48,6 +52,13 @@ foreach (array_slice($moved['moved'], 0, 3) as $i => $move) {
     $key = $q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$move['successor']])->fetchColumn();
     $check($i < 2 ? (int) $key === $batchKey : $key === false, 'Batch movement changed inherited key assignment');
 }
+$confirmation = $q('SELECT confirmation_count,last_scan_id,source_sha256 FROM translation_workbench_finding_confirmations WHERE finding_id=?',
+    [$moved['moved'][0]['successor']])->fetch(PDO::FETCH_ASSOC);
+$check($confirmation === [
+    'confirmation_count' => 3,
+    'last_scan_id' => $moved['scan'],
+    'source_sha256' => hash_file('sha256', $dir.'/batch-one.php'),
+], 'Current scan evidence must follow the confirmed successor and retain earlier confirmations');
 // Failure after the final write must roll back all buffered/batched confirmations and the scan receipt.
 $beforeScans = $q('SELECT count(*) FROM translation_workbench_scan_runs')->fetchColumn();
 $beforeLinks = $q('SELECT count(*) FROM translation_workbench_scan_findings')->fetchColumn();
@@ -58,6 +69,8 @@ $reject(fn () => $profileApply('rollback', $rescan->prepare($scope), function ($
 }), 'Injected batch failure');
 $check($q('SELECT count(*) FROM translation_workbench_scan_runs')->fetchColumn() === $beforeScans
     && $q('SELECT count(*) FROM translation_workbench_scan_findings')->fetchColumn() === $beforeLinks, 'Batch failure left partial scan evidence');
+$check($q('SELECT confirmation_count FROM translation_workbench_finding_confirmations WHERE finding_id=?',
+    [$moved['moved'][0]['successor']])->fetchColumn() === 3, 'Batch failure incremented the current confirmation count');
 $bytes = file_get_contents($dir.'/batch-two.php');
 try {
     $reject(fn () => $profileApply('concurrent_change', $rescan->prepare($scope), function ($path) use ($dir) {
@@ -77,7 +90,7 @@ $check((int) $q("SELECT count(*) FROM translation_workbench_findings f JOIN tran
 $check($scanWriteProfile['removed']['key_link_lookups'] === 0, 'Removal fetched unused predecessor links');
 
 // Historical confirmed listings must exclude captures created by that same run.
-$scanEditor = new \Gunreip\TranslationWorkbench\Generation\GenerationEditor($db);
+$scanEditor = new GenerationEditor($db);
 $confirmedPage = $scanEditor->scanPage($confirmed['scan'], 'confirmed', 2);
 $check($confirmedPage->total() === 1002 && count($confirmedPage->items()) === 25, 'Confirmed scan pagination lost unchanged findings');
 $check($scanEditor->scanPage($moved['scan'], 'confirmed', 1)->total() === 501, 'Confirmed category includes moved successors');
@@ -115,17 +128,17 @@ foreach (['first', 'second'] as $name) {
 $request = $rescan->prepare($relocationScope);
 $check(count($request['plan']['relocations']) === 1 && count($request['plan']['relocations'][0]['candidates']) === 2, 'Retain both possible destinations as evidence');
 $reconciled = $rescan->apply((string) Str::uuid(), $request, actor: 7);
-$check($reconciled['removed'] === $initial['created'] && count($reconciled['created']) === 2 && !$reconciled['moved'], 'Archive missing occurrences and capture both actual occurrences independently');
-$check(!$q('SELECT 1 FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$oldFinding])->fetchColumn(), 'Missing occurrence still has a current key assignment');
+$check($reconciled['removed'] === $initial['created'] && count($reconciled['created']) === 2 && ! $reconciled['moved'], 'Archive missing occurrences and capture both actual occurrences independently');
+$check(! $q('SELECT 1 FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$oldFinding])->fetchColumn(), 'Missing occurrence still has a current key assignment');
 $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($relocationScope), actor: 7);
-$check($repeat['confirmed'] === 2 && !$repeat['created'] && !$repeat['removed'] && !$repeat['moved'], 'Unchanged rescan must confirm both occurrences without duplicates');
+$check($repeat['confirmed'] === 2 && ! $repeat['created'] && ! $repeat['removed'] && ! $repeat['moved'], 'Unchanged rescan must confirm both occurrences without duplicates');
 
 $survivingUsage = $q('SELECT id AS link,finding_id AS finding FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL ORDER BY id LIMIT 1', [$batchKey])->fetch(PDO::FETCH_ASSOC);
 $retiredUsage = $q('SELECT id AS link,finding_id AS finding FROM translation_workbench_key_findings WHERE key_id=? AND finding_id=?', [$batchKey, $oldFinding])->fetch(PDO::FETCH_ASSOC);
 $reviewed = ['key_id' => $batchKey, 'usages' => [$survivingUsage, $retiredUsage]];
 $current = ['key_id' => $batchKey, 'usages' => [$survivingUsage]];
-$check(\Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity::contextMatches($db, $reviewed, $current), 'A receipted scan removal must preserve approval for surviving reviewed usages');
-$check(!\Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity::contextMatches($db, $reviewed, ['key_id' => $batchKey, 'usages' => []]), 'An unexplained missing usage must still invalidate approval');
+$check(ReviewUsageContinuity::contextMatches($db, $reviewed, $current), 'A receipted scan removal must preserve approval for surviving reviewed usages');
+$check(! ReviewUsageContinuity::contextMatches($db, $reviewed, ['key_id' => $batchKey, 'usages' => []]), 'An unexplained missing usage must still invalidate approval');
 
 // Preserve two distinct occurrences when only the first call is reformatted.
 $formatScope = ['format.php'];
@@ -136,14 +149,14 @@ $link = $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VA
 file_put_contents($dir.'/format.php', "<?php\n__(\n  'Already current',\n);\n__('Already current');\n");
 $formatted = $rescan->apply((string) Str::uuid(), $rescan->prepare($formatScope), actor: 7);
 $check(count($formatted['moved']) === 1 && $formatted['moved'][0]['predecessor'] === $first
-    && $formatted['moved'][0]['evidence']['method'] === 'formatting_only' && !$formatted['created'] && !$formatted['removed'], 'Reformat must create just one linked successor');
+    && $formatted['moved'][0]['evidence']['method'] === 'formatting_only' && ! $formatted['created'] && ! $formatted['removed'], 'Reformat must create just one linked successor');
 $next = $formatted['moved'][0]['successor'];
-$nextLink = $q('SELECT id FROM translation_workbench_key_findings WHERE finding_id=? AND key_id=? AND valid_to IS NULL', [$next,$batchKey])->fetchColumn();
-$check(\Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity::contextMatches($db,
-    ['key_id' => $batchKey,'usages' => [['finding' => $first,'link' => $link]]],
-    ['key_id' => $batchKey,'usages' => [['finding' => $next,'link' => $nextLink]]]), 'Reformatted successor must retain the reviewed usage');
+$nextLink = $q('SELECT id FROM translation_workbench_key_findings WHERE finding_id=? AND key_id=? AND valid_to IS NULL', [$next, $batchKey])->fetchColumn();
+$check(ReviewUsageContinuity::contextMatches($db,
+    ['key_id' => $batchKey, 'usages' => [['finding' => $first, 'link' => $link]]],
+    ['key_id' => $batchKey, 'usages' => [['finding' => $next, 'link' => $nextLink]]]), 'Reformatted successor must retain the reviewed usage');
 $again = $rescan->apply((string) Str::uuid(), $rescan->prepare($formatScope), actor: 7);
-$check($again['confirmed'] === 2 && !$again['moved'] && !$again['created'] && !$again['removed']
+$check($again['confirmed'] === 2 && ! $again['moved'] && ! $again['created'] && ! $again['removed']
     && $q('SELECT status FROM translation_workbench_findings WHERE id=?', [$sibling])->fetchColumn() === 'active', 'Second scan must confirm the successor and the untouched sibling');
 
 // Identical calls can share both neighbours while keeping distinct columns.
@@ -193,12 +206,12 @@ foreach (['timeline.blade.php' => true, 'timeline.php' => false] as $filename =>
         && ($timelineMoves[$timelineOrigins[1]]['evidence']['to'] ?? null) === '14:19'
         && $timelineMoves[$timelineOrigins[0]]['evidence']['method'] === 'adjacent_calls_and_column'
         && $timelineMoves[$timelineOrigins[1]]['evidence']['method'] === 'adjacent_calls_and_column'
-        && !$movedTimeline['created'] && !$movedTimeline['removed'], "$filename must move both calls to their distinct original columns");
+        && ! $movedTimeline['created'] && ! $movedTimeline['removed'], "$filename must move both calls to their distinct original columns");
     $check($q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL',
         [$timelineMoves[$timelineOrigins[0]]['successor']])->fetchColumn() === $batchKey,
         "$filename must retain the original key assignment");
     $confirmedTimeline = $rescan->apply((string) Str::uuid(), $rescan->prepare($timelineScope), actor: 7);
-    $check($confirmedTimeline['confirmed'] === 6 && !$confirmedTimeline['moved'] && !$confirmedTimeline['review_files'],
+    $check($confirmedTimeline['confirmed'] === 6 && ! $confirmedTimeline['moved'] && ! $confirmedTimeline['review_files'],
         "$filename must confirm the moved calls without moving them again");
 }
 
@@ -238,7 +251,7 @@ $check(array_column($selectorMoves, 'method') === array_fill(0, 3, 'blade_contex
     'All three moves must be matched by Blade context: '.json_encode($selectorMoves));
 $savedSelector = $rescan->apply((string) Str::uuid(), $selectorPlan, actor: 7);
 $jsSuccessor = array_column($savedSelector['moved'], 'successor', 'predecessor')[$selectorIds[1]];
-$check(!$savedSelector['created'] && !$savedSelector['removed'] && !$savedSelector['review_files']
+$check(! $savedSelector['created'] && ! $savedSelector['removed'] && ! $savedSelector['review_files']
     && $q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$jsSuccessor])->fetchColumn() === $batchKey,
     'The selector moves must save as successors and retain the key assignment');
 
@@ -283,7 +296,7 @@ foreach ([1 => 2, 2 => 6] as $id => $line) {
     $legacyFindings[] = ['id' => $id, 'path' => $legacyPath, 'source_line' => $line, 'source_column' => 8,
         'raw_expression' => "__('Values')", 'captured_context' => 'blade_echo', 'capture_hash' => hash('sha256', $legacyBytes)];
 }
-$planLegacy = static fn (array $findings) => (new \Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan)
+$planLegacy = static fn (array $findings) => (new CompleteRescanPlan)
     ->build($scanner, [$legacyPath], $findings)['files'][$legacyPath];
 $legacyMoves = array_column($planLegacy($legacyFindings)['moved'], 'evidence', 'predecessor');
 $check(array_column($legacyMoves, 'to') === ['3:8', '7:8'] && array_column($legacyMoves, 'method') === ['source_window', 'source_window'],
@@ -298,7 +311,7 @@ $initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope),
 file_put_contents($historyPath, str_repeat("\n", 13).$before);
 $intermediate = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
 $successors = array_column($intermediate['moved'], 'successor', 'predecessor');
-$check(count($successors) === 3 && !$intermediate['created'], 'Intermediate scan must retain all three capture chains');
+$check(count($successors) === 3 && ! $intermediate['created'], 'Intermediate scan must retain all three capture chains');
 $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$successors[$headingOrigin], $batchKey]);
 
 $refactored = implode("\n", array_pad([
@@ -306,9 +319,9 @@ $refactored = implode("\n", array_pad([
 ], 21, ''))."\n".$input;
 file_put_contents($historyPath, str_replace('publication-search', 'other-search', $refactored));
 $unresolved = $rescan->prepare($historyScope)['plan']['files'][$historyScope[0]];
-$check($unresolved['state'] === 'review' && !$unresolved['moved'] && !$unresolved['created']
+$check($unresolved['state'] === 'review' && ! $unresolved['moved'] && ! $unresolved['created']
     && $unresolved['position_preview'][$successors[$headingOrigin]]['reason'] === 'ambiguous', 'The same attribute without its historical surroundings must remain ambiguous');
-$comparison = (new \Gunreip\TranslationWorkbench\Generation\GenerationEditor($db, $dir))
+$comparison = (new GenerationEditor($db, $dir))
     ->sourceReplacementComparison($successors[$headingOrigin], $batchKey)['decision']['group'];
 $heading = array_column($comparison['stored'], null, 'id')[$successors[$headingOrigin]];
 $check($heading['snippet_finding'] === $headingOrigin
@@ -325,14 +338,14 @@ try {
     putenv($ownerOverride === false ? 'GIT_TEST_ASSUME_DIFFERENT_OWNER' : 'GIT_TEST_ASSUME_DIFFERENT_OWNER='.$ownerOverride);
 }
 $move = $history['moved'][0] ?? [];
-$check(count($history['moved']) === 1 && !$history['created'] && $history['confirmed'] === 1 && !$history['review_files']
+$check(count($history['moved']) === 1 && ! $history['created'] && $history['confirmed'] === 1 && ! $history['review_files']
     && $history['removed'] === [$successors[$echoOrigin]] && $move['predecessor'] === $successors[$headingOrigin]
     && $move['evidence']['method'] === 'historical_blade_attribute' && $move['evidence']['capture_finding'] === $headingOrigin
     && $move['evidence']['capture_hash'] === hash('sha256', $before), 'Verified source context must move the heading and retire the removed echo: '.json_encode($history));
 $check($q('SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$move['successor']])->fetchColumn() === $batchKey
     && $q('SELECT status FROM translation_workbench_findings WHERE id=?', [$successors[$placeholderOrigin]])->fetchColumn() === 'active', 'Heading and placeholder must retain their separate identities');
 $repeated = $rescan->apply((string) Str::uuid(), $rescan->prepare($historyScope), actor: 7);
-$check($repeated['confirmed'] === 2 && !$repeated['created'] && !$repeated['moved'] && !$repeated['removed'] && !$repeated['review_files'], 'Unchanged rescan must only confirm the two remaining usages');
+$check($repeated['confirmed'] === 2 && ! $repeated['created'] && ! $repeated['moved'] && ! $repeated['removed'] && ! $repeated['review_files'], 'Unchanged rescan must only confirm the two remaining usages');
 
 $accordionScope = ['accordion-headings.blade.php'];
 $accordionPath = $dir.'/'.$accordionScope[0];
@@ -388,18 +401,18 @@ foreach ([$oldLabel, $oldPlaceholder] as $id) {
 $review = $scanEditor->inspect($oldLabel, 'en');
 $revision = (int) $review['revision']['id'];
 $scanEditor->review($revision, $review['review']['fingerprint'], true, 7, 'Approve the scan fixture');
-$publisher = new \Gunreip\TranslationWorkbench\Generation\GenerationPublisher($db, $dir.'/lang');
+$publisher = new GenerationPublisher($db, $dir.'/lang');
 $publication = (string) Str::uuid();
 $publicationPlan = $publisher->prepare($publication, [$revision], 7, 'Publish the scan fixture');
 $publisher->publish($publication, $publicationPlan['fingerprint']);
 $updated = "<x-new-label\n    :heading=\"__('Search term')\"\n/>\n\n\n".$input;
 file_put_contents($pairedPath, str_replace('wire:model="search"', 'wire:model="anotherField"', $updated));
 $uncertain = $rescan->prepare($pairedScope)['plan']['files'][$pairedScope[0]];
-$check($uncertain['position_preview'][$oldLabel]['reason'] === 'ambiguous' && !$uncertain['moved'] && !$uncertain['created'],
+$check($uncertain['position_preview'][$oldLabel]['reason'] === 'ambiguous' && ! $uncertain['moved'] && ! $uncertain['created'],
     'Two matching counts without a proven pair must stay open');
 
 file_put_contents($pairedPath, str_replace('wire:model=', 'wire:model.live.debounce.300ms=', $updated));
-$comparison = (new \Gunreip\TranslationWorkbench\Generation\GenerationEditor($db, $dir))
+$comparison = (new GenerationEditor($db, $dir))
     ->sourceReplacementComparison($oldLabel, null);
 $check(count($comparison['decision']['planned_moves'] ?? []) === 2
     && $comparison['decision']['planned_moves'][$oldLabel] === ['from' => '2:8', 'to' => '2:15']
@@ -407,17 +420,17 @@ $check(count($comparison['decision']['planned_moves'] ?? []) === 2
     'Source comparison must show both moves before the scan is saved');
 foreach ([$oldLabel, $oldPlaceholder] as $id) {
     $row = $scanEditor->sourceReplacementPage('', 1, findingId: (string) $id, keyId: (string) $batchKey)->items()[0] ?? null;
-    $check($row !== null && $row['check_state'] === 'scan_required' && !isset($row['planned_position']),
+    $check($row !== null && $row['check_state'] === 'scan_required' && ! isset($row['planned_position']),
         'Opening the source replacement table must defer reconciliation to the scan preview');
 }
 $matched = $rescan->apply((string) Str::uuid(), $rescan->prepare($pairedScope), actor: 7);
 $pairedMoves = array_column($matched['moved'], 'evidence', 'predecessor');
-$check(count($pairedMoves) === 2 && !$matched['created'] && !$matched['removed']
+$check(count($pairedMoves) === 2 && ! $matched['created'] && ! $matched['removed']
     && $pairedMoves[$oldPlaceholder]['method'] === 'blade_attribute'
     && $pairedMoves[$oldLabel]['method'] === 'blade_attribute_remaining_occurrence'
     && $pairedMoves[$oldLabel]['matched_findings'] === [$oldPlaceholder], 'One verified placeholder must resolve both moves in the same scan');
 $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($pairedScope), actor: 7);
-$check($repeat['confirmed'] === 2 && !$repeat['created'] && !$repeat['moved'], 'The unchanged scan must only confirm the two successors');
+$check($repeat['confirmed'] === 2 && ! $repeat['created'] && ! $repeat['moved'], 'The unchanged scan must only confirm the two successors');
 
 $tooltipScope = ['added-tooltip.blade.php'];
 $tooltipPath = $dir.'/'.$tooltipScope[0];
@@ -440,9 +453,9 @@ $check($comparison['planned_moves'][$oldEcho]['to'] === '2:30'
     'The comparison must show two free positions and distinguish the relocated echo from the new attribute');
 $moveAndCreate = $rescan->apply((string) Str::uuid(), $rescan->prepare($tooltipScope), actor: 7);
 $check(array_column($moveAndCreate['moved'], 'predecessor') === [$oldEcho] && count($moveAndCreate['created']) === 1
-    && !$moveAndCreate['removed'], 'One scan must save the move and the one genuinely new finding');
+    && ! $moveAndCreate['removed'], 'One scan must save the move and the one genuinely new finding');
 $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($tooltipScope), actor: 7);
-$check($repeat['confirmed'] === 2 && !$repeat['created'] && !$repeat['moved'], 'The unchanged scan must confirm the echo and new attribute');
+$check($repeat['confirmed'] === 2 && ! $repeat['created'] && ! $repeat['moved'], 'The unchanged scan must confirm the echo and new attribute');
 
 $tableScope = ['table-tooltip.blade.php'];
 $tablePath = $dir.'/'.$tableScope[0];
@@ -476,7 +489,7 @@ BLADE;
 file_put_contents($tablePath, $tableAfter."\n{{ __('Work status') }}");
 $unresolved = $rescan->prepare($tableScope)['plan']['files'][$tableScope[0]];
 $check($unresolved['position_preview'][$previewHeading]['reason'] === 'ambiguous'
-    && !in_array($previewHeading, array_column($unresolved['moved'], 'predecessor'), true),
+    && ! in_array($previewHeading, array_column($unresolved['moved'], 'predecessor'), true),
     'A repeated neighboring expression must not identify a historical attribute');
 
 file_put_contents($tablePath, $tableAfter);
@@ -492,4 +505,4 @@ $check(count($saved['created']) === 2
     && array_values(array_intersect(array_column($saved['moved'], 'predecessor'), [$tableEcho, $previewHeading])) === [$tableEcho, $previewHeading],
     'Both historical usages must be moved once alongside the new tooltip and help calls');
 $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($tableScope), actor: 7);
-$check($repeat['confirmed'] === 5 && !$repeat['created'] && !$repeat['moved'], 'The unchanged file must only confirm its usages');
+$check($repeat['confirmed'] === 5 && ! $repeat['created'] && ! $repeat['moved'], 'The unchanged file must only confirm its usages');

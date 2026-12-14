@@ -95,7 +95,7 @@
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.key.key_id')"
                         :text="__(
-                            'Database ID of the assigned translation key. Findings that share a key have the same Key ID.',
+                            'translation-workbench.literal.database_id_of_the_assigned_translation_key_findings_that_share_a_key_have_the_same_key_id',
                         )"
                     />
                 </flux:tooltip>
@@ -359,11 +359,11 @@
                                         'scan_surplus' => __('translation-workbench.finding.surplus_finding_archive_when_saving_the_scan'),
                                         'scan_required' => __('Source position changed'),
                                         'possible_move' => __('Possible move'),
-                                        'source_unavailable' => __('Source unavailable'),
+                                        'source_unavailable' => __('translation-workbench.source.source_unavailable'),
                                         'source_changed' => __('Changed during check'),
                                         'expression_missing' => __('Expression not found'),
-                                        'ambiguous_matches' => __('Ambiguous matches'),
-                                        default => __('Needs attention'),
+                                        'ambiguous_matches' => __('translation-workbench.ambiguous.ambiguous_matches'),
+                                        default => __('translation-workbench.attention.needs_attention'),
                                     } }}
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
@@ -463,11 +463,11 @@
                                         wire:loading.attr="disabled"
                                         x-bind:disabled="!selected"
                                     >
-                                        {{ __('Compare source') }}
+                                        {{ __('translation-workbench.source.compare_source') }}
                                     </flux:button>
                                 </flux:button.group>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Compare source')"
+                                    :heading="__('translation-workbench.source.compare_source')"
                                     :text="__(
                                         'Compare the captured occurrence with the current source. Select its key group first. No changes are saved.',
                                     )"

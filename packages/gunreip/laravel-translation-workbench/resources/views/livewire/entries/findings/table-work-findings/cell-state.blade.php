@@ -177,7 +177,7 @@
 
                             @if (!$hasSourceLiteral)
                                 <x-ui.tooltip.simple
-                                    :title="__('Source literal missing')"
+                                    :title="__('translation-workbench.source.source_literal_missing')"
                                     :text="__(
                                         'Neither a scanned source literal nor a suggested source literal is available. This should be checked before translating.',
                                     )"

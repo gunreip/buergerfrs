@@ -32,7 +32,7 @@
                     ),
                 ],
                 'approved' => [
-                    __('Approved'),
+                    __('ui.labels.approved'),
                     'lime',
                     __(
                         'The current revision is approved for the current key and linked findings. Publication is still pending.',
@@ -44,7 +44,7 @@
                     __('The current revision was submitted for review and is awaiting a decision.'),
                 ],
                 default => [
-                    __('Draft'),
+                    __('translation-workbench.draft.draft'),
                     'amber',
                     __(
                         'The saved revision has no current submission or approval for the current key and linked findings.',

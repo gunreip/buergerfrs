@@ -1,4 +1,6 @@
+@include('translation-workbench::livewire.translation-workbench.modals.linked-candidates')
 @include('translation-workbench::livewire.translation-workbench.modals.finding-editor')
+@include('translation-workbench::livewire.translation-workbench.modals.short-track')
 @if ($automaticWorkflowOpen)
     @include('translation-workbench::livewire.translation-workbench.modals.automatic-workflow')
 @endif

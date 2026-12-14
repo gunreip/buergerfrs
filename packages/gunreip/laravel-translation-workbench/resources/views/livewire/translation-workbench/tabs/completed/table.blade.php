@@ -38,7 +38,7 @@
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.key.key_id')"
                         :text="__(
-                            'Database ID of the assigned translation key. Findings that share a key have the same Key ID.',
+                            'translation-workbench.literal.database_id_of_the_assigned_translation_key_findings_that_share_a_key_have_the_same_key_id',
                         )"
                     />
                 </flux:tooltip>

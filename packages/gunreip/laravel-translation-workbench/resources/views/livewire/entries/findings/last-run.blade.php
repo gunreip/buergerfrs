@@ -29,7 +29,7 @@
                         size="sm"
                         color="{{ $summary['has_blockers'] ?? false ? 'red' : ($summary['has_stale_reports'] ?? false ? 'amber' : 'green') }}"
                     >
-                        {{ $summary['has_blockers'] ?? false ? __('Needs attention') : ($summary['has_stale_reports'] ?? false ? __('Partly stale') : __('Ready')) }}
+                        {{ $summary['has_blockers'] ?? false ? __('translation-workbench.attention.needs_attention') : ($summary['has_stale_reports'] ?? false ? __('Partly stale') : __('translation-workbench.ready.ready')) }}
                     </flux:badge>
                 </span>
             </flux:callout.heading>

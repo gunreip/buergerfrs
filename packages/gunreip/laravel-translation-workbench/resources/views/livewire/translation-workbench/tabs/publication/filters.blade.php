@@ -57,9 +57,9 @@
                     searchable
                     clearable
                     wire:model.live="publicationLanguage"
-                    :placeholder="__('All languages')"
+                    :placeholder="__('translation-workbench.languages.all_languages')"
                 >
-                    <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
+                    <flux:select.option value="">{{ __('translation-workbench.languages.all_languages') }}</flux:select.option>
                     @foreach ($filterLanguages as $language)
                         <flux:select.option :value="$language">
                             <span class="inline-flex items-center gap-2">

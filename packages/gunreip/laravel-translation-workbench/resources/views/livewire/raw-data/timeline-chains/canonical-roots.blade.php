@@ -32,7 +32,7 @@
                     size="sm"
                     color="green"
                 >
-                    {{ __('Shared key') }}
+                    {{ __('translation-workbench.key.shared_key') }}
                 </flux:badge>
                 <flux:badge
                     size="sm"

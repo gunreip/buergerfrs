@@ -29,11 +29,11 @@
                     color="green"
                     icon="search-check"
                     icon-variant="outline"
-                    label="{{ __('Shared key') }} · {{ $summary['shared'] }}"
+                    label="{{ __('translation-workbench.key.shared_key') }} · {{ $summary['shared'] }}"
                 />
                 <flux:tooltip.content class="max-w-[24rem] space-y-2 hyphens-auto text-justify">
                     <p>
-                        {{ __('Shared key') }} · {{ $summary['shared'] }}
+                        {{ __('translation-workbench.key.shared_key') }} · {{ $summary['shared'] }}
                     </p>
                     <p class="dark:text-zinc-300">
                         {{ __('Because the translation key is used in multiple entries, this entry shares the same key.') }}

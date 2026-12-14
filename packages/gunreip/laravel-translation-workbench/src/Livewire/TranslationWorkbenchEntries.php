@@ -9,34 +9,43 @@ use App\Models\Locale;
 use App\Settings\AppGeneralSettings;
 use App\Support\Locale\LocaleCode;
 use Flux\Flux;
+use Gunreip\TranslationWorkbench\Console\RunTranslationWorkbench;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchBulkKeyWriter;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchCleanupReviewWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchCodeUpdateApplier;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchConflictReviewWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicSourceLinkWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingErrors;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingLineage;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyAttributes;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyOwnership;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewEditor;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangNodeClassifier;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineProcess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineRunTracker;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchProvenanceReviewWriter;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarTransformWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarEditor;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTranslationWriter;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchBulkKeyWriter;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyAttributes;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewEditor;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarTransformWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSharedLiteralCandidates;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchUnusedKeyRetirement;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
-use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKeyFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKeyInventory;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchLangValue;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchReview;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchTimelineEvent;
-use Gunreip\TranslationWorkbench\Scanner\TranslationFingerprintFactory;
-use Gunreip\TranslationWorkbench\Scanner\TranslationKeyPartsFactory;
-use Gunreip\TranslationWorkbench\Support\TranslationKeySegmentFactory;
 use Gunreip\TranslationWorkbench\Support\TranslationWorkbenchVersion;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\View\View;
@@ -44,6 +53,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -51,16 +61,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class TranslationWorkbenchEntries extends Component
 {
+    use Concerns\NotifiesWorkbenchFormErrors;
     use InteractsWithUserSettings;
     use WithPagination;
-    use Concerns\NotifiesWorkbenchFormErrors;
 
     /**
      * User-facing page state that is safe to persist.
@@ -229,35 +241,35 @@ class TranslationWorkbenchEntries extends Component
 
     public ?int $editFindingId = null;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?string $scalarEditFingerprint = null;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?string $dynamicEditFingerprint = null;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $storedPublicationComparison = null;
 
     public bool $valueApprovalModalOpen = false;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public array $valueApprovalRows = [];
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $valuePublicationPreview = null;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public bool $valuePublicationVerified = false;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public array $valuePublicationRuns = [];
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $valuePublicationClosure = null;
 
     public string $valuePublicationClosureReason = '';
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $valueApprovalContext = null;
 
     public ?int $dynamicReviewFindingId = null;
@@ -309,24 +321,24 @@ class TranslationWorkbenchEntries extends Component
 
     public ?string $bulkEqualizeTranslationKey = null;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?string $bulkEqualizeContextFingerprint = null;
 
     public ?string $translationKeyValue = null;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $keyConflictInspection = null;
 
     public string $selectedAssignmentKeyId = '';
 
     public bool $keyAssignmentConfirmOpen = false;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $pendingKeyAssignment = null;
 
     public bool $keyOwnershipModalOpen = false;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $keyOwnershipPlan = null;
 
     public string $ownershipTargetKeyId = '';
@@ -335,17 +347,17 @@ class TranslationWorkbenchEntries extends Component
 
     public string $ownershipSeparateTarget = '';
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?array $ownershipSeparationPlan = null;
 
     public bool $ownershipMergeConfirmed = false;
 
     public bool $keyConflictInspectionOpen = false;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public array $translationKeySources = [];
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public array $translationKeySourceSorts = [];
 
     public ?string $translationKeySegmentBaseValue = null;
@@ -474,8 +486,8 @@ class TranslationWorkbenchEntries extends Component
             'dynamicMultiRows' => $this->dynamicMultiRows($this->editFindingId, $editLocales),
             'timelineFinding' => $this->selectedFinding($this->timelineFindingId),
             'timelineRows' => $this->timelineRows($this->timelineFindingId),
-            'timelineFindingLineage' => $this->timelineModalOpen ? app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingLineage::class)->rows($this->timelineFindingId) : [],
-            'translationKeyFindingLineage' => $this->translationKeyModalOpen ? app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingLineage::class)->rows($this->translationKeyFindingId) : [],
+            'timelineFindingLineage' => $this->timelineModalOpen ? app(TranslationWorkbenchFindingLineage::class)->rows($this->timelineFindingId) : [],
+            'translationKeyFindingLineage' => $this->translationKeyModalOpen ? app(TranslationWorkbenchFindingLineage::class)->rows($this->translationKeyFindingId) : [],
             'translationKeyFinding' => $this->selectedFinding($this->translationKeyFindingId),
             'codeUpdateConflictReview' => $this->codeUpdateConflictReview(),
             'exportConflictResolveContext' => $this->exportConflictResolveContext(),
@@ -679,8 +691,8 @@ class TranslationWorkbenchEntries extends Component
     public function updatedBulkEqualizeSelectedFindingIds(): void
     {
         $this->bulkEqualizeSelectedFindingIds = collect($this->bulkEqualizeSelectedFindingIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values()
             ->all();
@@ -689,8 +701,8 @@ class TranslationWorkbenchEntries extends Component
     public function updatedScalarReviewSelectedLangValueIds(): void
     {
         $this->scalarReviewSelectedLangValueIds = collect($this->scalarReviewSelectedLangValueIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values()
             ->all();
@@ -699,13 +711,13 @@ class TranslationWorkbenchEntries extends Component
     public function updatedScalarTransformIncludedLangValueIds(): void
     {
         $selectedIds = collect($this->scalarReviewSelectedLangValueIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique();
 
         $this->scalarTransformIncludedLangValueIds = collect($this->scalarTransformIncludedLangValueIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->intersect($selectedIds)
             ->unique()
             ->values()
@@ -735,7 +747,7 @@ class TranslationWorkbenchEntries extends Component
         $this->scalarTransformTargetPath = '';
         $this->scalarTransformIncludedLangValueIds = $rows
             ->pluck('id')
-            ->map(static fn(mixed $id): int => (int) $id)
+            ->map(static fn (mixed $id): int => (int) $id)
             ->values()
             ->all();
         $this->scalarTransformModalOpen = true;
@@ -887,7 +899,7 @@ class TranslationWorkbenchEntries extends Component
 
     public function markPipelineInterrupted(int $runId): void
     {
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineProcess::class)->markInterrupted($runId);
+        app(TranslationWorkbenchPipelineProcess::class)->markInterrupted($runId);
         Flux::toast(heading: __('Pipeline marked as interrupted'), text: __('No steps were repeated. Review the last completed step before starting a new run.'), variant: 'warning');
     }
 
@@ -918,7 +930,7 @@ class TranslationWorkbenchEntries extends Component
             return;
         }
 
-        $sourceWriteFailures = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchCodeUpdateApplier::class)->unwritableSourcePaths();
+        $sourceWriteFailures = app(TranslationWorkbenchCodeUpdateApplier::class)->unwritableSourcePaths();
         if ($sourceWriteFailures !== []) {
             Flux::toast(
                 heading: __('Source files are not writable'),
@@ -933,7 +945,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $run = $tracker->create('translation:workbench', [
-            ...\Gunreip\TranslationWorkbench\Console\RunTranslationWorkbench::executionDefaults(),
+            ...RunTranslationWorkbench::executionDefaults(),
             '--complete' => true,
             '--skip-lang-file-export' => true,
             'started_from' => 'ui',
@@ -952,7 +964,7 @@ class TranslationWorkbenchEntries extends Component
 
         $logPath = storage_path(sprintf('logs/translation-workbench-pipeline-%d.log', $run->id));
         File::ensureDirectoryExists(dirname($logPath));
-        $phpBinary = PHP_BINDIR . DIRECTORY_SEPARATOR . 'php';
+        $phpBinary = PHP_BINDIR.DIRECTORY_SEPARATOR.'php';
         $phpCommand = is_executable($phpBinary) ? $phpBinary : 'php';
         $command = implode(' ', [
             'nohup',
@@ -961,7 +973,7 @@ class TranslationWorkbenchEntries extends Component
             'translation:workbench',
             '--complete',
             '--skip-lang-file-export',
-            '--pipeline-run-id=' . (int) $run->id,
+            '--pipeline-run-id='.(int) $run->id,
             '>',
             escapeshellarg($logPath),
             '2>&1',
@@ -1019,7 +1031,7 @@ class TranslationWorkbenchEntries extends Component
             'shared_key_candidates' => $this->refreshSharedKeyCandidates(),
             'suspicious_keys' => $this->refreshSuspiciousKeyedAdditions(),
         ];
-        $failed = collect($results)->filter(static fn(bool $success): bool => ! $success)->keys();
+        $failed = collect($results)->filter(static fn (bool $success): bool => ! $success)->keys();
 
         if ($failed->isNotEmpty()) {
             Flux::toast(
@@ -1187,7 +1199,7 @@ class TranslationWorkbenchEntries extends Component
         $translationKey = (string) $this->bulkEqualizeTranslationKey;
 
         if ($this->bulkEqualizeContextFingerprint === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'bulkEqualizeSelectedFindingIds' => __('Open the dialog and review the current findings before confirming.'),
             ]);
         }
@@ -1245,7 +1257,7 @@ class TranslationWorkbenchEntries extends Component
     {
         $report = $this->langFileExportReport();
         $conflict = collect($report['conflicts'] ?? [])
-            ->first(fn(array $conflict): bool => (string) ($conflict['conflict_key'] ?? '') === $conflictKey);
+            ->first(fn (array $conflict): bool => (string) ($conflict['conflict_key'] ?? '') === $conflictKey);
 
         if (! is_array($conflict)) {
             Flux::toast(
@@ -1399,8 +1411,8 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $segments = collect(explode('.', $search))
-            ->map(static fn(string $segment): string => trim($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(static fn (string $segment): string => trim($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
 
         if ($segments->count() <= 1) {
@@ -1436,8 +1448,8 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $segments = collect(explode('.', $search))
-            ->map(static fn(string $segment): string => trim($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(static fn (string $segment): string => trim($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
 
         if ($segments->count() <= 1) {
@@ -2123,7 +2135,7 @@ class TranslationWorkbenchEntries extends Component
         $this->editModalAutoCloseCountdown = 0;
         $finding = $this->selectedFinding($this->editFindingId);
         if (! $this->editModalOpen || ! $finding || ! $finding->key_id || blank($finding->translation_key)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['storedPublicationComparison' => __('Open a translation editor with an assigned key first.')]);
+            throw ValidationException::withMessages(['storedPublicationComparison' => __('Open a translation editor with an assigned key first.')]);
         }
         [$key] = app(TranslationWorkbenchEditorAccess::class)->assignment((int) $finding->key_id, (int) $finding->id);
         $locales = $this->editLocales();
@@ -2137,7 +2149,7 @@ class TranslationWorkbenchEntries extends Component
     public function openValueApproval(string $kind): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        \Illuminate\Support\Facades\Validator::make(['valueApproval' => $kind], ['valueApproval' => 'required|in:scalar,option'])->validate();
+        Validator::make(['valueApproval' => $kind], ['valueApproval' => 'required|in:scalar,option'])->validate();
         $this->valueApprovalRows = [];
         $this->valuePublicationRuns = [];
         $this->valuePublicationClosure = null;
@@ -2150,12 +2162,12 @@ class TranslationWorkbenchEntries extends Component
         $this->resetValidation('valueApproval');
         $finding = $this->selectedFinding($this->editFindingId);
         if (! $finding || ! $finding->key_id) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Open a translation editor before reviewing stored values.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Open a translation editor before reviewing stored values.')]);
         }
         $locales = $this->editLocales();
         $this->valueApprovalContext = ['kind' => $kind, 'key_id' => (int) $finding->key_id, 'finding_id' => (int) $finding->id,
             'locales' => array_values(array_unique([$locales['source'], $locales['active'], ...$locales['sub']]))];
-        $this->valueApprovalRows = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class)->inspect(
+        $this->valueApprovalRows = app(TranslationWorkbenchValueApproval::class)->inspect(
             $kind, (int) $finding->key_id, (int) $finding->id,
             array_values(array_unique([$locales['source'], $locales['active'], ...$locales['sub']])),
         );
@@ -2165,7 +2177,7 @@ class TranslationWorkbenchEntries extends Component
     public function refreshValuePublicationRuns(): void
     {
         $context = $this->publicationContext();
-        $this->valuePublicationRuns = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)
+        $this->valuePublicationRuns = app(TranslationWorkbenchPublicationRunner::class)
             ->runs($context['kind'], $context['key_id'], $context['finding_id']);
     }
 
@@ -2173,7 +2185,7 @@ class TranslationWorkbenchEntries extends Component
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
         if (! $this->valueApprovalModalOpen || $this->valueApprovalContext === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Open the stored value preview before publishing.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Open the stored value preview before publishing.')]);
         }
 
         return $this->valueApprovalContext;
@@ -2183,10 +2195,10 @@ class TranslationWorkbenchEntries extends Component
     {
         $context = $this->publicationContext();
         if ($this->valuePublicationPreview === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Create a publication preview before publishing.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Create a publication preview before publishing.')]);
         }
         $fingerprint = $this->valuePublicationPreview['fingerprint'];
-        $this->executeValuePublication(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)
+        $this->executeValuePublication(fn () => app(TranslationWorkbenchPublicationRunner::class)
             ->publish($context['kind'], $context['key_id'], $context['finding_id'], $context['locales'], $fingerprint));
     }
 
@@ -2195,9 +2207,9 @@ class TranslationWorkbenchEntries extends Component
         $context = $this->publicationContext();
         $run = $this->valuePublicationRuns[$index] ?? null;
         if ($run === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Refresh the publication runs before resuming.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Refresh the publication runs before resuming.')]);
         }
-        $this->executeValuePublication(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)
+        $this->executeValuePublication(fn () => app(TranslationWorkbenchPublicationRunner::class)
             ->resume($run['id'], ['kind' => $context['kind'], 'keyId' => $context['key_id'], 'findingId' => $context['finding_id']]));
     }
 
@@ -2209,9 +2221,9 @@ class TranslationWorkbenchEntries extends Component
         $this->resetValidation('valueApproval');
         $run = $this->valuePublicationRuns[$index] ?? null;
         if ($run === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Refresh the publication runs before reviewing closure.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Refresh the publication runs before reviewing closure.')]);
         }
-        $this->valuePublicationClosure = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)
+        $this->valuePublicationClosure = app(TranslationWorkbenchPublicationRunner::class)
             ->previewClosure($run['id'], ['kind' => $context['kind'], 'keyId' => $context['key_id'], 'findingId' => $context['finding_id']]);
     }
 
@@ -2220,9 +2232,9 @@ class TranslationWorkbenchEntries extends Component
         $context = $this->publicationContext();
         $proof = $this->valuePublicationClosure;
         if ($proof === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Review the closure preview before closing a publication.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Review the closure preview before closing a publication.')]);
         }
-        $this->executeValuePublication(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)
+        $this->executeValuePublication(fn () => app(TranslationWorkbenchPublicationRunner::class)
             ->closeWithoutWriting($proof['id'], ['kind' => $context['kind'], 'keyId' => $context['key_id'], 'findingId' => $context['finding_id']],
                 $proof['fingerprint'], $this->valuePublicationClosureReason));
     }
@@ -2232,7 +2244,7 @@ class TranslationWorkbenchEntries extends Component
         $this->resetValidation('valueApproval');
         try {
             $action();
-        } catch (\Illuminate\Validation\ValidationException $exception) {
+        } catch (ValidationException $exception) {
             $this->addError('valueApproval', $exception->getMessage());
             $this->notifyWorkbenchFormErrors(['valueApproval' => [$exception->getMessage()]], validation: false);
         } catch (\RuntimeException $exception) {
@@ -2255,10 +2267,10 @@ class TranslationWorkbenchEntries extends Component
         $this->valuePublicationPreview = null;
         $this->valuePublicationVerified = false;
         if (! $this->valueApprovalModalOpen || $this->valueApprovalContext === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Open the stored value preview before checking publication.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Open the stored value preview before checking publication.')]);
         }
         $context = $this->valueApprovalContext;
-        $this->valuePublicationPreview = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->preview(
+        $this->valuePublicationPreview = app(TranslationWorkbenchPublicationPreview::class)->preview(
             $context['kind'], $context['key_id'], $context['finding_id'], $context['locales'],
         );
     }
@@ -2269,10 +2281,10 @@ class TranslationWorkbenchEntries extends Component
         $this->valuePublicationVerified = false;
         $this->resetValidation('valueApproval');
         if (! $this->valueApprovalModalOpen || $this->valueApprovalContext === null || $this->valuePublicationPreview === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Create a publication preview before checking it again.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Create a publication preview before checking it again.')]);
         }
         $context = $this->valueApprovalContext;
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->verify(
+        app(TranslationWorkbenchPublicationPreview::class)->verify(
             $context['kind'], $context['key_id'], $context['finding_id'], $context['locales'], $this->valuePublicationPreview['fingerprint'],
         );
         $this->valuePublicationVerified = true;
@@ -2283,13 +2295,13 @@ class TranslationWorkbenchEntries extends Component
         app(TranslationWorkbenchEditorAccess::class)->authorize();
         $row = $this->valueApprovalRows[$index] ?? null;
         if (! $this->valueApprovalModalOpen || $row === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('Open the stored value preview before approving.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('Open the stored value preview before approving.')]);
         }
         // Even a rejected approval invalidates a previously verified publication preview.
         $this->valuePublicationPreview = null;
         $this->valuePublicationVerified = false;
         $snapshot = $row['snapshot'];
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class)->approve(
+        app(TranslationWorkbenchValueApproval::class)->approve(
             $snapshot['kind'], $snapshot['value_id'], $snapshot['key_id'], $snapshot['finding_id'], $row['fingerprint'],
         );
         $this->valueApprovalRows[$index]['state'] = 'approved';
@@ -2358,7 +2370,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         if ($this->scalarEditFingerprint === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['scalarEditConflict' => __('Open the translation editor before saving.')]);
+            throw ValidationException::withMessages(['scalarEditConflict' => __('Open the translation editor before saving.')]);
         }
         $result = app(TranslationWorkbenchScalarEditor::class)->savePreview(
             $key->id, $finding->id, $values, $this->scalarEditFingerprint,
@@ -2395,8 +2407,8 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $availableSubLocales = collect((array) ($this->editLocales()['sub'] ?? []))
-            ->filter(static fn(mixed $subLocale): bool => is_string($subLocale) && trim($subLocale) !== '')
-            ->map(static fn(string $subLocale): string => LocaleCode::normalize($subLocale));
+            ->filter(static fn (mixed $subLocale): bool => is_string($subLocale) && trim($subLocale) !== '')
+            ->map(static fn (string $subLocale): string => LocaleCode::normalize($subLocale));
 
         if (! $availableSubLocales->contains($locale)) {
             return;
@@ -2405,7 +2417,7 @@ class TranslationWorkbenchEntries extends Component
         if (in_array($locale, $this->selectedTargetSubLocales, true)) {
             $this->selectedTargetSubLocales = array_values(array_filter(
                 $this->selectedTargetSubLocales,
-                static fn(string $selectedLocale): bool => $selectedLocale !== $locale,
+                static fn (string $selectedLocale): bool => $selectedLocale !== $locale,
             ));
 
             return;
@@ -2474,7 +2486,7 @@ class TranslationWorkbenchEntries extends Component
 
         $this->dispatch(
             'buergerfrs:focus-field-and-select',
-            inputId: 'translation-workbench-dynamic-multi-target-' . $fieldKey,
+            inputId: 'translation-workbench-dynamic-multi-target-'.$fieldKey,
         );
     }
 
@@ -2580,7 +2592,7 @@ class TranslationWorkbenchEntries extends Component
 
         $this->dispatch(
             'buergerfrs:focus-field-and-select',
-            inputId: 'translation-workbench-dynamic-multi-target-' . $fieldKey,
+            inputId: 'translation-workbench-dynamic-multi-target-'.$fieldKey,
         );
     }
 
@@ -2594,7 +2606,7 @@ class TranslationWorkbenchEntries extends Component
 
         $this->dispatch(
             'buergerfrs:focus-field-and-select',
-            inputId: 'translation-workbench-dynamic-multi-source-' . $fieldKey,
+            inputId: 'translation-workbench-dynamic-multi-source-'.$fieldKey,
         );
     }
 
@@ -2667,12 +2679,14 @@ class TranslationWorkbenchEntries extends Component
 
     public function openFindingVersion(int $findingId): void
     {
-        $lineage = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingLineage::class);
+        $lineage = app(TranslationWorkbenchFindingLineage::class);
         $rows = [
             ...($this->timelineModalOpen ? $lineage->rows($this->timelineFindingId) : []),
             ...($this->translationKeyModalOpen ? $lineage->rows($this->translationKeyFindingId) : []),
         ];
-        if (! in_array($findingId, array_column($rows, 'id'), true)) { abort(403); }
+        if (! in_array($findingId, array_column($rows, 'id'), true)) {
+            abort(403);
+        }
         $this->openTimelineModal($findingId);
         $this->dispatch('modal-show', name: 'translation-workbench-finding-timeline', scope: $this->getId());
     }
@@ -2788,7 +2802,7 @@ class TranslationWorkbenchEntries extends Component
 
         return $query
             ->get()
-            ->map(fn(object $row): array => $this->timelineRow($row))
+            ->map(fn (object $row): array => $this->timelineRow($row))
             ->all();
     }
 
@@ -2825,8 +2839,8 @@ class TranslationWorkbenchEntries extends Component
         $origin = $this->timelineOrigin($eventType, $row->event_category ?? null, $createdBy, $context);
         $changeRows = collect($this->timelineChangeRows($eventType, $row->old_values ?? null, $row->new_values ?? null));
         $relationshipRows = $changeRows
-            ->filter(fn(array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
-            ->map(fn(array $change): array => $this->timelineRelationshipRow($change))
+            ->filter(fn (array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
+            ->map(fn (array $change): array => $this->timelineRelationshipRow($change))
             ->values();
 
         return [
@@ -2849,19 +2863,19 @@ class TranslationWorkbenchEntries extends Component
             'context_label' => $this->timelineContextLabel($context),
             'change_rows' => $changeRows
                 ->where('importance', 'primary')
-                ->reject(fn(array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
+                ->reject(fn (array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
                 ->values()
                 ->all(),
             'relationship_rows' => $relationshipRows->all(),
             'relationship_count' => $relationshipRows->count(),
             'hidden_change_rows' => $changeRows
                 ->where('importance', '!=', 'primary')
-                ->reject(fn(array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
+                ->reject(fn (array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
                 ->values()
                 ->all(),
             'hidden_change_count' => $changeRows
                 ->where('importance', '!=', 'primary')
-                ->reject(fn(array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
+                ->reject(fn (array $change): bool => $this->timelineRelationshipKey((string) $change['key']))
                 ->count(),
         ];
     }
@@ -2912,7 +2926,7 @@ class TranslationWorkbenchEntries extends Component
         $presentation = $this->timelinePresentation($eventType);
 
         return collect(array_unique([...array_keys($oldValues), ...array_keys($newValues)]))
-            ->reject(static fn(string $key): bool => in_array($key, $technicalKeys, true))
+            ->reject(static fn (string $key): bool => in_array($key, $technicalKeys, true))
             ->map(function (string $key) use ($oldValues, $newValues, $presentation): array {
                 $hasOld = array_key_exists($key, $oldValues);
                 $hasNew = array_key_exists($key, $newValues);
@@ -2931,7 +2945,7 @@ class TranslationWorkbenchEntries extends Component
                     'new_class' => $this->timelineChangeValueClass($importance, oldValue: false),
                 ];
             })
-            ->sortBy(fn(array $row): array => $this->timelineChangeSortValue($row, $presentation))
+            ->sortBy(fn (array $row): array => $this->timelineChangeSortValue($row, $presentation))
             ->values()
             ->all();
     }
@@ -2956,7 +2970,7 @@ class TranslationWorkbenchEntries extends Component
     private function timelinePresentationList(mixed $fields): array
     {
         return collect(is_array($fields) ? $fields : [])
-            ->map(fn(mixed $field): string => (string) $field)
+            ->map(fn (mixed $field): string => (string) $field)
             ->filter()
             ->values()
             ->all();
@@ -3072,7 +3086,7 @@ class TranslationWorkbenchEntries extends Component
         $sourceLine = $this->nullableString($context['source_line'] ?? null);
 
         if ($sourcePath !== null) {
-            return $sourcePath . ($sourceLine !== null ? ':' . $sourceLine : '');
+            return $sourcePath.($sourceLine !== null ? ':'.$sourceLine : '');
         }
 
         return $this->nullableString($context['source'] ?? null);
@@ -3115,7 +3129,7 @@ class TranslationWorkbenchEntries extends Component
             return $value;
         }
 
-        return '...' . mb_substr($value, -93);
+        return '...'.mb_substr($value, -93);
     }
 
     private function timelineColor(mixed $color, mixed $severity): string
@@ -3173,10 +3187,10 @@ class TranslationWorkbenchEntries extends Component
             ->contains(fn ($row) => (int) $row['id'] === $findingId
                 && $row['link_status'] === 'active' && $row['status'] === 'active');
         if (! $this->translationKeyModalOpen || ! $related) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('Reopen the inspection before opening a related finding.')]);
+            throw ValidationException::withMessages(['translationKeyValue' => __('Reopen the inspection before opening a related finding.')]);
         }
         if (trim((string) $this->translationKeyValue) !== trim((string) $this->translationKeySegmentBaseValue)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('The translation key has unsaved changes. Save it or restore the original input before opening another finding.')]);
+            throw ValidationException::withMessages(['translationKeyValue' => __('The translation key has unsaved changes. Save it or restore the original input before opening another finding.')]);
         }
         $this->openTranslationKeyModal($findingId);
         if ($this->translationKeyFindingId === $findingId) {
@@ -3209,7 +3223,7 @@ class TranslationWorkbenchEntries extends Component
             return;
         }
 
-        $this->translationKeySources = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector::class)
+        $this->translationKeySources = app(TranslationWorkbenchKeyConflictInspector::class)
             ->sources((int) $selectedFinding->key_id);
         $this->translationKeyFindingId = $findingId;
         $this->translationKeyValue = $this->nullableString($selectedFinding->translation_key);
@@ -3410,12 +3424,14 @@ class TranslationWorkbenchEntries extends Component
         app(TranslationWorkbenchEditorAccess::class)->authorize();
         $group = collect($this->keyConflictInspection['groups'] ?? [])->first(
             fn ($group) => in_array($keyId, array_column($group['owners'], 'id'), true));
-        if (! $this->translationKeyModalOpen || ! $group) { abort(403); }
+        if (! $this->translationKeyModalOpen || ! $group) {
+            abort(403);
+        }
         if (trim((string) $this->translationKeyValue) !== trim((string) $this->translationKeySegmentBaseValue)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('Save or discard the entered key before resolving ownership.')]);
+            throw ValidationException::withMessages(['translationKeyValue' => __('Save or discard the entered key before resolving ownership.')]);
         }
         $this->resetValidation();
-        $this->keyOwnershipPlan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation::class)->preview($group['key']);
+        $this->keyOwnershipPlan = app(TranslationWorkbenchKeyConsolidation::class)->preview($group['key']);
         $this->ownershipTargetKeyId = '';
         $this->ownershipSeparateKeyId = '';
         $this->ownershipSeparateTarget = '';
@@ -3434,8 +3450,10 @@ class TranslationWorkbenchEntries extends Component
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
         $this->validate(['ownershipTargetKeyId' => ['required', 'integer', 'min:1'], 'ownershipMergeConfirmed' => ['accepted']]);
-        if (! $this->keyOwnershipModalOpen || ! $this->translationKeyModalOpen || ! ($this->keyOwnershipPlan['proof'] ?? null)) { abort(403); }
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation::class)->merge(
+        if (! $this->keyOwnershipModalOpen || ! $this->translationKeyModalOpen || ! ($this->keyOwnershipPlan['proof'] ?? null)) {
+            abort(403);
+        }
+        app(TranslationWorkbenchKeyConsolidation::class)->merge(
             (int) $this->ownershipTargetKeyId, $this->keyOwnershipPlan['proof']);
         $this->finishKeyOwnershipResolution();
     }
@@ -3446,14 +3464,16 @@ class TranslationWorkbenchEntries extends Component
         $this->ownershipSeparationPlan = null;
         $this->validate(['ownershipSeparateKeyId' => ['required', 'integer', 'min:1'], 'ownershipSeparateTarget' => ['required', 'string']]);
         $keyId = (int) $this->ownershipSeparateKeyId;
-        if (! $this->keyOwnershipModalOpen || ! in_array($keyId, array_column($this->keyOwnershipPlan['owners'] ?? [], 'id'), true)) { abort(403); }
+        if (! $this->keyOwnershipModalOpen || ! in_array($keyId, array_column($this->keyOwnershipPlan['owners'] ?? [], 'id'), true)) {
+            abort(403);
+        }
         $finding = collect($this->keyOwnershipPlan['findings'])->first(fn ($row) => in_array($keyId, $row['key_ids'], true));
         if (! $finding) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['ownershipSeparateKeyId' => __('This key has no active finding to separate.')]);
+            throw ValidationException::withMessages(['ownershipSeparateKeyId' => __('This key has no active finding to separate.')]);
         }
-        $plan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation::class)->preview($keyId, $finding['id'], $this->ownershipSeparateTarget);
+        $plan = app(TranslationWorkbenchKeySeparation::class)->preview($keyId, $finding['id'], $this->ownershipSeparateTarget);
         if (! $plan) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['ownershipSeparateTarget' => __('Enter a different translation key for this task.')]);
+            throw ValidationException::withMessages(['ownershipSeparateTarget' => __('Enter a different translation key for this task.')]);
         }
         $this->ownershipSeparationPlan = [...$plan, 'finding_id' => $finding['id']];
     }
@@ -3464,9 +3484,9 @@ class TranslationWorkbenchEntries extends Component
         $plan = $this->ownershipSeparationPlan;
         if (! $this->keyOwnershipModalOpen || ! $this->translationKeyModalOpen || ! ($plan['proof'] ?? null)
             || $plan['key_id'] !== (int) $this->ownershipSeparateKeyId || $plan['target'] !== trim($this->ownershipSeparateTarget)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['ownershipSeparateTarget' => __('Preview the current selection before confirming separation.')]);
+            throw ValidationException::withMessages(['ownershipSeparateTarget' => __('Preview the current selection before confirming separation.')]);
         }
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation::class)->separate(
+        app(TranslationWorkbenchKeySeparation::class)->separate(
             $plan['key_id'], $plan['finding_id'], $plan['target'], $plan['proof']);
         $this->finishKeyOwnershipResolution();
     }
@@ -3492,19 +3512,19 @@ class TranslationWorkbenchEntries extends Component
         $this->pendingKeyAssignment = null;
         $selected = $this->selectedFinding($this->translationKeyFindingId);
         if (! $this->translationKeyModalOpen || ! $selected || ! $selected->key_id) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'translationKeyValue' => __('Open the key editor before inspecting assignments.'),
             ]);
         }
-        $this->keyConflictInspection = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector::class)
+        $this->keyConflictInspection = app(TranslationWorkbenchKeyConflictInspector::class)
             ->inspect((string) $selected->translation_key, trim((string) $this->translationKeyValue));
-        $this->keyConflictInspection['assignment'] = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class)
+        $this->keyConflictInspection['assignment'] = app(TranslationWorkbenchFindingAssignment::class)
             ->preview((int) $selected->id);
-        $this->keyConflictInspection['assignment_decision'] = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class)
+        $this->keyConflictInspection['assignment_decision'] = app(TranslationWorkbenchFindingAssignment::class)
             ->savedDecision((int) $selected->id);
-        $this->keyConflictInspection['retirements'] = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchUnusedKeyRetirement::class)
+        $this->keyConflictInspection['retirements'] = app(TranslationWorkbenchUnusedKeyRetirement::class)
             ->preview((string) $selected->translation_key);
-        $this->keyConflictInspection['separation'] = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation::class)
+        $this->keyConflictInspection['separation'] = app(TranslationWorkbenchKeySeparation::class)
             ->preview((int) $selected->key_id, (int) $selected->id, (string) $this->translationKeyValue);
         $this->keyConflictInspection['pending_separation'] = TranslationWorkbenchFinding::findOrFail($selected->id)->meta['pending_key_separation'] ?? null;
     }
@@ -3515,9 +3535,9 @@ class TranslationWorkbenchEntries extends Component
         $plan = $this->keyConflictInspection['separation'] ?? null;
         if (! $this->translationKeyModalOpen || ! $plan || ! ($plan['proof'] ?? null)
             || trim((string) $this->translationKeyValue) !== $plan['target']) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('Reopen the inspection before separating this task.')]);
+            throw ValidationException::withMessages(['translationKeyValue' => __('Reopen the inspection before separating this task.')]);
         }
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation::class)->separate(
+        app(TranslationWorkbenchKeySeparation::class)->separate(
             $plan['key_id'], (int) $this->translationKeyFindingId, $plan['target'], $plan['proof']);
         $this->openTranslationKeyModal((int) $this->translationKeyFindingId);
         $this->keyConflictInspectionOpen = true;
@@ -3530,10 +3550,10 @@ class TranslationWorkbenchEntries extends Component
         app(TranslationWorkbenchEditorAccess::class)->authorize();
         $candidate = collect($this->keyConflictInspection['retirements'] ?? [])->firstWhere('key_id', $keyId);
         if (! $this->translationKeyModalOpen || ! $candidate) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('Open the assignment inspection first.')]);
+            throw ValidationException::withMessages(['translationKeyValue' => __('Open the assignment inspection first.')]);
         }
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchUnusedKeyRetirement::class)->retire($keyId, $candidate['proof']);
-        $this->translationKeySources = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector::class)->sources($candidate['target_id']);
+        app(TranslationWorkbenchUnusedKeyRetirement::class)->retire($keyId, $candidate['proof']);
+        $this->translationKeySources = app(TranslationWorkbenchKeyConflictInspector::class)->sources($candidate['target_id']);
         $this->translationKeySourceSorts = [];
         $this->inspectTranslationKeyConflict();
         Flux::toast(heading: __('Key record archived'), text: __('Findings, reviews and translation values were retained.'), variant: 'success');
@@ -3546,7 +3566,7 @@ class TranslationWorkbenchEntries extends Component
         $assignment = $this->keyConflictInspection['assignment'] ?? null;
         $choice = collect($assignment['keys'] ?? [])->firstWhere('id', (int) $this->selectedAssignmentKeyId);
         if (! $this->translationKeyModalOpen || ! $choice || ($assignment['finding_id'] ?? null) !== $this->translationKeyFindingId) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['selectedAssignmentKeyId' => __('Reopen the inspection before choosing a key.')]);
+            throw ValidationException::withMessages(['selectedAssignmentKeyId' => __('Reopen the inspection before choosing a key.')]);
         }
         $this->pendingKeyAssignment = ['finding_id' => $assignment['finding_id'], 'key_id' => $choice['id'],
             'suggested_key' => $choice['suggested_key'], 'proof' => $assignment['proof']];
@@ -3561,7 +3581,7 @@ class TranslationWorkbenchEntries extends Component
         if (! $this->keyAssignmentConfirmOpen || ! $pending
             || $pending['finding_id'] !== $this->translationKeyFindingId
             || $pending['proof'] !== ($this->keyConflictInspection['assignment']['proof'] ?? null)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('Reopen the confirmation before assigning this finding.')]);
+            throw ValidationException::withMessages(['translationKeyValue' => __('Reopen the confirmation before assigning this finding.')]);
         }
         $this->chooseFindingKeyAssignment($pending['key_id']);
     }
@@ -3574,11 +3594,11 @@ class TranslationWorkbenchEntries extends Component
             $keyId = (int) $this->selectedAssignmentKeyId;
         }
         if (! $this->translationKeyModalOpen || ! $this->translationKeyFindingId || ! ($this->keyConflictInspection['assignment']['proof'] ?? null)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('Open the assignment inspection first.')]);
+            throw ValidationException::withMessages(['translationKeyValue' => __('Open the assignment inspection first.')]);
         }
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class)->choose(
+        app(TranslationWorkbenchFindingAssignment::class)->choose(
             (int) $this->translationKeyFindingId, $keyId, $this->keyConflictInspection['assignment']['proof']);
-        $this->translationKeySources = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector::class)->sources($keyId);
+        $this->translationKeySources = app(TranslationWorkbenchKeyConflictInspector::class)->sources($keyId);
         $this->translationKeySourceSorts = [];
         $this->inspectTranslationKeyConflict();
         Flux::toast(heading: __('Finding assignment saved'), text: __('Only this finding was assigned. Other keys and translation values were retained.'), variant: 'success');
@@ -4151,7 +4171,7 @@ class TranslationWorkbenchEntries extends Component
                 $join->on('key_links.finding_id', '=', 'findings.id');
             })
             ->leftJoin('translation_workbench_keys as keys', 'keys.id', '=', 'key_links.key_id')
-            ->leftJoinSub(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyOwnership::counts(), 'key_ownership', function ($join): void {
+            ->leftJoinSub(TranslationWorkbenchKeyOwnership::counts(), 'key_ownership', function ($join): void {
                 $join->on('key_ownership.translation_key', '=', 'keys.translation_key');
             });
 
@@ -4186,7 +4206,7 @@ class TranslationWorkbenchEntries extends Component
                 'keys.is_ui_key',
                 'keys.is_dynamic_key',
                 'keys.is_dynamic_multi',
-                DB::raw($findingBulkLiteralExpression . ' as bulk_literal'),
+                DB::raw($findingBulkLiteralExpression.' as bulk_literal'),
                 DB::raw($needsBulkLiteralCounts
                     ? 'COALESCE(bulk_literals.bulk_literal_count, 0) as bulk_literal_count'
                     : '0 as bulk_literal_count'),
@@ -4421,7 +4441,7 @@ class TranslationWorkbenchEntries extends Component
         $usageCounts = $this->keyPathUsageCounts(
             $rows
                 ->pluck('translation_key')
-                ->map(static fn(mixed $key): string => (string) $key)
+                ->map(static fn (mixed $key): string => (string) $key)
                 ->filter()
                 ->unique()
                 ->values()
@@ -4432,8 +4452,8 @@ class TranslationWorkbenchEntries extends Component
             ->map(function ($row) use ($usageCounts): ?array {
                 $translationKey = trim((string) $row->translation_key);
                 $segments = collect(explode('.', $translationKey))
-                    ->map(static fn(string $segment): string => trim($segment))
-                    ->filter(static fn(string $segment): bool => $segment !== '')
+                    ->map(static fn (string $segment): string => trim($segment))
+                    ->filter(static fn (string $segment): bool => $segment !== '')
                     ->values();
 
                 if ($segments->count() < 3) {
@@ -4499,8 +4519,8 @@ class TranslationWorkbenchEntries extends Component
 
         foreach ($paths as $path) {
             $segments = collect($path['tree_path'] ?? [])
-                ->map(static fn(string $segment): string => trim($segment))
-                ->filter(static fn(string $segment): bool => $segment !== '')
+                ->map(static fn (string $segment): string => trim($segment))
+                ->filter(static fn (string $segment): bool => $segment !== '')
                 ->values();
 
             $cursor = &$tree;
@@ -4576,7 +4596,7 @@ class TranslationWorkbenchEntries extends Component
             ->selectRaw('COUNT(DISTINCT findings.id) as usage_count')
             ->groupBy('keys.translation_key')
             ->pluck('usage_count', 'translation_key')
-            ->map(static fn(mixed $count): int => (int) $count)
+            ->map(static fn (mixed $count): int => (int) $count)
             ->all();
     }
 
@@ -4667,7 +4687,7 @@ class TranslationWorkbenchEntries extends Component
         $entryStatusCounts = $this->entryStatusCountsForTranslationKeys(
             $rows
                 ->pluck('translation_key')
-                ->map(static fn(mixed $translationKey): string => (string) $translationKey)
+                ->map(static fn (mixed $translationKey): string => (string) $translationKey)
                 ->filter()
                 ->unique()
                 ->values()
@@ -4677,8 +4697,8 @@ class TranslationWorkbenchEntries extends Component
         return $rows
             ->map(function ($row) use ($sourceLocale, $targetLocale, $entryStatusCounts): array {
                 $langKeySegments = collect(explode('.', (string) $row->lang_key))
-                    ->map(static fn(string $segment): string => trim($segment))
-                    ->filter(static fn(string $segment): bool => $segment !== '')
+                    ->map(static fn (string $segment): string => trim($segment))
+                    ->filter(static fn (string $segment): bool => $segment !== '')
                     ->values();
                 $meta = is_string($row->meta) ? json_decode($row->meta, true) : (array) $row->meta;
                 $translationKey = (string) $row->translation_key;
@@ -4744,8 +4764,8 @@ class TranslationWorkbenchEntries extends Component
             ->groupBy('keys.translation_key', 'key_findings.status')
             ->get()
             ->groupBy('translation_key')
-            ->map(static fn($rows): array => $rows
-                ->mapWithKeys(static fn($row): array => [(string) $row->status => (int) $row->value_count])
+            ->map(static fn ($rows): array => $rows
+                ->mapWithKeys(static fn ($row): array => [(string) $row->status => (int) $row->value_count])
                 ->all())
             ->all();
     }
@@ -4832,93 +4852,93 @@ class TranslationWorkbenchEntries extends Component
             ->orderBy('inventory.translation_key');
 
         $paginator = $query->paginate($this->normalizedPerPage(), [
-                'inventory.id',
-                'inventory.translation_key',
-                'inventory.namespace',
-                'inventory.group',
-                'inventory.key_type',
-                'inventory.inventory_status',
-                'inventory.finding_active_count',
-                'inventory.finding_commented_out_count',
-                'inventory.finding_obsolete_count',
-                'inventory.relation_active_count',
-                'inventory.source_value_active_count',
-                'inventory.target_value_active_count',
-                'inventory.lang_file_locale_count',
-                'inventory.workbench_value_count',
-                'inventory.dynamic_value_count',
-                'inventory.dynamic_source_count',
-                'inventory.shared_finding_count',
-                'inventory.is_shared',
-                'inventory.is_ui',
-                'inventory.is_dynamic',
-                'inventory.is_dynamic_multi',
-                'inventory.has_active_code_usage',
-                'inventory.has_only_obsolete_code_usage',
-                'inventory.has_lang_values',
-                'inventory.is_orphaned_lang_value',
-                'inventory.candidate_for_lang_delete',
-                'inventory.first_seen_at',
-                'inventory.last_seen_at',
-                'inventory.created_at',
-                'inventory.updated_at',
-                'source_values.value as source_value',
-                'source_values.status as source_value_status',
-                'source_values.created_at as source_value_created_at',
-                'source_values.updated_at as source_value_updated_at',
-                'target_values.value as target_value',
-                'target_values.status as target_value_status',
-                'target_values.created_at as target_value_created_at',
-                'target_values.updated_at as target_value_updated_at',
-                'cleanup_reviews.decision as cleanup_decision',
-                'cleanup_reviews.reviewed_at as cleanup_reviewed_at',
-            ],
+            'inventory.id',
+            'inventory.translation_key',
+            'inventory.namespace',
+            'inventory.group',
+            'inventory.key_type',
+            'inventory.inventory_status',
+            'inventory.finding_active_count',
+            'inventory.finding_commented_out_count',
+            'inventory.finding_obsolete_count',
+            'inventory.relation_active_count',
+            'inventory.source_value_active_count',
+            'inventory.target_value_active_count',
+            'inventory.lang_file_locale_count',
+            'inventory.workbench_value_count',
+            'inventory.dynamic_value_count',
+            'inventory.dynamic_source_count',
+            'inventory.shared_finding_count',
+            'inventory.is_shared',
+            'inventory.is_ui',
+            'inventory.is_dynamic',
+            'inventory.is_dynamic_multi',
+            'inventory.has_active_code_usage',
+            'inventory.has_only_obsolete_code_usage',
+            'inventory.has_lang_values',
+            'inventory.is_orphaned_lang_value',
+            'inventory.candidate_for_lang_delete',
+            'inventory.first_seen_at',
+            'inventory.last_seen_at',
+            'inventory.created_at',
+            'inventory.updated_at',
+            'source_values.value as source_value',
+            'source_values.status as source_value_status',
+            'source_values.created_at as source_value_created_at',
+            'source_values.updated_at as source_value_updated_at',
+            'target_values.value as target_value',
+            'target_values.status as target_value_status',
+            'target_values.created_at as target_value_created_at',
+            'target_values.updated_at as target_value_updated_at',
+            'cleanup_reviews.decision as cleanup_decision',
+            'cleanup_reviews.reviewed_at as cleanup_reviewed_at',
+        ],
             pageName: 'cleanupPage',
         );
 
-        $paginator->setCollection($paginator->getCollection()->map(static fn(object $row): array => [
-                'id' => (int) $row->id,
-                'translation_key' => (string) $row->translation_key,
-                'namespace' => (string) $row->namespace,
-                'group' => (string) $row->group,
-                'key_type' => (string) $row->key_type,
-                'inventory_status' => (string) $row->inventory_status,
-                'finding_active_count' => (int) $row->finding_active_count,
-                'finding_commented_out_count' => (int) $row->finding_commented_out_count,
-                'finding_obsolete_count' => (int) $row->finding_obsolete_count,
-                'relation_active_count' => (int) $row->relation_active_count,
-                'source_value_active_count' => (int) $row->source_value_active_count,
-                'target_value_active_count' => (int) $row->target_value_active_count,
-                'lang_file_locale_count' => (int) $row->lang_file_locale_count,
-                'workbench_value_count' => (int) $row->workbench_value_count,
-                'dynamic_value_count' => (int) $row->dynamic_value_count,
-                'dynamic_source_count' => (int) $row->dynamic_source_count,
-                'shared_finding_count' => (int) $row->shared_finding_count,
-                'is_shared' => (bool) $row->is_shared,
-                'is_ui' => (bool) $row->is_ui,
-                'is_dynamic' => (bool) $row->is_dynamic,
-                'is_dynamic_multi' => (bool) $row->is_dynamic_multi,
-                'has_active_code_usage' => (bool) $row->has_active_code_usage,
-                'has_only_obsolete_code_usage' => (bool) $row->has_only_obsolete_code_usage,
-                'has_lang_values' => (bool) $row->has_lang_values,
-                'is_orphaned_lang_value' => (bool) $row->is_orphaned_lang_value,
-                'candidate_for_lang_delete' => (bool) $row->candidate_for_lang_delete,
-                'source_value' => self::previewText($row->source_value ?? ''),
-                'target_value' => self::previewText($row->target_value ?? ''),
-                'source_value_status' => (string) ($row->source_value_status ?? ''),
-                'target_value_status' => (string) ($row->target_value_status ?? ''),
-                'cleanup_decision' => (string) ($row->cleanup_decision ?? ''),
-                'cleanup_reviewed_at' => $row->cleanup_reviewed_at,
-                'inventory_created_at' => $row->created_at,
-                'inventory_updated_at' => $row->updated_at,
-                'source_value_created_at' => $row->source_value_created_at,
-                'source_value_updated_at' => $row->source_value_updated_at,
-                'target_value_created_at' => $row->target_value_created_at,
-                'target_value_updated_at' => $row->target_value_updated_at,
-                'first_seen_at' => $row->first_seen_at,
-                'last_seen_at' => $row->last_seen_at,
-            ])
-            ->filter(fn(array $row): bool => $this->langCleanupCandidateStillPending($row))
+        $paginator->setCollection($paginator->getCollection()->map(static fn (object $row): array => [
+            'id' => (int) $row->id,
+            'translation_key' => (string) $row->translation_key,
+            'namespace' => (string) $row->namespace,
+            'group' => (string) $row->group,
+            'key_type' => (string) $row->key_type,
+            'inventory_status' => (string) $row->inventory_status,
+            'finding_active_count' => (int) $row->finding_active_count,
+            'finding_commented_out_count' => (int) $row->finding_commented_out_count,
+            'finding_obsolete_count' => (int) $row->finding_obsolete_count,
+            'relation_active_count' => (int) $row->relation_active_count,
+            'source_value_active_count' => (int) $row->source_value_active_count,
+            'target_value_active_count' => (int) $row->target_value_active_count,
+            'lang_file_locale_count' => (int) $row->lang_file_locale_count,
+            'workbench_value_count' => (int) $row->workbench_value_count,
+            'dynamic_value_count' => (int) $row->dynamic_value_count,
+            'dynamic_source_count' => (int) $row->dynamic_source_count,
+            'shared_finding_count' => (int) $row->shared_finding_count,
+            'is_shared' => (bool) $row->is_shared,
+            'is_ui' => (bool) $row->is_ui,
+            'is_dynamic' => (bool) $row->is_dynamic,
+            'is_dynamic_multi' => (bool) $row->is_dynamic_multi,
+            'has_active_code_usage' => (bool) $row->has_active_code_usage,
+            'has_only_obsolete_code_usage' => (bool) $row->has_only_obsolete_code_usage,
+            'has_lang_values' => (bool) $row->has_lang_values,
+            'is_orphaned_lang_value' => (bool) $row->is_orphaned_lang_value,
+            'candidate_for_lang_delete' => (bool) $row->candidate_for_lang_delete,
+            'source_value' => self::previewText($row->source_value ?? ''),
+            'target_value' => self::previewText($row->target_value ?? ''),
+            'source_value_status' => (string) ($row->source_value_status ?? ''),
+            'target_value_status' => (string) ($row->target_value_status ?? ''),
+            'cleanup_decision' => (string) ($row->cleanup_decision ?? ''),
+            'cleanup_reviewed_at' => $row->cleanup_reviewed_at,
+            'inventory_created_at' => $row->created_at,
+            'inventory_updated_at' => $row->updated_at,
+            'source_value_created_at' => $row->source_value_created_at,
+            'source_value_updated_at' => $row->source_value_updated_at,
+            'target_value_created_at' => $row->target_value_created_at,
+            'target_value_updated_at' => $row->target_value_updated_at,
+            'first_seen_at' => $row->first_seen_at,
+            'last_seen_at' => $row->last_seen_at,
+        ])
+            ->filter(fn (array $row): bool => $this->langCleanupCandidateStillPending($row))
             ->values());
 
         return $paginator;
@@ -4979,17 +4999,17 @@ class TranslationWorkbenchEntries extends Component
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    private function scalarReviewCandidateRows(): \Illuminate\Support\Collection
+    private function scalarReviewCandidateRows(): Collection
     {
         return $this->applyScalarReviewFilters($this->scalarReviewBaseRows());
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    private function scalarReviewBaseRows(): \Illuminate\Support\Collection
+    private function scalarReviewBaseRows(): Collection
     {
         if (! $this->hasTables(['translation_workbench_lang_values', 'translation_workbench_key_inventory'])) {
             return collect();
@@ -5041,7 +5061,7 @@ class TranslationWorkbenchEntries extends Component
             ])
             ->map(function (object $row): array {
                 $translationKey = (string) $row->translation_key;
-                $segments = array_values(array_filter(explode('.', $translationKey), static fn(string $segment): bool => $segment !== ''));
+                $segments = array_values(array_filter(explode('.', $translationKey), static fn (string $segment): bool => $segment !== ''));
                 $leaf = (string) ($segments[array_key_last($segments)] ?? '');
                 $isUi = (bool) ($row->is_ui ?? false) || (($segments[0] ?? null) === 'ui');
                 $suggestedGroup = $isUi
@@ -5074,16 +5094,16 @@ class TranslationWorkbenchEntries extends Component
                     'suggested_translation_key' => $suggestedTranslationKey,
                 ];
             })
-            ->filter(static fn(array $row): bool => ($row['suggested_translation_key'] !== null && $row['suggested_translation_key'] !== $row['translation_key'])
+            ->filter(static fn (array $row): bool => ($row['suggested_translation_key'] !== null && $row['suggested_translation_key'] !== $row['translation_key'])
                 || $row['segment_count'] <= 2)
             ->values();
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $rows
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return Collection<int, array<string, mixed>>
      */
-    private function applyScalarReviewFilters(\Illuminate\Support\Collection $rows): \Illuminate\Support\Collection
+    private function applyScalarReviewFilters(Collection $rows): Collection
     {
         $search = Str::lower(trim($this->scalarReviewSearch));
         $risk = $this->normalizeScalarReviewRisk($this->scalarReviewRisk);
@@ -5104,10 +5124,10 @@ class TranslationWorkbenchEntries extends Component
                     $row['suggested_group'] ?? '',
                     $row['leaf'] ?? '',
                 ])
-                    ->contains(static fn(mixed $value): bool => str_contains(Str::lower((string) $value), $search));
+                    ->contains(static fn (mixed $value): bool => str_contains(Str::lower((string) $value), $search));
             })
-            ->filter(static fn(array $row): bool => $risk === 'all' || (string) ($row['risk'] ?? '') === $risk)
-            ->filter(static fn(array $row): bool => $namespace === 'all' || (string) ($row['namespace'] ?? '') === $namespace)
+            ->filter(static fn (array $row): bool => $risk === 'all' || (string) ($row['risk'] ?? '') === $risk)
+            ->filter(static fn (array $row): bool => $namespace === 'all' || (string) ($row['namespace'] ?? '') === $namespace)
             ->filter(static function (array $row) use ($proposal): bool {
                 $hasProposal = filled($row['suggested_translation_key'] ?? null);
 
@@ -5127,8 +5147,8 @@ class TranslationWorkbenchEntries extends Component
     {
         return $this->scalarReviewBaseRows()
             ->pluck('namespace')
-            ->map(static fn(mixed $namespace): string => trim((string) $namespace))
-            ->filter(static fn(string $namespace): bool => $namespace !== '')
+            ->map(static fn (mixed $namespace): string => trim((string) $namespace))
+            ->filter(static fn (string $namespace): bool => $namespace !== '')
             ->unique()
             ->sort()
             ->values()
@@ -5136,13 +5156,13 @@ class TranslationWorkbenchEntries extends Component
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    private function scalarTransformRows(): \Illuminate\Support\Collection
+    private function scalarTransformRows(): Collection
     {
         $selectedIds = collect($this->scalarReviewSelectedLangValueIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values();
 
@@ -5168,10 +5188,10 @@ class TranslationWorkbenchEntries extends Component
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $rows
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return Collection<int, array<string, mixed>>
      */
-    private function sortScalarReviewRows(\Illuminate\Support\Collection $rows): \Illuminate\Support\Collection
+    private function sortScalarReviewRows(Collection $rows): Collection
     {
         $field = $this->normalizeScalarReviewSortField($this->scalarReviewSortField);
         $descending = $this->scalarReviewSortDirection === 'desc';
@@ -5278,16 +5298,16 @@ class TranslationWorkbenchEntries extends Component
                     'export_run_at' => $removedAt instanceof Carbon ? $removedAt->format('Y-m-d H:i:s') : (string) $removedAt,
                 ];
             })
-            ->filter(fn(array $row): bool => $this->cleanupHistoryRowStillRemoved($row))
+            ->filter(fn (array $row): bool => $this->cleanupHistoryRowStillRemoved($row))
             ->values();
 
         $rows = $eventRows
             ->merge($this->derivedCleanupHistoryRows($limit))
-            ->sortByDesc(static fn(array $row): string => (string) ($row['export_run_at'] ?? ''))
+            ->sortByDesc(static fn (array $row): string => (string) ($row['export_run_at'] ?? ''))
             ->values();
 
         $groupedRows = $rows
-            ->groupBy(static fn(array $row): string => implode('|', [
+            ->groupBy(static fn (array $row): string => implode('|', [
                 $row['export_run_at'] ?? '',
                 $row['translation_key'] ?? '',
                 $row['outcome'] ?? '',
@@ -5304,7 +5324,7 @@ class TranslationWorkbenchEntries extends Component
 
                 $rowId = $eventIds !== []
                     ? implode('-', $eventIds)
-                    : 'derived-' . sha1(implode('|', [
+                    : 'derived-'.sha1(implode('|', [
                         $first['export_run_at'] ?? '',
                         $first['translation_key'] ?? '',
                         $first['namespace'] ?? '',
@@ -5326,7 +5346,7 @@ class TranslationWorkbenchEntries extends Component
                     'removed_at' => $first['removed_at'] ?? null,
                     'locales' => $rows
                         ->sortBy('locale')
-                        ->map(static fn(array $row): array => [
+                        ->map(static fn (array $row): array => [
                             'event_id' => $row['id'] ?? null,
                             'key_id' => $row['key_id'] ?? null,
                             'review_id' => $row['review_id'] ?? null,
@@ -5339,7 +5359,7 @@ class TranslationWorkbenchEntries extends Component
                 ];
             })
             ->values()
-            ->when($limit !== null, static fn($rows) => $rows->take($limit))
+            ->when($limit !== null, static fn ($rows) => $rows->take($limit))
             ->values()
             ->all();
 
@@ -5347,9 +5367,9 @@ class TranslationWorkbenchEntries extends Component
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    private function derivedCleanupHistoryRows(?int $limit = 100): \Illuminate\Support\Collection
+    private function derivedCleanupHistoryRows(?int $limit = 100): Collection
     {
         if (! Schema::hasTable('translation_workbench_lang_values')) {
             return collect();
@@ -5408,7 +5428,7 @@ class TranslationWorkbenchEntries extends Component
                     'export_run_at' => $removedAt instanceof Carbon ? $removedAt->format('Y-m-d H:i:s') : (string) $removedAt,
                 ];
             })
-            ->filter(fn(array $row): bool => $this->cleanupHistoryRowStillRemoved($row))
+            ->filter(fn (array $row): bool => $this->cleanupHistoryRowStillRemoved($row))
             ->values();
     }
 
@@ -5425,7 +5445,7 @@ class TranslationWorkbenchEntries extends Component
             return true;
         }
 
-        $path = lang_path($locale . '/' . $namespace . '.php');
+        $path = lang_path($locale.'/'.$namespace.'.php');
 
         if (! File::exists($path)) {
             return true;
@@ -5540,7 +5560,7 @@ class TranslationWorkbenchEntries extends Component
         $search = trim($this->langCleanupSearch);
 
         if ($search !== '') {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_strtolower($search)) . '%';
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_strtolower($search)).'%';
 
             $query->where(function (QueryBuilder $query) use ($like): void {
                 $query
@@ -5613,7 +5633,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         return mb_strlen($text) > $limit
-            ? mb_substr($text, 0, $limit - 1) . '...'
+            ? mb_substr($text, 0, $limit - 1).'...'
             : $text;
     }
 
@@ -5763,7 +5783,7 @@ class TranslationWorkbenchEntries extends Component
 
         return $query
             ->pluck('findings.id')
-            ->map(static fn($id): int => (int) $id)
+            ->map(static fn ($id): int => (int) $id)
             ->values()
             ->all();
     }
@@ -5911,7 +5931,7 @@ class TranslationWorkbenchEntries extends Component
                 ];
             })
             ->filter()
-            ->unique(static fn(array $row): string => $row['label'] . ':' . $row['key'])
+            ->unique(static fn (array $row): string => $row['label'].':'.$row['key'])
             ->values()
             ->all();
     }
@@ -5977,8 +5997,8 @@ class TranslationWorkbenchEntries extends Component
     private function translationKeySegments(?string $translationKey): array
     {
         return collect(explode('.', trim((string) $translationKey, '.')))
-            ->map(static fn(string $segment): string => trim($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(static fn (string $segment): string => trim($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values()
             ->all();
     }
@@ -5992,8 +6012,8 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $segments = collect(explode('.', trim($translationKey, '.')))
-            ->map(static fn(string $segment): string => trim($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(static fn (string $segment): string => trim($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
 
         return $segments->last();
@@ -6007,7 +6027,7 @@ class TranslationWorkbenchEntries extends Component
             || preg_match('/[_-][a-f0-9]{8,64}$/', $segment) === 1;
     }
 
-    private function distinctKeySegmentMatches(string $table, string $column, string $segment): \Illuminate\Support\Collection
+    private function distinctKeySegmentMatches(string $table, string $column, string $segment): Collection
     {
         $segmentPattern = '(^|\\.)'.preg_quote($segment, '/').'$';
 
@@ -6019,8 +6039,8 @@ class TranslationWorkbenchEntries extends Component
                 [$segment, $segmentPattern],
             )
             ->pluck($column)
-            ->map(static fn(mixed $key): string => trim((string) $key))
-            ->filter(static fn(string $key): bool => $key !== '')
+            ->map(static fn (mixed $key): string => trim((string) $key))
+            ->filter(static fn (string $key): bool => $key !== '')
             ->unique()
             ->values();
     }
@@ -6083,15 +6103,15 @@ class TranslationWorkbenchEntries extends Component
     private function targetSubTranslationValues(?object $selectedFinding, array $editLocales): array
     {
         $subLocales = collect((array) ($editLocales['sub'] ?? []))
-            ->filter(static fn(mixed $locale): bool => is_string($locale) && trim($locale) !== '')
-            ->map(static fn(string $locale): string => LocaleCode::normalize($locale))
-            ->filter(static fn(string $locale): bool => $locale !== '')
+            ->filter(static fn (mixed $locale): bool => is_string($locale) && trim($locale) !== '')
+            ->map(static fn (string $locale): string => LocaleCode::normalize($locale))
+            ->filter(static fn (string $locale): bool => $locale !== '')
             ->unique()
             ->values();
 
         if (! $selectedFinding) {
             return $subLocales
-                ->mapWithKeys(static fn(string $locale): array => [$locale => null])
+                ->mapWithKeys(static fn (string $locale): array => [$locale => null])
                 ->all();
         }
 
@@ -6120,7 +6140,7 @@ class TranslationWorkbenchEntries extends Component
         $this->targetTranslationValue = $editValues['target'];
         $this->targetSubTranslationValues = $this->targetSubTranslationValues($selectedFinding, $editLocales);
         $this->selectedTargetSubLocales = collect($this->targetSubTranslationValues)
-            ->filter(fn(mixed $value): bool => $this->nullableString($value) !== null)
+            ->filter(fn (mixed $value): bool => $this->nullableString($value) !== null)
             ->keys()
             ->values()
             ->all();
@@ -6131,7 +6151,7 @@ class TranslationWorkbenchEntries extends Component
     private function requireDynamicEditFingerprint(): string
     {
         if ($this->dynamicEditFingerprint === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['dynamicMultiSourceValues' => __('Open the options editor before saving.')]);
+            throw ValidationException::withMessages(['dynamicMultiSourceValues' => __('Open the options editor before saving.')]);
         }
 
         return $this->dynamicEditFingerprint;
@@ -6145,13 +6165,13 @@ class TranslationWorkbenchEntries extends Component
         $rows = collect($this->dynamicMultiRows((int) $selectedFinding->id, $editLocales));
 
         $this->dynamicMultiValueKeyMap = $rows
-            ->mapWithKeys(static fn(array $row): array => [
+            ->mapWithKeys(static fn (array $row): array => [
                 $row['field_key'] => $row['value_key'],
             ])
             ->all();
 
         $this->dynamicMultiTargetValues = $rows
-            ->mapWithKeys(static fn(array $row): array => [
+            ->mapWithKeys(static fn (array $row): array => [
                 $row['field_key'] => $row['target'],
             ])
             ->all();
@@ -6184,7 +6204,7 @@ class TranslationWorkbenchEntries extends Component
             ->all();
 
         $this->dynamicMultiEditableSourceFields = $rows
-            ->mapWithKeys(static fn(array $row): array => [
+            ->mapWithKeys(static fn (array $row): array => [
                 $row['field_key'] => false,
             ])
             ->all();
@@ -6200,9 +6220,9 @@ class TranslationWorkbenchEntries extends Component
         if (! $selectedFinding || ! $selectedFinding->key_id) {
             return [];
         }
+
         return app(TranslationWorkbenchDynamicOptions::class)->rows((int) $selectedFinding->key_id, (int) $selectedFinding->id, $editLocales);
     }
-
 
     private function translationValueForKeyAndLocale(string $translationKey, string $locale): ?string
     {
@@ -6322,7 +6342,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $query->selectRaw(
-            'CASE WHEN ' . implode(' OR ', $historyChecks) . ' THEN 1 ELSE 0 END as has_history',
+            'CASE WHEN '.implode(' OR ', $historyChecks).' THEN 1 ELSE 0 END as has_history',
         );
     }
 
@@ -6585,7 +6605,7 @@ class TranslationWorkbenchEntries extends Component
 
         $runtimeSourceTypes = $this->dynamicRuntimeSourceTypes();
         $runtimeSourceIds = $sources
-            ->filter(static fn(object $source): bool => in_array($source->source_type, $runtimeSourceTypes, true))
+            ->filter(static fn (object $source): bool => in_array($source->source_type, $runtimeSourceTypes, true))
             ->pluck('id')
             ->all();
         $linkStatuses = collect();
@@ -6599,11 +6619,11 @@ class TranslationWorkbenchEntries extends Component
                 ->groupBy(function (object $candidate): int {
                     return (int) str($candidate->candidate_reference)->after('dynamic_source:')->toString();
                 })
-                ->map(static fn($candidates): string => (string) $candidates->first()->review_status);
+                ->map(static fn ($candidates): string => (string) $candidates->first()->review_status);
         }
 
         return $sources
-            ->map(fn(object $source): array => [
+            ->map(fn (object $source): array => [
                 'id' => (int) $source->id,
                 'key_id' => $source->key_id !== null ? (int) $source->key_id : null,
                 'finding_id' => $source->finding_id !== null ? (int) $source->finding_id : null,
@@ -6624,7 +6644,7 @@ class TranslationWorkbenchEntries extends Component
                 'is_runtime_options' => in_array($source->source_type, $runtimeSourceTypes, true),
                 'values' => $values
                     ->get($source->id, collect())
-                    ->map(fn(object $value): array => [
+                    ->map(fn (object $value): array => [
                         'value_key' => (string) $value->value_key,
                         'native_label' => $this->nullableString($value->native_label),
                         'status' => (string) $value->status,
@@ -6653,7 +6673,7 @@ class TranslationWorkbenchEntries extends Component
 
         $sources = collect($this->dynamicReviewSources($this->dynamicReviewFindingId));
         $runtimeSources = $sources
-            ->filter(static fn(array $source): bool => (bool) ($source['is_runtime_options'] ?? false))
+            ->filter(static fn (array $source): bool => (bool) ($source['is_runtime_options'] ?? false))
             ->values();
         $relatedSource = $sources
             ->firstWhere('id', $this->dynamicSourceLinkRelatedSourceId);
@@ -6782,7 +6802,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $consumerSourceReferences = collect($this->dynamicSourceIdsForFinding($selectedFinding, runtime: false))
-            ->map(static fn(int $sourceId): string => 'dynamic_source:' . $sourceId)
+            ->map(static fn (int $sourceId): string => 'dynamic_source:'.$sourceId)
             ->all();
 
         if ($consumerSourceReferences === []) {
@@ -6847,14 +6867,14 @@ class TranslationWorkbenchEntries extends Component
             })
             ->when(
                 $runtime,
-                static fn($query) => $query->whereIn('sources.source_type', $runtimeSourceTypes),
-                static fn($query) => $query->where(function ($query) use ($runtimeSourceTypes): void {
+                static fn ($query) => $query->whereIn('sources.source_type', $runtimeSourceTypes),
+                static fn ($query) => $query->where(function ($query) use ($runtimeSourceTypes): void {
                     $query->whereNull('sources.source_type')
                         ->orWhereNotIn('sources.source_type', $runtimeSourceTypes);
                 }),
             )
             ->pluck('sources.id')
-            ->map(static fn(mixed $sourceId): int => (int) $sourceId)
+            ->map(static fn (mixed $sourceId): int => (int) $sourceId)
             ->all();
     }
 
@@ -6894,8 +6914,8 @@ class TranslationWorkbenchEntries extends Component
             Str::snake($scope),
             str_replace('-', '_', Str::kebab($scope)),
         ])
-            ->map(static fn(string $candidate): string => trim($candidate))
-            ->filter(static fn(string $candidate): bool => $candidate !== '')
+            ->map(static fn (string $candidate): string => trim($candidate))
+            ->filter(static fn (string $candidate): bool => $candidate !== '')
             ->unique()
             ->values()
             ->all();
@@ -7049,7 +7069,7 @@ class TranslationWorkbenchEntries extends Component
             $translationKey = $this->withoutTranslationKeyNamespace($translationKey, $removeNamespace);
         }
 
-        return $namespace . '.' . trim((string) $translationKey, '.');
+        return $namespace.'.'.trim((string) $translationKey, '.');
     }
 
     private function withoutTranslationKeyNamespace(?string $translationKey, string $namespace): ?string
@@ -7061,7 +7081,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $segments = collect(explode('.', trim($translationKey, '.')))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
 
         if ($segments->first() === $namespace) {
@@ -7089,8 +7109,8 @@ class TranslationWorkbenchEntries extends Component
         if ($namespace === 'NULL') {
             $query->where(function ($query) use ($findingAlias, $keyAlias): void {
                 $query
-                    ->whereNull($findingAlias . '.namespace')
-                    ->whereNull($keyAlias . '.namespace');
+                    ->whereNull($findingAlias.'.namespace')
+                    ->whereNull($keyAlias.'.namespace');
             });
 
             return;
@@ -7098,8 +7118,8 @@ class TranslationWorkbenchEntries extends Component
 
         $query->where(function ($query) use ($namespace, $findingAlias, $keyAlias): void {
             $query
-                ->where($findingAlias . '.namespace', $namespace)
-                ->orWhere($keyAlias . '.namespace', $namespace);
+                ->where($findingAlias.'.namespace', $namespace)
+                ->orWhere($keyAlias.'.namespace', $namespace);
         });
     }
 
@@ -7112,8 +7132,8 @@ class TranslationWorkbenchEntries extends Component
         if ($group === 'NULL') {
             $query->where(function ($query) use ($findingAlias, $keyAlias): void {
                 $query
-                    ->whereNull($findingAlias . '.group')
-                    ->whereNull($keyAlias . '.group');
+                    ->whereNull($findingAlias.'.group')
+                    ->whereNull($keyAlias.'.group');
             });
 
             return;
@@ -7121,15 +7141,15 @@ class TranslationWorkbenchEntries extends Component
 
         $query->where(function ($query) use ($group, $findingAlias, $keyAlias): void {
             $query
-                ->where($findingAlias . '.group', $group)
-                ->orWhere($keyAlias . '.group', $group);
+                ->where($findingAlias.'.group', $group)
+                ->orWhere($keyAlias.'.group', $group);
         });
     }
 
     private function applyFindingFilters($query, string $sourceLocale, string $targetLocale): void
     {
         if ($this->findingOnlyErrors) {
-            \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingErrors::apply($query);
+            TranslationWorkbenchFindingErrors::apply($query);
         }
 
         $findingId = trim($this->findingIdSearch);
@@ -7203,7 +7223,7 @@ class TranslationWorkbenchEntries extends Component
 
         if (in_array($this->findingKeyRelation, ['shared_candidates', 'shared_candidates_open', 'shared_candidates_done'], true)) {
             $query
-                ->whereRaw("NULLIF(BTRIM(COALESCE(findings.literal_text, findings.literal_text_suggested, ?)), ?) IS NOT NULL", ['', ''])
+                ->whereRaw('NULLIF(BTRIM(COALESCE(findings.literal_text, findings.literal_text_suggested, ?)), ?) IS NOT NULL', ['', ''])
                 ->where('bulk_literals.bulk_literal_count', '>', 1)
                 ->where('findings.status', 'active')
                 ->where('source_files.status', 'active')
@@ -7216,8 +7236,8 @@ class TranslationWorkbenchEntries extends Component
             if ($this->findingKeyRelation === 'shared_candidates_open') {
                 $selectedBulkLiteral = $this->selectedBulkEqualizeLiteral();
                 $selectedBulkIds = collect($this->bulkEqualizeSelectedFindingIds)
-                    ->map(static fn(mixed $id): int => (int) $id)
-                    ->filter(static fn(int $id): bool => $id > 0)
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->filter(static fn (int $id): bool => $id > 0)
                     ->unique()
                     ->values();
 
@@ -7315,8 +7335,8 @@ class TranslationWorkbenchEntries extends Component
                     ->orWhere('keys.review_status', '!=', 'reviewed')
                     ->orWhereNull('keys.review_status')
                     ->orWhereRaw("NULLIF(BTRIM(keys.translation_key), '') IS NULL")
-                    ->orWhereRaw($totalSql . ' = 0')
-                    ->orWhereRaw($targetSql . ' < ' . $totalSql, [$targetLocale, 'active']);
+                    ->orWhereRaw($totalSql.' = 0')
+                    ->orWhereRaw($targetSql.' < '.$totalSql, [$targetLocale, 'active']);
             });
         }
     }
@@ -7397,24 +7417,24 @@ class TranslationWorkbenchEntries extends Component
         $query
             ->where('keys.review_status', 'reviewed')
             ->whereRaw("NULLIF(BTRIM(keys.translation_key), '') IS NOT NULL")
-            ->whereRaw($totalSql . ' > 0')
-            ->whereRaw($targetSql . ' >= ' . $totalSql, [$targetLocale, 'active']);
+            ->whereRaw($totalSql.' > 0')
+            ->whereRaw($targetSql.' >= '.$totalSql, [$targetLocale, 'active']);
     }
 
     private function applyFindingLangValueExistsQuery($query, string $locale, string $alias): void
     {
         $query
             ->selectRaw('1')
-            ->from('translation_workbench_lang_values as ' . $alias)
-            ->where($alias . '.locale', $locale)
-            ->where($alias . '.status', 'active')
-            ->whereRaw('NULLIF(BTRIM(' . $alias . '.value), ?) IS NOT NULL', [''])
+            ->from('translation_workbench_lang_values as '.$alias)
+            ->where($alias.'.locale', $locale)
+            ->where($alias.'.status', 'active')
+            ->whereRaw('NULLIF(BTRIM('.$alias.'.value), ?) IS NOT NULL', [''])
             ->where(function ($query) use ($alias): void {
                 $query
-                    ->whereColumn($alias . '.translation_key', 'keys.translation_key')
-                    ->orWhereColumn($alias . '.translation_key', 'keys.suggested_key')
-                    ->orWhereColumn($alias . '.translation_key', 'findings.suggested_key')
-                    ->orWhereColumn($alias . '.translation_key', 'findings.found_translation_key');
+                    ->whereColumn($alias.'.translation_key', 'keys.translation_key')
+                    ->orWhereColumn($alias.'.translation_key', 'keys.suggested_key')
+                    ->orWhereColumn($alias.'.translation_key', 'findings.suggested_key')
+                    ->orWhereColumn($alias.'.translation_key', 'findings.found_translation_key');
             });
     }
 
@@ -7438,7 +7458,7 @@ class TranslationWorkbenchEntries extends Component
 
     private function bulkLiteralCountsQuery()
     {
-        return app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSharedLiteralCandidates::class)->groups();
+        return app(TranslationWorkbenchSharedLiteralCandidates::class)->groups();
     }
 
     private function needsBulkLiteralCounts(): bool
@@ -7495,15 +7515,15 @@ class TranslationWorkbenchEntries extends Component
                             ->selectRaw('1')
                             ->from('translation_workbench_reviews as bulk_reviews')
                             ->where('bulk_reviews.decision', 'translation_key_bulk_equalized')
-                            ->whereColumn('bulk_reviews.finding_id', $findingAlias . '.id');
+                            ->whereColumn('bulk_reviews.finding_id', $findingAlias.'.id');
                     })
                     ->orWhereExists(function ($query) use ($keyAlias): void {
                         $query
                             ->selectRaw('1')
                             ->from('translation_workbench_reviews as bulk_reviews')
                             ->where('bulk_reviews.decision', 'translation_key_bulk_equalized')
-                            ->whereNotNull($keyAlias . '.id')
-                            ->whereColumn('bulk_reviews.key_id', $keyAlias . '.id');
+                            ->whereNotNull($keyAlias.'.id')
+                            ->whereColumn('bulk_reviews.key_id', $keyAlias.'.id');
                     });
             });
 
@@ -7516,15 +7536,15 @@ class TranslationWorkbenchEntries extends Component
                     ->selectRaw('1')
                     ->from('translation_workbench_reviews as bulk_reviews')
                     ->where('bulk_reviews.decision', 'translation_key_bulk_equalized')
-                    ->whereColumn('bulk_reviews.finding_id', $findingAlias . '.id');
+                    ->whereColumn('bulk_reviews.finding_id', $findingAlias.'.id');
             })
             ->whereNotExists(function ($query) use ($keyAlias): void {
                 $query
                     ->selectRaw('1')
                     ->from('translation_workbench_reviews as bulk_reviews')
                     ->where('bulk_reviews.decision', 'translation_key_bulk_equalized')
-                    ->whereNotNull($keyAlias . '.id')
-                    ->whereColumn('bulk_reviews.key_id', $keyAlias . '.id');
+                    ->whereNotNull($keyAlias.'.id')
+                    ->whereColumn('bulk_reviews.key_id', $keyAlias.'.id');
             });
     }
 
@@ -7556,8 +7576,8 @@ class TranslationWorkbenchEntries extends Component
     private function shouldRemindBulkEqualizeAfterTranslationSave(int $findingId): bool
     {
         $selectedIds = collect($this->bulkEqualizeSelectedFindingIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values();
 
@@ -7613,7 +7633,7 @@ class TranslationWorkbenchEntries extends Component
             ->orderByRaw($findingBulkLiteralExpression)
             ->orderBy('findings.id')
             ->pluck('findings.id')
-            ->map(static fn(mixed $id): int => (int) $id)
+            ->map(static fn (mixed $id): int => (int) $id)
             ->unique()
             ->values()
             ->all();
@@ -7645,16 +7665,15 @@ class TranslationWorkbenchEntries extends Component
         string $sourceFileAlias = 'source_files',
         string $findingAlias = 'findings',
         string $keyAlias = 'keys',
-    ): array
-    {
+    ): array {
         return [
-            $sourceFileAlias . '.path',
-            $findingAlias . '.literal_text',
-            $findingAlias . '.literal_text_suggested',
-            $findingAlias . '.found_translation_key',
-            $findingAlias . '.existing_key',
-            $findingAlias . '.suggested_key',
-            $keyAlias . '.translation_key',
+            $sourceFileAlias.'.path',
+            $findingAlias.'.literal_text',
+            $findingAlias.'.literal_text_suggested',
+            $findingAlias.'.found_translation_key',
+            $findingAlias.'.existing_key',
+            $findingAlias.'.suggested_key',
+            $keyAlias.'.translation_key',
         ];
     }
 
@@ -7684,8 +7703,7 @@ class TranslationWorkbenchEntries extends Component
         string $whereRawMethod = 'whereRaw',
         ?bool $exact = null,
         ?bool $caseSensitive = null,
-    ): void
-    {
+    ): void {
         $exact ??= $this->findingSearchExact;
         $caseSensitive ??= $this->findingSearchCaseSensitive;
 
@@ -7696,20 +7714,20 @@ class TranslationWorkbenchEntries extends Component
                 return;
             }
 
-            $query->{$whereRawMethod}('LOWER(' . $column . ') = ?', [Str::lower($search)]);
+            $query->{$whereRawMethod}('LOWER('.$column.') = ?', [Str::lower($search)]);
 
             return;
         }
 
-        $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search) . '%';
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
 
         if ($caseSensitive) {
-            $query->{$whereRawMethod}($column . ' LIKE ? ESCAPE \'!\'', [$like]);
+            $query->{$whereRawMethod}($column.' LIKE ? ESCAPE \'!\'', [$like]);
 
             return;
         }
 
-        $query->{$whereRawMethod}('LOWER(' . $column . ') LIKE ? ESCAPE \'!\'', [Str::lower($like)]);
+        $query->{$whereRawMethod}('LOWER('.$column.') LIKE ? ESCAPE \'!\'', [Str::lower($like)]);
     }
 
     private function orWhereFindingLangValueSearch($query, string $locale, string $search): void
@@ -7745,8 +7763,7 @@ class TranslationWorkbenchEntries extends Component
         bool $exists,
         string $findingAlias = 'findings',
         string $keyAlias = 'keys',
-    ): void
-    {
+    ): void {
         $method = $exists ? 'whereExists' : 'whereNotExists';
 
         $query->{$method}(function ($query) use ($locale, $findingAlias, $keyAlias): void {
@@ -7757,10 +7774,10 @@ class TranslationWorkbenchEntries extends Component
                 ->where('source_values.status', 'active')
                 ->where(function ($query) use ($findingAlias, $keyAlias): void {
                     $query
-                        ->whereColumn('source_values.translation_key', $keyAlias . '.translation_key')
-                        ->orWhereColumn('source_values.translation_key', $keyAlias . '.suggested_key')
-                        ->orWhereColumn('source_values.translation_key', $findingAlias . '.suggested_key')
-                        ->orWhereColumn('source_values.translation_key', $findingAlias . '.found_translation_key');
+                        ->whereColumn('source_values.translation_key', $keyAlias.'.translation_key')
+                        ->orWhereColumn('source_values.translation_key', $keyAlias.'.suggested_key')
+                        ->orWhereColumn('source_values.translation_key', $findingAlias.'.suggested_key')
+                        ->orWhereColumn('source_values.translation_key', $findingAlias.'.found_translation_key');
                 });
         });
     }
@@ -7776,13 +7793,13 @@ class TranslationWorkbenchEntries extends Component
                 ->orderBy('source_files.path', $direction)
                 ->orderBy('findings.source_line', $direction),
             'literal' => $query->orderByRaw(
-                'LOWER(COALESCE(findings.literal_text, findings.literal_text_suggested, ?)) ' . $direction,
+                'LOWER(COALESCE(findings.literal_text, findings.literal_text_suggested, ?)) '.$direction,
                 [''],
             ),
             'keys' => $query
-                ->orderByRaw('CASE WHEN keys.translation_key IS NULL OR keys.translation_key = ? THEN 1 ELSE 0 END ' . $direction, [''])
+                ->orderByRaw('CASE WHEN keys.translation_key IS NULL OR keys.translation_key = ? THEN 1 ELSE 0 END '.$direction, [''])
                 ->orderByRaw(
-                    'LOWER(COALESCE(keys.translation_key, keys.suggested_key, findings.suggested_key, findings.existing_key, findings.found_translation_key, ?)) ' . $direction,
+                    'LOWER(COALESCE(keys.translation_key, keys.suggested_key, findings.suggested_key, findings.existing_key, findings.found_translation_key, ?)) '.$direction,
                     [''],
                 ),
             default => $query->orderBy('findings.last_seen_at', $direction),
@@ -7794,8 +7811,8 @@ class TranslationWorkbenchEntries extends Component
     private function applyBulkEqualizeSortPin($query): void
     {
         $selectedIds = collect($this->bulkEqualizeSelectedFindingIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values();
 
@@ -7998,8 +8015,8 @@ class TranslationWorkbenchEntries extends Component
 
         $knownTables = $knownCallouts->pluck('table')->all();
         $unknownCallouts = collect($this->workbenchDatabaseTableNames())
-            ->reject(fn(string $table): bool => in_array($table, $knownTables, true))
-            ->map(fn(string $table): array => [
+            ->reject(fn (string $table): bool => in_array($table, $knownTables, true))
+            ->map(fn (string $table): array => [
                 'class' => 'col-span-2',
                 'table' => $table,
                 'color' => 'zinc',
@@ -8009,8 +8026,8 @@ class TranslationWorkbenchEntries extends Component
 
         return $knownCallouts
             ->concat($unknownCallouts)
-            ->filter(fn(array $callout): bool => Schema::hasTable($callout['table']))
-            ->map(fn(array $callout): array => [
+            ->filter(fn (array $callout): bool => Schema::hasTable($callout['table']))
+            ->map(fn (array $callout): array => [
                 ...$callout,
                 'count' => $this->tableCount($callout['table']),
                 'storage_size' => $this->tableStorageSize($callout['table']),
@@ -8030,7 +8047,7 @@ class TranslationWorkbenchEntries extends Component
                 ['translation_workbench_%'],
             ))
                 ->pluck('tablename')
-                ->map(fn($table): string => (string) $table)
+                ->map(fn ($table): string => (string) $table)
                 ->all();
         } catch (\Throwable) {
             return [];
@@ -8053,7 +8070,7 @@ class TranslationWorkbenchEntries extends Component
             ->distinct()
             ->orderBy('value')
             ->pluck('value')
-            ->map(static fn($value): string => (string) $value)
+            ->map(static fn ($value): string => (string) $value)
             ->all();
     }
 
@@ -8063,7 +8080,7 @@ class TranslationWorkbenchEntries extends Component
     private function findingCandidateTypeOptions(): array
     {
         $scannerOptions = collect($this->distinctOptions('translation_workbench_findings', 'candidate_type'))
-            ->map(static fn(string $option): array => [
+            ->map(static fn (string $option): array => [
                 'value' => $option,
                 'label' => match ($option) {
                     'NULL' => __('No scanner candidate'),
@@ -8114,7 +8131,7 @@ class TranslationWorkbenchEntries extends Component
             ->selectRaw("COALESCE(CAST(namespace AS TEXT), 'NULL') as value")
             ->distinct()
             ->pluck('value')
-            ->map(static fn($value): string => (string) $value);
+            ->map(static fn ($value): string => (string) $value);
 
         if (Schema::hasTable('translation_workbench_keys') && Schema::hasColumn('translation_workbench_keys', 'namespace')) {
             $namespaces = $namespaces->merge(
@@ -8122,7 +8139,7 @@ class TranslationWorkbenchEntries extends Component
                     ->selectRaw("COALESCE(CAST(namespace AS TEXT), 'NULL') as value")
                     ->distinct()
                     ->pluck('value')
-                    ->map(static fn($value): string => (string) $value),
+                    ->map(static fn ($value): string => (string) $value),
             );
         }
 
@@ -8156,7 +8173,7 @@ class TranslationWorkbenchEntries extends Component
             ->selectRaw("COALESCE(CAST(\"group\" AS TEXT), 'NULL') as value")
             ->distinct()
             ->pluck('value')
-            ->map(static fn($value): string => (string) $value);
+            ->map(static fn ($value): string => (string) $value);
 
         if (Schema::hasTable('translation_workbench_keys') && Schema::hasColumn('translation_workbench_keys', 'group')) {
             $keyQuery = DB::table('translation_workbench_keys');
@@ -8174,7 +8191,7 @@ class TranslationWorkbenchEntries extends Component
                     ->selectRaw("COALESCE(CAST(\"group\" AS TEXT), 'NULL') as value")
                     ->distinct()
                     ->pluck('value')
-                    ->map(static fn($value): string => (string) $value),
+                    ->map(static fn ($value): string => (string) $value),
             );
         }
 
@@ -8244,7 +8261,7 @@ class TranslationWorkbenchEntries extends Component
             ->distinct()
             ->orderBy('value')
             ->pluck('value')
-            ->map(static fn($value): string => (string) $value)
+            ->map(static fn ($value): string => (string) $value)
             ->all();
     }
 
@@ -8406,7 +8423,7 @@ class TranslationWorkbenchEntries extends Component
             'last-run',
             'code-update-plan',
         ])
-            ->mapWithKeys(fn(string $tab): array => [$tab => $this->shouldLoadFindingsTab($tab)])
+            ->mapWithKeys(fn (string $tab): array => [$tab => $this->shouldLoadFindingsTab($tab)])
             ->all();
     }
 
@@ -8529,7 +8546,7 @@ class TranslationWorkbenchEntries extends Component
             'page' => 'translation-workbench.entries',
             'updated_at' => now()->toISOString(),
             'state' => $state,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL);
     }
 
     /**
@@ -8896,7 +8913,7 @@ class TranslationWorkbenchEntries extends Component
         }
 
         return collect(File::files($reportPath))
-            ->filter(static fn($file): bool => $file->getExtension() === 'json')
+            ->filter(static fn ($file): bool => $file->getExtension() === 'json')
             ->map(function ($file): array {
                 $data = json_decode(File::get($file->getPathname()), true) ?: [];
                 $rawData = is_array($data['raw_data'] ?? null) ? $data['raw_data'] : [];
@@ -8914,7 +8931,7 @@ class TranslationWorkbenchEntries extends Component
                     'modified_at' => $file->getMTime() ? date('Y-m-d H:i:s', $file->getMTime()) : null,
                 ];
             })
-            ->sortBy(static fn(array $row): string => $row['generated_at'] ?? $row['modified_at'] ?? '')
+            ->sortBy(static fn (array $row): string => $row['generated_at'] ?? $row['modified_at'] ?? '')
             ->values()
             ->all();
     }
@@ -8941,13 +8958,13 @@ class TranslationWorkbenchEntries extends Component
         $storedSteps = collect(is_array($data['steps'] ?? null) ? $data['steps'] : []);
         $steps = $storedSteps->isNotEmpty()
             ? $storedSteps
-                ->map(fn(array $step, int $index): array => $this->pipelineStoredStepReport($step, $index + 1))
+                ->map(fn (array $step, int $index): array => $this->pipelineStoredStepReport($step, $index + 1))
                 ->values()
             : collect($this->pipelineStepDefinitions())
-                ->map(fn(array $definition, int $index): array => $this->pipelineStepReport($definition, $index + 1, $pipelineTimestamp))
+                ->map(fn (array $definition, int $index): array => $this->pipelineStepReport($definition, $index + 1, $pipelineTimestamp))
                 ->values();
 
-        $blockers = $steps->filter(static fn(array $step): bool => (bool) ($step['blocks_complete'] ?? false))->count();
+        $blockers = $steps->filter(static fn (array $step): bool => (bool) ($step['blocks_complete'] ?? false))->count();
         $staleReports = $steps->where('is_stale', true)->count();
 
         return [
@@ -9172,7 +9189,7 @@ class TranslationWorkbenchEntries extends Component
     private function metricRows(array $rows): array
     {
         return collect($rows)
-            ->map(static fn(array $row): array => [
+            ->map(static fn (array $row): array => [
                 'label' => $row[0],
                 'value' => is_numeric($row[1]) ? number_format((int) $row[1]) : (string) $row[1],
                 'color' => $row[2],
@@ -9339,7 +9356,7 @@ class TranslationWorkbenchEntries extends Component
             ->append('.json')
             ->toString();
 
-        return storage_path('translation-workbench' . DIRECTORY_SEPARATOR . $filename);
+        return storage_path('translation-workbench'.DIRECTORY_SEPARATOR.$filename);
     }
 
     /**
@@ -9388,7 +9405,7 @@ class TranslationWorkbenchEntries extends Component
         $pruned = collect(is_array($data['plans'] ?? null) ? $data['plans'] : [])
             ->flatMap(function (array $plan): array {
                 return collect(is_array($plan['pruned'] ?? null) ? $plan['pruned'] : [])
-                    ->map(static fn(array $pruned) => [
+                    ->map(static fn (array $pruned) => [
                         ...$pruned,
                         'locale' => (string) ($plan['locale'] ?? ''),
                         'namespace' => (string) ($plan['namespace'] ?? ''),
@@ -9463,14 +9480,14 @@ class TranslationWorkbenchEntries extends Component
             'command' => (string) $run->command,
             'status' => $status,
             'status_label' => match ($status) {
-                'finished' => __('Ready'),
+                'finished' => __('translation-workbench.ready.ready'),
                 'failed' => __('Failed'),
                 'running' => __('Running'),
-                default => __('Pending'),
+                default => __('translation-workbench.pending.pending'),
             },
             'color' => $color,
             'is_active' => in_array($status, ['pending', 'running'], true),
-            'process_state' => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineProcess::class)->state($run),
+            'process_state' => app(TranslationWorkbenchPipelineProcess::class)->state($run),
             'current_step' => $currentStep,
             'total_steps' => $totalSteps,
             'progress' => $progress,
@@ -9481,7 +9498,7 @@ class TranslationWorkbenchEntries extends Component
             'error_message' => (string) ($run->error_message ?? ''),
             'summary' => (array) ($run->summary ?? []),
             'steps' => $run->steps
-                ->map(static fn($step): array => [
+                ->map(static fn ($step): array => [
                     'step_number' => (int) $step->step_number,
                     'label' => (string) $step->label,
                     'command' => (string) $step->command,
@@ -9516,7 +9533,7 @@ class TranslationWorkbenchEntries extends Component
 
         $summary = is_array($data['summary'] ?? null) ? $data['summary'] : [];
         $results = collect(is_array($data['results'] ?? null) ? $data['results'] : [])
-            ->map(static fn(array $row): array => [
+            ->map(static fn (array $row): array => [
                 'state' => (string) ($row['state'] ?? ''),
                 'reason' => (string) ($row['reason'] ?? ''),
                 'review_decision' => (string) ($row['review_decision'] ?? ''),
@@ -9589,7 +9606,7 @@ class TranslationWorkbenchEntries extends Component
 
         $report = $this->suspiciousKeyedAdditionsReport();
         $row = collect($report['results'] ?? [])
-            ->first(static fn(array $row): bool => (string) ($row['source_signature'] ?? '') === $sourceSignature);
+            ->first(static fn (array $row): bool => (string) ($row['source_signature'] ?? '') === $sourceSignature);
 
         if (! $row) {
             return null;
@@ -9714,13 +9731,13 @@ class TranslationWorkbenchEntries extends Component
         $results = collect(is_array($data['results'] ?? null) ? $data['results'] : []);
         $conflictReviews = $this->latestCodeUpdateConflictReviews(
             $results
-                ->map(static fn(array $row): string => ((int) ($row['finding_id'] ?? 0)) . ':' . ((int) ($row['key_id'] ?? 0)))
-                ->filter(static fn(string $key): bool => $key !== '0:0')
+                ->map(static fn (array $row): string => ((int) ($row['finding_id'] ?? 0)).':'.((int) ($row['key_id'] ?? 0)))
+                ->filter(static fn (string $key): bool => $key !== '0:0')
                 ->values()
                 ->all(),
         );
         $results = $results->map(function (array $row) use ($conflictReviews): array {
-            $reviewKey = ((int) ($row['finding_id'] ?? 0)) . ':' . ((int) ($row['key_id'] ?? 0));
+            $reviewKey = ((int) ($row['finding_id'] ?? 0)).':'.((int) ($row['key_id'] ?? 0));
             $row['conflict_review'] = $conflictReviews[$reviewKey] ?? null;
 
             return $row;
@@ -9803,9 +9820,9 @@ class TranslationWorkbenchEntries extends Component
             })
             ->latest('id')
             ->get()
-            ->unique(static fn(TranslationWorkbenchReview $review): string => $review->finding_id . ':' . $review->key_id)
-            ->mapWithKeys(static fn(TranslationWorkbenchReview $review): array => [
-                $review->finding_id . ':' . $review->key_id => [
+            ->unique(static fn (TranslationWorkbenchReview $review): string => $review->finding_id.':'.$review->key_id)
+            ->mapWithKeys(static fn (TranslationWorkbenchReview $review): array => [
+                $review->finding_id.':'.$review->key_id => [
                     'id' => $review->id,
                     'decision' => $review->decision,
                     'label' => str($review->decision)->replace('_', ' ')->title()->toString(),
@@ -9843,7 +9860,7 @@ class TranslationWorkbenchEntries extends Component
 
         $applyReport = $this->codeUpdateApplyReport();
         $applyRows = collect($applyReport['results_by_state']['duplicate_expression'] ?? []);
-        $applyRow = $applyRows->first(fn(array $row): bool => (int) ($row['finding_id'] ?? 0) === $this->codeUpdateConflictFindingId
+        $applyRow = $applyRows->first(fn (array $row): bool => (int) ($row['finding_id'] ?? 0) === $this->codeUpdateConflictFindingId
             && (int) ($row['key_id'] ?? 0) === $this->codeUpdateConflictKeyId);
 
         return [
@@ -9872,7 +9889,7 @@ class TranslationWorkbenchEntries extends Component
 
         $report = $this->langFileExportReport();
         $conflict = collect($report['conflicts'] ?? [])
-            ->first(fn(array $conflict): bool => (
+            ->first(fn (array $conflict): bool => (
                 $this->exportConflictKey !== ''
                 && (string) ($conflict['conflict_key'] ?? '') === $this->exportConflictKey
             ) || (
@@ -9895,7 +9912,7 @@ class TranslationWorkbenchEntries extends Component
             ? TranslationWorkbenchKey::query()->find((int) $conflict['blocking_key_id'])
             : null;
         $blockingFindingIds = collect($conflict['blocking_finding_ids'] ?? [])
-            ->map(static fn(mixed $id): int => (int) $id)
+            ->map(static fn (mixed $id): int => (int) $id)
             ->filter()
             ->values()
             ->all();
@@ -9937,8 +9954,8 @@ class TranslationWorkbenchEntries extends Component
                     $row['translation_key'] ?? null,
                     $row['reason'] ?? null,
                 ])
-                    ->filter(static fn(mixed $value): bool => $value !== null)
-                    ->contains(static fn(mixed $value): bool => str_contains(Str::lower((string) $value), $search));
+                    ->filter(static fn (mixed $value): bool => $value !== null)
+                    ->contains(static fn (mixed $value): bool => str_contains(Str::lower((string) $value), $search));
             })
             ->values();
     }
@@ -10081,7 +10098,7 @@ class TranslationWorkbenchEntries extends Component
 
         $langValues = TranslationWorkbenchLangValue::query()
             ->where('translation_key', $translationKey)
-            ->orderByRaw("CASE WHEN locale = ? THEN 0 WHEN locale = ? THEN 1 ELSE 2 END", [$sourceLocale, $targetLocale])
+            ->orderByRaw('CASE WHEN locale = ? THEN 0 WHEN locale = ? THEN 1 ELSE 2 END', [$sourceLocale, $targetLocale])
             ->orderBy('locale')
             ->get();
 
@@ -10111,7 +10128,6 @@ class TranslationWorkbenchEntries extends Component
         ];
     }
 
-
     /**
      * @return array<string, mixed>|null
      */
@@ -10127,8 +10143,8 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $segments = collect(explode('.', $translationKey))
-            ->map(static fn(string $segment): string => trim($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(static fn (string $segment): string => trim($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
 
         if ($segments->count() < 2) {
@@ -10156,7 +10172,7 @@ class TranslationWorkbenchEntries extends Component
      */
     private function possibleMatchingEntryForKeySuffix(string $keySuffix): ?array
     {
-        $suffixLike = '%.' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $keySuffix);
+        $suffixLike = '%.'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $keySuffix);
 
         $row = DB::table('translation_workbench_keys as keys')
             ->leftJoin('translation_workbench_key_findings as key_findings', function ($join): void {
@@ -10387,7 +10403,7 @@ class TranslationWorkbenchEntries extends Component
             ->selectRaw('locale, locale_role, main_locale, parent_locale, COUNT(DISTINCT translation_key) as values_count')
             ->where('status', 'active')
             ->groupBy('locale', 'locale_role', 'main_locale', 'parent_locale')
-            ->orderByRaw("CASE WHEN locale = ? THEN 0 ELSE 1 END", [$sourceLocale])
+            ->orderByRaw('CASE WHEN locale = ? THEN 0 ELSE 1 END', [$sourceLocale])
             ->orderBy('main_locale')
             ->orderBy('locale')
             ->get()
@@ -10529,8 +10545,8 @@ class TranslationWorkbenchEntries extends Component
         }
 
         $appMainLocales = collect((array) app(AppGeneralSettings::class)->availableLocales)
-            ->map(static fn(mixed $locale): string => is_string($locale) ? LocaleCode::normalize($locale) : '')
-            ->filter(static fn(string $locale): bool => $locale !== '')
+            ->map(static fn (mixed $locale): string => is_string($locale) ? LocaleCode::normalize($locale) : '')
+            ->filter(static fn (string $locale): bool => $locale !== '')
             ->unique()
             ->values();
 
@@ -10548,12 +10564,12 @@ class TranslationWorkbenchEntries extends Component
                     'is_sub_locale' => $isSubLocale,
                 ];
             })
-            ->filter(static fn(array $locale): bool => (string) $locale['code'] !== '');
+            ->filter(static fn (array $locale): bool => (string) $locale['code'] !== '');
 
         $supportedSubLocales = $supportedLocales->where('is_sub_locale', true);
         $appSubLocales = $supportedSubLocales
             ->where('is_active', true)
-            ->filter(static fn(array $locale): bool => $appMainLocales->contains((string) $locale['language']));
+            ->filter(static fn (array $locale): bool => $appMainLocales->contains((string) $locale['language']));
 
         return [
             [
@@ -10601,7 +10617,7 @@ class TranslationWorkbenchEntries extends Component
             ->orderBy('label')
             ->limit(12)
             ->get()
-            ->map(static fn($row): array => [
+            ->map(static fn ($row): array => [
                 'label' => (string) $row->label,
                 'count' => (int) $row->total,
             ])
@@ -11028,7 +11044,7 @@ class TranslationWorkbenchEntries extends Component
                 'parent_locale',
                 'translation_key',
                 'status',
-            ])->every(fn(string $column): bool => $this->schemaHasColumn('translation_workbench_lang_values', $column));
+            ])->every(fn (string $column): bool => $this->schemaHasColumn('translation_workbench_lang_values', $column));
     }
 
     /**
@@ -11036,7 +11052,7 @@ class TranslationWorkbenchEntries extends Component
      */
     private function hasTables(array $tables): bool
     {
-        return collect($tables)->every(fn(string $table): bool => $this->schemaHasTable($table));
+        return collect($tables)->every(fn (string $table): bool => $this->schemaHasTable($table));
     }
 
     private function schemaHasTable(string $table): bool
@@ -11046,7 +11062,7 @@ class TranslationWorkbenchEntries extends Component
 
     private function schemaHasColumn(string $table, string $column): bool
     {
-        $key = $table . '.' . $column;
+        $key = $table.'.'.$column;
 
         return $this->schemaColumnCache[$key] ??= Schema::hasColumn($table, $column);
     }

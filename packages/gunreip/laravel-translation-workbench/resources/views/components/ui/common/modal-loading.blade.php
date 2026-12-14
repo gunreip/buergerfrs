@@ -1,5 +1,5 @@
 {{-- Mount directly inside flux:modal. Explicit targets exclude background polling. --}}
-@props(['target' => null, 'text' => __('translation-workbench.loading.loading-dots'), 'delay' => true, 'labels' => [], 'immediate' => []])
+@props(['target' => null, 'text' => __('translation-workbench.loading.loading-dots'), 'delay' => true, 'labels' => [], 'immediate' => [], 'propertyPatterns' => []])
 
 @php
     $targets = implode(', ', array_filter([$target, ...array_keys($labels)]));
@@ -16,9 +16,12 @@
     :data-loading-labels="json_encode($labels, JSON_THROW_ON_ERROR)"
     :data-loading-fallback="$text"
     :data-loading-immediate="json_encode($immediate, JSON_THROW_ON_ERROR)"
+    :data-loading-property-patterns="json_encode($propertyPatterns, JSON_THROW_ON_ERROR)"
     class="[dialog[data-workbench-immediate-loading]>&]:block!"
+    x-bind:class="{ 'hidden!': filtersProperties && activeLabels.length === 0 }"
     x-data="{
         activeLabels: [],
+        filtersProperties: false,
         fallbackText: '',
         // Keep runtime state on this loader when modals share an Alpine parent.
         align: null,
@@ -95,6 +98,8 @@
             });
             const labels = JSON.parse(this.$el.dataset.loadingLabels);
             if (Object.keys(labels).length === 0) return;
+            const propertyPatterns = JSON.parse(this.$el.dataset.loadingPropertyPatterns);
+            this.filtersProperties = Object.keys(propertyPatterns).length > 0;
             const immediate = JSON.parse(this.$el.dataset.loadingImmediate);
             if (immediate.length) {
                 let pendingClick;
@@ -135,7 +140,11 @@
                 if (!message.component.el.contains(this.$el)) return;
                 const request = Symbol();
                 onSend(({ payload }) => {
-                    const properties = Object.keys(payload.updates).map(property => property.split('.')[0]);
+                    const properties = Object.entries(payload.updates).flatMap(([property, value]) => {
+                        const name = property.split('.')[0];
+                        const pattern = propertyPatterns[name];
+                        return pattern && (typeof value !== 'string' || !new RegExp(pattern).test(value.trim())) ? [] : [name];
+                    });
                     const actions = [...payload.calls.map(call => call.method), ...properties];
                     const action = actions.find(name => Object.hasOwn(labels, name));
                     if (action) this.activeLabels.push({ request, text: labels[action] });

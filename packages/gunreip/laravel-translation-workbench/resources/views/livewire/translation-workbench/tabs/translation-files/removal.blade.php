@@ -24,7 +24,7 @@
                 size="xl"
             >
                 <flux:icon.file-x class="size-6" />
-                {{ $entryRemoval ? __('Review translation entry removal') : __('Review file removal') }}
+                {{ $entryRemoval ? __('Review translation entry removal') : __('translation-workbench.file.review_file_removal') }}
             </flux:heading>
             <flux:callout
                 color="sky"
@@ -38,14 +38,14 @@
                     />
                     @if ($entryRemoval)
                         <x-translation-workbench::ui.common.details.item
-                            :label="__('Language')"
+                            :label="__('admin.translation_list.meta.language')"
                             :item="$translationFileRemoval['locale']"
                         />
                     @endif
                     <x-translation-workbench::ui.common.details.item :label="$entryRemoval ? __('Selected translation entries') : __('Translation keys in this file')">
                         <x-ui.number :value="count($translationFileRemoval['entries'] ?? $translationFileRemoval['keys'])" />
                     </x-translation-workbench::ui.common.details.item>
-                    <x-translation-workbench::ui.common.details.item :label="__('Last saved regular scan')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.scan.last_saved_regular_scan')">
                         <x-ui.date-time.date-time :value="$translationFileRemoval['completed_at']" />
                         @if ($translationFileRemoval['completed_at'])
                             <x-ui.date-time.ago

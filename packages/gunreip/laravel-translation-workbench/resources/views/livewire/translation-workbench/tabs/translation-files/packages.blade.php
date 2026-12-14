@@ -7,6 +7,7 @@
         <flux:callout.text>
             {{ __('Read-only language files from packages registered with Laravel.') }}
         </flux:callout.text>
+
         <x-translation-workbench::ui.common.filter-bar>
             <x-slot name="keyId">
                 <flux:field class="min-w-0">
@@ -24,18 +25,18 @@
                             clearable
                             wire:model.live="filterLocale"
                             :aria-label="__('admin.translation_list.meta.language')"
-                            :placeholder="__('All languages')"
+                            :placeholder="__('translation-workbench.languages.all_languages')"
                         >
-                            <flux:select.option value="">{{ __('All languages') }}</flux:select.option>
+                            <flux:select.option value="">{{ __('translation-workbench.languages.all_languages') }}</flux:select.option>
                             @foreach ($localeOptions as $locale)
                                 <flux:select.option :value="$locale">
                                     <span class="inline-flex items-center gap-2">
                                         @if ($flags[$locale] ?? null)
                                             <flux:flag
+                                                aria-hidden="true"
                                                 :country="$flags[$locale]"
                                                 size="xs"
                                                 circle
-                                                aria-hidden="true"
                                             />
                                         @endif
                                         {{ $locale }}
@@ -59,7 +60,10 @@
                             :aria-label="__('translation-workbench.page.per_page')"
                         >
                             @foreach ($pageSizes as $pageSize)
-                                <flux:select.option :value="$pageSize" icon="list">{{ $pageSize }}</flux:select.option>
+                                <flux:select.option
+                                    :value="$pageSize"
+                                    icon="list"
+                                >{{ $pageSize }}</flux:select.option>
                             @endforeach
                         </flux:select>
                     </flux:input.group>
@@ -68,7 +72,7 @@
         </x-translation-workbench::ui.common.filter-bar>
 
         {{-- Table --}}
-        <flux:table container:class="mt-3 overflow-auto max-h-120 app-table-scrollbar">
+        <flux:table container:class="overflow-auto max-h-120 app-table-scrollbar">
             {{-- Table Header Columns --}}
             <flux:table.columns
                 class="app-table-header-rounded"
@@ -83,7 +87,7 @@
                 {{-- Table Header Column Language --}}
                 <flux:table.column>
                     <flux:callout.heading>
-                        {{ __('Language') }}
+                        {{ __('admin.translation_list.meta.language') }}
                     </flux:callout.heading>
                 </flux:table.column>
                 {{-- Table Header Column Package file --}}
@@ -107,7 +111,7 @@
                 {{-- Table Header Column Actions --}}
                 <flux:table.column>
                     <flux:callout.heading>
-                        {{ __('Actions') }}
+                        {{ __('translation-workbench.action.actions') }}
                     </flux:callout.heading>
                 </flux:table.column>
             </flux:table.columns>
@@ -151,7 +155,7 @@
                                     size="sm"
                                     color="amber"
                                 >
-                                    {{ __('File requires inspection') }}
+                                    {{ __('translation-workbench.file.file_requires_inspection') }}
                                 </flux:badge>
                             @else
                                 <x-ui.number :value="$item['count']" />
@@ -182,7 +186,8 @@
                     </flux:table.row>
                 @empty
                     <flux:table.row>
-                        <flux:table.cell colspan="6">{{ $filterLocale === '' ? __('No registered package language files found.') : __('No package language files match the selected language.') }}
+                        <flux:table.cell colspan="6">
+                            {{ $filterLocale === '' ? __('No registered package language files found.') : __('No package language files match the selected language.') }}
                         </flux:table.cell>
                     </flux:table.row>
                 @endforelse
@@ -217,7 +222,7 @@
                                     <code class="wrap-anywhere">{{ $file['path'] }}</code>
                                 </flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
-                            <x-translation-workbench::ui.common.details.item :label="__('Language')">
+                            <x-translation-workbench::ui.common.details.item :label="__('admin.translation_list.meta.language')">
                                 <flux:callout.text>
                                     {{ $file['locale'] }}
                                 </flux:callout.text>
@@ -243,13 +248,13 @@
                     <flux:callout
                         color="sky"
                         icon="search"
-                        heading="{{ __('Search translation keys or texts') }}"
+                        heading="{{ __('translation-workbench.translation.search_translation_keys_or_texts') }}"
                     >
                         <div class="flex items-end gap-3">
                             <flux:field class="min-w-0 flex-1">
                                 <flux:label>
                                     <flux:callout.text>
-                                        {{ __('Translation key or text') }}
+                                        {{ __('translation-workbench.translation.translation_key_or_text') }}
                                     </flux:callout.text>
                                 </flux:label>
                                 <flux:input.group>
@@ -261,7 +266,7 @@
                                         clearable
                                         copyable
                                         wire:model.live.debounce.300ms="search"
-                                        :placeholder="__('Search translation keys or texts')"
+                                        :placeholder="__('translation-workbench.translation.search_translation_keys_or_texts')"
                                     />
                                 </flux:input.group>
                             </flux:field>
@@ -305,7 +310,7 @@
                                 {{-- Table Header Row Column Translation Key --}}
                                 <flux:table.column class="w-2/5 whitespace-normal">
                                     <flux:callout.heading class="ml-2">
-                                        {{ __('Translation key') }}
+                                        {{ __('translation-workbench.translation.translation_key') }}
                                     </flux:callout.heading>
                                 </flux:table.column>
                                 {{-- Table Header Row Column Package Translation --}}

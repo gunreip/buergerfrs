@@ -89,7 +89,7 @@
                             variant="filled"
                             wire:click="open({{ $target['finding'] }})"
                         >
-                            {{ __('Open finding #:id', ['id' => $target['finding']]) }}
+                            {{ __('translation-workbench.blade-var-findings.open_finding_id', ['id' => $target['finding']]) }}
                             @if ($summary['key_count'] > 1)
                                 <span class="whitespace-normal break-all">{{ $target['name'] }}</span>
                             @endif

@@ -12,7 +12,7 @@
                     size="xl"
                 >
                     <flux:icon.arrow-right class="size-6" />
-                    {{ __('Review migration') }}
+                    {{ __('translation-workbench.review.review_migration') }}
                 </flux:heading>
 
                 <div class="grid gap-3 md:grid-cols-2">
@@ -45,7 +45,7 @@
                     <flux:callout
                         color="amber"
                         icon="exclamation-triangle"
-                        :heading="__('File requires inspection')"
+                        :heading="__('translation-workbench.file.file_requires_inspection')"
                     >
                         <flux:callout.text>{{ $migration['error'] }}</flux:callout.text>
                     </flux:callout>

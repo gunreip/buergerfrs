@@ -24,7 +24,7 @@
         heading="{{ __('Active findings (:count)', ['count' => count($positionGroup['stored'])]) }}"
     >
         <x-translation-workbench::ui.common.details label-width="min(12rem, 35%)">
-            <x-translation-workbench::ui.common.details.item label="{{ __('Path') }}">
+            <x-translation-workbench::ui.common.details.item label="{{ __('admin.translation_list.modal.path') }}">
                 <x-translation-workbench::ui.common.path-preview
                     :path="$finding['path']"
                     :length="70"
@@ -135,7 +135,7 @@
         heading="{{ __('Current occurrences (:count)', ['count' => count($positionGroup['current'])]) }}"
     >
         <x-translation-workbench::ui.common.details label-width="min(12rem, 35%)">
-            <x-translation-workbench::ui.common.details.item label="{{ __('Path') }}">
+            <x-translation-workbench::ui.common.details.item label="{{ __('admin.translation_list.modal.path') }}">
                 <x-translation-workbench::ui.common.path-preview
                     :path="$finding['path']"
                     :length="70"

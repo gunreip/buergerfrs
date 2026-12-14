@@ -36,7 +36,7 @@
                         <x-translation-workbench::ui.common.text-preview :text="$workflowCase['raw_expression']" :mono="true" />
                     </x-translation-workbench::ui.common.details.item>
                     @if ($workflowDecision)
-                        <x-translation-workbench::ui.common.details.item :label="__('Reason')" :item="$workflowDecision['reason'] ?? ''" />
+                        <x-translation-workbench::ui.common.details.item :label="__('ui.table.header.reason')" :item="$workflowDecision['reason'] ?? ''" />
                     @endif
                 </x-translation-workbench::ui.common.details>
             </flux:callout>

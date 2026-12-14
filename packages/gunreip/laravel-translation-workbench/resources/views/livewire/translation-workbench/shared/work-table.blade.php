@@ -28,7 +28,7 @@
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('translation-workbench.key.key_id')"
                     :text="__(
-                        'Database ID of the assigned translation key. Findings that share a key have the same Key ID.',
+                        'translation-workbench.literal.database_id_of_the_assigned_translation_key_findings_that_share_a_key_have_the_same_key_id',
                     )"
                 />
             </flux:tooltip>
@@ -63,10 +63,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Languages') }}
+                    {{ __('translation-workbench.languages.languages') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Languages')"
+                    :heading="__('translation-workbench.languages.languages')"
                     :text="__(
                         'Flags identify the languages recorded for this key. Select a flag to see its locale.',
                     )"
@@ -77,10 +77,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Next step') }}
+                    {{ __('translation-workbench.step.next_step') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Next step')"
+                    :heading="__('translation-workbench.step.next_step')"
                     :text="__(
                         'Shows where to continue for this key. An unfinished publication or source replacement can be resumed here.',
                     )"
@@ -91,10 +91,10 @@
         <flux:table.column>
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Last manual edit') }}
+                    {{ __('translation-workbench.edit.last_manual_edit') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Last manual edit')"
+                    :heading="__('translation-workbench.edit.last_manual_edit')"
                     :text="__('When the recorded workflow action took place and which user performed it.')"
                 />
             </flux:tooltip>
@@ -108,13 +108,13 @@
                             <flux:checkbox.all
                                 class="hover:cursor-pointer"
                                 :disabled="$automaticWorkflowEligible->isEmpty()"
-                                :aria-label="__('Select or clear all eligible entries on this page for the automatic workflow')"
+                                :aria-label="__('translation-workbench.literal.select_or_clear_all_eligible_entries_on_this_page_for_the_automatic_workflow')"
                             />
                         </flux:callout.heading>
                     </div>
                     <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('Automatic workflow')"
-                        :text="__('Select or clear all eligible entries on this page for the automatic workflow')"
+                        :heading="__('translation-workbench.workflow.automatic_workflow')"
+                        :text="__('translation-workbench.literal.select_or_clear_all_eligible_entries_on_this_page_for_the_automatic_workflow')"
                     />
                 </flux:tooltip>
             </flux:table.column>
@@ -166,7 +166,7 @@
                                 color="sky"
                                 size="sm"
                                 icon="search-check"
-                            >{{ __('Shared key') }}</flux:badge>
+                            >{{ __('translation-workbench.key.shared_key') }}</flux:badge>
                         @endif
                         @if ($work['finding_id'])
                             @if (($linkWorkFindings ?? false) && $work['finding_count'] > 0)

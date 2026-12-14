@@ -145,7 +145,7 @@
                                 size="sm"
                                 :color="$choice['unchanged'] ? ($choice['approved'] ? 'green' : 'amber') : 'red'"
                             >
-                                {{ !$choice['unchanged'] ? __('Unsaved changes or changed revision') : ($choice['approved'] ? __('Approved') : __('Draft')) }}
+                                {{ !$choice['unchanged'] ? __('Unsaved changes or changed revision') : ($choice['approved'] ? __('ui.labels.approved') : __('translation-workbench.draft.draft')) }}
                             </flux:badge>
                         </flux:table.cell>
                     </flux:table.row>

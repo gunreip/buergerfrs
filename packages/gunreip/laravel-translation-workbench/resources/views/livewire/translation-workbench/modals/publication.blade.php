@@ -149,7 +149,7 @@
                                     {{ __('translation-workbench.key.key') }}
                                 </flux:callout.heading>
                                 <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Translation key ID')"
+                                    :heading="__('translation-workbench.translation.translation_key_id')"
                                     :text="__(
                                         'Database ID of the translation key record whose language revision is being published. Multiple findings and languages can use the same key record. This is not a finding ID or a revision ID.',
                                     )"

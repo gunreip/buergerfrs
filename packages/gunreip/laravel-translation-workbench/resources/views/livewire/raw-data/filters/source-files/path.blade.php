@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/source-files/path.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Path') }}</flux:label>
+    <flux:label>{{ __('admin.translation_list.modal.path') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.folder />
