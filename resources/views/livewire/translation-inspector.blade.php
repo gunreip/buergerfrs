@@ -29,7 +29,22 @@
                     </div>
                     <div>
                         <dt class="font-medium">{{ __('Translation key') }}</dt>
-                        <dd class="font-mono break-all select-all" data-inspector-value></dd>
+                        <dd>
+                            <span class="font-mono break-all select-all" data-inspector-value></span>
+                            <span data-inspector-unassigned hidden>
+                                <flux:badge size="sm" color="amber">{{ __('Unassigned') }}</flux:badge>
+                            </span>
+                        </dd>
+                    </div>
+                    <div data-inspector-location hidden>
+                        <dt class="font-medium">{{ __('Source file') }}</dt>
+                        <dd>
+                            <div class="font-mono break-all select-all" data-inspector-source-label></div>
+                            <a class="inline-flex items-center gap-1 underline" data-inspector-link>
+                                <flux:icon.external-link class="size-4" />
+                                {{ __('Open in VS Code') }}
+                            </a>
+                        </dd>
                     </div>
                 </dl>
                 <form method="dialog" class="flex justify-end">

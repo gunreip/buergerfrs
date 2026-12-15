@@ -2,10 +2,9 @@
     @php
         $lastScanExpired = $lastScanExpires === null || now()->getTimestamp() >= $lastScanExpires;
     @endphp
-    <flux:button.group
+    <flux:tooltip
         wire:key="last-scan-{{ $scanRequirement['last_scan_id'] }}-{{ $lastScanExpires }}-{{ (int) $lastScanExpired }}"
         :data-expires="$lastScanExpired ? 0 : $lastScanExpires"
-        :data-expired-message="__('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit')"
         x-data="{
             expired: false,
             timer: null,
@@ -18,26 +17,31 @@
                 clearTimeout(this.timer);
             },
         }"
-        x-bind:title="expired ? $el.dataset.expiredMessage : null"
     >
-        <flux:button
-            size="sm"
-            variant="outline"
-            square
-            :disabled="$lastScanExpired"
-            x-bind:disabled="expired"
-            wire:click="openLastScan"
-        >
-            <flux:icon.history class="size-5" />
-        </flux:button>
-        <flux:button
-            size="sm"
-            variant="outline"
-            :disabled="$lastScanExpired"
-            x-bind:disabled="expired"
-            wire:click="openLastScan"
-        >{{ __('Open last scan') }}</flux:button>
-    </flux:button.group>
+        <flux:button.group>
+            <flux:button
+                size="sm"
+                variant="outline"
+                square
+                :disabled="$lastScanExpired"
+                x-bind:disabled="expired"
+                wire:click="openLastScan"
+            >
+                <flux:icon.history class="size-5" />
+            </flux:button>
+            <flux:button
+                size="sm"
+                variant="outline"
+                :disabled="$lastScanExpired"
+                x-bind:disabled="expired"
+                wire:click="openLastScan"
+            >{{ __('Open last scan') }}</flux:button>
+        </flux:button.group>
+        <x-translation-workbench::ui.common.tooltip-content :heading="__('Open last scan')">
+            <span x-show="!expired">{{ __('View the results of the last saved scan.') }}</span>
+            <span x-show="expired" x-cloak>{{ __('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit') }}</span>
+        </x-translation-workbench::ui.common.tooltip-content>
+    </flux:tooltip>
 @endif
 
 <flux:button.group>

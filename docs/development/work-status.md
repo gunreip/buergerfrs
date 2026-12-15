@@ -1,11 +1,16 @@
 # Arbeitsstand
 
+## Translation Inspector – Phase 3 · BuergerFRS 0.4.0 und Translation Workbench 0.20.1
+
+- Alt-Klick zeigt für direkte statische Blade-Ausgaben in App- und Paket-Views den relativen Dateipfad mit Zeile und Spalte. Der VS-Code-Link nutzt die WSL-Konfiguration der Workbench. Bei wiederholten Schlüsseln zählt die Position des jeweiligen Aufrufs. Ohne verifizierten View-Pfad entfällt der Link.
+- Einfache Literale erhalten das Badge „Unassigned“. Die Anzeige beschreibt den Aufruf im Quellcode. Sie fragt keine gespeicherte Zuordnung in der Workbench ab.
+- Phase 3 ist abgenommen. Der Sprung in VS Code wurde bestätigt. Der formatierte Tooltip für den letzten Scan zeigt nach Ablauf der Frist den Sperrgrund. Der isolierte Chromium-Test prüfte den Link und den Tooltip-Wechsel. PostgreSQL war für die Aktivitätseinträge beider Versionswechsel nicht erreichbar.
+
 ## Translation Inspector – Phase 2 · BuergerFRS 0.3.0
 
 - Beim Einschalten lädt die Workbench einmal neu. Alt hebt erkennbare Übersetzungen unter dem Mauszeiger hervor. Alt-Klick öffnet den angezeigten Text und den beim Rendern verwendeten Schlüssel. Esc schließt den Dialog.
 - Die lokale Blade-Erkennung unterstützt direkte, maskierte Textausgaben mit `__()` oder `trans()` und statischen, gepunkteten Schlüsseln unmittelbar nach einem Tag. Dynamische Schlüssel, Attribute, Literale und PHP-Toasts bleiben außen vor.
 - Phase 2 ist abgenommen. Die isolierte Chromium-Prüfung bestätigte unterschiedliche Schlüssel bei gleichem Text, normale Klicks und Livewire-Navigation. Der Versionswechsel von 0.2.0 auf 0.3.0 ist im Manifest erfasst. PostgreSQL war für den Eintrag im Aktivitätsprotokoll nicht erreichbar.
-- Als Nächstes die Zuordnung zur konkreten Blade-Fundstelle und den Sprung in den Editor für mehrfach verwendete Schlüssel abstimmen.
 
 ## Translation Inspector – Phase 1
 

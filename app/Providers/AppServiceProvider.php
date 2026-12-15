@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
             if ($this->app->environment('local') && ! $this->app->runningUnitTests() && function_exists('posix_geteuid')) {
                 $base = storage_path('framework/views');
                 if (rtrim((string) config('view.compiled'), '/') === $base) {
-                    config(['view.compiled' => $base.'/user-'.posix_geteuid().'-inspector']);
+                    config(['view.compiled' => $base.'/user-'.posix_geteuid().'-inspector-v2']);
                 }
             }
         });
@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureComponents(): void
     {
         if ($this->app->environment('local')) {
-            Blade::prepareStringsForCompilationUsing([TranslationInspectorBlade::class, 'prepare']);
+            Blade::prepareStringsForCompilationUsing(fn (string $blade) => TranslationInspectorBlade::prepare($blade, Blade::getPath()));
         }
 
         Blade::anonymousComponentNamespace('livewire.admin.pages', 'pages');

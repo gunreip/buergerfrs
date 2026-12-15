@@ -60,6 +60,14 @@ function inspect(event) {
     clearHighlight();
     dialog.querySelector('[data-inspector-text]').textContent = label.innerText;
     dialog.querySelector('[data-inspector-value]').textContent = label.dataset.inspectorKey;
+    dialog.querySelector('[data-inspector-unassigned]').hidden = !!label.dataset.inspectorKey;
+    const { inspectorSource, inspectorEditor } = label.dataset;
+    const link = dialog.querySelector('[data-inspector-link]');
+    const hasSource = inspectorSource && inspectorEditor?.startsWith('vscode://vscode-remote/wsl+');
+    dialog.querySelector('[data-inspector-location]').hidden = !hasSource;
+    dialog.querySelector('[data-inspector-source-label]').textContent = inspectorSource ?? '';
+    if (hasSource) link.href = inspectorEditor;
+    else link.removeAttribute('href');
     dialog.showModal();
 }
 

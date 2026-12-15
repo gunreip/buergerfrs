@@ -94,9 +94,9 @@ BLADE;
         ->toContain('data-inspector-key="demo.name">Hi &lt;img&gt;</span>');
 });
 
-it('leaves literals, attributes, raw text and dynamic expressions alone', function () {
+it('leaves attributes, raw text and dynamic expressions alone', function () {
     $template = <<<'BLADE'
-<div title="{{ __('demo.title') }}">{{ __('Save') }}</div>
+<div title="{{ __('demo.title') }}">Save</div>
 <script>let text = "<b>{{ __('demo.script') }}</b>";</script>
 <textarea>{{ __('demo.body') }}</textarea>
 <p>{{ __($key) }}</p>
@@ -110,4 +110,35 @@ it('keeps the normal escaped output with the inspector off', function () {
     $template = "<span>{{ __('demo.off') }}</span>";
     expect(Blade::render(TranslationInspectorBlade::prepare($template)))
         ->toBe('<span>demo.off</span>');
+});
+
+it('locates both a literal and a key in the actual scan actions view', function () {
+    Livewire::test(TranslationInspector::class, ['placement' => 'settings'])->call('setEnabled', true);
+    Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
+    $file = 'packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/shared/scan-actions.blade.php';
+    $blade = file_get_contents(base_path($file));
+    $html = Blade::render(TranslationInspectorBlade::prepare($blade, base_path($file)), [
+        'scanRequirement' => ['last_scan_id' => 1],
+        'lastScanExpires' => null,
+        'automaticWorkflowFollowUpRunning' => false,
+    ]);
+    foreach (["__('Open last scan')", "__('translation-workbench.buttons.run_new_scan')"] as $call) {
+        $offset = strpos($blade, '{{ '.$call) + 3;
+        $line = substr_count(substr($blade, 0, $offset), "\n") + 1;
+        $column = $offset - strrpos(substr($blade, 0, $offset), "\n");
+        expect($html)->toContain('data-inspector-source="'.$file.':'.$line.':'.$column.'"')
+            ->toContain(base_path($file).':'.$line.':'.$column.'"');
+    }
+    expect($html)->toContain('data-inspector-key="">Open last scan</span>')
+        ->toContain('data-flux-tooltip')->not->toContain('x-bind:title');
+});
+
+it('distinguishes repeated keys by their exact position even after non-ASCII text', function () {
+    $template = <<<'BLADE'
+<p>{{ __('demo.repeat') }}</p>
+Ä<b>{{ __('demo.repeat') }}</b>
+BLADE;
+    $compiled = TranslationInspectorBlade::prepare($template);
+    expect($compiled)->toContain("__('demo.repeat'), NULL, 1, 7)")
+        ->toContain("__('demo.repeat'), NULL, 2, 8)");
 });
