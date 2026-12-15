@@ -10,7 +10,7 @@ trait AssignsLinkedCandidates
 {
     public static function linkedCandidateReason(): string
     {
-        return self::shortTrackAdditionalAssignmentReason().' ('.__('Automatic workflow shared candidates', locale: 'en').')';
+        return __('Link an additional occurrence with the same meaning to the existing translation key.', locale: 'en').' ('.__('Automatic workflow shared candidates', locale: 'en').')';
     }
 
     public function linkedCandidates(string $locale): array
