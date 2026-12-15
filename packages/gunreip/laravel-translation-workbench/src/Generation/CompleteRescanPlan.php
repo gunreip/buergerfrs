@@ -73,7 +73,7 @@ final class CompleteRescanPlan
             }
             $versions = new CommittedSourceVersions(base_path(), $path);
             $history = $historicalCaptures === null ? null : new HistoricalRescanContext($versions, $lines, $historicalCaptures);
-            $files[$path] = $this->compare($byFile[$path] ?? [], $rows, $issues, $versions, $history);
+            $files[$path] = $this->compare($byFile[$path] ?? [], $rows, $issues, $versions, $history, $bytes);
             $progress && $progress('comparing', $totalFiles + ++$comparedFiles, 2 * $totalFiles + 1);
         }
         foreach ($manifest['missing_paths'] as $path) {
@@ -382,6 +382,54 @@ final class CompleteRescanPlan
         return ['method' => 'keyed_blade_attribute_change', 'from_attribute' => $old['name'], 'to_attribute' => $new['name']];
     }
 
+    // A single changed window can be inferred when every other occurrence is anchored in order.
+    private function keyedRemainingWindowPairs(array $ids, array $positions, array $old, array $rows, array $blocked): array
+    {
+        $reference = $old[$ids[0]];
+        $key = $reference['raw_source_code_literal'] ?? null;
+        if ($key === null || empty($reference['current_key_id']) || empty($reference['capture_hash'])) {
+            return [];
+        }
+
+        usort($ids, fn ($a, $b) => [$old[$a]['source_line'], $old[$a]['source_column']] <=> [$old[$b]['source_line'], $old[$b]['source_column']]);
+        usort($positions, fn ($a, $b) => [$rows[$a]['source_line'], $rows[$a]['source_column']] <=> [$rows[$b]['source_line'], $rows[$b]['source_column']]);
+        $windows = [];
+        foreach ($positions as $position) {
+            $windows[$rows[$position]['source_window']][] = $position;
+        }
+
+        $pairs = [];
+        $remaining = null;
+        foreach ($ids as $index => $id) {
+            $finding = $old[$id];
+            $position = $positions[$index];
+            $row = $rows[$position];
+            $context = $finding['captured_context'] ?? null;
+            if (isset($blocked[$position]) || ! ($finding['source_uses_assigned_key'] ?? false)
+                || ($finding['current_key_id'] ?? null) !== $reference['current_key_id']
+                || ($finding['capture_hash'] ?? null) !== $reference['capture_hash']
+                || $row['found_translation_key'] !== $key
+                || ! in_array($context, ['php_file', 'blade_php_block', 'blade_echo', 'blade_bound_attribute'], true)
+                || $row['source_context']['context'] !== $context || ! $this->compatibleBladeAttributes($finding, $row)) {
+                return [];
+            }
+
+            $window = $finding['source_window'] ?? null;
+            $matches = $windows[$window] ?? [];
+            if ($matches === [] && $remaining === null) {
+                $remaining = $id;
+                $evidence = ['method' => 'keyed_remaining_occurrence', 'matched_findings' => array_values(array_diff($ids, [$id]))];
+            } elseif ($matches === [$position]) {
+                $evidence = ['method' => 'source_window', 'window' => $window];
+            } else {
+                return [];
+            }
+            $pairs[] = [$id, $position, $evidence + ['from' => $finding['source_line'].':'.$finding['source_column'], 'to' => $position]];
+        }
+
+        return $pairs;
+    }
+
     private function keyedBladeBlockPairs(array $ids, array $positions, array $old, array $rows, array $blocked): array
     {
         $reference = $old[$ids[0]];
@@ -570,7 +618,7 @@ final class CompleteRescanPlan
         return $surplus;
     }
 
-    private function compare(array $old, array $rows, array $issues, CommittedSourceVersions $versions, ?HistoricalRescanContext $history): array
+    private function compare(array $old, array $rows, array $issues, CommittedSourceVersions $versions, ?HistoricalRescanContext $history, string $source): array
     {
         $blocked = [];
         foreach ($issues as $issue) {
@@ -640,7 +688,7 @@ final class CompleteRescanPlan
         }
         $currentCounts = array_count_values(array_column($ordered, 'raw_expression'));
         $oldCounts = array_count_values(array_column($old, 'raw_expression'));
-        $ambiguous = false;
+        $pendingBlocks = [];
         $snapshots = [];
         foreach ($newExpressions as $expression => $positions) {
             $ids = $oldExpressions[$expression] ?? [];
@@ -736,7 +784,8 @@ final class CompleteRescanPlan
             // Compare complete groups so an unchanged or newly duplicated call cannot hide a competing position.
             if ($pairs === [] && count($ids) > 1 && count($ids) === count($positions)
                 && count($ids) === $oldCounts[$expression] && count($positions) === $currentCounts[$expression]) {
-                $pairs = $this->keyedBladeBlockPairs($ids, $positions, $unmatched, $remaining, $blocked);
+                $pairs = $this->keyedBladeBlockPairs($ids, $positions, $unmatched, $remaining, $blocked)
+                    ?: $this->keyedRemainingWindowPairs($ids, $positions, $unmatched, $remaining, $blocked);
             }
             $pairs = array_values(array_filter($pairs, fn ($pair) => ($pair[2]['method'] ?? null) === 'keyed_blade_attribute_change'
                 || $this->compatibleBladeAttributes($unmatched[$pair[0]], $remaining[$pair[1]])));
@@ -773,13 +822,28 @@ final class CompleteRescanPlan
             if ($pending === []) {
                 unset($oldExpressions[$expression]);
             } elseif ($leftPositions !== []) {
-                $ambiguous = true;
                 foreach ($pending as $id) {
+                    $pendingBlocks[$expression][$id] = $unmatched[$id];
                     $observations[$id]['reason'] = 'ambiguous';
                 }
             }
         }
 
+        if (count($pendingBlocks) > 1) {
+            $blocks = (new ShiftedSourceBlocks)->pairs($pendingBlocks, $old, $ordered, $blocked,
+                $source, $history, $this->compatibleBladeAttributes(...));
+            foreach ($blocks as $expression => $pairs) {
+                foreach ($pairs as [$id, $position, $evidence]) {
+                    $from = $observations[$id]['from'];
+                    $observations[$id] = ['from' => $from, 'to' => $position, 'state' => 'unique_move'];
+                    $moves[] = ['predecessor' => $id, 'capture' => $remaining[$position],
+                        'evidence' => $evidence + ['from' => $from, 'to' => $position]];
+                    unset($unmatched[$id], $remaining[$position]);
+                }
+                unset($oldExpressions[$expression], $pendingBlocks[$expression]);
+            }
+        }
+        $ambiguous = $pendingBlocks !== [];
         $oldById = array_column($old, null, 'id');
         $reformatted = $this->reformattedCandidates($unmatched, $currentPositions);
         foreach ($this->reformattedMoves($reformatted, $oldById, $remaining, $blocked) as $id => $position) {

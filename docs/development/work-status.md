@@ -1,5 +1,15 @@
 # Arbeitsstand
 
+## Gemeinsam verschobene Aufrufe in PHP und Blade
+
+- Der Scan prüft bei wiederholten Ausdrücken zusätzlich benachbarte Aufrufe mit gleichem Zeilenversatz. Anzahl, Reihenfolge und Spalten müssen passen. Pro Paar muss mindestens ein Codeausschnitt übereinstimmen. Ein nachweisbarer Wechsel der PHP-Methode verhindert diese Zuordnung.
+- Die schreibgeschützte Vorschau erkannte alle acht offenen Fälle in `TranslationWorkbenchEntries.php` als Verschiebungen um zwölf Zeilen. Nach dem regulären Scan wurde die Auflösung der Fälle #33991/#35697, #35693/#33997, #33992/#35698 und #35694/#33998 bestätigt. Die Änderung ist für Translation Workbench 0.19.3 abgenommen.
+
+## Verschobene Aufrufe desselben Schlüssels in PHP und Blade
+
+- Bei gleicher Anzahl und Reihenfolge kann der Scan einen umformatierten Aufruf zuordnen, wenn alle übrigen Vorkommen desselben Ausdrucks durch eindeutige Codeausschnitte belegt sind. Die Gruppe muss aus derselben Dateifassung stammen und denselben zugewiesenen Schlüssel verwenden.
+- Die schreibgeschützte Vorschau für `HasWorkflowReasons.php` ergab für #41662 den Wechsel von 43:55 nach 49:20 und für #41661 von 53:24 nach 60:24. Beide Fundstellen gehören zu Schlüssel #1960. Der Integrationstest prüft den Erhalt der Zuordnung beim Verschieben.
+
 ## Arbeitsabschluss 15. Dezember 2026
 
 - Der Branch `feature/app-settings-workflow` bündelt Laravel Boost und die aktualisierten Abhängigkeiten, BuergerFRS 0.1.4 für die gemeinsamen Oberflächen, TW-Graph 0.4.4 für Tabellen und Übersetzung der Historie sowie Translation Workbench 0.19.0 für Short Track, Sammelzuordnung, Scanbestätigungen und Quellprüfung.

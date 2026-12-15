@@ -4,7 +4,7 @@ namespace Gunreip\TranslationWorkbench\Generation;
 
 use Closure;
 
-/** Recover Blade context from hash-verified captures in the same file. */
+/** Recover PHP and Blade context from hash-verified captures in the same file. */
 final class HistoricalRescanContext
 {
     private array $snapshots = [];
@@ -12,6 +12,29 @@ final class HistoricalRescanContext
     private ?array $current = null;
 
     public function __construct(private CommittedSourceVersions $versions, private array $lines, private Closure $captures) {}
+
+    public function phpMethods(array $ids): array
+    {
+        $methods = [];
+        $versions = [];
+        foreach (($this->captures)($ids, true) as $capture) {
+            if ($capture['id'] !== $capture['root']) {
+                continue;
+            }
+            $id = $capture['id'];
+            if (isset($capture['source_method'])) {
+                $methods[$id] = $capture['source_method'];
+            } elseif ($hash = $capture['capture_hash'] ?? null) {
+                if (! isset($versions[$hash])) {
+                    $lines = $this->versions->lines($hash);
+                    $versions[$hash] = $lines ? ShiftedSourceBlocks::methods(implode("\n", $lines)) : [];
+                }
+                $methods[$id] = ShiftedSourceBlocks::methodAt($versions[$hash], $capture['source_line']);
+            }
+        }
+
+        return $methods;
+    }
 
     public function pairs(string $expression, array $ids, array $positions, array $rows, array $blocked, bool $accordion = false): array
     {

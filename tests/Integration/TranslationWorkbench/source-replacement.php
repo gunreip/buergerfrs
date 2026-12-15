@@ -853,6 +853,120 @@ try {
     $check($repeat['confirmed'] === 1 && ! $repeat['created'] && ! $repeat['moved'] && ! $repeat['removed'],
         'The unchanged repeat confirms the moved call without creating another finding');
 
+    foreach (['php', 'blade.php'] as $extension) {
+        $scope = ['shifted-block.'.$extension];
+        $path = $dir.'/'.$scope[0];
+        $php = $extension === 'php';
+        $heading = "__('Link unavailable')";
+        $block = $php
+            ? "        toast(\n            heading: $heading,\n            text: $expression,\n        );"
+            : "<div>\n    {{ $heading }}\n    {{ $expression }}\n</div>";
+        $makeFile = static function (int $offset, string $first, string $second) use ($php) {
+            $start = $php ? "<?php\nclass Links {\n" : '';
+            $wrap = static fn ($name, $body) => $php ? "    function $name() {\n$body\n    }" : $body;
+
+            return $start.str_repeat("\n", $offset).$wrap('confirm', $first).str_repeat("\n", 55)
+                .$wrap('unlink', $second).($php ? "\n}" : '')."\n";
+        };
+        // Capture the literal before its neighbouring text becomes a translation call.
+        $original = str_replace($expression, "'plain text'", $block);
+        file_put_contents($path, $makeFile(0, $original, $original));
+        $initial = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7);
+        $check(count($initial['created']) === 2, "Capture both $extension headings");
+        file_put_contents($path, $makeFile(0, $block, $block));
+        $ids = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7)['created'];
+        $check(count($ids) === 2, "Capture both $extension texts");
+        foreach ($ids as $id) {
+            $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id)
+                SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL)',
+                [$id, $moveKey, $id]);
+        }
+
+        foreach ([
+            'different shifts' => $makeFile(12, $block, "\n".$block),
+            'extra block' => $makeFile(12, $block, $block."\n".$block),
+        ] as $reason => $source) {
+            file_put_contents($path, $source);
+            $plan = $rescan->prepare($scope, $languageEvidence)['plan']['files'][$scope[0]];
+            $check(! $plan['moved'] && count($plan['preserved']) === 4, "Review $extension blocks with $reason");
+        }
+
+        $offset = $php ? 12 : 1200;
+        file_put_contents($path, $makeFile($offset, $block, $block));
+        $request = $rescan->prepare($scope, $languageEvidence);
+        $plan = $request['plan']['files'][$scope[0]];
+        $check(count($plan['moved']) === 4 && ! $plan['created'] && ! $plan['removed'], "Move both $extension blocks");
+        foreach ($plan['moved'] as $move) {
+            $evidence = $move['evidence'];
+            $check($evidence['method'] === 'source_block_shift' && $evidence['line_offset'] === $offset
+                && (int) $evidence['to'] - (int) $evidence['from'] === $offset, "Verify $extension block shift");
+        }
+        $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+        $check($q('SELECT count(*) FROM translation_workbench_key_findings WHERE finding_id IN (?,?,?,?) AND key_id=? AND valid_to IS NULL',
+            [...array_column($result['moved'], 'successor'), $moveKey])->fetchColumn() === 2, "Preserve $extension key assignments");
+        $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7);
+        $check($repeat['confirmed'] === 4 && ! $repeat['moved'] && ! $repeat['created'] && ! $repeat['removed'],
+            "Repeat scan confirms both $extension blocks");
+    }
+
+    // Two occurrences of one assigned key, one reformatted return and one intact match arm.
+    foreach (['php', 'blade.php'] as $extension) {
+        $scope = ['partial-window.'.$extension];
+        $path = $dir.'/'.$scope[0];
+        $php = $extension === 'php';
+        $prefix = $php ? '<?php' : '';
+        $fixture = static function (int $start, string $call, int $end, string $block) use ($prefix) {
+            $lines = array_fill(1, $end + 2, '');
+            $lines[1] = $prefix;
+            foreach ([$start => $call, $end => $block] as $line => $code) {
+                foreach (explode("\n", $code) as $text) {
+                    $lines[$line++] = $text;
+                }
+            }
+
+            return implode("\n", $lines)."\n";
+        };
+        $first = $php ? "        if (\$this->workflowReasonField === '') return $expression;" : "{{ $expression }}";
+        $changed = $php ? "        if (\$this->workflowReasonField === '') {\n            return $expression;\n        }" : "        {{ $expression }}";
+        $tail = $php ? "        return match (true) {\n            default => $expression,\n        };"
+            : "<section>\n    {{ $expression }}\n</section>";
+        $before = $fixture(43, $first, 52, $tail);
+        file_put_contents($path, $before);
+        $ids = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7)['created'];
+        $check(count($ids) === 2, "Capture both $extension occurrences");
+        foreach ($ids as $id) {
+            $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id)
+                SELECT ?,? WHERE NOT EXISTS (SELECT 1 FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL)',
+                [$id, $moveKey, $id]);
+        }
+        $after = $fixture($php ? 48 : 49, $changed, 59, $tail);
+        foreach ([
+            'added occurrence' => $after.$tail."\n",
+            'reversed order' => $fixture(65, $changed, 59, $tail),
+            'no intact window' => $fixture(49, $changed, 59, '    '.$tail),
+        ] as $reason => $source) {
+            file_put_contents($path, $source);
+            $plan = $rescan->prepare($scope, $languageEvidence)['plan']['files'][$scope[0]];
+            $check(! $plan['moved'] && $plan['preserved'] === $ids, "$extension with $reason must stay under review");
+        }
+
+        file_put_contents($path, $after);
+        $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=? AND valid_to IS NULL', [$ids[0]]);
+        $plan = $rescan->prepare($scope, $languageEvidence)['plan']['files'][$scope[0]];
+        $check(! $plan['moved'] && $plan['preserved'] === $ids, "Do not infer an unassigned $extension occurrence");
+        $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$ids[0], $moveKey]);
+        $request = $rescan->prepare($scope, $languageEvidence);
+        $plan = $request['plan']['files'][$scope[0]];
+        $check(array_column(array_column($plan['moved'], 'evidence'), 'to') === ($php ? ['49:20', '60:24'] : ['49:12', '60:8'])
+            && ! $plan['created'] && ! $plan['removed'], "Resolve the reformatted $extension call using the intact occurrence");
+        $result = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+        $check($q('SELECT count(*) FROM translation_workbench_key_findings WHERE finding_id IN (?,?) AND key_id=? AND valid_to IS NULL',
+            [...array_column($result['moved'], 'successor'), $moveKey])->fetchColumn() === 2, "Keep both $extension assignments");
+        $repeat = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $languageEvidence), actor: 7);
+        $check($repeat['confirmed'] === 2 && ! $repeat['moved'] && ! $repeat['created'] && ! $repeat['removed'],
+            "Repeat scan confirms both $extension successors");
+    }
+
     foreach ([
         'echo' => ['{{ '.$expression.' }}', '   {{ '.$expression.' }}'],
         'attribute' => ['<x-notice :text="'.$expression.'" />', ' <x-notice :heading="'.$expression.'" />'],
