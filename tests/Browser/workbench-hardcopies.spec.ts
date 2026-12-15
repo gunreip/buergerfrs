@@ -62,8 +62,8 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
 
     const route = '/admin/translation-workbench';
     await page.goto(route + '?tab=findings');
-    const toggle = page.locator('[wire\\:click="toggleTestcase"]');
-    await expect(toggle, 'Workbench-Anmeldung und lokale Testcase-Funktion erforderlich').toBeVisible();
+    const header = page.locator('[data-workbench-testcase-available="true"]');
+    await expect(header, 'Workbench-Anmeldung und lokale Testcase-Funktion erforderlich').toBeVisible();
     const sandbox = page.locator('[data-workbench-test-environment]');
     await expect(sandbox, 'Für den Lauf eine eigene Sitzung mit ausgeschaltetem Testcase verwenden').toHaveCount(0);
     // These views read existing working data. Never start or save a production scan here.
@@ -106,7 +106,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         }
         await page.goto(route + '?tab=findings');
     } else unavailable.push('scan-results: no saved scan available');
-    await toggle.click();
+    await openView('toggleTestcase');
     await expect(sandbox).toBeVisible();
 
     try {
@@ -279,7 +279,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
     } finally {
         await page.goto(route);
         await expect(sandbox).toBeVisible();
-        await toggle.click();
+        await openView('toggleTestcase');
         await expect(sandbox).toHaveCount(0, { timeout: 60_000 });
     }
 

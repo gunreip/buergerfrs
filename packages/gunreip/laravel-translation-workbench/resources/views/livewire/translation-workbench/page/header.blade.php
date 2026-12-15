@@ -1,32 +1,9 @@
 <x-ui.headers.page
+    :data-workbench-testcase-available="app()->environment('local', 'testing') ? 'true' : null"
     :title="__('Translation Workbench')"
     :description="__('Findings, key assignments and translation drafts.')"
 >
-    @if (app()->environment('local', 'testing'))
-        <flux:toggle
-            class="hover:cursor-pointer"
-            size="sm"
-            disabled
-            wire:click="toggleTestcase"
-            wire:loading.attr="disabled"
-            wire:target="toggleTestcase"
-            :checked="$testToken !== ''"
-            :on-label="__('translation-workbench.testcase.button.testcase-on')"
-            :off-label="__('translation-workbench.testcase.button.testcase-off')"
-            :tooltip="__('translation-workbench.testcase.literals.each_activation_starts_with_fresh_test_datasets_saving_only_changes_the_test_database')"
-        >
-            <x-slot:icon>
-                <flux:icon.check
-                    class="group-data-checked:block hidden size-6"
-                    variant="outline"
-                    color="green"
-                />
-                <flux:icon.x
-                    class="group-data-checked:hidden size-6"
-                    variant="outline"
-                    color="red"
-                />
-            </x-slot:icon>
-        </flux:toggle>
+    @if (config('app.env') === 'local' && auth()->check() && $testToken === '')
+        <livewire:translation-inspector placement="workbench" />
     @endif
 </x-ui.headers.page>

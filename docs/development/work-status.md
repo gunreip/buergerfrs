@@ -1,5 +1,12 @@
 # Arbeitsstand
 
+## Translation Inspector – Phase 1
+
+- In der lokalen Umgebung können Admin und Super-Admin den Inspector in den App-Settings freigeben. Die Freigabe ist anfangs ausgeschaltet. Der persönliche Schalter ersetzt die Testcase-Anzeige in der Workbench. Die Testdatenfunktion bleibt für die Browserprüfung verfügbar.
+- Die Aktivierung gilt pro Benutzer und Sitzung über Navigation und Neuladen hinweg. Der schwebende Button beendet sie im App-Layout. Logout oder Entzug der globalen Freigabe machen die Aktivierung ungültig. Eine erneute Freigabe aktiviert keine früheren Sitzungen.
+- Die lokale Settings-Migration für `app_general.translationInspectorMode` ist in Batch 58 ausgeführt. Der PHP-Standardwert allein führte beim Speichern zu `MissingSettings`. Die Einstellung ist nach der Migration ausgeschaltet.
+- Phase 1 ist für BuergerFRS 0.2.0 und Translation Workbench 0.20.0 abgenommen. Die isolierte Chromium-Prüfung bestätigte Neuladen, Livewire-Navigation und Abschalten auf einer anderen Seite. Als Nächstes die Elementauswahl und die Anzeige der Quellposition abstimmen.
+
 ## Gemeinsam verschobene Aufrufe in PHP und Blade
 
 - Der Scan prüft bei wiederholten Ausdrücken zusätzlich benachbarte Aufrufe mit gleichem Zeilenversatz. Anzahl, Reihenfolge und Spalten müssen passen. Pro Paar muss mindestens ein Codeausschnitt übereinstimmen. Ein nachweisbarer Wechsel der PHP-Methode verhindert diese Zuordnung.

@@ -12,6 +12,10 @@
     {{-- Global application language setting. This controls the app locale used for translated interface strings across the application. --}}
     @include('components.admin.partials.app-settings.⚡locale')
 
+    @if (config('app.env') === 'local' && auth()->check())
+        <livewire:translation-inspector placement="settings" />
+    @endif
+
     {{-- Settings health and diagnostics related to role badge configuration and icon registry. This section surfaces potential issues such as roles that lack badge configuration or badge settings that reference non-existent roles, which can help identify misconfigurations that may lead to incorrect or missing badge displays in the UI. --}}
     @include('components.admin.partials.app-settings.⚡meta-health')
 

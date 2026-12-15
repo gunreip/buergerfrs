@@ -18,6 +18,9 @@ class AppGeneralSettings extends Settings
      */
     public string $locale;
 
+    /** Empty when disabled. Each activation invalidates earlier session grants. */
+    public string $translationInspectorMode = '';
+
     /**
      * @var array<int, string>
      */
