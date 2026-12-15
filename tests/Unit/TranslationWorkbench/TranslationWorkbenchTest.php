@@ -1677,8 +1677,21 @@ it('groups shared checkboxes without replacing selections from other pages or ch
         ->assertSeeHtml('data-flux-checkbox-group')
         ->assertDontSeeHtml('wire:click="toggleSharedPageSelection"')
         ->assertSeeHtml('&lt;Save&gt;<br />')
-        ->assertDontSeeHtml('whitespace-pre-line')
-        ->set('sharedSelection', ['99', '12'])
+        ->assertDontSeeHtml('whitespace-pre-line');
+
+    $reasonDisabled = function () use ($component): bool {
+        $dom = new DOMDocument;
+        @$dom->loadHTML($component->html());
+
+        return (new DOMXPath($dom))->query('//ui-select[@*[name()="wire:model.live"]="sharedReason"]')->item(0)->hasAttribute('disabled');
+    };
+    expect($reasonDisabled())->toBeTrue();
+    $component->set('sharedSelection', ['12']);
+    expect($reasonDisabled())->toBeFalse();
+    $component->set('sharedSelection', []);
+    expect($reasonDisabled())->toBeTrue();
+
+    $component->set('sharedSelection', ['99', '12'])
         ->set('sharedConfirmOpen', true)
         ->set('sharedSelection', ['99', '12', '13'])
         ->assertSet('sharedConfirmOpen', false)

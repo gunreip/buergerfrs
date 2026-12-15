@@ -413,7 +413,7 @@
                                 clearable
                                 wire:model.live="sharedReason"
                                 :invalid="$errors->has('sharedReason')"
-                                :disabled="!$canAddSharedFindings"
+                                :disabled="!$canAddSharedFindings || $sharedSelection === []"
                                 x-data="{ reasonSearch: '' }"
                             >
                                 <x-slot name="search">
