@@ -1,3 +1,4 @@
+import './helper/translation-inspector';
 import { setupTwGraphLoading } from './helper/tw-graph-loading';
 // resources/js/app.js
 

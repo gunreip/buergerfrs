@@ -3,8 +3,7 @@
 namespace App\Livewire;
 
 use App\Settings\AppGeneralSettings;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
-use Illuminate\Auth\Access\AuthorizationException;
+use App\Support\TranslationInspectorSession;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -12,8 +11,6 @@ use Livewire\Component;
 
 class TranslationInspector extends Component
 {
-    private const SESSION_KEY = 'translation-inspector.active';
-
     #[Locked]
     public string $placement;
 
@@ -21,7 +18,7 @@ class TranslationInspector extends Component
 
     public function setEnabled(bool $enabled): void
     {
-        abort_unless($this->allowed(), 403);
+        abort_unless(TranslationInspectorSession::allowed(), 403);
 
         $settings = app(AppGeneralSettings::class);
         if ($this->placement === 'settings') {
@@ -30,13 +27,16 @@ class TranslationInspector extends Component
                 $settings->save();
             }
             if (! $enabled) {
-                session()->forget(self::SESSION_KEY);
+                TranslationInspectorSession::disable();
             }
         } elseif ($enabled) {
-            abort_unless($this->placement === 'workbench' && $settings->translationInspectorMode !== '', 403);
-            session()->put(self::SESSION_KEY, $this->grant($settings));
+            abort_unless($this->placement === 'workbench', 403);
+            TranslationInspectorSession::enable();
+            $this->js('window.location.reload()');
+
+            return;
         } else {
-            session()->forget(self::SESSION_KEY);
+            TranslationInspectorSession::disable();
         }
 
         $this->dispatch('translation-inspector-changed');
@@ -44,40 +44,17 @@ class TranslationInspector extends Component
 
     public function render(): View
     {
-        $visible = $enabled = false;
-        if (($this->placement !== 'floating' || session()->has(self::SESSION_KEY)) && $this->allowed()) {
-            $settings = app(AppGeneralSettings::class);
-            $available = $settings->translationInspectorMode !== '';
-            $active = $available && session(self::SESSION_KEY) === $this->grant($settings);
-            $visible = match ($this->placement) {
-                'settings' => true,
-                'workbench' => $available,
-                'floating' => $active,
-                default => false,
-            };
-            $enabled = $this->placement === 'settings' ? $available : $active;
-        }
+        $active = TranslationInspectorSession::active();
+        $available = $this->placement !== 'floating' && TranslationInspectorSession::allowed();
+        $global = $available && app(AppGeneralSettings::class)->translationInspectorMode !== '';
+        $visible = match ($this->placement) {
+            'settings' => $available,
+            'workbench' => $global,
+            'floating' => $active,
+            default => false,
+        };
+        $enabled = $this->placement === 'settings' ? $global : $active;
 
         return view('livewire.translation-inspector', compact('visible', 'enabled'));
-    }
-
-    private function allowed(): bool
-    {
-        if (config('app.env') !== 'local' || ! auth()->check()) {
-            return false;
-        }
-
-        try {
-            app(TranslationWorkbenchEditorAccess::class)->authorize();
-
-            return true;
-        } catch (AuthorizationException) {
-            return false;
-        }
-    }
-
-    private function grant(AppGeneralSettings $settings): array
-    {
-        return ['user' => auth()->id(), 'mode' => $settings->translationInspectorMode];
     }
 }

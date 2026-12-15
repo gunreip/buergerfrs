@@ -3,8 +3,11 @@
 use App\Livewire\TranslationInspector;
 use App\Models\User;
 use App\Settings\AppGeneralSettings;
+use App\Support\TranslationInspectorBlade;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -73,4 +76,38 @@ it('does not transfer activation to another user or allow activation from the fl
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->assertViewHas('enabled', false);
     Livewire::test(TranslationInspector::class, ['placement' => 'floating'])
         ->assertViewHas('visible', false)->call('setEnabled', true)->assertForbidden();
+});
+
+it('identifies identical rendered labels by the original Blade key and escapes replacements', function () {
+    Livewire::test(TranslationInspector::class, ['placement' => 'settings'])->call('setEnabled', true);
+    Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
+
+    Lang::addLines(['demo.first' => 'Save', 'demo.second' => 'Save', 'demo.name' => 'Hi :name'], app()->getLocale());
+    $template = <<<'BLADE'
+<button>{{ __('demo.first') }}</button>
+<flux:button>{{ trans("demo.second") }}</flux:button>
+<p>{{ __('demo.name', ['name' => '<img>']) }}</p>
+BLADE;
+    $html = Blade::render(TranslationInspectorBlade::prepare($template));
+    expect($html)->toContain('data-inspector-key="demo.first">Save</span>')
+        ->toContain('data-inspector-key="demo.second">Save</span>')
+        ->toContain('data-inspector-key="demo.name">Hi &lt;img&gt;</span>');
+});
+
+it('leaves literals, attributes, raw text and dynamic expressions alone', function () {
+    $template = <<<'BLADE'
+<div title="{{ __('demo.title') }}">{{ __('Save') }}</div>
+<script>let text = "<b>{{ __('demo.script') }}</b>";</script>
+<textarea>{{ __('demo.body') }}</textarea>
+<p>{{ __($key) }}</p>
+<p>{{ __('demo.first', []) . __('demo.second', []) }}</p>
+@verbatim<div>{{ __('demo.verbatim') }}</div>@endverbatim
+BLADE;
+    expect(TranslationInspectorBlade::prepare($template))->toBe($template);
+});
+
+it('keeps the normal escaped output with the inspector off', function () {
+    $template = "<span>{{ __('demo.off') }}</span>";
+    expect(Blade::render(TranslationInspectorBlade::prepare($template)))
+        ->toBe('<span>demo.off</span>');
 });

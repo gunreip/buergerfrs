@@ -9,12 +9,33 @@
                     size="sm"
                     variant="primary"
                     icon="eye-slash"
+                    :tooltip="__('Hold Alt and click a highlighted translation to see its key.')"
                     wire:click="setEnabled(false)"
                     wire:loading.attr="disabled"
                 >
                     {{ __('Turn off Translation Inspector') }}
                 </flux:button>
             </div>
+            <dialog
+                data-inspector-dialog
+                aria-labelledby="inspector-heading"
+                class="fixed inset-0 m-auto w-full max-w-xl rounded-xl bg-white p-6 text-zinc-900 shadow-xl backdrop:bg-black/50 dark:bg-zinc-800 dark:text-white"
+            >
+                <flux:heading id="inspector-heading" size="xl">{{ __('Translation Inspector') }}</flux:heading>
+                <dl class="my-5 space-y-3">
+                    <div>
+                        <dt class="font-medium">{{ __('Displayed text') }}</dt>
+                        <dd class="break-words whitespace-pre-wrap" data-inspector-text></dd>
+                    </div>
+                    <div>
+                        <dt class="font-medium">{{ __('Translation key') }}</dt>
+                        <dd class="font-mono break-all select-all" data-inspector-value></dd>
+                    </div>
+                </dl>
+                <form method="dialog" class="flex justify-end">
+                    <flux:button type="submit" size="sm">{{ __('Close') }}</flux:button>
+                </form>
+            </dialog>
         @elseif ($placement === 'settings')
             <flux:callout
                 class="mt-6"

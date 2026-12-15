@@ -1,11 +1,18 @@
 # Arbeitsstand
 
+## Translation Inspector – Phase 2 · BuergerFRS 0.3.0
+
+- Beim Einschalten lädt die Workbench einmal neu. Alt hebt erkennbare Übersetzungen unter dem Mauszeiger hervor. Alt-Klick öffnet den angezeigten Text und den beim Rendern verwendeten Schlüssel. Esc schließt den Dialog.
+- Die lokale Blade-Erkennung unterstützt direkte, maskierte Textausgaben mit `__()` oder `trans()` und statischen, gepunkteten Schlüsseln unmittelbar nach einem Tag. Dynamische Schlüssel, Attribute, Literale und PHP-Toasts bleiben außen vor.
+- Phase 2 ist abgenommen. Die isolierte Chromium-Prüfung bestätigte unterschiedliche Schlüssel bei gleichem Text, normale Klicks und Livewire-Navigation. Der Versionswechsel von 0.2.0 auf 0.3.0 ist im Manifest erfasst. PostgreSQL war für den Eintrag im Aktivitätsprotokoll nicht erreichbar.
+- Als Nächstes die Zuordnung zur konkreten Blade-Fundstelle und den Sprung in den Editor für mehrfach verwendete Schlüssel abstimmen.
+
 ## Translation Inspector – Phase 1
 
 - In der lokalen Umgebung können Admin und Super-Admin den Inspector in den App-Settings freigeben. Die Freigabe ist anfangs ausgeschaltet. Der persönliche Schalter ersetzt die Testcase-Anzeige in der Workbench. Die Testdatenfunktion bleibt für die Browserprüfung verfügbar.
 - Die Aktivierung gilt pro Benutzer und Sitzung über Navigation und Neuladen hinweg. Der schwebende Button beendet sie im App-Layout. Logout oder Entzug der globalen Freigabe machen die Aktivierung ungültig. Eine erneute Freigabe aktiviert keine früheren Sitzungen.
 - Die lokale Settings-Migration für `app_general.translationInspectorMode` ist in Batch 58 ausgeführt. Der PHP-Standardwert allein führte beim Speichern zu `MissingSettings`. Die Einstellung ist nach der Migration ausgeschaltet.
-- Phase 1 ist für BuergerFRS 0.2.0 und Translation Workbench 0.20.0 abgenommen. Die isolierte Chromium-Prüfung bestätigte Neuladen, Livewire-Navigation und Abschalten auf einer anderen Seite. Als Nächstes die Elementauswahl und die Anzeige der Quellposition abstimmen.
+- Phase 1 ist für BuergerFRS 0.2.0 und Translation Workbench 0.20.0 abgenommen. Die isolierte Chromium-Prüfung bestätigte Neuladen, Livewire-Navigation und Abschalten auf einer anderen Seite.
 
 ## Gemeinsam verschobene Aufrufe in PHP und Blade
 

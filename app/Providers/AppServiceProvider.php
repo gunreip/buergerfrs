@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Support\Debugbar\OverviewViewsCollectorProvider;
+use App\Support\TranslationInspectorBlade;
 use Carbon\CarbonImmutable;
 use Fruitcake\LaravelDebugbar\CollectorProviders\ViewsCollectorProvider;
 use Illuminate\Support\Facades\Blade;
@@ -26,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
             if ($this->app->environment('local') && ! $this->app->runningUnitTests() && function_exists('posix_geteuid')) {
                 $base = storage_path('framework/views');
                 if (rtrim((string) config('view.compiled'), '/') === $base) {
-                    config(['view.compiled' => $base.'/user-'.posix_geteuid()]);
+                    config(['view.compiled' => $base.'/user-'.posix_geteuid().'-inspector']);
                 }
             }
         });
@@ -51,6 +52,10 @@ class AppServiceProvider extends ServiceProvider
 
     protected function configureComponents(): void
     {
+        if ($this->app->environment('local')) {
+            Blade::prepareStringsForCompilationUsing([TranslationInspectorBlade::class, 'prepare']);
+        }
+
         Blade::anonymousComponentNamespace('livewire.admin.pages', 'pages');
     }
 
