@@ -7,15 +7,23 @@
     @if ($linkedCandidatesOpen)
         @php
             $groups = collect($linkedCandidateRows)->groupBy('key_id');
+            // Each candidate repeats the linked count for its literal.
+            $assignedByKey = $groups->map(fn ($rows) => $rows->uniqueStrict('literal')->sum('linked'));
         @endphp
         <div
             class="space-y-4"
             x-data="{
-                get selectedKeyCount() {
+                assignedByKey: @js($assignedByKey),
+                get selectedKeys() {
                     const checked = new Set($wire.linkedCandidateIds.map(String));
                     return new Set($wire.linkedCandidateRows
                         .filter(row => checked.has(String(row.id)))
-                        .map(row => row.key_id)).size;
+                        .map(row => row.key_id));
+                },
+                get findingsOverall() {
+                    let total = $wire.linkedCandidateIds.length;
+                    for (const key of this.selectedKeys) total += this.assignedByKey[key];
+                    return total;
                 }
             }"
         >
@@ -53,7 +61,11 @@
                                 :item="$groups->count()"
                             />
                             <x-translation-workbench::ui.common.details.item
-                                :label="__('Findings')"
+                                :label="__('Assigned findings')"
+                                :item="$assignedByKey->sum()"
+                            />
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Unassigned findings')"
                                 :item="count($linkedCandidateRows)"
                             />
                         </x-translation-workbench::ui.common.details>
@@ -68,10 +80,13 @@
                             row-gap="0.2rem"
                         >
                             <x-translation-workbench::ui.common.details.item :label="__('Selected existing keys')">
-                                <flux:callout.text x-text="selectedKeyCount">0</flux:callout.text>
+                                <flux:callout.text x-text="selectedKeys.size">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
-                            <x-translation-workbench::ui.common.details.item :label="__('Checked findings')">
+                            <x-translation-workbench::ui.common.details.item :label="__('Selected findings')">
                                 <flux:callout.text x-text="$wire.linkedCandidateIds.length">0</flux:callout.text>
+                            </x-translation-workbench::ui.common.details.item>
+                            <x-translation-workbench::ui.common.details.item :label="__('Findings overall')">
+                                <flux:callout.text x-text="findingsOverall">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
                         </x-translation-workbench::ui.common.details>
                     </flux:callout>

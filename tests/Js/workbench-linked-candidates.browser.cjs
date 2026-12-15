@@ -11,11 +11,11 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 $app->setLocale('en');
 view()->share('errors', new Illuminate\Support\ViewErrorBag);
 $row = ['id'=>11,'literal'=>'Preview','raw_expression'=>"__('Preview')",'key_id'=>8,'full_name'=>'ui.labels.preview',
-    'linked'=>3,'source_line'=>273,'source_column'=>49,'path'=>'count.blade.php'];
+    'linked'=>1,'source_line'=>273,'source_column'=>49,'path'=>'count.blade.php'];
 $markup = view('translation-workbench::livewire.translation-workbench.modals.linked-candidates', [
     'linkedCandidatesOpen'=>true,'linkedCandidateLocale'=>'de',
     'linkedCandidateRows'=>[$row,['id'=>12,'path'=>'lengths.blade.php']+$row,
-        ['id'=>13,'literal'=>'Save','raw_expression'=>"__('Save')",'key_id'=>9,'full_name'=>'ui.button.save']+$row],
+        ['id'=>13,'linked'=>40,'literal'=>'Save','raw_expression'=>"__('Save')",'key_id'=>9,'full_name'=>'ui.button.save']+$row],
 ])->render();
 $details = view('translation-workbench::livewire.translation-workbench.modals.linked-candidate-details', [
     'details'=>['source'=>'Preview','target'=>'Vorschau','linked'=>[['id'=>4,'path'=>'existing.php']+$row]],
@@ -84,16 +84,17 @@ echo json_encode([$markup, $details]);
         }
         const first = items.first();
         const check = first.locator('.tw-candidate-selection ui-checkbox');
-        const assertSummary = async (keys, findings) => {
-            assert.equal(await page.locator('[x-text="selectedKeyCount"]').innerText(), String(keys));
+        const assertSummary = async (keys, findings, overall) => {
+            assert.equal(await page.locator('[x-text="selectedKeys.size"]').innerText(), String(keys));
             assert.equal(await page.locator('[x-text="$wire.linkedCandidateIds.length"]').innerText(), String(findings));
+            assert.equal(await page.locator('[x-text="findingsOverall"]').innerText(), String(overall));
             assert.equal(await header.locator('span[x-text]').innerText(), '(' + findings + ')');
         };
-        await assertSummary(0, 0);
+        await assertSummary(0, 0, 0);
         await check.click();
         assert.equal(await headings.first().getAttribute('aria-expanded'), 'false');
         assert.deepEqual(await ids(), ['11', '12']);
-        await assertSummary(1, 2);
+        await assertSummary(1, 2, 3);
         assert.deepEqual(loaded, []);
         await headings.first().click();
         await headings.last().click();
@@ -120,14 +121,16 @@ echo json_encode([$markup, $details]);
         assert.equal(await first.locator('table').first().locator('ui-checkbox').count(), 0);
         await first.locator('tbody ui-checkbox').first().click();
         assert.deepEqual(await ids(), ['12']);
-        await assertSummary(1, 1);
+        await assertSummary(1, 1, 2);
         assert.ok(await check.evaluate(el => el.indeterminate));
         await header.locator('ui-checkbox').click();
         assert.deepEqual(await ids(), ['11', '12', '13']);
-        await assertSummary(2, 3);
+        await assertSummary(2, 3, 44);
         await header.locator('ui-checkbox').click();
         assert.deepEqual(await ids(), []);
-        await assertSummary(0, 0);
+        await assertSummary(0, 0, 0);
+        await items.last().locator('.tw-candidate-selection ui-checkbox').click();
+        await assertSummary(1, 1, 41);
         await headings.first().click();
         await headings.first().click();
         assert.deepEqual(loaded, [8, 9]);
