@@ -67,14 +67,10 @@
                             class="grid w-full grid-cols-2 gap-4"
                             row-gap="0.2rem"
                         >
-                            <x-translation-workbench::ui.common.details.item
-                                :label="__('Selected finding keys')"
-                            >
+                            <x-translation-workbench::ui.common.details.item :label="__('Selected existing keys')">
                                 <flux:callout.text x-text="selectedKeyCount">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
-                            <x-translation-workbench::ui.common.details.item
-                                :label="__('Checked findings')"
-                            >
+                            <x-translation-workbench::ui.common.details.item :label="__('Checked findings')">
                                 <flux:callout.text x-text="$wire.linkedCandidateIds.length">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
                         </x-translation-workbench::ui.common.details>
