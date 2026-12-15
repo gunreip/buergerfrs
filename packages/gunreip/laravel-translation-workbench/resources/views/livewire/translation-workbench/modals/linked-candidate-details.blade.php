@@ -1,6 +1,6 @@
 <div class="space-y-3">
     @foreach (['source' => 'en', 'target' => $locale] as $field => $language)
-        <div class="flex items-start gap-3">
+        <flux:callout.text class="flex items-start gap-3">
             <span class="flex w-48 shrink-0 items-center gap-2 font-medium">
                 @if ($flags[$language] ?? null)
                     <flux:tooltip :content="$language">
@@ -14,7 +14,7 @@
                 {{ $field === 'source' ? __('Source language') : __('Target language') }}
             </span>
             <span class="min-w-0 break-words whitespace-pre-wrap">{{ $details[$field] === '' ? __('Empty translation') : ($details[$field] ?? __('No translation available')) }}</span>
-        </div>
+        </flux:callout.text>
     @endforeach
     @foreach (['linked' => $details['linked'], 'additional' => $additional] as $section => $rows)
         @php
@@ -51,14 +51,16 @@
             <flux:table.rows>
                 @foreach ($rows as $row)
                     <flux:table.row>
-                        <flux:table.cell>#{{ $row['id'] }}</flux:table.cell>
-                        <flux:table.cell class="whitespace-normal break-all font-mono">
-                            {{ $row['raw_expression'] }}
+                        <flux:table.cell>
+                            <flux:callout.text>#{{ $row['id'] }}</flux:callout.text>
                         </flux:table.cell>
                         <flux:table.cell class="whitespace-normal break-all font-mono">
-                            <span title="{{ $row['path'] }}">
+                            <flux:callout.text>{{ $row['raw_expression'] }}</flux:callout.text>
+                        </flux:table.cell>
+                        <flux:table.cell class="whitespace-normal break-all font-mono">
+                            <flux:callout.text title="{{ $row['path'] }}">
                                 {{ basename($row['path']) }}:{{ $row['source_line'] }}:{{ $row['source_column'] }}
-                            </span>
+                            </flux:callout.text>
                         </flux:table.cell>
                         <flux:table.cell align="center">
                             <x-translation-workbench::ui.common.vsc-link
