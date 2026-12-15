@@ -90,6 +90,10 @@ echo json_encode([$markup, $details]);
             assert.equal(await page.locator('[x-text="findingsOverall"]').innerText(), String(overall));
             assert.equal(await header.locator('span[x-text]').innerText(), '(' + findings + ')');
         };
+        assert.equal(await page.locator('dt ui-tooltip').count(), 6);
+        assert.equal(await header.locator('ui-tooltip').count(), 4);
+        await page.locator('dt ui-tooltip [tabindex="0"]').last().hover();
+        await page.getByText('Findings already linked to the selected keys plus the newly selected findings.').waitFor();
         await assertSummary(0, 0, 0);
         await check.click();
         assert.equal(await headings.first().getAttribute('aria-expanded'), 'false');
@@ -109,7 +113,8 @@ echo json_encode([$markup, $details]);
                     getComputedStyle(cell).backgroundColor === 'rgba(0, 0, 0, 0)')));
             }
             const column = headers.nth(1);
-            await column.getByText('Captured source expression').waitFor();
+            assert.equal(await headers.locator('ui-tooltip').count(), 4 + index);
+            await column.locator('span[tabindex="0"]').filter({ hasText: 'Captured source expression' }).waitFor();
             await column.getByText(label).waitFor();
         }
         for (const locale of ['en', 'de']) {

@@ -58,14 +58,17 @@
                         >
                             <x-translation-workbench::ui.common.details.item
                                 :label="__('Existing keys')"
+                                :tooltip="__('Number of distinct translation keys that match at least one unassigned finding.')"
                                 :item="$groups->count()"
                             />
                             <x-translation-workbench::ui.common.details.item
                                 :label="__('Assigned findings')"
+                                :tooltip="__('Active findings already linked to the keys listed here.')"
                                 :item="$assignedByKey->sum()"
                             />
                             <x-translation-workbench::ui.common.details.item
                                 :label="__('Unassigned findings')"
+                                :tooltip="__('Findings available for selection. Each matches one existing key with a translation in the target language.')"
                                 :item="count($linkedCandidateRows)"
                             />
                         </x-translation-workbench::ui.common.details>
@@ -79,13 +82,22 @@
                             class="grid w-full grid-cols-2 gap-4"
                             row-gap="0.2rem"
                         >
-                            <x-translation-workbench::ui.common.details.item :label="__('Selected existing keys')">
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Selected existing keys')"
+                                :tooltip="__('Each key with at least one selected finding counts once.')"
+                            >
                                 <flux:callout.text x-text="selectedKeys.size">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
-                            <x-translation-workbench::ui.common.details.item :label="__('Selected findings')">
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Selected findings')"
+                                :tooltip="__('Unassigned findings you have selected to link to existing keys.')"
+                            >
                                 <flux:callout.text x-text="$wire.linkedCandidateIds.length">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
-                            <x-translation-workbench::ui.common.details.item :label="__('Findings overall')">
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Findings overall')"
+                                :tooltip="__('Findings already linked to the selected keys plus the newly selected findings.')"
+                            >
                                 <flux:callout.text x-text="findingsOverall">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
                         </x-translation-workbench::ui.common.details>

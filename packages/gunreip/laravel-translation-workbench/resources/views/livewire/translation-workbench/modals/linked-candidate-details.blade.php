@@ -23,21 +23,39 @@
         <flux:table container:class="overflow-auto app-table-scrollbar">
             <flux:table.columns class="app-table-header-rounded [&>tr>th]:bg-transparent">
                 <flux:table.column>
-                    <flux:callout.heading>{{ __('Finding ID') }}</flux:callout.heading>
+                    <flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-label
+                            :label="__('Finding ID')"
+                            :text="__('Unique ID of this occurrence in the source code.')"
+                        />
+                    </flux:callout.heading>
                 </flux:table.column>
                 <flux:table.column>
                     <flux:callout.heading class="flex-wrap">
-                        <span>{{ __('Captured source expression') }}</span>
+                        <x-translation-workbench::ui.common.tooltip-label
+                            :label="__('Captured source expression')"
+                            :text="__('Translation call recorded for this finding during the scan.')"
+                        />
                         <flux:badge size="sm" :color="$selectable ? 'cyan' : 'green'" :icon="$selectable ? 'plus' : 'link'">
                             {{ $selectable ? __('Additional findings') : __('Linked findings') }} · {{ count($rows) }}
                         </flux:badge>
                     </flux:callout.heading>
                 </flux:table.column>
                 <flux:table.column>
-                    <flux:callout.heading>{{ __('Source file') }}</flux:callout.heading>
+                    <flux:callout.heading>
+                        <x-translation-workbench::ui.common.tooltip-label
+                            :label="__('Source file')"
+                            :text="__('File name followed by the line and column of the finding. Hover over the name to see the full path.')"
+                        />
+                    </flux:callout.heading>
                 </flux:table.column>
                 <flux:table.column align="center">
-                    <flux:callout.heading class="justify-center">{{ __('VSC') }}</flux:callout.heading>
+                    <flux:callout.heading class="justify-center">
+                        <x-translation-workbench::ui.common.tooltip-label
+                            :label="__('VSC')"
+                            :text="__('Open the source file at the recorded position in Visual Studio Code.')"
+                        />
+                    </flux:callout.heading>
                 </flux:table.column>
                 @if ($selectable)
                     <flux:table.column align="center">

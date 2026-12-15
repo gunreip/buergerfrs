@@ -12,17 +12,26 @@
                 class="tw-candidate-grid sticky top-0 z-10 rounded-t-lg border-b border-zinc-200 bg-white py-3 text-sm font-medium dark:border-white/10 dark:bg-zinc-800">
                 <span>
                     <flux:callout.heading class="mx-2 inline">
-                        {{ __('Key ID') }}
+                        <x-translation-workbench::ui.common.tooltip-label
+                            :label="__('Key ID')"
+                            :text="__('ID of the existing translation key shared by this group.')"
+                        />
                     </flux:callout.heading>
                 </span>
                 <span>
                     <flux:callout.heading class="mx-2 inline">
-                        {{ __('Captured source expression') }}
+                        <x-translation-workbench::ui.common.tooltip-label
+                            :label="__('Captured source expression')"
+                            :text="__('Translation call captured from an unassigned finding in this group. Expand the group to compare occurrences.')"
+                        />
                     </flux:callout.heading>
                 </span>
                 <span>
                     <flux:callout.heading class="mx-2 inline">
-                        {{ __('Existing translation key') }}
+                        <x-translation-workbench::ui.common.tooltip-label
+                            :label="__('Existing translation key')"
+                            :text="__('Selected findings will use this key and its existing translation.')"
+                        />
                     </flux:callout.heading>
                 </span>
                 <div class="tw-candidate-selection">

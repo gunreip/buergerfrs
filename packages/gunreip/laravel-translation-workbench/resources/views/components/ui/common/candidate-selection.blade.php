@@ -16,14 +16,20 @@
     }"
 >
     <flux:callout.text class="inline-flex items-center gap-1">
-        <flux:checkbox
-            :aria-label="$label"
-            x-effect="
-    $el.checked = selected === ids.length;
-    $el.indeterminate = selected > 0 && selected < ids.length;
-    "
-            x-on:change="toggle($el.checked)"
-        />
+        <flux:tooltip>
+            <flux:checkbox
+                :aria-label="$label"
+                x-effect="
+                    $el.checked = selected === ids.length;
+                    $el.indeterminate = selected > 0 && selected < ids.length;
+                "
+                x-on:change="toggle($el.checked)"
+            />
+            <x-translation-workbench::ui.common.tooltip-content
+                :heading="$label"
+                :text="__('Select or clear all matching findings. The number in parentheses shows how many are selected.')"
+            />
+        </flux:tooltip>
         <span x-text="'(' + selected + ')'">(0)</span>
     </flux:callout.text>
 </span>
