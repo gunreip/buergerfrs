@@ -24,6 +24,6 @@
     "
             x-on:change="toggle($el.checked)"
         />
-        (<span x-text="selected">0</span>)
+        <span x-text="'(' + selected + ')'">(0)</span>
     </flux:callout.text>
 </span>

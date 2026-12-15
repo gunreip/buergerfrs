@@ -33,7 +33,8 @@ echo json_encode([$markup, $details]);
         const loaded = [];
         page.on('pageerror', error => errors.push(error.message));
         page.setDefaultTimeout(3000);
-        const snapshot = JSON.stringify({ data: { linkedCandidatesOpen: true, linkedCandidateIds: [] },
+        const snapshot = JSON.stringify({ data: { linkedCandidatesOpen: true, linkedCandidateIds: [],
+            linkedCandidateRows: [{ id: 11, key_id: 8 }, { id: 12, key_id: 8 }, { id: 13, key_id: 9 }] },
             memo: { id: 'fixture', name: 'fixture', children: [] } });
         await page.route('https://fixture.test/**', route => {
             const path = new URL(route.request().url()).pathname;
@@ -83,9 +84,16 @@ echo json_encode([$markup, $details]);
         }
         const first = items.first();
         const check = first.locator('.tw-candidate-selection ui-checkbox');
+        const assertSummary = async (keys, findings) => {
+            assert.equal(await page.locator('[x-text="selectedKeyCount"]').innerText(), String(keys));
+            assert.equal(await page.locator('[x-text="$wire.linkedCandidateIds.length"]').innerText(), String(findings));
+            assert.equal(await header.locator('span[x-text]').innerText(), '(' + findings + ')');
+        };
+        await assertSummary(0, 0);
         await check.click();
         assert.equal(await headings.first().getAttribute('aria-expanded'), 'false');
         assert.deepEqual(await ids(), ['11', '12']);
+        await assertSummary(1, 2);
         assert.deepEqual(loaded, []);
         await headings.first().click();
         await headings.last().click();
@@ -112,11 +120,14 @@ echo json_encode([$markup, $details]);
         assert.equal(await first.locator('table').first().locator('ui-checkbox').count(), 0);
         await first.locator('tbody ui-checkbox').first().click();
         assert.deepEqual(await ids(), ['12']);
+        await assertSummary(1, 1);
         assert.ok(await check.evaluate(el => el.indeterminate));
         await header.locator('ui-checkbox').click();
         assert.deepEqual(await ids(), ['11', '12', '13']);
+        await assertSummary(2, 3);
         await header.locator('ui-checkbox').click();
         assert.deepEqual(await ids(), []);
+        await assertSummary(0, 0);
         await headings.first().click();
         await headings.first().click();
         assert.deepEqual(loaded, [8, 9]);

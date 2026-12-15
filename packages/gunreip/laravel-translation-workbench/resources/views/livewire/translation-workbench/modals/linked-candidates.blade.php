@@ -10,7 +10,14 @@
         @endphp
         <div
             class="space-y-4"
-            x-data
+            x-data="{
+                get selectedKeyCount() {
+                    const checked = new Set($wire.linkedCandidateIds.map(String));
+                    return new Set($wire.linkedCandidateRows
+                        .filter(row => checked.has(String(row.id)))
+                        .map(row => row.key_id)).size;
+                }
+            }"
         >
             <div class="flex items-center justify-between gap-3">
                 <flux:heading
@@ -26,13 +33,53 @@
                 icon="link"
             >
                 <flux:callout.heading>
-                    {{ __('Assign findings to existing keys') }} ·
-                    {{ __(':count keys', ['count' => $groups->count()]) }} ·
-                    {{ __(':count findings', ['count' => count($linkedCandidateRows)]) }}
+                    {{ __('Assign findings to existing keys') }}
                 </flux:callout.heading>
                 <flux:callout.text>
                     {{ __('Each finding matches one key with a translation for :locale. Translations and source files stay unchanged.', ['locale' => $linkedCandidateLocale]) }}
                 </flux:callout.text>
+                <div class="grid grid-cols-2 gap-4">
+                    <flux:callout
+                        color="cyan"
+                        heading="{{ __('Details') }}"
+                        icon="list-collapse"
+                    >
+                        <x-translation-workbench::ui.common.details
+                            class="grid w-full grid-cols-2 gap-4"
+                            row-gap="0.2rem"
+                        >
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Existing keys')"
+                                :item="$groups->count()"
+                            />
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Findings')"
+                                :item="count($linkedCandidateRows)"
+                            />
+                        </x-translation-workbench::ui.common.details>
+                    </flux:callout>
+                    <flux:callout
+                        color="green"
+                        heading="{{ __('Summary') }}"
+                        icon="square-dashed-mouse-pointer"
+                    >
+                        <x-translation-workbench::ui.common.details
+                            class="grid w-full grid-cols-2 gap-4"
+                            row-gap="0.2rem"
+                        >
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Selected finding keys')"
+                            >
+                                <flux:callout.text x-text="selectedKeyCount">0</flux:callout.text>
+                            </x-translation-workbench::ui.common.details.item>
+                            <x-translation-workbench::ui.common.details.item
+                                :label="__('Checked findings')"
+                            >
+                                <flux:callout.text x-text="$wire.linkedCandidateIds.length">0</flux:callout.text>
+                            </x-translation-workbench::ui.common.details.item>
+                        </x-translation-workbench::ui.common.details>
+                    </flux:callout>
+                </div>
             </flux:callout>
             @if ($linkedCandidateRows)
                 @include('translation-workbench::livewire.translation-workbench.modals.linked-candidates-accordion')
