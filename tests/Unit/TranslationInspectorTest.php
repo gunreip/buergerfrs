@@ -48,6 +48,7 @@ it('keeps the personal inspector active across mounts and allows stopping from t
         ->assertSee('Turn off Translation Inspector')
         ->assertSee('data-modal="translation-inspector"', false)
         ->assertSee('data-flux-modal-close', false)
+        ->assertSee('Single key')->assertSee('Shared key')
         ->assertSee('data-inspector-finding', false)->assertDontSee('target="_blank"', false)
         ->call('setEnabled', false)->assertViewHas('visible', false);
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])
@@ -123,24 +124,27 @@ it('keeps the normal escaped output with the inspector off', function () {
         ->toBe('<span>demo.off</span>');
 });
 
-it('locates both a literal and a key in the actual scan actions view', function () {
+it('locates both buttons in the actual scan actions view', function () {
     Livewire::test(TranslationInspector::class, ['placement' => 'settings'])->call('setEnabled', true);
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
     $file = 'packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/shared/scan-actions.blade.php';
     $blade = file_get_contents(base_path($file));
+    $lastScan = str_contains($blade, "{{ __('translation-workbench.scan.open_last_scan')") ? 'translation-workbench.scan.open_last_scan' : 'Open last scan';
     $html = Blade::render(TranslationInspectorBlade::prepare($blade, base_path($file)), [
         'scanRequirement' => ['last_scan_id' => 1],
         'lastScanExpires' => null,
         'automaticWorkflowFollowUpRunning' => false,
     ]);
-    foreach (["__('Open last scan')", "__('translation-workbench.buttons.run_new_scan')"] as $call) {
+    foreach (["__('$lastScan')", "__('translation-workbench.buttons.run_new_scan')"] as $call) {
         $offset = strpos($blade, '{{ '.$call) + 3;
         $line = substr_count(substr($blade, 0, $offset), "\n") + 1;
         $column = $offset - strrpos(substr($blade, 0, $offset), "\n");
         expect($html)->toContain('data-inspector-source="'.$file.':'.$line.':'.$column.'"')
             ->toContain(base_path($file).':'.$line.':'.$column.'"');
     }
-    expect($html)->toContain('data-inspector-key="">Open last scan</span>')
+    expect(Blade::render(TranslationInspectorBlade::prepare("<span>{{ __('Open last scan') }}</span>")))
+        ->toContain('data-inspector-key="">Open last scan</span>');
+    expect($html)
         ->toContain('data-flux-tooltip')->not->toContain('x-bind:title');
 });
 
@@ -159,20 +163,25 @@ it('matches the shared candidates label to the exact active scanner occurrence a
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
     $file = 'packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/modals/linked-candidates-accordion.blade.php';
     $blade = file_get_contents(base_path($file));
+    preg_match("~:label=\"__\('([^']+)'\)\"~", $blade, $label);
+    $key = $label[1];
     $item = app(TranslationWorkbenchScanner::class)->scanSource($file, $blade)
-        ->firstWhere('rawExpression', "__('translation-workbench.key.key_id')");
+        ->firstWhere('rawExpression', "__('$key')");
     $prepared = TranslationInspectorBlade::prepare($blade, base_path($file));
     preg_match('~<x-translation-workbench::ui.common.tooltip-label.*?/>~s', $prepared, $component);
     $html = Blade::render($component[0]);
     $hash = hash('sha256', $item->rawExpression);
     expect($html)->toContain('data-inspector-source="'.$file.':'.$item->sourceLine.':'.$item->sourceColumn.'"')
         ->toContain('data-inspector-hash="'.$hash.'"')
-        ->toContain('data-inspector-key="translation-workbench.key.key_id"');
+        ->toContain('data-inspector-key="'.$key.'"');
 
     $db = new PDO('sqlite::memory:');
     $db->exec('CREATE TABLE translation_workbench_source_files (id INTEGER, path TEXT)');
     $db->exec('CREATE TABLE translation_workbench_findings (id INTEGER, source_file_id INTEGER, source_line INTEGER, source_column INTEGER, raw_expression TEXT, status TEXT)');
     $db->prepare('INSERT INTO translation_workbench_source_files VALUES (1, ?)')->execute([$file]);
+    $db->exec('CREATE TABLE translation_workbench_key_findings (finding_id INTEGER, key_id INTEGER, valid_to TEXT)');
+    $db->exec('CREATE TABLE translation_workbench_key_names (key_id INTEGER, namespace TEXT, full_name TEXT, valid_to TEXT)');
+    $db->prepare("INSERT INTO translation_workbench_key_names VALUES (1742, '', ?, NULL)")->execute([$key]);
     $insert = $db->prepare('INSERT INTO translation_workbench_findings VALUES (?, 1, ?, ?, ?, ?)');
     foreach ([[11, 0, 'active'], [12, 1, 'active'], [13, 0, 'obsolete']] as [$id, $delta, $status]) {
         $insert->execute([$id, $item->sourceLine + $delta, $item->sourceColumn, $item->rawExpression, $status]);
@@ -180,19 +189,24 @@ it('matches the shared candidates label to the exact active scanner occurrence a
     $editor = Mockery::mock(GenerationEditor::class, [$db])->makePartial();
     $editor->shouldReceive('changeReasons', 'assignmentReasons', 'savedLanguageVariants')->andReturn([]);
     $editor->shouldReceive('inspect')->once()->with(11, 'de')->andReturn([
-        'finding' => ['key_id' => 1742, 'full_name' => 'translation-workbench.key.key_id'],
+        'finding' => ['key_id' => 1742, 'full_name' => $key],
     ]);
     app()->instance(GenerationEditor::class, $editor);
     $this->mock(TranslationWorkbenchEditorLocales::class)->shouldReceive('resolve')->andReturn(['active' => 'de', 'sub' => []]);
     $inspector = new TranslationInspector;
     $inspector->placement = 'floating';
     $args = [$file, $item->sourceLine, $item->sourceColumn, $hash];
+    expect($inspector->lookupFinding(...$args)['assignment'])->toBeNull();
+    $db->exec("INSERT INTO translation_workbench_key_findings VALUES (11,1742,NULL),(12,1742,'past'),(13,1742,NULL)");
+    expect($inspector->lookupFinding(...$args)['assignment'])->toBe(['id' => 1742, 'name' => $key, 'count' => 1]);
+    $db->exec('INSERT INTO translation_workbench_key_findings VALUES (12,1742,NULL)');
     $result = $inspector->lookupFinding(...$args);
+    expect($result['assignment']['count'])->toBe(2);
     expect($result['id'])->toBe(11);
     app()->instance('request', Request::create($result['url']));
     $workbench = new TranslationWorkbench;
     $workbench->mount();
-    expect($workbench->editorOpen)->toBeTrue()->and($workbench->assignmentKey)->toBe('translation-workbench.key.key_id');
+    expect($workbench->editorOpen)->toBeTrue()->and($workbench->assignmentKey)->toBe($key);
     expect($workbench->selected)->toBe(11)->and($workbench->findingId)->toBe('11');
     expect($inspector->lookupFinding($file, $item->sourceLine + 1, $item->sourceColumn, $hash))->toHaveKey('message');
     expect($inspector->lookupFinding($file, $item->sourceLine, $item->sourceColumn, 'wrong'))->toHaveKey('message');

@@ -63,6 +63,24 @@
                                     color="amber"
                                 >{{ __('Unassigned') }}</flux:badge>
                             </span>
+                            <div data-inspector-details hidden>
+                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                                    <span>{{ __('Finding ID') }} #<span data-inspector-finding-id></span></span>
+                                    <span data-inspector-key-id hidden>{{ __('Key ID') }} #<span></span></span>
+                                    <span data-inspector-single hidden>
+                                        <flux:badge size="sm" color="green" icon="key">{{ __('Single key') }}</flux:badge>
+                                    </span>
+                                    <span data-inspector-shared hidden>
+                                        <flux:badge size="sm" color="amber" icon="link">
+                                            {{ __('Shared key') }} · <span data-inspector-count></span>
+                                        </flux:badge>
+                                    </span>
+                                </div>
+                                <div data-inspector-assigned hidden>
+                                    {{ __('Assigned key') }}
+                                    <span class="select-all break-all font-mono"></span>
+                                </div>
+                            </div>
                         </flux:callout.text>
                     </flux:callout>
 

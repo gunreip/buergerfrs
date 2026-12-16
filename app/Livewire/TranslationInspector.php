@@ -29,13 +29,15 @@ class TranslationInspector extends Component
             return ['message' => __('Finding lookup is unavailable in the test environment.')];
         }
 
-        $finding = app(GenerationEditor::class)->inspectorFinding($path, $line, $column, $hash);
+        $editor = app(GenerationEditor::class);
+        $finding = $editor->inspectorFinding($path, $line, $column, $hash);
         if ($finding === null) {
             return ['message' => __('No unique active finding matches this source position. Run a new scan and try again.')];
         }
 
         return [
             'id' => $finding,
+            'assignment' => $editor->inspectorAssignment($finding),
             'url' => URL::temporarySignedRoute('admin.translation-workbench', now()->addMinutes(30), [
                 'inspect_finding' => $finding,
                 'user' => auth()->id(),

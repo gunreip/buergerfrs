@@ -41,6 +41,24 @@ class GenerationEditor
         return $check['required'] ? null : (int) $rows[0]['id'];
     }
 
+    /** @return array{id: int, name: string, count: int}|null */
+    public function inspectorAssignment(int $finding): ?array
+    {
+        $row = $this->query("SELECT l.key_id, n.namespace, n.full_name, count(*) AS active_count
+            FROM translation_workbench_key_findings l
+            JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
+            JOIN translation_workbench_key_findings linked ON linked.key_id=l.key_id AND linked.valid_to IS NULL
+            JOIN translation_workbench_findings f ON f.id=linked.finding_id AND f.status='active'
+            WHERE l.finding_id=? AND l.valid_to IS NULL
+            GROUP BY l.key_id, n.namespace, n.full_name", [$finding])->fetch(PDO::FETCH_ASSOC);
+
+        return $row ? [
+            'id' => (int) $row['key_id'],
+            'name' => ($row['namespace'] ? $row['namespace'].'::' : '').$row['full_name'],
+            'count' => (int) $row['active_count'],
+        ] : null;
+    }
+
     public function scanRequirementSummary(bool $refresh = false): array
     {
         $identity = $this->query('SELECT current_database() AS database, current_schema() AS schema')->fetch(PDO::FETCH_ASSOC);

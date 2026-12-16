@@ -54,6 +54,8 @@ async function lookupFinding(dialog, label) {
     const finding = dialog.querySelector('[data-inspector-finding]');
     const links = finding.querySelectorAll('a');
     const status = dialog.querySelector('[data-inspector-status]');
+    const details = dialog.querySelector('[data-inspector-details]');
+    details.hidden = true;
     finding.hidden = true;
     for (const link of links) link.removeAttribute('href');
     status.textContent = '';
@@ -70,6 +72,19 @@ async function lookupFinding(dialog, label) {
         if (result.url) {
             for (const link of links) link.href = result.url;
             finding.querySelector('[data-inspector-id]').textContent = '#' + result.id;
+            const key = result.assignment;
+            const keyId = details.querySelector('[data-inspector-key-id]');
+            const assigned = details.querySelector('[data-inspector-assigned]');
+            details.querySelector('[data-inspector-finding-id]').textContent = result.id;
+            keyId.hidden = !key;
+            keyId.querySelector('span').textContent = key?.id ?? '';
+            details.querySelector('[data-inspector-single]').hidden = key?.count !== 1;
+            details.querySelector('[data-inspector-shared]').hidden = !(key?.count > 1);
+            details.querySelector('[data-inspector-count]').textContent = key?.count ?? '';
+            assigned.hidden = !key || key.name === label.dataset.inspectorKey;
+            assigned.querySelector('span').textContent = key?.name ?? '';
+            dialog.querySelector('[data-inspector-unassigned]').hidden = !!key;
+            details.hidden = false;
             finding.hidden = false;
         }
     } catch {

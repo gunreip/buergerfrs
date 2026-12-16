@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## Translation Inspector – Phase 5 · Zuordnung prüfen
+
+- Der Inspector zeigt bei eindeutigem Treffer die Finding ID und bei aktueller Zuordnung die Key ID. „Shared key“ zählt alle aktiven Fundstellen mit gültiger Zuordnung einschließlich der geöffneten Fundstelle. Bei genau einer steht „Single key“. Eine vom Quelltext abweichende Zuordnung erscheint als „Assigned key“.
+- Phase 5 ist abgenommen. Die isolierte Browserprüfung verwendete simulierte Livewire-Antworten. Die Inspector-Tests und die gezielte Pint-Prüfung bestanden. Der projektweite Pint-Lauf meldete 422 Dateien.
+- BuergerFRS 0.6.0 und Translation Workbench 0.22.0 sind im Manifest erfasst. PostgreSQL war für die Aktivitätseinträge beider Versionswechsel nicht erreichbar.
+
 ## Translation Inspector – Phase 4 · BuergerFRS 0.5.0 und Translation Workbench 0.21.0
 
 - Alt-Klick erkennt auch statische Beschriftungen der Workbench-Komponenten für Tooltips und Detailzeilen sowie Flux-Callout-Überschriften. Der Inspector prüft beim Nachschlagen und beim Öffnen, ob genau eine aktive Fundstelle zu Datei, Zeile, Byte-Spalte und Aufruf im aktuellen Quelltext passt.
