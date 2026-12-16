@@ -1,5 +1,10 @@
 # Arbeitsstand
 
+## Translation Inspector – Reload · Translation Workbench 0.22.1
+
+- Nach erfolgreichem Öffnen ersetzt die Workbench die signierte Adresse im aktuellen Verlaufseintrag durch den Findings-Tab. Ein Reload öffnet die Liste. Ein erneuter Alt-Klick mit eindeutigem Treffer erzeugt einen neuen Link für 30 Minuten.
+- 15 Inspector-Tests und gezieltes Pint bestanden. Chromium prüfte den Reload mit isolierter Livewire-Testseite. Der PostgreSQL-Aktivitätseintrag zum Versionswechsel konnte nicht geschrieben werden.
+
 ## Translation Inspector – Phase 5 · Zuordnung prüfen
 
 - Der Inspector zeigt bei eindeutigem Treffer die Finding ID und bei aktueller Zuordnung die Key ID. „Shared key“ zählt alle aktiven Fundstellen mit gültiger Zuordnung einschließlich der geöffneten Fundstelle. Bei genau einer steht „Single key“. Eine vom Quelltext abweichende Zuordnung erscheint als „Assigned key“.

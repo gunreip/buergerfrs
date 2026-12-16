@@ -208,6 +208,22 @@ it('matches the shared candidates label to the exact active scanner occurrence a
     $workbench->mount();
     expect($workbench->editorOpen)->toBeTrue()->and($workbench->assignmentKey)->toBe($key);
     expect($workbench->selected)->toBe(11)->and($workbench->findingId)->toBe('11');
+    expect(\Livewire\store($workbench)->get('js'))->toContain([
+        'expression' => "window.history.replaceState(window.history.state, '', '?tab=findings' + window.location.hash)",
+        'params' => [],
+    ]);
+
+    $this->travel(31)->minutes();
+    expect(request()->hasValidSignature())->toBeFalse();
+    expect(fn () => (new TranslationWorkbench)->mount())->toThrow(HttpException::class);
+    app()->instance('request', Request::create(route('admin.translation-workbench', ['tab' => 'findings'])));
+    $list = new TranslationWorkbench;
+    $list->mount();
+    expect($list->editorOpen)->toBeFalse();
+
+    $fresh = $inspector->lookupFinding(...$args);
+    app()->instance('request', Request::create($fresh['url']));
+    expect(request()->hasValidSignature())->toBeTrue();
     expect($inspector->lookupFinding($file, $item->sourceLine + 1, $item->sourceColumn, $hash))->toHaveKey('message');
     expect($inspector->lookupFinding($file, $item->sourceLine, $item->sourceColumn, 'wrong'))->toHaveKey('message');
     $insert->execute([14, $item->sourceLine, $item->sourceColumn, $item->rawExpression, 'active']);

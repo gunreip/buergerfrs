@@ -387,6 +387,8 @@ class TranslationWorkbench extends Component
             abort_unless($finding === request()->integer('inspect_finding'), 409, __('The finding has changed. Inspect the translation again.'));
             $this->openFindingInList($finding);
             $this->open($finding);
+            // A reload should open the regular list even after the inspector signature expires.
+            $this->js("window.history.replaceState(window.history.state, '', '?tab=findings' + window.location.hash)");
 
             return;
         }
