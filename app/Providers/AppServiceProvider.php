@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
             if ($this->app->environment('local') && ! $this->app->runningUnitTests() && function_exists('posix_geteuid')) {
                 $base = storage_path('framework/views');
                 if (rtrim((string) config('view.compiled'), '/') === $base) {
-                    config(['view.compiled' => $base.'/user-'.posix_geteuid().'-inspector-v2']);
+                    config(['view.compiled' => $base.'/user-'.posix_geteuid().'-inspector-v3']);
                 }
             }
         });

@@ -5,10 +5,16 @@ use App\Models\User;
 use App\Settings\AppGeneralSettings;
 use App\Support\TranslationInspectorBlade;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
+use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
+use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -38,7 +44,9 @@ it('keeps the personal inspector active across mounts and allows stopping from t
         ->assertViewHas('enabled', false)->call('setEnabled', true)->assertViewHas('enabled', true);
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->assertViewHas('enabled', true);
     Livewire::test(TranslationInspector::class, ['placement' => 'floating'])
-        ->assertSee('Turn off Translation Inspector')->call('setEnabled', false)->assertViewHas('visible', false);
+        ->assertSee('Turn off Translation Inspector')
+        ->assertSee('data-inspector-finding', false)->assertDontSee('target="_blank"', false)
+        ->call('setEnabled', false)->assertViewHas('visible', false);
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])
         ->assertViewHas('visible', true)->assertViewHas('enabled', false);
 });
@@ -139,6 +147,75 @@ it('distinguishes repeated keys by their exact position even after non-ASCII tex
 Ä<b>{{ __('demo.repeat') }}</b>
 BLADE;
     $compiled = TranslationInspectorBlade::prepare($template);
-    expect($compiled)->toContain("__('demo.repeat'), NULL, 1, 7)")
-        ->toContain("__('demo.repeat'), NULL, 2, 8)");
+    expect($compiled)->toContain("__('demo.repeat'), NULL, 1, 7, 7,")
+        ->toContain("__('demo.repeat'), NULL, 2, 8, 9,");
+});
+
+it('matches the shared candidates label to the exact active scanner occurrence and opens the editor', function () {
+    Livewire::test(TranslationInspector::class, ['placement' => 'settings'])->call('setEnabled', true);
+    Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
+    $file = 'packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/modals/linked-candidates-accordion.blade.php';
+    $blade = file_get_contents(base_path($file));
+    $item = app(TranslationWorkbenchScanner::class)->scanSource($file, $blade)
+        ->firstWhere('rawExpression', "__('translation-workbench.key.key_id')");
+    $prepared = TranslationInspectorBlade::prepare($blade, base_path($file));
+    preg_match('~<x-translation-workbench::ui.common.tooltip-label.*?/>~s', $prepared, $component);
+    $html = Blade::render($component[0]);
+    $hash = hash('sha256', $item->rawExpression);
+    expect($html)->toContain('data-inspector-source="'.$file.':'.$item->sourceLine.':'.$item->sourceColumn.'"')
+        ->toContain('data-inspector-hash="'.$hash.'"')
+        ->toContain('data-inspector-key="translation-workbench.key.key_id"');
+
+    $db = new PDO('sqlite::memory:');
+    $db->exec('CREATE TABLE translation_workbench_source_files (id INTEGER, path TEXT)');
+    $db->exec('CREATE TABLE translation_workbench_findings (id INTEGER, source_file_id INTEGER, source_line INTEGER, source_column INTEGER, raw_expression TEXT, status TEXT)');
+    $db->prepare('INSERT INTO translation_workbench_source_files VALUES (1, ?)')->execute([$file]);
+    $insert = $db->prepare('INSERT INTO translation_workbench_findings VALUES (?, 1, ?, ?, ?, ?)');
+    foreach ([[11, 0, 'active'], [12, 1, 'active'], [13, 0, 'obsolete']] as [$id, $delta, $status]) {
+        $insert->execute([$id, $item->sourceLine + $delta, $item->sourceColumn, $item->rawExpression, $status]);
+    }
+    $editor = Mockery::mock(GenerationEditor::class, [$db])->makePartial();
+    $editor->shouldReceive('changeReasons', 'assignmentReasons', 'savedLanguageVariants')->andReturn([]);
+    $editor->shouldReceive('inspect')->once()->with(11, 'de')->andReturn([
+        'finding' => ['key_id' => 1742, 'full_name' => 'translation-workbench.key.key_id'],
+    ]);
+    app()->instance(GenerationEditor::class, $editor);
+    $this->mock(TranslationWorkbenchEditorLocales::class)->shouldReceive('resolve')->andReturn(['active' => 'de', 'sub' => []]);
+    $inspector = new TranslationInspector;
+    $inspector->placement = 'floating';
+    $args = [$file, $item->sourceLine, $item->sourceColumn, $hash];
+    $result = $inspector->lookupFinding(...$args);
+    expect($result['id'])->toBe(11);
+    app()->instance('request', Request::create($result['url']));
+    $workbench = new TranslationWorkbench;
+    $workbench->mount();
+    expect($workbench->editorOpen)->toBeTrue()->and($workbench->assignmentKey)->toBe('translation-workbench.key.key_id');
+    expect($workbench->selected)->toBe(11)->and($workbench->findingId)->toBe('11');
+    expect($inspector->lookupFinding($file, $item->sourceLine + 1, $item->sourceColumn, $hash))->toHaveKey('message');
+    expect($inspector->lookupFinding($file, $item->sourceLine, $item->sourceColumn, 'wrong'))->toHaveKey('message');
+    $insert->execute([14, $item->sourceLine, $item->sourceColumn, $item->rawExpression, 'active']);
+    expect($inspector->lookupFinding(...$args))->toHaveKey('message');
+    expect(fn () => $workbench->mount())->toThrow(HttpException::class);
+});
+
+it('blocks finding lookups while the inspector is off', function () {
+    Livewire::test(TranslationInspector::class, ['placement' => 'floating'])
+        ->call('lookupFinding', 'test.blade.php', 1, 1, 'hash')->assertForbidden();
+});
+
+it('marks supported component text without leaking markup into plain tooltip attributes', function () {
+    Livewire::test(TranslationInspector::class, ['placement' => 'settings'])->call('setEnabled', true);
+    Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
+    $template = <<<'BLADE'
+<flux:callout :heading="__('demo.title')">
+    <x-translation-workbench::ui.common.details.item :label="__('demo.label')" :tooltip="__('demo.hint')" />
+    <flux:button :tooltip="__('demo.plain')">{{ __('demo.button') }}</flux:button>
+</flux:callout>
+BLADE;
+    $html = Blade::render(TranslationInspectorBlade::prepare($template));
+    expect($html)->toContain('data-inspector-key="demo.title"')
+        ->toContain('data-inspector-key="demo.label"')
+        ->toContain('data-inspector-key="demo.hint"')
+        ->toContain('data-inspector-key="demo.button"')
+        ->not->toContain('data-inspector-key="demo.plain"', '&lt;span data-inspector');
 });

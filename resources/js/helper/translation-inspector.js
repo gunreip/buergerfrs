@@ -47,6 +47,36 @@ for (const name of ['blur', 'livewire:navigating', 'translation-inspector-change
     });
 }
 
+let lookupSequence = 0;
+
+async function lookupFinding(dialog, label) {
+    const sequence = ++lookupSequence;
+    const finding = dialog.querySelector('[data-inspector-finding]');
+    const link = finding.querySelector('a');
+    const status = dialog.querySelector('[data-inspector-status]');
+    finding.hidden = true;
+    link.removeAttribute('href');
+    status.textContent = '';
+    const { inspectorSource, inspectorColumn, inspectorHash } = label.dataset;
+    const position = inspectorSource?.match(/^(.+):(\d+):\d+$/);
+    if (!position || !inspectorColumn || !inspectorHash) return;
+
+    status.textContent = status.dataset.loading;
+    try {
+        const owner = dialog.closest('[wire\\:id]').getAttribute('wire:id');
+        const result = await window.Livewire.find(owner).$call('lookupFinding', position[1], Number(position[2]), Number(inspectorColumn), inspectorHash);
+        if (sequence !== lookupSequence) return;
+        status.textContent = result.message ?? '';
+        if (result.url) {
+            link.href = result.url;
+            finding.querySelector('[data-inspector-id]').textContent = '#' + result.id;
+            finding.hidden = false;
+        }
+    } catch {
+        if (sequence === lookupSequence) status.textContent = status.dataset.error;
+    }
+}
+
 function inspect(event) {
     if (!event.altKey || event.button !== 0) return;
     const label = translationAt(event.target);
@@ -69,6 +99,7 @@ function inspect(event) {
     if (hasSource) link.href = inspectorEditor;
     else link.removeAttribute('href');
     dialog.showModal();
+    lookupFinding(dialog, label);
 }
 
 for (const name of ['pointerdown', 'mousedown', 'click']) {

@@ -25,6 +25,22 @@ class GenerationEditor
         return $query;
     }
 
+    public function inspectorFinding(string $path, int $line, int $column, string $hash): ?int
+    {
+        $rows = $this->query("SELECT f.id,s.path,f.source_line,f.source_column,f.raw_expression
+            FROM translation_workbench_findings f JOIN translation_workbench_source_files s ON s.id=f.source_file_id
+            WHERE f.status='active' AND s.path=? AND f.source_line=? AND f.source_column=? LIMIT 2",
+            [$path, $line, $column])->fetchAll(PDO::FETCH_ASSOC);
+
+        if (count($rows) !== 1 || hash('sha256', $rows[0]['raw_expression']) !== $hash) {
+            return null;
+        }
+
+        $check = (new SourceLocationSummary)->inspect($rows, $this->sourceRoot ?? base_path());
+
+        return $check['required'] ? null : (int) $rows[0]['id'];
+    }
+
     public function scanRequirementSummary(bool $refresh = false): array
     {
         $identity = $this->query('SELECT current_database() AS database, current_schema() AS schema')->fetch(PDO::FETCH_ASSOC);

@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## Translation Inspector – Phase 4 · BuergerFRS 0.5.0 und Translation Workbench 0.21.0
+
+- Alt-Klick erkennt auch statische Beschriftungen der Workbench-Komponenten für Tooltips und Detailzeilen sowie Flux-Callout-Überschriften. Der Inspector prüft beim Nachschlagen und beim Öffnen, ob genau eine aktive Fundstelle zu Datei, Zeile, Byte-Spalte und Aufruf im aktuellen Quelltext passt.
+- „Open finding“ öffnet die reguläre Bearbeitung im selben Tab. Der signierte Link gilt 30 Minuten für den angemeldeten Benutzer. Die Zuordnung zu einem eigenen Schlüssel erfolgt bei Bedarf im Editor.
+- Phase 4 ist abgenommen. Der Wechsel zur Workbench ersetzt die bisherige Ansicht. Das native Dialoglayout liegt in `resources/views/livewire/translation-inspector.blade.php`. PostgreSQL war für die Aktivitätseinträge beider Versionswechsel nicht erreichbar.
+
 ## Translation Inspector – Phase 3 · BuergerFRS 0.4.0 und Translation Workbench 0.20.1
 
 - Alt-Klick zeigt für direkte statische Blade-Ausgaben in App- und Paket-Views den relativen Dateipfad mit Zeile und Spalte. Der VS-Code-Link nutzt die WSL-Konfiguration der Workbench. Bei wiederholten Schlüsseln zählt die Position des jeweiligen Aufrufs. Ohne verifizierten View-Pfad entfällt der Link.

@@ -40,10 +40,22 @@
                         <dt class="font-medium">{{ __('Source file') }}</dt>
                         <dd>
                             <div class="font-mono break-all select-all" data-inspector-source-label></div>
-                            <a class="inline-flex items-center gap-1 underline" data-inspector-link>
-                                <flux:icon.external-link class="size-4" />
-                                {{ __('Open in VS Code') }}
-                            </a>
+                            <div class="mt-2 flex flex-wrap items-center gap-4">
+                                <a class="inline-flex items-center gap-1 underline" data-inspector-link>
+                                    <flux:icon.external-link class="size-4" />
+                                    {{ __('Open in VS Code') }}
+                                </a>
+                                <span data-inspector-finding hidden>
+                                    <a class="inline-flex items-center gap-1 underline">
+                                        <flux:icon.eye class="size-4" />
+                                        {{ __('Open finding') }}
+                                        <span data-inspector-id></span>
+                                    </a>
+                                </span>
+                                <span role="status" data-inspector-status
+                                    data-loading="{{ __('Looking up finding …') }}"
+                                    data-error="{{ __('Could not load the finding. Please try again.') }}"></span>
+                            </div>
                         </dd>
                     </div>
                 </dl>

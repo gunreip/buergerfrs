@@ -377,6 +377,20 @@ class TranslationWorkbench extends Component
         $environment->activate($this->testToken);
         $this->restoreAutomaticWorkflow();
 
+        if (request()->has('inspect_finding')) {
+            abort_unless(config('app.env') === 'local' && $this->testToken === '' && request()->hasValidSignature()
+                && request()->integer('user') === (int) auth()->id(), 403);
+            app(TranslationWorkbenchEditorAccess::class)->authorize();
+            $finding = app(GenerationEditor::class)->inspectorFinding(
+                request()->query('path'), request()->integer('line'), request()->integer('column'), request()->query('hash')
+            );
+            abort_unless($finding === request()->integer('inspect_finding'), 409, __('The finding has changed. Inspect the translation again.'));
+            $this->openFindingInList($finding);
+            $this->open($finding);
+
+            return;
+        }
+
         $scan = request()->query('scan');
         if ($scan !== null) {
             $category = request()->query('scan_category', 'confirmed');
