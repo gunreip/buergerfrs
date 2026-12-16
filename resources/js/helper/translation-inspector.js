@@ -98,7 +98,7 @@ function inspect(event) {
     dialog.querySelector('[data-inspector-source-label]').textContent = inspectorSource ?? '';
     if (hasSource) link.href = inspectorEditor;
     else link.removeAttribute('href');
-    dialog.showModal();
+    window.Flux.modal('translation-inspector').show();
     lookupFinding(dialog, label);
 }
 

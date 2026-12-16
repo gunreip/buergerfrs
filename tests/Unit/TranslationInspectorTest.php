@@ -45,6 +45,8 @@ it('keeps the personal inspector active across mounts and allows stopping from t
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->assertViewHas('enabled', true);
     Livewire::test(TranslationInspector::class, ['placement' => 'floating'])
         ->assertSee('Turn off Translation Inspector')
+        ->assertSee('data-modal="translation-inspector"', false)
+        ->assertSee('data-flux-modal-close', false)
         ->assertSee('data-inspector-finding', false)->assertDontSee('target="_blank"', false)
         ->call('setEnabled', false)->assertViewHas('visible', false);
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])

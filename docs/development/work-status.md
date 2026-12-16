@@ -4,7 +4,7 @@
 
 - Alt-Klick erkennt auch statische Beschriftungen der Workbench-Komponenten für Tooltips und Detailzeilen sowie Flux-Callout-Überschriften. Der Inspector prüft beim Nachschlagen und beim Öffnen, ob genau eine aktive Fundstelle zu Datei, Zeile, Byte-Spalte und Aufruf im aktuellen Quelltext passt.
 - „Open finding“ öffnet die reguläre Bearbeitung im selben Tab. Der signierte Link gilt 30 Minuten für den angemeldeten Benutzer. Die Zuordnung zu einem eigenen Schlüssel erfolgt bei Bedarf im Editor.
-- Phase 4 ist abgenommen. Der Wechsel zur Workbench ersetzt die bisherige Ansicht. Das native Dialoglayout liegt in `resources/views/livewire/translation-inspector.blade.php`. PostgreSQL war für die Aktivitätseinträge beider Versionswechsel nicht erreichbar.
+- Phase 4 ist abgenommen. Der Wechsel zur Workbench ersetzt die bisherige Ansicht. Das Layout liegt als `flux:modal` mit Callouts für Text, Schlüssel und Quelldatei in `resources/views/livewire/translation-inspector.blade.php`. Der isolierte Chromium-Test bestätigte, dass beim Schließen über Escape oder „Close“ das darunterliegende Modal samt Auswahl erhalten bleibt. PostgreSQL war für die Aktivitätseinträge beider Versionswechsel nicht erreichbar.
 
 ## Translation Inspector – Phase 3 · BuergerFRS 0.4.0 und Translation Workbench 0.20.1
 

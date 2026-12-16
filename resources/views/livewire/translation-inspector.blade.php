@@ -16,53 +16,70 @@
                     {{ __('Turn off Translation Inspector') }}
                 </flux:button>
             </div>
-            <dialog
-                data-inspector-dialog
-                aria-labelledby="inspector-heading"
-                class="fixed inset-0 m-auto w-full max-w-xl rounded-xl bg-white p-6 text-zinc-900 shadow-xl backdrop:bg-black/50 dark:bg-zinc-800 dark:text-white"
-            >
-                <flux:heading id="inspector-heading" size="xl">{{ __('Translation Inspector') }}</flux:heading>
-                <dl class="my-5 space-y-3">
-                    <div>
-                        <dt class="font-medium">{{ __('Displayed text') }}</dt>
-                        <dd class="break-words whitespace-pre-wrap" data-inspector-text></dd>
-                    </div>
-                    <div>
-                        <dt class="font-medium">{{ __('Translation key') }}</dt>
-                        <dd>
+            <flux:modal name="translation-inspector" data-inspector-dialog class="w-full max-w-2xl">
+                <div class="space-y-4">
+                    <flux:heading
+                        id="inspector-heading"
+                        size="xl"
+                        class="pe-8"
+                        x-init="$el.closest('dialog').setAttribute('aria-labelledby', $el.id)"
+                    >
+                        {{ __('Translation Inspector') }}
+                    </flux:heading>
+
+                    <flux:callout icon="language" color="cyan">
+                        <flux:callout.heading>{{ __('Displayed text') }}</flux:callout.heading>
+                        <flux:callout.text class="break-words whitespace-pre-wrap" data-inspector-text />
+                    </flux:callout>
+
+                    <flux:callout icon="key" color="blue">
+                        <flux:callout.heading>{{ __('Translation key') }}</flux:callout.heading>
+                        <flux:callout.text>
                             <span class="font-mono break-all select-all" data-inspector-value></span>
                             <span data-inspector-unassigned hidden>
                                 <flux:badge size="sm" color="amber">{{ __('Unassigned') }}</flux:badge>
                             </span>
-                        </dd>
-                    </div>
+                        </flux:callout.text>
+                    </flux:callout>
+
                     <div data-inspector-location hidden>
-                        <dt class="font-medium">{{ __('Source file') }}</dt>
-                        <dd>
-                            <div class="font-mono break-all select-all" data-inspector-source-label></div>
-                            <div class="mt-2 flex flex-wrap items-center gap-4">
-                                <a class="inline-flex items-center gap-1 underline" data-inspector-link>
-                                    <flux:icon.external-link class="size-4" />
-                                    {{ __('Open in VS Code') }}
-                                </a>
+                        <flux:callout icon="code-bracket">
+                            <flux:callout.heading>{{ __('Source file') }}</flux:callout.heading>
+                            <flux:callout.text class="font-mono break-all select-all" data-inspector-source-label />
+                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                                <x-ui.tooltip.trigger
+                                    :title="__('Open in VS Code')"
+                                    :text="__('Jump to the translation call in the source file.')"
+                                >
+                                    <flux:button href="#" data-inspector-link size="sm" icon="external-link">
+                                        {{ __('Open in VS Code') }}
+                                    </flux:button>
+                                </x-ui.tooltip.trigger>
                                 <span data-inspector-finding hidden>
-                                    <a class="inline-flex items-center gap-1 underline">
-                                        <flux:icon.eye class="size-4" />
-                                        {{ __('Open finding') }}
-                                        <span data-inspector-id></span>
-                                    </a>
+                                    <x-ui.tooltip.trigger
+                                        :title="__('Open finding')"
+                                        :text="__('Open this occurrence in the Translation Workbench editor in this tab.')"
+                                    >
+                                        <flux:button href="#" size="sm" variant="primary" icon="eye">
+                                            {{ __('Open finding') }}
+                                            <span data-inspector-id></span>
+                                        </flux:button>
+                                    </x-ui.tooltip.trigger>
                                 </span>
                                 <span role="status" data-inspector-status
                                     data-loading="{{ __('Looking up finding …') }}"
                                     data-error="{{ __('Could not load the finding. Please try again.') }}"></span>
                             </div>
-                        </dd>
+                        </flux:callout>
                     </div>
-                </dl>
-                <form method="dialog" class="flex justify-end">
-                    <flux:button type="submit" size="sm">{{ __('Close') }}</flux:button>
-                </form>
-            </dialog>
+
+                    <div class="flex justify-end">
+                        <flux:modal.close>
+                            <flux:button size="sm" icon="x-mark">{{ __('Close') }}</flux:button>
+                        </flux:modal.close>
+                    </div>
+                </div>
+            </flux:modal>
         @elseif ($placement === 'settings')
             <flux:callout
                 class="mt-6"
