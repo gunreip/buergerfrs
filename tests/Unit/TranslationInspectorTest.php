@@ -4,6 +4,7 @@ use App\Livewire\TranslationInspector;
 use App\Models\User;
 use App\Settings\AppGeneralSettings;
 use App\Support\TranslationInspectorBlade;
+use Dom\HTMLDocument;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
@@ -220,4 +221,27 @@ BLADE;
         ->toContain('data-inspector-key="demo.hint"')
         ->toContain('data-inspector-key="demo.button"')
         ->not->toContain('data-inspector-key="demo.plain"', '&lt;span data-inspector');
+});
+
+it('keeps finding editor copy tooltips out of the button text with inspection enabled', function () {
+    Livewire::test(TranslationInspector::class, ['placement' => 'settings'])->call('setEnabled', true);
+    Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
+
+    $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/modals/finding-editor.blade.php');
+    $prepared = TranslationInspectorBlade::prepare(file_get_contents($path), $path);
+    preg_match_all('~<flux:button\s[^>]*wire:click="(?:copySourceToTarget|copyTargetLanguageToAllSelectedSubLanguages)"[^>]*?/>~s', $prepared, $matches);
+    expect($matches[0])->toHaveCount(2);
+
+    $html = Blade::render(implode("\n", $matches[0]), [
+        'finding' => ['status' => 'active'],
+        'selectedSubLanguages' => ['de-at'],
+    ]);
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $buttons = $document->querySelectorAll('ui-tooltip button[aria-label]');
+    expect($buttons->length)->toBe(2);
+    foreach ($buttons as $button) {
+        expect(trim($button->textContent))->toBe('')
+            ->and($button->getAttribute('aria-label'))->not->toBeEmpty();
+    }
+    expect($html)->not->toContain('data-inspector-key');
 });

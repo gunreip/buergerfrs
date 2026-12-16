@@ -27,7 +27,9 @@ class AppServiceProvider extends ServiceProvider
             if ($this->app->environment('local') && ! $this->app->runningUnitTests() && function_exists('posix_geteuid')) {
                 $base = storage_path('framework/views');
                 if (rtrim((string) config('view.compiled'), '/') === $base) {
-                    config(['view.compiled' => $base.'/user-'.posix_geteuid().'-inspector-v3']);
+                    // Blade tracks template changes, but not changes to our compiler hook.
+                    $fingerprint = substr(hash_file('sha256', app_path('Support/TranslationInspectorBlade.php')), 0, 12);
+                    config(['view.compiled' => $base.'/user-'.posix_geteuid().'-inspector-'.$fingerprint]);
                 }
             }
         });
