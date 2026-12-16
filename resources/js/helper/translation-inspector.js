@@ -52,10 +52,10 @@ let lookupSequence = 0;
 async function lookupFinding(dialog, label) {
     const sequence = ++lookupSequence;
     const finding = dialog.querySelector('[data-inspector-finding]');
-    const link = finding.querySelector('a');
+    const links = finding.querySelectorAll('a');
     const status = dialog.querySelector('[data-inspector-status]');
     finding.hidden = true;
-    link.removeAttribute('href');
+    for (const link of links) link.removeAttribute('href');
     status.textContent = '';
     const { inspectorSource, inspectorColumn, inspectorHash } = label.dataset;
     const position = inspectorSource?.match(/^(.+):(\d+):\d+$/);
@@ -68,7 +68,7 @@ async function lookupFinding(dialog, label) {
         if (sequence !== lookupSequence) return;
         status.textContent = result.message ?? '';
         if (result.url) {
-            link.href = result.url;
+            for (const link of links) link.href = result.url;
             finding.querySelector('[data-inspector-id]').textContent = '#' + result.id;
             finding.hidden = false;
         }
@@ -92,12 +92,13 @@ function inspect(event) {
     dialog.querySelector('[data-inspector-value]').textContent = label.dataset.inspectorKey;
     dialog.querySelector('[data-inspector-unassigned]').hidden = !!label.dataset.inspectorKey;
     const { inspectorSource, inspectorEditor } = label.dataset;
-    const link = dialog.querySelector('[data-inspector-link]');
     const hasSource = inspectorSource && inspectorEditor?.startsWith('vscode://vscode-remote/wsl+');
     dialog.querySelector('[data-inspector-location]').hidden = !hasSource;
     dialog.querySelector('[data-inspector-source-label]').textContent = inspectorSource ?? '';
-    if (hasSource) link.href = inspectorEditor;
-    else link.removeAttribute('href');
+    for (const link of dialog.querySelectorAll('[data-inspector-link]')) {
+        if (hasSource) link.href = inspectorEditor;
+        else link.removeAttribute('href');
+    }
     window.Flux.modal('translation-inspector').show();
     lookupFinding(dialog, label);
 }
