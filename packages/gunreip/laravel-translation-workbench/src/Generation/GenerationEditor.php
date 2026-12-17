@@ -2023,7 +2023,15 @@ class GenerationEditor
                     $moves[$id] = ['from' => $position['from'], 'to' => $position['to']];
                 }
             }
-            if (isset($moves[$finding]) && count($moves) === count($pending)) {
+            $checks = array_intersect_key($plan['window_checks'] ?? [], $pending);
+            if ($checks) {
+                $decision['window_checks'] = $checks;
+                $decision['window_targets'] = array_flip(array_map(fn ($move) => $move['to'], array_intersect_key($moves, $checks)));
+                $decision['planned_surplus'] = array_keys(array_filter(array_intersect_key($positions, $checks),
+                    fn ($position) => $position['state'] === 'surplus'));
+            }
+            if ((isset($moves[$finding]) && (count($moves) === count($pending) || isset($checks[$finding])))
+                || in_array($finding, $decision['planned_surplus'] ?? [], true)) {
                 $decision['planned_moves'] = $moves;
                 foreach ($plan['created'] ?? [] as $capture) {
                     $position = $capture['source_line'].':'.$capture['source_column'];
@@ -2033,7 +2041,7 @@ class GenerationEditor
                 }
             }
         }
-        if ($group && (empty($decision['planned_moves']) || ! empty($decision['planned_new']))) {
+        if ($group && (empty($decision['planned_moves']) || ! empty($decision['planned_new']) || ! empty($decision['window_checks']))) {
             $decision['group'] = (new SourcePositionGroup($this->db, $root))->withCapturedContext($row['path'], $group);
         }
 

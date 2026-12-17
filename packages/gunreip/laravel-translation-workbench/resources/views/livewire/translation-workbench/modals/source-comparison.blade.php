@@ -20,6 +20,9 @@
             $plannedMoves = $sourceComparison['decision']['planned_moves'] ?? [];
             $plannedNew = $sourceComparison['decision']['planned_new'] ?? [];
             $moveTargets = array_flip(array_map(fn($move) => $move['to'], $plannedMoves));
+            $windowChecks = $sourceComparison['decision']['window_checks'] ?? [];
+            $windowTargets = $sourceComparison['decision']['window_targets'] ?? [];
+            $plannedSurplus = $sourceComparison['decision']['planned_surplus'] ?? [];
             $surplus = $positionGroup['fully_covered'] ?? false;
             $freeTargets = count(
                 array_filter($positionGroup['current'] ?? [], fn($position) => $position['occupants'] === []),
@@ -158,6 +161,11 @@
                     <flux:callout.text>
                         @if ($plannedMoves)
                             {{ __('Saving the scan applies these moves and keeps the existing translation key assignments.') }}
+                            @if ($plannedSurplus)
+                                {{ __('The same scan will archive the remaining findings with no surviving occurrence.') }}
+                            @endif
+                        @elseif ($windowChecks)
+                            {{ __('Several findings compete for the remaining calls. The source context did not resolve this finding.') }}
                         @elseif ($surplus)
                             {{ __('Every current occurrence already has a matching active finding.') }}
                         @elseif ($positionGroup && !$competing && $freeTargets === 1)
@@ -269,7 +277,7 @@
                     @endforeach
                 </div>
             @endif
-            @if ($positionGroup && (!$plannedMoves || $plannedNew))
+            @if ($positionGroup && (!$plannedMoves || $plannedNew || $windowChecks))
                 @include('translation-workbench::livewire.translation-workbench.scan.position-group')
             @endif
             {{-- Captured Code At The Captured Position / Possible Matching Occurence --}}

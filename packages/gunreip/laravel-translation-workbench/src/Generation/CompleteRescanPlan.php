@@ -156,6 +156,62 @@ final class CompleteRescanPlan
             $lines[$line] ?? null, $column]));
     }
 
+    /** A disappearing occurrence must never win a tie by iteration order. */
+    private function survivingWindows(array $ids, array $positions, array $old, array $rows, array $blocked, array &$checks): array
+    {
+        // A reformatted call is a potential successor, not proof of a deletion.
+        $sample = $rows[$positions[0]];
+        $tokens = $this->callTokens($sample['raw_expression']);
+        foreach ($rows as $row) {
+            if ($row['raw_expression'] !== $sample['raw_expression']
+                && $row['raw_source_code_literal'] === $sample['raw_source_code_literal']
+                && $this->callTokens($row['raw_expression']) === $tokens) {
+                $checks += array_fill_keys($ids, 'reformatted');
+
+                return [];
+            }
+        }
+
+        $owners = $targets = [];
+        foreach ($ids as $id) {
+            $window = $old[$id]['source_window'] ?? null;
+            if (! $window) {
+                $checks += array_fill_keys($ids, 'incomplete');
+
+                return [];
+            }
+            $owners[$window][] = $id;
+        }
+        foreach ($positions as $position) {
+            $targets[$rows[$position]['source_window']][] = $position;
+        }
+
+        $pairs = [];
+        foreach ($ids as $id) {
+            $finding = $old[$id];
+            $window = $finding['source_window'];
+            $matches = $targets[$window] ?? [];
+            if (count($matches) !== 1 || count($owners[$window]) !== 1) {
+                $checks[$id] = $matches === [] ? 'different' : 'ambiguous';
+
+                continue;
+            }
+            $position = $matches[0];
+            $row = $rows[$position];
+            if (isset($blocked[$position]) || $row['source_context']['state'] !== 'confirmed_call'
+                || ($finding['captured_context'] ?? null) !== $row['source_context']['context']
+                || ! $this->compatibleBladeAttributes($finding, $row)) {
+                $checks[$id] = 'incompatible';
+
+                continue;
+            }
+            $checks[$id] = 'unique';
+            $pairs[] = [$id, $position, ['method' => 'source_window', 'window' => $window, 'to' => $position]];
+        }
+
+        return $pairs;
+    }
+
     private function sourceWindowPairs(array $ids, array $positions, array $old, array $rows): array
     {
         if (! $ids || count($ids) > count($positions) || count($positions) < 2) {
@@ -688,6 +744,7 @@ final class CompleteRescanPlan
         }
         $currentCounts = array_count_values(array_column($ordered, 'raw_expression'));
         $oldCounts = array_count_values(array_column($old, 'raw_expression'));
+        $windowChecks = [];
         $pendingBlocks = [];
         $snapshots = [];
         foreach ($newExpressions as $expression => $positions) {
@@ -747,7 +804,7 @@ final class CompleteRescanPlan
             }
             if (! $pairs && array_filter($ids, fn ($id) => ! isset($unmatched[$id]['blade_attribute']['model']))) {
                 // Legacy captures can lack a window but still identify the exact file bytes.
-                if (count($positions) > 1 && count($ids) <= count($positions)) {
+                if (count($positions) > 1 || count($ids) > count($positions)) {
                     $recovered = false;
                     foreach ($ids as $id) {
                         $finding = $unmatched[$id];
@@ -770,7 +827,7 @@ final class CompleteRescanPlan
                             $recovered = true;
                         }
                     }
-                    if ($recovered) {
+                    if ($recovered && count($ids) <= count($positions)) {
                         $allPositions = array_keys(array_filter($currentPositions, fn ($row) => $row['raw_expression'] === $expression));
                         $windows = $this->sourceWindowPairs($ids, $allPositions, $unmatched, $currentPositions);
                         if (array_diff(array_column($windows, 1), $positions) === []
@@ -780,6 +837,9 @@ final class CompleteRescanPlan
                     }
                 }
                 $pairs = $pairs ?: ($history?->pairs($expression, $ids, $positions, $ordered, $blocked) ?? []);
+            }
+            if (! $pairs && count($ids) > count($positions)) {
+                $pairs = $this->survivingWindows($ids, $positions, $unmatched, $remaining, $blocked, $windowChecks);
             }
             // Compare complete groups so an unchanged or newly duplicated call cannot hide a competing position.
             if ($pairs === [] && count($ids) > 1 && count($ids) === count($positions)
@@ -905,6 +965,7 @@ final class CompleteRescanPlan
                 fn ($id) => isset($held[$observations[$id]['from']]) && ! isset($surplus[$id])));
 
             return ['state' => 'review', 'issues' => $issues, 'captures' => $rows,
+                ...($windowChecks ? ['window_checks' => $windowChecks] : []),
                 'preserved' => $preserved, 'position_preview' => $observations,
                 'confirmed' => $confirmed, 'moved' => array_values($moves), 'created' => $created,
                 'removed' => array_keys($surplus)];
@@ -916,6 +977,7 @@ final class CompleteRescanPlan
 
         return ['state' => 'ready', 'confirmed' => $confirmed, 'moved' => $moves,
             'created' => array_values($remaining), 'removed' => array_keys($unmatched),
+            ...($windowChecks ? ['window_checks' => $windowChecks] : []),
             ...($positionPreview === [] ? [] : ['position_preview' => $positionPreview])];
     }
 }

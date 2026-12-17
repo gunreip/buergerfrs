@@ -121,7 +121,38 @@
                         }
                     @endphp
                 @endif
+                @php
+                    $windowCheck = $windowChecks[$record['id']] ?? null;
+                    $windowMatch = array_search($record['id'], $windowTargets, true);
+                    $windowColor = match (true) {
+                        $windowMatch !== false => 'cyan',
+                        $windowCheck === 'different' => 'red',
+                        $windowCheck !== null => 'amber',
+                        default => null,
+                    };
+                @endphp
+                @if ($windowCheck)
+                    <flux:callout :color="$windowColor" class="my-2">
+                        <flux:callout.heading>{{ __('Matching evidence') }}</flux:callout.heading>
+                        <flux:callout.text>
+                            {{ match ($windowCheck) {
+                                'unique' => $windowMatch !== false
+                                    ? __('The expression, column, source line and adjacent lines match only at :position. The scan will move this finding.', ['position' => $windowMatch])
+                                    : __('The source window matches, but the destination is blocked.'),
+                                'different' => __('No remaining call matches the source line, adjacent lines and column together.'),
+                                'reformatted' => __('A differently formatted call may still belong to one of these findings.'),
+                                'incomplete' => __('At least one historical source window is unavailable.'),
+                                'incompatible' => __('The matching call is blocked or its source context differs.'),
+                                default => __('Multiple findings or positions share the same source window.'),
+                            } }}
+                            @if (in_array($record['id'], $plannedSurplus, true))
+                                {{ __('The scan will archive this finding because all current occurrences are accounted for.') }}
+                            @endif
+                        </flux:callout.text>
+                    </flux:callout>
+                @endif
                 <x-translation-workbench::ui.common.source-code
+                    :window-color="($record['snippet_finding'] ?? null) === (int) $record['id'] ? $windowColor : null"
                     :lines="$lines"
                 />
             </flux:callout>
@@ -202,13 +233,13 @@
                             :column="$position['column']"
                         />
                         @if ($position['occupants'] === [])
-                            @if (isset($moveTargets[$coordinate]))
+                            @if (isset($moveTargets[$coordinate]) || isset($windowTargets[$coordinate]))
                                 <flux:badge
                                     size="sm"
                                     color="sky"
                                     icon="arrow-right-circle"
                                     icon-variant="outline"
-                                >{{ __('Move finding #:id here on save', ['id' => $moveTargets[$coordinate]]) }}
+                                >{{ __('Move finding #:id here on save', ['id' => $moveTargets[$coordinate] ?? $windowTargets[$coordinate]]) }}
                                 </flux:badge>
                             @elseif (isset($plannedNew[$coordinate]))
                                 <flux:badge
@@ -258,6 +289,7 @@
                     )
                 </x-translation-workbench::ui.common.details>
                 <x-translation-workbench::ui.common.source-code
+                    :window-color="isset($windowTargets[$coordinate]) ? 'cyan' : ($windowChecks && !$position['confirmed'] ? 'amber' : null)"
                     :lines="$position['lines'] ?? []"
                     :text="$position['snippet'] ?? ''"
                 />

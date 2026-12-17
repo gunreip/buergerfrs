@@ -7,6 +7,7 @@
     'lineNumbers' => true,
     'wrap' => false,
     'focusColor' => 'green',
+    'windowColor' => null,
 ])
 
 @php
@@ -26,8 +27,10 @@
         <div @class([
             'min-w-max whitespace-pre' => !$wrap,
             'whitespace-pre-wrap wrap-anywhere' => $wrap,
-            'bg-red-500/15' => ($line['focus'] ?? false) && $focusColor === 'red',
-            'bg-green-500/15' => ($line['focus'] ?? false) && $focusColor === 'green',
+            'bg-cyan-500/20' => $windowColor === 'cyan',
+            'bg-amber-500/20' => $windowColor === 'amber',
+            'bg-red-500/15' => $windowColor === 'red' || (($line['focus'] ?? false) && $focusColor === 'red'),
+            'bg-green-500/15' => !$windowColor && ($line['focus'] ?? false) && $focusColor === 'green',
         ])>@if ($lineNumbers)<span class="mr-3 inline-block min-w-10 text-right opacity-60">{{ $line['number'] }}</span>@endif{{ $line['before'] }}@if ($line['match'] !== '')<mark class="rounded bg-green-300 px-0.5 font-semibold text-green-950">{{ $line['match'] }}</mark>@endif{{ $line['after'] }}</div>
     @empty
         <pre @class([

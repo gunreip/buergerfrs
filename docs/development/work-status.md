@@ -1,5 +1,12 @@
 # Arbeitsstand
 
+## Quellcodevergleich bei weggefallenen Vorkommen · Translation Workbench 0.23.0
+
+- Abgenommen. Die gezielten Scan- und Modaltests sowie Pint bestehen.
+- Bleiben weniger identische Aufrufe als offene Findings übrig, prüft die Scanplanung auch die Fundzeile mit beiden Nachbarzeilen und der Byte-Spalte. Nur beidseitig eindeutige Treffer mit kompatiblem Kontext können verschoben werden. Fehlende Vergleichsdaten, gleichwertige Treffer und mögliche Umformatierungen bleiben zur Prüfung offen.
+- „Matching evidence“ zeigt das Ergebnis dieser Prüfung. Grün markiert den Aufruf, Cyan den passenden Kontext, Rot eine Abweichung und Gelb eine ungeklärte Zuordnung. Archivierung setzt die vollständige Abdeckung der Vorkommen voraus.
+- Im geprüften Arbeitsstand von `finding-candidates.blade.php` wechselt #28283 von `12:31` nach `11:31`. #28282 ist zur Archivierung vorgesehen. Beide Vorschauen wurden schreibgeschützt geprüft. Der Scan wurde nicht gespeichert.
+
 ## Translation Inspector – Reload · Translation Workbench 0.22.1
 
 - Nach erfolgreichem Öffnen ersetzt die Workbench die signierte Adresse im aktuellen Verlaufseintrag durch den Findings-Tab. Ein Reload öffnet die Liste. Ein erneuter Alt-Klick mit eindeutigem Treffer erzeugt einen neuen Link für 30 Minuten.
