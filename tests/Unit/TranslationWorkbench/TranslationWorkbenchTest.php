@@ -4257,6 +4257,12 @@ it('assigns only checked linked candidates from the reviewed list', function () 
     $editor->shouldReceive('assignLinkedCandidates')->once()->with([12 => $second], 'de', 7)->andReturn(1);
 
     Livewire::test(TranslationWorkbench::class)
+        ->assertDontSeeHtml('wire:click="openLinkedCandidates"')
+        ->set('status', 'shared_candidates')
+        ->assertSeeHtml('wire:click="openLinkedCandidates"')
+        ->set('status', 'active')
+        ->assertDontSeeHtml('wire:click="openLinkedCandidates"')
+        ->set('status', 'shared_candidates')
         ->assertSeeHtml('wire:click="openLinkedCandidates"')
         ->call('openLinkedCandidates')
         ->assertSee('ui.button.cancel')

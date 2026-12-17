@@ -1,7 +1,9 @@
 <div class="flex flex-wrap justify-end gap-2">
-    <flux:button size="sm" icon="link" wire:click="openLinkedCandidates">
-        {{ __('Automatic workflow shared candidates') }}
-    </flux:button>
+    @if ($status === 'shared_candidates')
+        <flux:button size="sm" icon="link" wire:click="openLinkedCandidates">
+            {{ __('Automatic workflow shared candidates') }}
+        </flux:button>
+    @endif
     @include('translation-workbench::livewire.translation-workbench.shared.scan-actions')
 </div>
 
