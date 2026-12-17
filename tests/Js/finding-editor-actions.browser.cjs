@@ -59,6 +59,7 @@ await change({subLanguageValues:{'de-AT':'Changed'}});assert.equal(await enabled
 await page.evaluate(()=>document.dispatchEvent(new CustomEvent('toast-show',{detail:{duration:0,slots:{text:'Reason required'},action:{label:'Go to field',event:'workbench-editor-error-focus',params:{component:'fixture',finding:11,target:'reason'}}}})));
 await page.locator('[data-flux-toast-action-button]').click();await page.waitForFunction(()=>document.activeElement.closest('[data-flux-select-search]'));assert.equal(await editorDialog.evaluate(e=>e.open),true);assert.deepEqual(errors,[]);console.log('PASS: real select opens and focuses search; main/variant edits disable submission');
 
+await page.keyboard.press('Escape');
 const assignmentScope = 'finding-editor:fixture';
 const showAssignmentError = (field, text) => page.evaluate(({scope, field, text}) => {
     const id = scope + ':' + field;
@@ -90,11 +91,17 @@ await change({
     value: 'Bei :line (:reason).',
 });
 const badges = (scope, title) => page.locator('#' + scope + '-placeholders')
-    .locator('[title="' + title + '"] [x-text="name"]').allTextContents();
+    .locator('[data-flux-tooltip]').filter({has: page.getByText(title, {exact: true})})
+    .locator('[x-text="name"]').allTextContents();
 assert.deepEqual(await badges('source', 'Source placeholder'), [':line', ':column', ':reason']);
 assert.deepEqual(await badges('target', 'Matching placeholder'), [':line', ':reason']);
 assert.deepEqual(await badges('target', 'Missing source placeholder'), [':column']);
-await change({value: 'Bei :line::column (:reason).'});
+const missing = page.locator('#target-placeholders [data-flux-tooltip]').filter({hasText: 'Missing source placeholder'});
+await missing.locator('[x-text="name"]').hover();
+await missing.locator('[data-flux-tooltip-content]:popover-open').waitFor({timeout: 3000});
+assert.equal(await page.locator('[id$="-placeholders"] [title]').count(), 0);
+await change({value: 'Bei :line::column (:reason) :extra.'});
+assert.deepEqual(await badges('target', 'Unexpected target placeholder'), [':extra']);
 assert.deepEqual(await badges('target', 'Matching placeholder'), [':line', ':column', ':reason']);
 assert.deepEqual(await badges('target', 'Missing source placeholder'), []);
 assert.deepEqual(errors, []);

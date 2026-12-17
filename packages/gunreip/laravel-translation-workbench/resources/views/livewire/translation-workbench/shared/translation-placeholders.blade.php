@@ -1,10 +1,10 @@
 @php
     $states = $field === 'sourceLanguageValue'
-        ? ['source' => ['amber', 'exclamation-circle', __('Source placeholder')]]
+        ? ['source' => ['amber', 'exclamation-circle', __('Source placeholder'), __('Keep this placeholder unchanged in the translation.')]]
         : [
-            'matching' => ['green', 'check', __('Matching placeholder')],
-            'missing' => ['red', 'exclamation-circle', __('Missing source placeholder')],
-            'unexpected' => ['red', 'exclamation-circle', __('Unexpected target placeholder')],
+            'matching' => ['green', 'check', __('Matching placeholder'), __('This placeholder appears in both the source and the translation.')],
+            'missing' => ['red', 'exclamation-circle', __('Missing source placeholder'), __('Add this source placeholder to the translation.')],
+            'unexpected' => ['red', 'exclamation-circle', __('Unexpected target placeholder'), __('This placeholder appears only in the translation. Check its spelling.')],
         ];
 @endphp
 <div
@@ -31,12 +31,15 @@
     x-cloak
     class="flex flex-wrap items-center gap-1"
 >
-    @foreach ($states as $state => [$color, $icon, $description])
+    @foreach ($states as $state => [$color, $icon, $description, $hint])
         <template x-for="name in groups['{{ $state }}']" :key="name">
-            <flux:badge :color="$color" :icon="$icon" size="sm" :title="$description">
-                <span class="sr-only">{{ $description }}</span>
-                <span x-text="name"></span>
-            </flux:badge>
+            <flux:tooltip>
+                <flux:badge tabindex="0" :color="$color" :icon="$icon" size="sm">
+                    <span class="sr-only">{{ $description }}</span>
+                    <span x-text="name"></span>
+                </flux:badge>
+                <x-translation-workbench::ui.common.tooltip-content :heading="$description" :text="$hint" />
+            </flux:tooltip>
         </template>
     @endforeach
 </div>
