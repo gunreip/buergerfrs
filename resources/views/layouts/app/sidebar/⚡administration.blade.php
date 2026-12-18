@@ -197,6 +197,41 @@
         </flux:sidebar.item>
     </flux:sidebar.group>
 
+    @if (app()->isLocal() && auth()->user()?->hasVerifiedEmail() && auth()->user()->hasAnyRole(['Admin', 'Super-Admin']))
+        @php
+            $galleryAvailable = Storage::disk('local')->exists('playwright/hardcopies/index.html');
+            $reportAvailable = Storage::disk('local')->exists('playwright/report/index.html');
+        @endphp
+        <flux:sidebar.group
+            class="grid"
+            :heading="__('Playwright')"
+            icon="monitor-activity"
+            expandable
+            :expanded="request()->routeIs('admin.playwright.*')"
+        >
+            <flux:sidebar.item
+                icon="image"
+                :href="$galleryAvailable ? route('admin.playwright.gallery', ['file' => 'index.html']) : null"
+                :disabled="! $galleryAvailable"
+                class="disabled:opacity-50"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                {{ __('Gallery') }}
+            </flux:sidebar.item>
+            <flux:sidebar.item
+                icon="file-chart-column"
+                :href="$reportAvailable ? route('admin.playwright.report', ['file' => 'index.html']) : null"
+                :disabled="! $reportAvailable"
+                class="disabled:opacity-50"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                {{ __('Report') }}
+            </flux:sidebar.item>
+        </flux:sidebar.group>
+    @endif
+
     {{-- Admin -> TW-Graph (group) --}}
     <flux:sidebar.group
         class="grid"

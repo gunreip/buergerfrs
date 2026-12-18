@@ -2,6 +2,7 @@
 
 // routes/admin.php
 
+use App\Http\Controllers\Admin\PlaywrightController;
 use App\Livewire\Admin\ActivityLog;
 use App\Livewire\Admin\AppSettings;
 use App\Livewire\Admin\ClientList;
@@ -56,6 +57,14 @@ Route::middleware(['auth', 'verified', 'role:Admin|Super-Admin'])
         Route::get('translation-workbench/raw-data-new', TranslationWorkbenchRawDataNew::class)->name('translation-workbench.raw-data-new');
 
         Route::get('translation-workbench/settings', TranslationWorkbenchSettings::class)->name('translation-workbench.settings');
+
+        Route::get('playwright/gallery/{file}', [PlaywrightController::class, 'gallery'])
+            ->where('file', 'index\.html|[a-zA-Z0-9_-]+\.png')
+            ->name('playwright.gallery');
+
+        Route::get('playwright/report/{file}', [PlaywrightController::class, 'report'])
+            ->where('file', 'index\.html|data/[a-f0-9]{40}\.png')
+            ->name('playwright.report');
 
         Route::view('tw-graph/documentation', 'translation-workbench::pages.tw-graph.documentation')
             ->name('tw-graph.documentation');

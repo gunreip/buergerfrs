@@ -1,5 +1,10 @@
 # Arbeitsstand
 
+## Playwright im lokalen Administrationsmenü
+
+- Unter Administration → Playwright öffnen Gallery und Report die lokal vorhandenen Ausgaben in eigenen Tabs. Ohne die jeweilige HTML-Datei bleibt der Eintrag deaktiviert. Die Galerie zeigt den letzten erfolgreichen Lauf, der Report den zuletzt erzeugten Testbericht.
+- Nur verifizierte Admins und Super-Admins erhalten in der lokalen Umgebung Zugriff auf die beiden HTML-Seiten und die zugehörigen PNGs. Sitzungsdaten und andere Testdateien bleiben privat. Das Menü startet keinen Testlauf.
+
 ## Manuelle Begründungen · Translation Workbench 0.24.1
 
 - Die manuellen Auswahllisten und Vorbelegungen lassen Gründe mit dem Zusatz `(Automatic workflow shared candidates)` und den automatischen Grund für Erstentwürfe aus verifizierten Sprachdateien aus. Das gilt auch beim erneuten Öffnen und bei der Rückkehr zum gespeicherten Schlüssel.
