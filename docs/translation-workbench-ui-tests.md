@@ -107,6 +107,13 @@ remain in the Playwright results directory.
 
 Administration → Playwright opens the gallery and the HTML report
 (`storage/app/private/playwright-outputs/report/index.html`) in separate tabs.
+The admin gallery reads `hardcopies/coverage.json` and renders
+`resources/views/livewire/admin/playwright-gallery.blade.php`. Maintain the
+translatable screenshot titles and related views in
+`app/Livewire/Admin/PlaywrightGallery.php`. Changes to the Blade layout or
+translations take effect on reload. Text captured inside PNGs changes only
+when screenshots are retaken.
+
 Keep the session and test diagnostics in the owner-only `playwright/` directory.
 On a new Linux checkout with PHP-FPM running as `www-data`, prepare the output
 directory before the first run so future files inherit read access:
@@ -127,7 +134,7 @@ Log in, leave testcase mode off, and close the browser. Do not commit or share
 this authentication file. Do not use the same browser session interactively
 while the screenshot test is running.
 
-The gallery is grouped by tab/workflow area, with navigation and cross-links
+The offline HTML gallery is grouped by tab/workflow area, with navigation and cross-links
 for shared dialogs. New, unmapped screenshots remain visible under “Weitere
 Ansichten”. To rebuild only the gallery layout using existing screenshots:
 

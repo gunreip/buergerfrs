@@ -284,11 +284,11 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
     }
 
     const coverage = { capturedAt: new Date().toISOString(), captured: shots, unavailable };
-    await writeFile(path.join(directory, 'coverage.json'), JSON.stringify(coverage, null, 2));
     for (const name of shots) {
         // Create images under the output directory so they inherit its web server access.
         await writeFile(path.join(directory, name + '.png'), await readFile(test.info().outputPath(name + '.png')));
     }
     await writeHardcopyGallery(directory, coverage);
+    await writeFile(path.join(directory, 'coverage.json'), JSON.stringify(coverage, null, 2));
     console.log('Hardcopys:', directory);
 });

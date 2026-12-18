@@ -12,6 +12,7 @@ use App\Livewire\Admin\FlagReferenceList;
 use App\Livewire\Admin\HtmlViewAudit;
 use App\Livewire\Admin\PermissionList;
 use App\Livewire\Admin\PersonList;
+use App\Livewire\Admin\PlaywrightGallery;
 use App\Livewire\Admin\RoleList;
 use App\Livewire\Admin\TranslationLangBallast;
 use App\Livewire\Admin\TranslationList;
@@ -58,9 +59,12 @@ Route::middleware(['auth', 'verified', 'role:Admin|Super-Admin'])
 
         Route::get('translation-workbench/settings', TranslationWorkbenchSettings::class)->name('translation-workbench.settings');
 
-        Route::get('playwright/gallery/{file}', [PlaywrightController::class, 'gallery'])
-            ->where('file', 'index\.html|[a-zA-Z0-9_-]+\.png')
+        Route::get('playwright/gallery/index.html', PlaywrightGallery::class)
             ->name('playwright.gallery');
+
+        Route::get('playwright/gallery/{file}', [PlaywrightController::class, 'gallery'])
+            ->where('file', '[a-zA-Z0-9_-]+\.png')
+            ->name('playwright.image');
 
         Route::get('playwright/report/{file}', [PlaywrightController::class, 'report'])
             ->where('file', 'index\.html|data/[a-f0-9]{40}\.png')

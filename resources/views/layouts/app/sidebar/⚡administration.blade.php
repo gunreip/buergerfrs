@@ -199,7 +199,7 @@
 
     @if (app()->isLocal() && auth()->user()?->hasAnyRole(['Admin', 'Super-Admin']))
         @php
-            $galleryAvailable = Storage::disk('local')->exists('playwright-outputs/hardcopies/index.html');
+            $galleryAvailable = Storage::disk('local')->exists('playwright-outputs/hardcopies/coverage.json');
             $reportAvailable = Storage::disk('local')->exists('playwright-outputs/report/index.html');
         @endphp
         <flux:sidebar.group
@@ -211,7 +211,7 @@
         >
             <flux:sidebar.item
                 icon="image"
-                :href="$galleryAvailable ? route('admin.playwright.gallery', ['file' => 'index.html']) : null"
+                :href="$galleryAvailable ? route('admin.playwright.gallery') : null"
                 :disabled="! $galleryAvailable"
                 class="disabled:opacity-50"
                 target="_blank"
