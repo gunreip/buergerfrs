@@ -2,6 +2,9 @@
 
 ## Playwright im lokalen Administrationsmenü
 
+- Im Report zeigt „Test run history“ die letzten 20 archivierten Läufe ohne Pagination. „Test results“ bleibt auf Testfälle des geöffneten Laufs beschränkt. Der Vergleich erscheint ab zwei Läufen mit Bildern und bietet nur gemeinsame Bildnamen an.
+- Der Playwright-Reporter archiviert nach dem HTML-Reporter unter `storage/app/private/playwright-outputs/runs/`. Die Run-ID ist der Startzeitpunkt in Millisekunden. Historische Galerien verwenden die tatsächlichen PNG-Anhänge des letzten Versuchs je Test, auch bei Fehlern. Läufe ohne Bilder haben keinen Galerie-Link.
+
 - Der Menüpunkt Report zeigt den letzten Lauf mit Flux. Die Übersicht liegt in `resources/views/livewire/admin/playwright-report.blade.php`, die Detailansichten im gleichnamigen Unterordner. Der Reader liest das eingebettete ZIP aus dem HTML-Report. Der Originalreport bleibt unter `/admin/playwright/report/original.html` verfügbar. Ältere Läufe ohne Browserangabe zeigen diese als nicht erfasst an.
 
 - Layout und Vorschau der Gallery liegen in `resources/views/livewire/admin/playwright-gallery.blade.php`. Die Livewire-Komponente `App\Livewire\Admin\PlaywrightGallery` liefert übersetzbare Gruppen, Bildtitel und Hinweise. Die Suche berücksichtigt Titel, Gruppen und technische Bildnamen. Die separat erzeugte HTML-Galerie bleibt offline verfügbar.

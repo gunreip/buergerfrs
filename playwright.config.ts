@@ -10,6 +10,7 @@ export default defineConfig({
     reporter: [
         ['list'],
         ['html', { outputFolder: 'storage/app/private/playwright-outputs/report', open: 'never' }],
+        ['./tests/Browser/support/run-history.ts'],
     ],
     use: {
         browserName: 'chromium',

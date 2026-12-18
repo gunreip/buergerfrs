@@ -3,7 +3,7 @@
     x-data="{ preview: '', caption: '' }"
     x-on:click="const shot = $event.target.closest('[data-shot]'); if (shot) { preview = shot.dataset.shot; caption = shot.dataset.caption; $flux.modal('playwright-preview').show() }"
 >
-    <x-ui.headers.page :title="__('Playwright gallery')" :description="__('Screenshots from the last successful Translation Workbench run.')" />
+    <x-ui.headers.page :title="__('Playwright gallery')" :description="$description" />
 
     <flux:callout icon="image" color="cyan">
         <flux:callout.heading>

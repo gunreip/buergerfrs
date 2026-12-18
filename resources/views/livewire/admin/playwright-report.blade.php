@@ -1,18 +1,20 @@
-<flux:card class="space-y-6">
+<flux:card class="space-y-6 [&_[data-flux-callout]_.flex-1]:min-w-0">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <flux:heading size="2xl">{{ __('Playwright report') }}</flux:heading>
         <div class="flex flex-wrap gap-2">
-            @if (Storage::disk('local')->exists('playwright-outputs/hardcopies/coverage.json'))
-                <flux:button icon="image" size="sm" :href="route('admin.playwright.gallery')">{{ __('Gallery') }}</flux:button>
+            @if ($galleryUrl)
+                <flux:button icon="image" size="sm" :href="$galleryUrl">{{ __('Gallery') }}</flux:button>
             @endif
             <flux:button icon="external-link" size="sm" target="_blank" rel="noopener noreferrer"
-                :href="route('admin.playwright.report-file', ['file' => 'original.html'])">
+                :href="$originalUrl">
                 {{ __('Open original report') }}
             </flux:button>
         </div>
     </div>
 
-    @if (! $summary)
+    @include('livewire.admin.playwright-report.history')
+
+    @if (!$summary)
         <flux:callout color="amber" icon="information-circle">
             <flux:callout.heading>{{ __('The test report could not be read.') }}</flux:callout.heading>
             <flux:callout.text>{{ __('Open the original report or refresh this page after the test run finishes.') }}</flux:callout.text>

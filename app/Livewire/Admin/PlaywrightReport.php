@@ -3,14 +3,23 @@
 namespace App\Livewire\Admin;
 
 use App\Support\PlaywrightReportReader;
+use App\Support\PlaywrightRunArchive;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class PlaywrightReport extends Component
 {
+    #[Locked]
+    public ?string $run = null;
+
+    public string $leftRun = '';
+
+    public string $rightRun = '';
+
+    public string $shot = '';
+
     public string $search = '';
 
     public string $status = '';
@@ -35,9 +44,11 @@ class PlaywrightReport extends Component
         $this->showDetails = true;
     }
 
-    public function render(PlaywrightReportReader $reader): View
+    public function render(PlaywrightReportReader $reader, PlaywrightRunArchive $archive): View
     {
-        $report = $reader->read($this->showDetails ? $this->selected : null);
+        $root = PlaywrightRunArchive::root($this->run);
+        $history = $archive->history(PlaywrightRunArchive::root());
+        $report = $reader->read($root, $this->showDetails ? $this->selected : null);
         $summary = $report['summary'] ?? null;
         $detail = $report['detail'] ?? null;
         $result = $detail['results'][$this->attempt] ?? null;
@@ -54,8 +65,8 @@ class PlaywrightReport extends Component
             if ($attachment['contentType'] === 'image/png') {
                 $file = $attachment['path'] ?? '';
                 $attachment['url'] = preg_match('~^data/[a-f0-9]{40}\.png$~D', $file)
-                    && Storage::disk('local')->exists('playwright-outputs/report/'.$file)
-                    ? route('admin.playwright.report-file', ['file' => $file]) : null;
+                    && is_readable($root.'/report/'.$file)
+                    ? PlaywrightRunArchive::url('report-file', $this->run, $file) : null;
                 $screenshots[] = $attachment;
             } else {
                 $attachments[] = $attachment;
@@ -69,8 +80,16 @@ class PlaywrightReport extends Component
             'skipped' => [__('Skipped'), 'zinc', __('Tests skipped during this run.')],
         ];
 
+        $galleryUrl = is_readable($root.'/hardcopies/coverage.json') ? PlaywrightRunArchive::url('gallery', $this->run) : null;
+        $originalUrl = PlaywrightRunArchive::url('report-file', $this->run, 'original.html');
+        $common = $this->leftRun !== $this->rightRun
+            ? array_intersect($history[$this->leftRun]['shots'] ?? [], $history[$this->rightRun]['shots'] ?? [])
+            : [];
+        $image = in_array($this->shot, $common, true) ? $this->shot : null;
+
         return view('livewire.admin.playwright-report', compact(
-            'summary', 'tests', 'outcomes', 'detail', 'result', 'screenshots', 'attachments'
+            'summary', 'tests', 'outcomes', 'detail', 'result', 'screenshots', 'attachments',
+            'history', 'galleryUrl', 'originalUrl', 'common', 'image'
         ));
     }
 }

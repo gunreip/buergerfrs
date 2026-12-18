@@ -2,13 +2,17 @@
 
 namespace App\Livewire\Admin;
 
+use App\Support\PlaywrightRunArchive;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class PlaywrightGallery extends Component
 {
+    #[Locked]
+    public ?string $run = null;
+
     public string $search = '';
 
     public string $group = '';
@@ -21,7 +25,7 @@ class PlaywrightGallery extends Component
 
     public function render(): View
     {
-        $root = realpath(Storage::disk('local')->path('playwright-outputs'));
+        $root = PlaywrightRunArchive::root($this->run);
         $manifest = $root.'/hardcopies/coverage.json';
         abort_unless($root && realpath($manifest) === $manifest && is_file($manifest) && is_readable($manifest), 404);
         $coverage = json_decode(file_get_contents($manifest), true);
@@ -30,7 +34,7 @@ class PlaywrightGallery extends Component
         $images = [];
         foreach ($coverage['captured'] as $name) {
             if (is_string($name) && preg_match('/^[a-zA-Z0-9_-]+$/D', $name)) {
-                $images[$name] = route('admin.playwright.image', ['file' => $name.'.png']);
+                $images[$name] = PlaywrightRunArchive::url('image', $this->run, $name.'.png');
             }
         }
 
@@ -90,6 +94,9 @@ class PlaywrightGallery extends Component
         }
 
         return view('livewire.admin.playwright-gallery', [
+            'description' => $this->run
+                ? __('Screenshots from run #:id', ['id' => $this->run])
+                : __('Screenshots from the last successful Translation Workbench run.'),
             'capturedAt' => $coverage['capturedAt'] ?? null,
             'labels' => $labels,
             'options' => $options,

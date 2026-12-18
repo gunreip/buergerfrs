@@ -2,18 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\Storage;
+use App\Support\PlaywrightRunArchive;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class PlaywrightController
 {
-    public function gallery(string $file): BinaryFileResponse
+    public function gallery(): BinaryFileResponse
     {
-        return $this->output('hardcopies/'.$file);
+        return $this->output('hardcopies/'.request()->route('file'));
     }
 
-    public function report(string $file): BinaryFileResponse
+    public function report(): BinaryFileResponse
     {
+        $file = request()->route('file');
+
         return $this->output($file === 'original.html' ? 'report/index.html' : 'report/'.$file);
     }
 
@@ -21,8 +23,7 @@ final class PlaywrightController
     {
         abort_unless(app()->isLocal(), 404);
 
-        $root = realpath(Storage::disk('local')->path('playwright-outputs'));
-        abort_if($root === false, 404);
+        $root = PlaywrightRunArchive::root(request()->route('run'));
         $path = $root.'/'.$relative;
         abort_unless(realpath($path) === $path && is_file($path) && is_readable($path), 404);
 

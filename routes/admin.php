@@ -21,8 +21,9 @@ use App\Livewire\Admin\TranslationStatistics;
 use App\Livewire\Admin\TranslationSubLanguages;
 use App\Livewire\Admin\TranslationUsageAudit;
 use App\Livewire\Admin\UserList;
-use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
+use App\Support\PlaywrightRunArchive;
 // use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawData;
+use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawDataNew;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchSettings;
 use Illuminate\Support\Facades\Route;
@@ -60,19 +61,24 @@ Route::middleware(['auth', 'verified', 'role:Admin|Super-Admin'])
 
         Route::get('translation-workbench/settings', TranslationWorkbenchSettings::class)->name('translation-workbench.settings');
 
-        Route::get('playwright/gallery/index.html', PlaywrightGallery::class)
-            ->name('playwright.gallery');
+        $playwright = static function (): void {
+            Route::get('gallery/index.html', PlaywrightGallery::class)
+                ->name('gallery');
 
-        Route::get('playwright/gallery/{file}', [PlaywrightController::class, 'gallery'])
-            ->where('file', '[a-zA-Z0-9_-]+\.png')
-            ->name('playwright.image');
+            Route::get('gallery/{file}', [PlaywrightController::class, 'gallery'])
+                ->where('file', '[a-zA-Z0-9_-]+\.png')
+                ->name('image');
 
-        Route::get('playwright/report/index.html', PlaywrightReport::class)
-            ->name('playwright.report');
+            Route::get('report/index.html', PlaywrightReport::class)
+                ->name('report');
 
-        Route::get('playwright/report/{file}', [PlaywrightController::class, 'report'])
-            ->where('file', 'original\.html|data/[a-f0-9]{40}\.png')
-            ->name('playwright.report-file');
+            Route::get('report/{file}', [PlaywrightController::class, 'report'])
+                ->where('file', 'original\.html|data/[a-f0-9]{40}\.png')
+                ->name('report-file');
+        };
+        Route::prefix('playwright')->name('playwright.')->group($playwright);
+        Route::prefix('playwright/runs/{run}')->where(['run' => PlaywrightRunArchive::ID])
+            ->name('playwright.run.')->group($playwright);
 
         Route::view('tw-graph/documentation', 'translation-workbench::pages.tw-graph.documentation')
             ->name('tw-graph.documentation');

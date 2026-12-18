@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\Storage;
 use JsonException;
 use UnexpectedValueException;
 use ZipArchive;
@@ -10,9 +9,8 @@ use ZipArchive;
 final class PlaywrightReportReader
 {
     // Playwright embeds a ZIP in the HTML. Read only the summary and the requested test file.
-    public function read(?string $selected): ?array
+    public function read(string $root, ?string $selected = null): ?array
     {
-        $root = realpath(Storage::disk('local')->path('playwright-outputs'));
         $path = $root.'/report/index.html';
         abort_unless($root && realpath($path) === $path && is_file($path) && is_readable($path), 404);
 

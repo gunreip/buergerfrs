@@ -121,6 +121,24 @@ translatable screenshot titles and related views in
 translations take effect on reload. Text captured inside PNGs changes only
 when screenshots are retaken.
 
+### Run history
+
+The configured history reporter runs after the HTML reporter. It requires PHP 8.5
+with ZipArchive. Overriding the reporters on the command line bypasses archiving.
+Each finished run with a readable report gets a private snapshot under
+`storage/app/private/playwright-outputs/runs/<start-time-in-ms>/`. The newest
+20 snapshots are kept, including failures. To import the current report once,
+run `php tests/Browser/support/archive-run.php`. Importing the same run again
+does not duplicate it.
+
+Open **Test run history** in the report to choose an archived report or gallery.
+Archived galleries use only PNG attachments from the final attempt of each test.
+A failed run can have a partial gallery. After two runs with images, select the
+left and right runs and a shared screenshot name to compare both captures.
+Select either image to open its full-size version in a new tab.
+
+### Local file permissions
+
 Keep the session and test diagnostics in the owner-only `playwright/` directory.
 On a new Linux checkout with PHP-FPM running as `www-data`, prepare the output
 directory before the first run so future files inherit read access:
