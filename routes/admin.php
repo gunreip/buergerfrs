@@ -13,6 +13,7 @@ use App\Livewire\Admin\HtmlViewAudit;
 use App\Livewire\Admin\PermissionList;
 use App\Livewire\Admin\PersonList;
 use App\Livewire\Admin\PlaywrightGallery;
+use App\Livewire\Admin\PlaywrightReport;
 use App\Livewire\Admin\RoleList;
 use App\Livewire\Admin\TranslationLangBallast;
 use App\Livewire\Admin\TranslationList;
@@ -66,9 +67,12 @@ Route::middleware(['auth', 'verified', 'role:Admin|Super-Admin'])
             ->where('file', '[a-zA-Z0-9_-]+\.png')
             ->name('playwright.image');
 
-        Route::get('playwright/report/{file}', [PlaywrightController::class, 'report'])
-            ->where('file', 'index\.html|data/[a-f0-9]{40}\.png')
+        Route::get('playwright/report/index.html', PlaywrightReport::class)
             ->name('playwright.report');
+
+        Route::get('playwright/report/{file}', [PlaywrightController::class, 'report'])
+            ->where('file', 'original\.html|data/[a-f0-9]{40}\.png')
+            ->name('playwright.report-file');
 
         Route::view('tw-graph/documentation', 'translation-workbench::pages.tw-graph.documentation')
             ->name('tw-graph.documentation');

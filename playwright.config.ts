@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
     testDir: './tests/Browser',
     workers: 1,
+    metadata: { browser: 'Chromium' },
     timeout: 180_000,
     expect: { timeout: 15_000 },
     outputDir: 'storage/app/private/playwright/results',
@@ -11,6 +12,7 @@ export default defineConfig({
         ['html', { outputFolder: 'storage/app/private/playwright-outputs/report', open: 'never' }],
     ],
     use: {
+        browserName: 'chromium',
         baseURL: 'https://buergerfrs.test',
         storageState: 'storage/app/private/playwright/auth.json',
         ignoreHTTPSErrors: true,

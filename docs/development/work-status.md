@@ -2,6 +2,8 @@
 
 ## Playwright im lokalen Administrationsmenü
 
+- Der Menüpunkt Report zeigt den letzten Lauf mit Flux. Die Übersicht liegt in `resources/views/livewire/admin/playwright-report.blade.php`, die Detailansichten im gleichnamigen Unterordner. Der Reader liest das eingebettete ZIP aus dem HTML-Report. Der Originalreport bleibt unter `/admin/playwright/report/original.html` verfügbar. Ältere Läufe ohne Browserangabe zeigen diese als nicht erfasst an.
+
 - Layout und Vorschau der Gallery liegen in `resources/views/livewire/admin/playwright-gallery.blade.php`. Die Livewire-Komponente `App\Livewire\Admin\PlaywrightGallery` liefert übersetzbare Gruppen, Bildtitel und Hinweise. Die Suche berücksichtigt Titel, Gruppen und technische Bildnamen. Die separat erzeugte HTML-Galerie bleibt offline verfügbar.
 
 - Galerie und Report liegen unter `storage/app/private/playwright-outputs/`. PHP-FPM kann die Ausgaben über vererbte Leserechte laden. Der bisherige Ordner `playwright/` bleibt für die Testsitzung und Diagnosen gesperrt.

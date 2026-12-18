@@ -105,8 +105,15 @@ scan-dependent views for which the current dataset provides no example.
 A failed run leaves the previous gallery intact; its diagnostic screenshots
 remain in the Playwright results directory.
 
-Administration → Playwright opens the gallery and the HTML report
-(`storage/app/private/playwright-outputs/report/index.html`) in separate tabs.
+Administration → Playwright opens the Livewire gallery and report in separate tabs.
+The report reads the embedded ZIP from
+`storage/app/private/playwright-outputs/report/index.html` using PHP ZipArchive.
+The overview lives in `resources/views/livewire/admin/playwright-report.blade.php`.
+Its detail panels are in the adjacent `playwright-report/` directory.
+Use **Open original report** for the native Playwright UI or if the archive
+format changes. The report shows the latest run, including failed attempts.
+Its screenshots belong to that run and may differ from the last successful gallery.
+
 The admin gallery reads `hardcopies/coverage.json` and renders
 `resources/views/livewire/admin/playwright-gallery.blade.php`. Maintain the
 translatable screenshot titles and related views in

@@ -1,0 +1,84 @@
+<flux:modal name="playwright-details" wire:model.self="showDetails" class="w-full md:max-w-7xl">
+    <flux:heading size="xl" class="pe-8">{{ __('Test details') }}</flux:heading>
+    @if ($detail && $result)
+        <div class="my-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <flux:heading>{{ $detail['title'] }}</flux:heading>
+                @include('livewire.admin.playwright-report.location', ['location' => $detail['location']])
+            </div>
+            @if (count($detail['results']) > 1)
+                <flux:select wire:model.live.number="attempt" class="max-w-xs" :label="__('Attempt')">
+                    @foreach ($detail['results'] as $index => $run)
+                        <flux:select.option :value="$index">{{ $index + 1 }} · {{ match ($run['status']) {
+                            'passed' => __('Passed'),
+                            'failed' => __('Failed'),
+                            'timedOut' => __('Timed out'),
+                            'interrupted' => __('Interrupted'),
+                            'skipped' => __('Skipped'),
+                            default => $run['status'],
+                        } }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+        </div>
+        <div wire:key="details-{{ $detail['testId'] }}-{{ $attempt }}">
+            <flux:tab.group>
+                <flux:tabs>
+                    <flux:tab name="steps">{{ __('Steps') }} ({{ count($result['steps']) }})</flux:tab>
+                    <flux:tab name="screenshots">{{ __('Screenshots') }} ({{ count($screenshots) }})</flux:tab>
+                    <flux:tab name="errors">{{ __('Errors') }} ({{ count($result['errors']) }})</flux:tab>
+                    <flux:tab name="attachments">{{ __('Attachments') }} ({{ count($attachments) }})</flux:tab>
+                </flux:tabs>
+                <flux:tab.panel name="steps">
+                    <div class="max-h-[60vh] divide-y divide-zinc-500/20 overflow-auto">
+                        @include('livewire.admin.playwright-report.steps', ['steps' => $result['steps']])
+                    </div>
+                </flux:tab.panel>
+                <flux:tab.panel name="screenshots">
+                    <div class="grid max-h-[60vh] gap-4 overflow-auto sm:grid-cols-2 lg:grid-cols-3"
+                        x-data="{ preview: '', caption: '' }">
+                        @forelse ($screenshots as $shot)
+                            @if ($shot['url'])
+                                <button type="button" class="overflow-hidden rounded-lg border border-zinc-500/30 text-left hover:border-cyan-500"
+                                    x-on:click="preview = $el.querySelector('img').src; caption = $el.querySelector('img').alt; $flux.modal('report-preview').show()">
+                                    <img src="{{ $shot['url'] }}" alt="{{ $shot['name'] }}" loading="lazy" class="w-full" />
+                                    <span class="block p-2 text-sm">{{ $shot['name'] }}</span>
+                                </button>
+                            @else
+                                <flux:text>{{ __('Screenshot unavailable: :name', ['name' => $shot['name']]) }}</flux:text>
+                            @endif
+                        @empty
+                            <flux:text>{{ __('No screenshots for this attempt.') }}</flux:text>
+                        @endforelse
+                        <flux:modal name="report-preview" class="w-full md:max-w-7xl">
+                            <flux:heading class="mb-3 pe-8" x-text="caption" />
+                            <template x-if="preview">
+                                <img x-bind:src="preview" x-bind:alt="caption" class="max-h-[75vh] w-full object-contain" />
+                            </template>
+                        </flux:modal>
+                    </div>
+                </flux:tab.panel>
+                <flux:tab.panel name="errors">
+                    @forelse ($result['errors'] as $error)
+                        <flux:callout color="red" class="mb-3">
+                            @include('livewire.admin.playwright-report.location', ['location' => $error['location'] ?? $detail['location']])
+                            <pre class="max-h-[50vh] overflow-auto whitespace-pre-wrap break-all text-sm">{{ $error['message'] ?? $error }}</pre>
+                        </flux:callout>
+                    @empty
+                        <flux:text>{{ __('No errors for this attempt.') }}</flux:text>
+                    @endforelse
+                </flux:tab.panel>
+                <flux:tab.panel name="attachments">
+                    @forelse ($attachments as $attachment)
+                        <flux:heading>{{ $attachment['name'] }} · {{ $attachment['contentType'] }}</flux:heading>
+                        <pre class="my-3 max-h-[50vh] overflow-auto whitespace-pre-wrap break-all text-sm">{{ $attachment['body'] ?? __('No inline preview available.') }}</pre>
+                    @empty
+                        <flux:text>{{ __('No other attachments for this attempt.') }}</flux:text>
+                    @endforelse
+                </flux:tab.panel>
+            </flux:tab.group>
+        </div>
+    @elseif ($showDetails)
+        <flux:text>{{ __('This test attempt is no longer available.') }}</flux:text>
+    @endif
+</flux:modal>

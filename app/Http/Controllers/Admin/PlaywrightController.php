@@ -14,7 +14,7 @@ final class PlaywrightController
 
     public function report(string $file): BinaryFileResponse
     {
-        return $this->output('report/'.$file);
+        return $this->output($file === 'original.html' ? 'report/index.html' : 'report/'.$file);
     }
 
     private function output(string $relative): BinaryFileResponse

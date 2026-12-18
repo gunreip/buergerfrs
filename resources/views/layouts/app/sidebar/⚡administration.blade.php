@@ -221,7 +221,7 @@
             </flux:sidebar.item>
             <flux:sidebar.item
                 icon="file-chart-column"
-                :href="$reportAvailable ? route('admin.playwright.report', ['file' => 'index.html']) : null"
+                :href="$reportAvailable ? route('admin.playwright.report') : null"
                 :disabled="! $reportAvailable"
                 class="disabled:opacity-50"
                 target="_blank"
