@@ -1,5 +1,10 @@
 # Arbeitsstand
 
+## Manuelle Begründungen · Translation Workbench 0.24.1
+
+- Die manuellen Auswahllisten und Vorbelegungen lassen Gründe mit dem Zusatz `(Automatic workflow shared candidates)` und den automatischen Grund für Erstentwürfe aus verifizierten Sprachdateien aus. Das gilt auch beim erneuten Öffnen und bei der Rückkehr zum gespeicherten Schlüssel.
+- Die ursprünglichen Begründungen bleiben in der Historie erhalten. Manuelle Shared-UI-Gründe und Short Track bleiben auswählbar. 40 gezielte Pest-Tests und Pint bestanden.
+
 ## In progress und Zeitüberschreitung · Translation Workbench 0.24.0
 
 - Am 17.12.2026 meldete Nginx um 22:29:20 beim Livewire-Aufruf einen 504. Lauf `d5ccbb20-4638-4c4f-88fe-df50aeb9f54a` schloss bis 22:30:18 alle 25 Schlüssel ab. Den Lauf nicht erneut veröffentlichen.

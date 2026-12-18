@@ -15,7 +15,7 @@ trait BrowsesTranslationKeySegments
         $storedKey = ! empty($finding['key_id'])
             ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'].'::' : '').($finding['full_name'] ?? '')
             : null;
-        $storedReason = (string) ($finding['assignment_reason'] ?? '');
+        $storedReason = $this->manualReason($finding['assignment_reason'] ?? null);
         if ($storedKey === $this->assignmentKey) {
             $this->assignmentReason = $storedReason;
             if ($this->getErrorBag()->has('assignmentReason')) {

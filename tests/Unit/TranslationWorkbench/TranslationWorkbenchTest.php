@@ -9,6 +9,7 @@ use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
+use Gunreip\TranslationWorkbench\Generation\InitialTranslationDrafts;
 use Gunreip\TranslationWorkbench\Generation\InvalidPublicationKey;
 use Gunreip\TranslationWorkbench\Generation\LanguageFileArchive;
 use Gunreip\TranslationWorkbench\Generation\PublicationFileReserved;
@@ -4237,6 +4238,34 @@ it('sorts filtered translation file details before paginating the entries', func
         ->assertViewHas('translationFileData', fn ($data) => $data['keys']->total() === 10
             && $firstKeys($data, 2) === ['ui.label01', 'ui.label03'])
         ->call('showTranslationFile', 'de/ui.php')->assertSet('translationFileKeysSort', null);
+});
+
+it('excludes automatic shared candidate reasons from manual choices and restored selections', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $automatic = GenerationEditor::linkedCandidateReason();
+    $legacy = 'Initial assigning of shared / ui translations translation key for shared / ui candidates. (Automatic workflow shared candidates)';
+    $manual = 'Link an additional occurrence with the same meaning to the existing shared translation key.';
+    $context['finding']['assignment_reason'] = $automatic;
+    $context['revision'] = ['id' => 123, 'value' => 'Speichern', 'reason' => InitialTranslationDrafts::REASON];
+    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('assignmentReasons')->andReturn([$automatic, $legacy, $manual, GenerationEditor::shortTrackAdditionalAssignmentReason()]);
+    $editor->shouldReceive('changeReasons')->andReturn([InitialTranslationDrafts::REASON, 'Manual translation correction.']);
+    $reference = [...$context['finding'], 'literal' => 'Save', 'candidates' => 2, 'shared' => 2];
+    $editor->shouldReceive('sharedSummaries')->andReturn([11 => $reference]);
+    $editor->shouldReceive('sharedFindings')->andReturn(new LengthAwarePaginator([$reference], 1, 25));
+    $editor->shouldReceive('sharedAssignmentReason')->with(11)->andReturn($legacy);
+
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertSet('assignmentReason', '')->assertSet('reason', '')
+        ->assertSet('context.finding.assignment_reason', $automatic)
+        ->assertSet('context.revision.reason', InitialTranslationDrafts::REASON)
+        ->set('assignmentKey', 'ui.other.key')->set('assignmentKey', 'ui.button.save')
+        ->assertSet('assignmentReason', '')
+        ->call('openShared', 11)->assertSet('sharedReason', '');
+    expect($component->get('assignmentReasonOptions'))->toContain($manual, GenerationEditor::shortTrackAdditionalAssignmentReason())
+        ->not->toContain($automatic, $legacy);
+    expect($component->get('changeReasonOptions'))->toContain('Manual translation correction.')
+        ->not->toContain(InitialTranslationDrafts::REASON);
 });
 
 it('restores the recorded assignment reason when reopening a finding', function () {

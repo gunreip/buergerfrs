@@ -982,7 +982,7 @@ class TranslationWorkbench extends Component
         abort_if($this->sharedReference === [], 404);
         $this->returnToSharedAfterAssignment = false;
         $this->sharedSelection = [];
-        $this->sharedReason = $editor->sharedAssignmentReason($finding) ?? '';
+        $this->sharedReason = $this->manualReason($editor->sharedAssignmentReason($finding));
         $this->sharedAssignmentPlan = [];
         $this->sharedConfirmOpen = false;
         $this->resetValidation(['sharedAssignment', 'sharedSelection', 'sharedReason']);
@@ -1021,19 +1021,19 @@ class TranslationWorkbench extends Component
         $this->newAssignmentReason = '';
         $this->changeReasonOpen = false;
         $this->newChangeReason = '';
-        $this->changeReasonOptions = array_values(array_unique([
+        $this->changeReasonOptions = $this->manualReasonOptions([
             __('Add an initial translation.'),
             __('Correct spelling or grammar.'),
             __('Improve wording for this context.'),
             __('Adapt the translation for this regional language.'),
             ...app(GenerationEditor::class)->changeReasons(),
-        ]));
-        $this->assignmentReasonOptions = array_values(array_unique([
+        ]);
+        $this->assignmentReasonOptions = $this->manualReasonOptions([
             __('Use an existing key with the same meaning.'),
             __('Correct an incorrect key assignment.'),
             __('Use a separate key for this context.'),
             ...app(GenerationEditor::class)->assignmentReasons(),
-        ]));
+        ]);
         $this->assignmentSelection = [];
         $this->confirmOpen = false;
         $this->resetValidation();
@@ -1060,7 +1060,7 @@ class TranslationWorkbench extends Component
         $this->context = app(GenerationEditor::class)->inspect($this->selected, $this->locale);
         $this->loadedLocale = $this->locale;
         $finding = $this->context['finding'];
-        $this->assignmentReason = (string) ($finding['assignment_reason'] ?? '');
+        $this->assignmentReason = $this->manualReason($finding['assignment_reason'] ?? null);
         if ($this->assignmentReason !== '') {
             $this->assignmentReasonOptions = array_values(array_unique([
                 ...$this->assignmentReasonOptions,
@@ -1079,7 +1079,7 @@ class TranslationWorkbench extends Component
         $this->confirmOpen = false;
         // A draft and published evidence are deliberately distinct. Copying evidence is explicit.
         $this->value = $this->context['revision']['value'] ?? $this->context['fileValue']['value'] ?? '';
-        $this->reason = (string) ($this->context['revision']['reason'] ?? '');
+        $this->reason = $this->manualReason($this->context['revision']['reason'] ?? null);
         if ($this->reason !== '') {
             $this->changeReasonOptions = array_values(array_unique([
                 ...$this->changeReasonOptions,

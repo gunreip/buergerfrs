@@ -3,6 +3,7 @@
 namespace Gunreip\TranslationWorkbench\Livewire\Concerns;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Gunreip\TranslationWorkbench\Generation\InitialTranslationDrafts;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 
@@ -76,6 +77,21 @@ trait HasWorkflowReasons
         ] : [];
     }
 
+    private function manualReason(?string $reason): string
+    {
+        $reason = trim($reason ?? '');
+
+        return str_ends_with($reason, '(Automatic workflow shared candidates)')
+            || $reason === InitialTranslationDrafts::REASON ? '' : $reason;
+    }
+
+    private function manualReasonOptions(array $options): array
+    {
+        $options = array_map($this->manualReason(...), $options);
+
+        return array_values(array_unique(array_filter($options, fn ($value) => $value !== '')));
+    }
+
     public function workflowReasonOptions(string $field): array
     {
         $kind = $this->workflowReasonKind($field);
@@ -106,7 +122,7 @@ trait HasWorkflowReasons
             $options = array_diff($options, $sourcePositionDefaults, array_map(fn ($reason) => __($reason), $sourcePositionDefaults));
         }
 
-        return array_values(array_unique(array_filter($options, fn ($value) => $value !== '')));
+        return $this->manualReasonOptions($options);
     }
 
     public function openWorkflowReason(string $field, string $search = ''): void
