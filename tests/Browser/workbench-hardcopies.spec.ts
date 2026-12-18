@@ -118,7 +118,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
                 await expect(sandbox).toBeVisible();
                 await expect(trigger).toHaveAttribute('aria-selected', 'true');
                 const panel = page.locator(`[data-flux-tab-panel][name="${tab}"]`);
-                await expect(panel.locator('table').first()).toBeVisible();
+                await expect(panel.locator('table:visible').first()).toBeVisible();
 
                 await trigger.evaluate(el => el.scrollIntoView({ block: 'start' }));
                 await capture(tab);
@@ -134,7 +134,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         const usageDecision = dialog('source-usage-decision');
         await expect(usageDecision.locator('textarea[readonly]')).toBeVisible();
         await capture('source-usage-decision');
-        await openCreateOption(usageDecision.locator('ui-select[wire\\:model="reason"]'));
+        await openCreateOption(usageDecision.locator('ui-select[wire\\:model\\.live="reason"]'));
         await captureDialog('create-source-usage-reason', page.locator('dialog[data-modal^="workbench-create-workflow-reason-"]:visible'));
 
         await page.goto(route + '?tab=findings');
@@ -190,7 +190,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         const review = dialog('workbench-review-batch');
         await expect(review.locator('tbody tr').first()).toBeVisible();
         await capture('review-selected-revisions');
-        const reviewReason = review.locator('ui-select[wire\\:model="reviewBatchReason"]');
+        const reviewReason = review.locator('ui-select[wire\\:model\\.live="reviewBatchReason"]');
         const reasonDialog = page.locator('dialog[data-modal^="workbench-create-workflow-reason-"]:visible');
         await openCreateOption(reviewReason);
         await captureDialog('create-review-reason', reasonDialog);
@@ -213,7 +213,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         const prepare = dialog('workbench-publication-task');
         await expect(prepare).toBeVisible();
         await capture('prepare-publication');
-        const publicationReason = prepare.locator('ui-select[wire\\:model="publicationReason"]');
+        const publicationReason = prepare.locator('ui-select[wire\\:model\\.live="publicationReason"]');
         await openCreateOption(publicationReason);
         await captureDialog('create-publication-reason', reasonDialog);
         await chooseReason(publicationReason);
@@ -246,7 +246,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         const preview = dialog('generation-source-preview');
         await expect(preview.locator('tbody tr').first()).toBeVisible();
         await capture('source-replacement-group-preview');
-        const sourceReason = preview.locator('ui-select[wire\\:model="sourceReason"]');
+        const sourceReason = preview.locator('ui-select[wire\\:model\\.live="sourceReason"]');
         await openCreateOption(sourceReason);
         await captureDialog('create-source-replacement-reason', reasonDialog);
         await chooseReason(sourceReason);
@@ -256,7 +256,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await capture('confirm-selected-source-replacements');
         await expect(sandbox).toBeAttached();
         await sourceRun.locator('button[x-on\\:click="confirmBatch()"]').last().click();
-        await expect(sourceRun.locator('button[wire\\:click="acknowledgeSourceBatch"]')).toBeVisible();
+        await expect(sourceRun.locator('button[wire\\:click="acknowledgeSourceBatch"]').last()).toBeVisible();
         await capture('source-replacement-result');
         await sourceRun.locator('button[wire\\:click^="openSourceRun("]').last().click();
         await captureDialog('confirm-source-replacement', sourceRun);
@@ -270,7 +270,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await createKey.locator('input[wire\\:model\\.live\\.debounce\\.200ms="newTranslationKey"]').fill(fixtureKey);
         await createKey.locator('button[type="submit"]').last().click();
         await expect(createKey).toBeHidden();
-        await chooseReason(editor.locator('ui-select[wire\\:model="assignmentReason"]'));
+        await chooseReason(editor.locator('ui-select[wire\\:model\\.live="assignmentReason"]'));
         await editor.locator('button[wire\\:click="confirmAssignment"]').last().click();
         await captureDialog('confirm-key-assignment', dialog('generation-assignment-confirmation'));
     } catch (error) {
