@@ -197,7 +197,7 @@
         </flux:sidebar.item>
     </flux:sidebar.group>
 
-    @if (app()->isLocal() && auth()->user()?->hasVerifiedEmail() && auth()->user()->hasAnyRole(['Admin', 'Super-Admin']))
+    @if (app()->isLocal() && auth()->user()?->hasAnyRole(['Admin', 'Super-Admin']))
         @php
             $galleryAvailable = Storage::disk('local')->exists('playwright/hardcopies/index.html');
             $reportAvailable = Storage::disk('local')->exists('playwright/report/index.html');

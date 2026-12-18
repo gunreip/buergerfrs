@@ -20,7 +20,6 @@ final class PlaywrightController
     private function output(string $relative): BinaryFileResponse
     {
         abort_unless(app()->isLocal(), 404);
-        abort_unless(request()->user()->hasVerifiedEmail(), 403);
 
         $root = realpath(Storage::disk('local')->path('playwright'));
         abort_if($root === false, 404);

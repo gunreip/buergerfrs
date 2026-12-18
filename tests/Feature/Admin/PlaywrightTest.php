@@ -25,16 +25,29 @@ it('serves only the local Playwright pages and images privately', function (stri
     ['report/data/'.str_repeat('a', 40).'.png', 'report/data/'.str_repeat('a', 40).'.png'],
 ]);
 
-it('denies access outside local or without verified administrative access', function () {
+it('denies access outside local or without an administrative role', function () {
     Storage::disk('local')->put('playwright/report/index.html', 'report');
     $url = '/admin/playwright/report/index.html';
     app()['env'] = 'production';
     $this->get($url)->assertNotFound();
     app()['env'] = 'local';
-    $this->admin->email_verified_at = null;
-    $this->get($url)->assertForbidden();
     $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+    $this->view('layouts.app.sidebar.⚡administration')->assertDontSee('Playwright');
 });
+
+it('uses normal admin access for the menu and both outputs without extra email verification', function (string $role) {
+    $user = User::factory()->unverified()->create();
+    $user->assignRole(Role::findOrCreate($role, 'web'));
+    $this->actingAs($user);
+    Storage::disk('local')->put('playwright/hardcopies/index.html', 'gallery');
+    Storage::disk('local')->put('playwright/report/index.html', 'report');
+
+    $this->view('layouts.app.sidebar.⚡administration')
+        ->assertSee('/admin/playwright/gallery/index.html')
+        ->assertSee('/admin/playwright/report/index.html');
+    $this->get('/admin/playwright/gallery/index.html')->assertOk();
+    $this->get('/admin/playwright/report/index.html')->assertOk();
+})->with(['Admin', 'Super-Admin']);
 
 it('rejects missing pages, private session data and symlinks', function () {
     $disk = Storage::disk('local');

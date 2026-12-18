@@ -3,7 +3,7 @@
 ## Playwright im lokalen Administrationsmenü
 
 - Unter Administration → Playwright öffnen Gallery und Report die lokal vorhandenen Ausgaben in eigenen Tabs. Ohne die jeweilige HTML-Datei bleibt der Eintrag deaktiviert. Die Galerie zeigt den letzten erfolgreichen Lauf, der Report den zuletzt erzeugten Testbericht.
-- Nur verifizierte Admins und Super-Admins erhalten in der lokalen Umgebung Zugriff auf die beiden HTML-Seiten und die zugehörigen PNGs. Sitzungsdaten und andere Testdateien bleiben privat. Das Menü startet keinen Testlauf.
+- Die regulären Admin-Middlewares gelten auch für Playwright. Nur lokal angemeldete Admins und Super-Admins erhalten ohne zusätzliche E-Mail-Prüfung Zugriff auf die beiden HTML-Seiten und die zugehörigen PNGs. Sitzungsdaten und andere Testdateien bleiben privat. Das Menü startet keinen Testlauf.
 
 ## Manuelle Begründungen · Translation Workbench 0.24.1
 
