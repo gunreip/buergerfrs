@@ -151,6 +151,9 @@
                                     :mono="true"
                                 />
                                 @if ($state === 'blocked')
+                                    @if (!empty($file['count']))
+                                        <flux:callout.text>{{ __('Confirmed unchanged findings: :count', ['count' => $file['count']]) }}</flux:callout.text>
+                                    @endif
                                     <flux:callout.text class="tabular-nums">
                                         {{ $file['reason'] }}
                                     </flux:callout.text>

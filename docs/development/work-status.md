@@ -1,5 +1,25 @@
 # Arbeitsstand
 
+## In progress und Zeitüberschreitung · Translation Workbench 0.24.0
+
+- Am 17.12.2026 meldete Nginx um 22:29:20 beim Livewire-Aufruf einen 504. Lauf `d5ccbb20-4638-4c4f-88fe-df50aeb9f54a` schloss bis 22:30:18 alle 25 Schlüssel ab. Den Lauf nicht erneut veröffentlichen.
+- Die Vorschau lädt Aufgaben und Sprachstatus gebündelt. Die automatische Fortsetzung bearbeitet bis zu vier Schlüssel oder 32 Dateien je Abschnitt und prüft nach jeder Einheit das Zeitbudget von acht Sekunden. Eine laufende Einzeloperation wird nicht abgebrochen. Automatische Fortsetzungen überspringen vorherige Blockaden. Ein manueller Neuversuch bleibt möglich.
+- Die Vorschau trennt die Zahl der zugeordneten Findings von ausstehenden Ersetzungen und Scan-Bestätigungen. Diese beiden Mengen können sich überschneiden. Der gezielte Scan bestätigt in Dateien mit Prüfhinweisen ausschließlich unveränderte Positionen bei passendem Dateihash. Die Prüffälle bleiben offen.
+- 156 isolierte PostgreSQL-Prüfungen bestanden. Die lokale Leseprüfung für 25 Schlüssel dauerte 2,58 Sekunden. Alle neun fehlenden Bestätigungen in sechs Dateien waren eindeutig. Der historische Lauf blieb unverändert. Am 18.12.2026 abgenommen. Laut Rückmeldung sind alle betroffenen Findings aufgelöst. Kein weiterer Nachtrag erforderlich.
+
+## Erstentwürfe aus verifizierten Sprachdateien · Translation Workbench 0.24.0
+
+- Die Workbench konnte Werte aus Sprachdateien anzeigen, obwohl Revisionen fehlten. Beim Bestätigen von Shared Candidates legt sie fehlende Erstentwürfe für Englisch und die Zielsprache an, wenn pro fehlender Sprache genau ein verknüpfter Beleg mit Schlüssel, Pfad und aktuellem, nicht leerem Dateiwert übereinstimmt. Bestehende Revisionen bleiben erhalten. Bei ungeklärten Werten bleibt die manuelle Prüfung erforderlich.
+- Der reguläre automatische Workflow kündigt die Übernahme in der schreibfreien Vorschau an und überprüft sie beim Start erneut. Die gemeinsame Zuordnung erteilt keine Freigabe. Erst nach Veröffentlichung können die betreffenden Quellstellen ersetzt werden.
+- Lokaler Nachtrag zum Lauf `5510f438-042f-4642-9a60-5d87456b5b85` vom 17.12.2026 für 44 Schlüssel mit 292 neu verknüpften Findings. 88 Erstentwürfe (Revisionen 972–1059) mit eigenem Grund und Ereignissen gespeichert. Alle 70 Schlüssel besitzen nun beide Revisionen. Keine Veröffentlichung oder Quellcode-Ersetzung ausgeführt.
+- 11 Pest-Tests, 295 isolierte PostgreSQL-Prüfungen und gezieltes Pint bestanden. Die schreibgeschützte Vorschau für #994, #1044, #1040 und #1468 zeigte jeweils beide Sprachen ohne Fehler.
+
+## Shared Candidates nach Übersetzungsaufruf · Translation Workbench 0.24.0
+
+- Bei einer zusätzlichen Zuordnung behält eine unveränderte veröffentlichte Revision ihren Status. Eine noch unveröffentlichte Freigabe mit geändertem Kontext muss erneut geprüft werden. Der isolierte UI-Test prüft beide Fälle.
+- Statusfilter, kompakte Listen, Zähler, Shared / UI, Short Track und automatische Zuordnung vergleichen Ausgangstext, Übersetzungsfunktion und weitere Argumente. Für bereits eingesetzte Schlüssel zählt der belegte Ausgangstext. Leerraum zwischen PHP-Tokens und ein abschließendes Komma im Aufruf ändern die Gruppe nicht. Vorhandene Schlüsselverknüpfungen bleiben sichtbar.
+- Die schreibgeschützte Short-Track-Abfrage für #44296 ergab #42356 und #43040. #43006 mit explizitem `locale: 'en'` gehört zu einer eigenen Gruppe. Es ist kein neuer Scan erforderlich.
+
 ## Quellcodevergleich bei weggefallenen Vorkommen · Translation Workbench 0.23.0
 
 - Abgenommen. Die gezielten Scan- und Modaltests sowie Pint bestehen.
@@ -64,6 +84,10 @@
 - Build, beide isolierten Chromium-Prüfungen, 678 isolierte PostgreSQL-Prüfungen, Pint für die geänderten PHP-Quellen und Tests sowie die Dokumentationsprüfung bestanden. Generierte PHPDoc-Dateien sind älter als die Quellen.
 
 ## Sammelzuordnung für Shared Candidates
+
+- Zur Abnahme startet „Confirm assignment and replace source code“ nach dem Speichern der Zuordnung automatisch die Ersetzung. Pro Schlüssel prüft der Lauf die veröffentlichten Revisionen und Sprachdateien für Englisch und die Zielsprache. Er ersetzt nur neu ausgewählte Fundstellen und prüft die geänderten Dateien per Nachscan. Blockierte Zuordnungen bleiben für den regulären Workflow erhalten.
+- Zur Prüfung bei einem veröffentlichten Schlüssel von zwei zusätzlichen Fundstellen nur eine auswählen. Im Dateivergleich die Ersetzung dieser einen Fundstelle prüfen. Bei fehlender Veröffentlichung muss die Zuordnung bestehen und die Datei unverändert bleiben.
+- Für „Individual key“ ist noch zu klären, wie die bewusste Trennung von einer Korrektur unterschieden wird. Der vorherige Schlüssel allein belegt keine Absicht.
 
 - Das Accordion lädt beim ersten Aufklappen je Schlüssel die Übersetzungen und beide Fundstellenlisten. Die Flaggen zeigen den Sprachcode als Tooltip. Fehlt eine Flagge, steht der Sprachcode neben der Sprachbezeichnung. Die Badges „Linked findings“ und „Additional findings“ stehen mit Anzahl im jeweiligen Spaltenkopf „Captured source expression“. Die beiden inneren Tabellen haben transparente Kopfzeilen mit Flux-Callout-Überschriften. Nur zusätzliche Fundstellen sind auswählbar.
 - Unter „Fundstellen“ zeigt „Automatic workflow shared candidates“ aktive, nicht zugewiesene Fundstellen mit identischem Literal, genau einem zulässigen Zielschlüssel und vorhandener Übersetzung in der aktiven Zielsprache. Die Auswahl ist unabhängig von Tabellenfiltern und Seiten. Bei einer veralteten Zuordnung wird die gesamte Auswahl zurückgerollt.

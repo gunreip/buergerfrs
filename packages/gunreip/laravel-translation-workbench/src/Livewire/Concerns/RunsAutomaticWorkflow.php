@@ -36,6 +36,9 @@ trait RunsAutomaticWorkflow
     public array $automaticWorkflowResults = [];
 
     #[Locked]
+    public array $automaticWorkflowContinuation = [];
+
+    #[Locked]
     public ?string $automaticWorkflowLastExecutedAt = null;
 
     #[Locked]
@@ -129,11 +132,28 @@ trait RunsAutomaticWorkflow
         }
 
         try {
-            $run = app(AutomaticWorkflow::class)->run($this->automaticWorkflowRun, $actor);
+            $workflow = app(AutomaticWorkflow::class);
+            $offset = $this->automaticWorkflowContinuation[$this->automaticWorkflowRun] ?? 0;
+            $run = $offset
+                ? $workflow->run($this->automaticWorkflowRun, $actor, $offset)
+                : $workflow->run($this->automaticWorkflowRun, $actor);
+            $this->automaticWorkflowContinuation = [];
             $this->setAutomaticWorkflowResults($run);
             $this->dispatch('workbench-tab-counts-invalidated');
+            if (isset($run['next_offset'])) {
+                $this->automaticWorkflowContinuation = [$this->automaticWorkflowRun => $run['next_offset']];
+                $this->js('if ($wire.automaticWorkflowRun === '.json_encode($this->automaticWorkflowRun).') $wire.resumeAutomaticWorkflow()');
+
+                return;
+            }
             $this->notifyAutomaticWorkflowBlockers();
+            if (isset($run['selection'][0]['linked_usages'])) {
+                $this->modal('workbench-automatic-workflow-results')->show();
+
+                return;
+            }
         } catch (RuntimeException $error) {
+            Flux::toast(heading: __('Automatic workflow interrupted'), text: $error->getMessage(), variant: 'warning');
             $this->addError('automaticWorkflow', $error->getMessage());
 
             return;
@@ -297,7 +317,7 @@ trait RunsAutomaticWorkflow
 
     private function automaticWorkflowSourceStatuses(GenerationEditor $editor): array
     {
-        $keys = array_column(array_filter($this->automaticWorkflowResults, fn ($item) => $item['source_replaced'] ?? false), 'key');
+        $keys = array_column(array_filter($this->automaticWorkflowResults, fn ($item) => ($item['source_replaced'] ?? false) && ! ($item['linked_only'] ?? false)), 'key');
 
         return $keys === [] ? [] : $editor->sourceScanStatusForKeys($keys);
     }
@@ -307,10 +327,14 @@ trait RunsAutomaticWorkflow
         return array_map(fn ($item) => [
             'key' => $item['key'],
             'name' => $item['name'],
+            'linked_only' => isset($item['linked_usages']),
             'finding_count' => $item['finding_count'] ?? 0,
+            'source_pending' => $item['source_pending'] ?? 0,
+            'scan_pending' => $item['scan_pending'] ?? 0,
             'missing_draft_finding_id' => $item['missing_draft_finding_id'] ?? null,
             'error' => $item['error'],
-            'languages' => array_map(fn ($revision) => $revision['id'], $item['revisions']),
+            'languages' => array_map(fn ($revision) => $revision['id'], $item['revisions'])
+                + array_fill_keys($item['initial']['locales'] ?? [], null),
         ], $selection);
     }
 

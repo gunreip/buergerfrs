@@ -100,6 +100,42 @@ class GenerationEditor
         LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
         LEFT JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL';
 
+    /**
+     * Map active findings to the first ID with the same call. For a page or
+     * selection only load its literals. Global filters need repeated calls only.
+     */
+    private function candidateGroups(?array $ids = null): array
+    {
+        $scope = $ids === null
+            ? "WHERE status='active' GROUP BY COALESCE(raw_literal,suggested_literal) HAVING count(*)>1"
+            : 'WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))';
+        $query = $this->query("SELECT id,raw_expression,COALESCE(raw_literal,suggested_literal) AS literal
+            FROM translation_workbench_findings
+            WHERE status='active' AND trim(COALESCE(raw_literal,suggested_literal))<>''
+                AND COALESCE(raw_literal,suggested_literal) IN (
+                    SELECT COALESCE(raw_literal,suggested_literal) FROM translation_workbench_findings $scope
+                ) ORDER BY id", $ids === null ? [] : [json_encode(array_values($ids), JSON_THROW_ON_ERROR)]);
+        $first = $groups = [];
+        while ($row = $query->fetch(PDO::FETCH_ASSOC)) {
+            $id = (int) $row['id'];
+            $signature = CandidateExpression::signature($row['raw_expression'], $row['literal']);
+            $leader = $first[$signature] ??= $id;
+            if ($ids !== null || $leader !== $id) {
+                $groups[$leader] = $leader;
+                $groups[$id] = $leader;
+            }
+        }
+
+        return $groups;
+    }
+
+    private function candidateIdsJson(int $reference): string
+    {
+        $groups = $this->candidateGroups([$reference]);
+
+        return json_encode(array_keys($groups, $groups[$reference] ?? null, true), JSON_THROW_ON_ERROR);
+    }
+
     public const FINDING_SORTS = [
         'id' => ['f.id'],
         'source' => ['s.path', 'f.source_line', 'f.source_column'],
@@ -125,11 +161,8 @@ class GenerationEditor
             $parameters[] = $status === 'obsolete' ? 'obsolete' : 'active';
         }
         if ($status === 'shared_candidates') {
-            $where[] = "COALESCE(f.raw_literal,f.suggested_literal) IN (
-                SELECT COALESCE(raw_literal,suggested_literal) FROM translation_workbench_findings
-                WHERE status='active' AND length(trim(COALESCE(raw_literal,suggested_literal)))>0
-                GROUP BY COALESCE(raw_literal,suggested_literal) HAVING count(*)>=2
-            )";
+            $where[] = 'f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))';
+            $parameters[] = json_encode(array_keys($this->candidateGroups()), JSON_THROW_ON_ERROR);
             $where[] = "NOT EXISTS (
                 SELECT 1 FROM translation_workbench_key_findings sibling
                 JOIN translation_workbench_findings other ON other.id=sibling.finding_id AND other.status='active'
@@ -156,7 +189,8 @@ class GenerationEditor
             $where[] = "(s.path {$operator} ? OR f.raw_expression {$operator} ? OR n.full_name {$operator} ?)";
             array_push($parameters, $term, $term, $term);
         }
-        $sql = self::FINDINGS.($where ? ' WHERE '.implode(' AND ', $where) : '');
+        $filters = $where ? ' WHERE '.implode(' AND ', $where) : '';
+        $sql = self::FINDINGS.$filters;
         if ($status === 'open' && ! $unassignedOnly) {
             $completion = $this->sourceCompletion($sql.' AND '.self::HAS_PUBLICATION, $parameters, $target, compactConfirmations: true);
             if ($completion['finished']) {
@@ -167,13 +201,12 @@ class GenerationEditor
         $prefix = '';
         $compactCount = '1';
         if (in_array($status, ['active_compact', 'all_compact'], true)) {
-            // Group active nonempty candidate literals within the current filters.
-            // Archived and unresolved captures each retain their own row.
-            $group = "CASE WHEN f.status='active' AND length(trim(COALESCE(f.raw_literal,f.suggested_literal)))>0
-                THEN jsonb_build_array('literal', COALESCE(f.raw_literal,f.suggested_literal))
-                ELSE jsonb_build_array('finding', f.id::text) END";
+            // Unique, archived and unresolved findings retain their own row.
+            array_unshift($parameters, json_encode((object) $this->candidateGroups(), JSON_THROW_ON_ERROR));
+            $group = 'COALESCE(matches.value::bigint, f.id)';
             $prefix = 'WITH candidate_groups AS (SELECT f.id, min(f.id) OVER (PARTITION BY '.$group.') AS representative,
-                count(*) OVER (PARTITION BY '.$group.') AS finding_count'.$sql.') ';
+                count(*) OVER (PARTITION BY '.$group.') AS finding_count'.self::FINDINGS.'
+                LEFT JOIN jsonb_each_text(?::jsonb) matches ON matches.key::bigint=f.id'.$filters.') ';
             $sql = self::FINDINGS.' JOIN candidate_groups g ON g.id=f.id WHERE g.id=g.representative';
             $compactCount = 'g.finding_count';
         }
@@ -418,23 +451,24 @@ class GenerationEditor
             return [];
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $rows = $this->query("WITH requested AS (
+        $groups = json_encode((object) $this->candidateGroups($ids), JSON_THROW_ON_ERROR);
+        $rows = $this->query("WITH matches AS (
+            SELECT key::bigint AS finding, value::bigint AS leader FROM jsonb_each_text(?::jsonb)
+        ), requested AS (
             SELECT * FROM translation_workbench_findings WHERE id IN ($marks)
         ), literal_keys AS (
-            SELECT COALESCE(f.raw_literal,f.suggested_literal) AS text,l.key_id,count(*) AS total,min(f.id) AS finding_id
-            FROM translation_workbench_findings f
-            LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
-            WHERE f.status='active' AND COALESCE(f.raw_literal,f.suggested_literal) IN
-                (SELECT COALESCE(raw_literal,suggested_literal) FROM requested)
-            GROUP BY COALESCE(f.raw_literal,f.suggested_literal),l.key_id
+            SELECT m.leader,l.key_id,count(*) AS total,min(m.finding) AS finding_id
+            FROM matches m
+            LEFT JOIN translation_workbench_key_findings l ON l.finding_id=m.finding AND l.valid_to IS NULL
+            GROUP BY m.leader,l.key_id
         ), texts AS (
-            SELECT g.text,sum(g.total)::bigint AS total,coalesce(sum(g.total) FILTER (WHERE g.key_id IS NOT NULL),0)::bigint AS linked,
+            SELECT g.leader,sum(g.total)::bigint AS total,coalesce(sum(g.total) FILTER (WHERE g.key_id IS NOT NULL),0)::bigint AS linked,
                 count(g.key_id) AS key_count,CASE WHEN count(g.key_id)=1 THEN min(g.key_id) END AS single_key,
                 jsonb_agg(jsonb_build_object('finding',g.finding_id,'key',g.key_id,'name',
                     concat(nullif(n.namespace,'') || '::',n.full_name)) ORDER BY g.key_id)
                     FILTER (WHERE g.key_id IS NOT NULL) AS linked_targets
             FROM literal_keys g LEFT JOIN translation_workbench_key_names n ON n.key_id=g.key_id AND n.valid_to IS NULL
-            GROUP BY g.text
+            GROUP BY g.leader
         ), usages AS (
             SELECT l.key_id,count(*) AS total FROM translation_workbench_key_findings l
             JOIN translation_workbench_findings f ON f.id=l.finding_id
@@ -448,11 +482,12 @@ class GenerationEditor
             CASE WHEN f.status='active' THEN COALESCE(u.total,0) ELSE 0 END AS shared,
             t.linked,t.key_count,t.single_key,CASE WHEN l.key_id IS NULL THEN t.linked_targets END AS linked_targets,linked_name.full_name AS linked_name,linked_name.namespace AS linked_namespace
             FROM requested f
-            LEFT JOIN texts t ON t.text=COALESCE(f.raw_literal,f.suggested_literal)
+            LEFT JOIN matches m ON m.finding=f.id
+            LEFT JOIN texts t ON t.leader=m.leader
             LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
             LEFT JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
             LEFT JOIN translation_workbench_key_names linked_name ON linked_name.key_id=t.single_key AND linked_name.valid_to IS NULL
-            LEFT JOIN usages u ON u.key_id=l.key_id", $ids)->fetchAll(PDO::FETCH_ASSOC);
+            LEFT JOIN usages u ON u.key_id=l.key_id", [$groups, ...$ids])->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rows as &$row) {
             $row['linked_targets'] = json_decode($row['linked_targets'] ?? '[]', true, flags: JSON_THROW_ON_ERROR);
@@ -466,10 +501,9 @@ class GenerationEditor
     {
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
         $where = " WHERE f.status='active' AND (f.id=? OR
-            (length(trim(COALESCE(f.raw_literal,f.suggested_literal)))>0 AND
-                COALESCE(f.raw_literal,f.suggested_literal)=(SELECT COALESCE(raw_literal,suggested_literal) FROM translation_workbench_findings WHERE id=?))
+            f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))
             OR l.key_id=(SELECT key_id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL))";
-        $params = [$finding, $finding, $finding];
+        $params = [$finding, $this->candidateIdsJson($finding), $finding];
         $count = (int) $this->query('SELECT count(*)'.self::FINDINGS.$where, $params)->fetchColumn();
         $page = max(1, min($page, max(1, (int) ceil($count / $perPage))));
         $direction = $direction === 'desc' ? 'DESC' : 'ASC';
@@ -498,7 +532,7 @@ class GenerationEditor
                 ON target.finding_id=reference.id AND target.valid_to IS NULL AND target.key_id=?
             JOIN translation_workbench_findings candidate
                 ON candidate.status='active'
-                AND COALESCE(candidate.raw_literal,candidate.suggested_literal)=COALESCE(reference.raw_literal,reference.suggested_literal)
+                AND candidate.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))
             LEFT JOIN translation_workbench_key_findings assigned
                 ON assigned.finding_id=candidate.id AND assigned.valid_to IS NULL
             WHERE reference.id=? AND reference.status='active'
@@ -508,7 +542,7 @@ class GenerationEditor
 
     public function selectableSharedFindingIds(int $reference, int $target): array
     {
-        return $this->query(self::SELECTABLE_SHARED_FINDINGS.' ORDER BY candidate.id', [$target, $reference])->fetchAll(PDO::FETCH_COLUMN);
+        return $this->query(self::SELECTABLE_SHARED_FINDINGS.' ORDER BY candidate.id', [$target, $this->candidateIdsJson($reference), $reference])->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public function selectableSharedFindingCounts(int $reference, int $target, array $selected): array
@@ -517,7 +551,7 @@ class GenerationEditor
         $counts = $this->query('SELECT count(*) AS total, count(*) FILTER (
                 WHERE id::text IN (SELECT value FROM jsonb_array_elements_text(?::jsonb))
             ) AS selected FROM ('.self::SELECTABLE_SHARED_FINDINGS.') candidates',
-            [json_encode(array_values($selected), JSON_THROW_ON_ERROR), $target, $reference])->fetch(PDO::FETCH_ASSOC);
+            [json_encode(array_values($selected), JSON_THROW_ON_ERROR), $target, $this->candidateIdsJson($reference), $reference])->fetch(PDO::FETCH_ASSOC);
 
         return ['total' => (int) $counts['total'], 'selected' => (int) $counts['selected']];
     }
@@ -1251,6 +1285,12 @@ class GenerationEditor
             (SELECT count(*) FROM translation_workbench_value_revisions) AS revisions")->fetch(PDO::FETCH_ASSOC);
     }
 
+    /** Inspect imported values without loading publication history for every key in a batch. */
+    public function initialTranslationFiles(string $name, array $locales): array
+    {
+        return (new TranslationFileOverview)->inspect($this->languageRoot ?? lang_path(), $name, $locales, [], []);
+    }
+
     public function translationFiles(int $key, string $name, array $locales): array
     {
         $root = $this->languageRoot ?? lang_path();
@@ -1401,7 +1441,7 @@ class GenerationEditor
     }
 
     private const SHORT_TRACK_CANDIDATES = " WHERE f.id<>? AND f.status='active' AND l.id IS NULL
-        AND COALESCE(f.raw_literal,f.suggested_literal)=?";
+        AND f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))";
 
     private const SHORT_TRACK_FINDING_FIELDS = 'SELECT f.id,s.path,f.source_line,f.source_column';
 
@@ -1413,10 +1453,11 @@ class GenerationEditor
         $count = 0;
         if ($source !== null && trim($source) !== '') {
             $from = self::FINDINGS.self::SHORT_TRACK_CANDIDATES;
-            $count = (int) $this->query('SELECT count(*)'.$from, [$finding, $source])->fetchColumn();
+            $matches = $this->candidateIdsJson($finding);
+            $count = (int) $this->query('SELECT count(*)'.$from, [$finding, $matches])->fetchColumn();
             $page = max(1, min($page, (int) ceil($count / $perPage)));
             $rows = $this->query(self::SHORT_TRACK_FINDING_FIELDS.',f.raw_expression'.$from.' ORDER BY f.id LIMIT ? OFFSET ?',
-                [$finding, $source, $perPage, ($page - 1) * $perPage])->fetchAll(PDO::FETCH_ASSOC);
+                [$finding, $matches, $perPage, ($page - 1) * $perPage])->fetchAll(PDO::FETCH_ASSOC);
         }
 
         return new LengthAwarePaginator($rows, $count, $perPage, $page, ['pageName' => 'shortTrackCandidatesPage']);
@@ -1431,7 +1472,7 @@ class GenerationEditor
 
         return array_map('strval', $this->query(
             'SELECT f.id'.self::FINDINGS.self::SHORT_TRACK_CANDIDATES.' ORDER BY f.id',
-            [$finding, $source],
+            [$finding, $this->candidateIdsJson($finding)],
         )->fetchAll(PDO::FETCH_COLUMN));
     }
 
@@ -1446,10 +1487,10 @@ class GenerationEditor
         $rows = $source === null || trim($source) === '' ? [] : $this->query(
             self::SHORT_TRACK_FINDING_FIELDS.self::FINDINGS.self::SHORT_TRACK_CANDIDATES.
             ' AND f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb)) ORDER BY f.id',
-            [$finding, $source, json_encode($ids, JSON_THROW_ON_ERROR)],
+            [$finding, $this->candidateIdsJson($finding), json_encode($ids, JSON_THROW_ON_ERROR)],
         )->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows) !== count($ids)) {
-            throw new RuntimeException(__('Select open findings with the same captured source text.'));
+            throw new RuntimeException(__('Select open findings with the same source text, translation function and arguments.'));
         }
 
         return $rows;
@@ -1789,7 +1830,7 @@ class GenerationEditor
                 JOIN translation_workbench_events e ON e.details->>'link'=l.id::text AND e.event_type='key_assigned'
                 JOIN translation_workbench_operations o ON o.id=e.operation_id AND o.kind='shared_key_assignment'
                 WHERE l.key_id=target.key_id AND l.valid_to IS NULL
-                  AND COALESCE(f.raw_literal,f.suggested_literal)=COALESCE(reference.raw_literal,reference.suggested_literal)
+                  AND f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))
                 ORDER BY e.id DESC LIMIT 1
             ) batch ON true
             LEFT JOIN LATERAL (
@@ -1798,7 +1839,7 @@ class GenerationEditor
                 ORDER BY e.id DESC LIMIT 1
             ) own ON true
             WHERE reference.id=? AND reference.status='active'
-            SQL, [$finding])->fetch(PDO::FETCH_ASSOC);
+            SQL, [$this->candidateIdsJson($finding), $finding])->fetch(PDO::FETCH_ASSOC);
 
         return $assignment ? ($assignment['reason'] ?? $this->inheritedAssignmentReason((int) $assignment['link_id'])) : null;
     }
@@ -1892,7 +1933,7 @@ class GenerationEditor
         }
         $ids = array_values(array_unique(array_map('intval', $ids)));
         sort($ids, SORT_NUMERIC);
-        $fields = 'SELECT f.id,f.status,f.suggested_key,s.path,f.source_line,f.source_column,
+        $fields = 'SELECT f.id,f.status,f.raw_expression,f.suggested_key,s.path,f.source_line,f.source_column,
             COALESCE(f.raw_literal,f.suggested_literal) AS literal,l.id AS link_id,l.key_id,n.namespace,n.full_name';
         $source = $this->query($fields.self::FINDINGS.' WHERE f.id=?', [$reference])->fetch(PDO::FETCH_ASSOC);
         if (! $source || $source['status'] !== 'active' || ! $source['key_id'] || ! $source['full_name']) {
@@ -1904,11 +1945,13 @@ class GenerationEditor
         if (count($rows) !== count($ids)) {
             throw new RuntimeException('A selected finding no longer exists.');
         }
+        $signature = CandidateExpression::signature($source['raw_expression'], (string) $source['literal']);
         foreach ($rows as $row) {
             $sameKey = (int) $row['key_id'] === (int) $source['key_id'];
-            $sameLiteral = trim((string) $source['literal']) !== '' && $row['literal'] === $source['literal'];
-            if ($row['status'] !== 'active' || (! $sameKey && ! $sameLiteral)) {
-                throw new RuntimeException('Select active findings with matching captured text or the same assigned key.');
+            $sameExpression = trim((string) $source['literal']) !== '' && $row['literal'] === $source['literal']
+                && CandidateExpression::signature($row['raw_expression'], $row['literal']) === $signature;
+            if ($row['status'] !== 'active' || (! $sameKey && ! $sameExpression)) {
+                throw new RuntimeException('Select active findings with matching translation calls or the same assigned key.');
             }
         }
 

@@ -261,6 +261,67 @@ try {
     $check($missingDraft['error'] === 'Save a translation draft for en first.'
         && $missingDraft['missing_draft_finding_id'] === $member && $missingDraft['revisions'] === [],
         'A missing draft must expose the actual finding ID without making the key runnable');
+    $db->beginTransaction();
+    $originalFiles = [];
+    try {
+        $q("INSERT INTO published_value_baselines VALUES('verified','backup','[]','{}')");
+        foreach (['en' => 'Verified', 'de' => 'Geprüft'] as $locale => $value) {
+            $path = "lang/$locale/ui.php";
+            $originalFiles[$path] = file_get_contents($dir.'/'.$path);
+            $bytes = "<?php return ['button' => ['verified' => '$value']];";
+            file_put_contents($dir.'/'.$path, $bytes);
+            $q("INSERT INTO published_value_sources VALUES('verified',?,?,?,'ui')", [$path, hash('sha256', $bytes), $locale]);
+        }
+        $makeVerified = static fn (int $line) => (int) $q("INSERT INTO translation_workbench_findings
+            (source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
+            VALUES(?,?,?,1,?,'Verified','Verified','ui.button.verified','{}') RETURNING id",
+            [$file, $scan, $line, "__('Verified')"])->fetchColumn();
+        $original = $makeVerified(900);
+        $verifiedAssignment = $lists->assign($original, 0, null, 7, 'Assign verified fixture', 'ui.button.verified');
+        $key = $verifiedAssignment['key'];
+        foreach (['en' => 'Verified', 'de' => 'Geprüft'] as $locale => $value) {
+            $q("INSERT INTO published_value_evidence VALUES('verified',?,?,'ui.button.verified',?,'linked',?)",
+                ["lang/$locale/ui.php", $locale, $value, $key]);
+        }
+        $additionalId = $makeVerified(901);
+        $preview = $automatic->selection([$key], 'de', []);
+        $saved = static fn () => $lists->savedLanguageVariants($key, ['en', 'de']);
+        $check(($preview[0]['initial']['locales'] ?? []) === ['en', 'de'] && ! $saved(), 'Verified draft preview is read only');
+        file_put_contents($dir.'/'.$path, str_replace('Geprüft', 'Changed', $bytes));
+        $check(isset($automatic->selection([$key], 'de', [])[0]['missing_draft_finding_id']), 'A changed file blocks adoption of both languages');
+        try {
+            $automatic->start((string) Str::uuid(), $preview, 7, false);
+            throw new LogicException('Stale preview accepted');
+        } catch (RuntimeException $error) {
+            $check(! $saved() && str_contains($error->getMessage(), 'language files'), 'Recheck adoption on confirmation');
+        }
+        file_put_contents($dir.'/'.$path, $bytes);
+        $db->exec('SAVEPOINT before_adoption');
+        $verifiedRun = (string) Str::uuid();
+        $automatic->start($verifiedRun, $preview, 7, false);
+        $automatic->start($verifiedRun, $preview, 7, false);
+        $check(count($automatic->status($verifiedRun, 7)['selection'][0]['revisions']) === 2 && $saved()['de']['value'] === 'Geprüft',
+            'Workflow starts with the verified revisions and supports retry');
+        $db->exec('ROLLBACK TO SAVEPOINT before_adoption');
+        $selected = [$additionalId => $lists->linkedCandidates('de')[$additionalId]];
+        $lists->assignLinkedCandidates($selected, 'de', 7);
+        $check(count($saved()) === 2 && $saved()['en']['value'] === 'Verified' && $automatic->selection([$key], 'de', [])[0]['error'] === null,
+            'Shared assignment creates both missing drafts for the regular workflow');
+        $db->exec('ROLLBACK TO SAVEPOINT before_adoption');
+        $lists->saveDrafts($original, $key, $verifiedAssignment['link'], [
+            'de' => ['value' => 'Manual', 'revision' => null],
+        ], 7, 'Keep manual draft');
+        $manual = $saved()['de'];
+        $partial = $automatic->selection([$key], 'de', []);
+        $check($partial[0]['initial']['locales'] === ['en'], 'Only missing languages are proposed');
+        $automatic->start((string) Str::uuid(), $partial, 7, false);
+        $check($saved()['de'] === $manual && $saved()['en']['value'] === 'Verified', 'Preserve an existing manual draft');
+    } finally {
+        $db->rollBack();
+        foreach ($originalFiles as $path => $bytes) {
+            file_put_contents($dir.'/'.$path, $bytes);
+        }
+    }
     $automaticDraft = static function (string $leaf, string $literal, string $target) use ($q, $dir, $scan, $lists): array {
         $path = $leaf.'.php';
         $bytes = "<?php\n__('".$literal."');\n";
@@ -425,18 +486,24 @@ try {
     }
     $db->beginTransaction();
     try {
-        $addCandidate = static fn (int $line, string $text) => (int) $q("INSERT INTO translation_workbench_findings
+        $addCandidate = static fn (int $line, string $text, ?string $expression = null) => (int) $q("INSERT INTO translation_workbench_findings
             (source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
             VALUES(?,?,?,1,?,?,?,'ui.button.example','{}') RETURNING id",
-            [$sharedFile, $scan, $line, "__('$text')", $text, $text])->fetchColumn();
+            [$sharedFile, $scan, $line, $expression ?? "__('$text')", $text, $text])->fetchColumn();
         $newB = $addCandidate(30, 'B');
         $newC = $addCandidate(31, 'C');
         $otherB = $addCandidate(32, 'B');
         $unlinked = $addCandidate(33, 'Unmatched literal');
+        $fixedB = $addCandidate(34, 'B', "__('B', locale: 'en')");
+        $check(! isset($lists->linkedCandidates('de')[$fixedB]), 'No automatic assignment across locale arguments');
+        $fixedPeer = $addCandidate(35, 'B', "__('B', locale: 'en')");
+        $lists->assign($fixedPeer, $sharedKeys['B'], null, 7, 'Existing fixed locale');
         $rows = $lists->linkedCandidates('de');
         $check($rows[$newB]['linked'] === 2 && $rows[$newB]['key_id'] === $sharedKeys['B']
             && ! isset($rows[$unlinked]) && ! isset($rows[$finding]), 'Show only unassigned findings with a unique linked key');
-        $details = $lists->linkedCandidateDetails($sharedKeys['B'], $rows[$newB]['full_name'], 'de', ['B']);
+        $check($rows[$fixedB]['linked'] === 1 && $rows[$fixedB]['expression_group'] !== $rows[$newB]['expression_group'],
+            'Count each expression group separately even when both use the same key');
+        $details = $lists->linkedCandidateDetails($sharedKeys['B'], $rows[$newB]['full_name'], 'de', [$newB]);
         $check(count($details['linked']) === 2 && $details['source'] === 'B' && $details['target'] === 'B'
             && $details['linked'][0]['path'] === $sharedPath, 'Load existing translations and linked occurrences separately');
         $check(! isset($lists->linkedCandidates('fr')[$newB]), 'Require a translation in the target language');
@@ -639,6 +706,90 @@ try {
         && count($largeResult['source_scan']['files']) === 25
         && array_unique(array_column($largeResult['source_scan']['files'], 'state')) === ['confirmed'],
         'Publication, source replacement and confirmation must complete for the 372-finding batch');
+
+    $ready = $automaticDraft('linked_ready', 'Linked ready', 'Bereit');
+    $draft = $automaticDraft('linked_draft', 'Linked draft', 'Entwurf');
+    $publish = (string) Str::uuid();
+    $automatic->start($publish, $automatic->selection([$ready['key']], 'de', []), 7, false);
+    $automatic->run($publish, 7);
+    $beforeReviews = $q('SELECT count(*) FROM translation_workbench_reviews')->fetchColumn();
+    $beforePublications = $q('SELECT count(*) FROM translation_workbench_publication_runs')->fetchColumn();
+    $additional = [];
+    foreach (['Linked ready', 'Linked draft', 'Linked ready'] as $index => $literal) {
+        $path = "linked-$index.php";
+        file_put_contents($dir.'/'.$path, "<?php\n__('$literal');\n");
+        $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES(?) RETURNING id', [$path])->fetchColumn();
+        $additional[] = (int) $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
+            VALUES(?,?,2,1,?,?,?,'ui.button.example','{}') RETURNING id", [$file, $scan, "__('$literal')", $literal, $literal])->fetchColumn();
+    }
+    $selected = array_intersect_key($lists->linkedCandidates('de'), array_flip(array_slice($additional, 0, 2)));
+    $check($lists->assignLinkedCandidates($selected, 'de', 7) === 2, 'Link both selected occurrences');
+    $linkedRun = $automatic->startLinkedSource($selected, 'de', 7);
+    $linkedResult = $automatic->run($linkedRun, 7);
+    $check(($linkedResult['source_scan']['files']['linked-0.php']['state'] ?? null) === 'confirmed'
+        && file_get_contents($dir.'/linked-0.php') === "<?php\n__('ui.button.linked_ready');\n",
+        'Replace and confirm the newly assigned occurrence: '.json_encode($linkedResult['outcomes']));
+    $check(file_get_contents($dir.'/'.$ready['path']) === $ready['bytes'] && file_get_contents($dir.'/linked-2.php') === $ready['bytes'],
+        'Leave the previously assigned and unchecked occurrences alone');
+    $check($linkedResult['outcomes'][$draft['key']]['state'] === 'blocked'
+        && $lists->sharedSummaries([$additional[1]])[$additional[1]]['key_id'] === $draft['key']
+        && file_get_contents($dir.'/linked-1.php') === $draft['bytes'], 'Keep the assignment without replacing unpublished translations');
+    $check($beforeReviews === $q('SELECT count(*) FROM translation_workbench_reviews')->fetchColumn()
+        && $beforePublications === $q('SELECT count(*) FROM translation_workbench_publication_runs')->fetchColumn(),
+        'Linking must never approve or publish translations');
+
+    $chunkKeys = [];
+    foreach (range(1, 5) as $index) {
+        $chunkKeys[] = $automaticDraft('chunk_'.$index, 'Chunk '.$index, 'Teil '.$index)['key'];
+    }
+    $chunkId = (string) Str::uuid();
+    $chunkSelection = $automatic->selection($chunkKeys, 'de', []);
+    $check(array_column($chunkSelection, 'source_pending') === [1, 1, 1, 1, 1], 'Count pending replacements per key');
+    $automatic->start($chunkId, $chunkSelection, 7, false);
+    file_put_contents($dir.'/chunk_1.php', "<?php __('Changed');");
+    $chunk = $automatic->run($chunkId, 7);
+    $check(isset($chunk['next_offset']) && count($chunk['outcomes']) <= 4
+        && $chunk['outcomes'][$chunkKeys[0]]['state'] === 'blocked', 'Yield after a bounded number of keys including blocked entries');
+    while (isset($chunk['next_offset'])) {
+        $chunk = $automatic->run($chunkId, 7, $chunk['next_offset']);
+    }
+    $check(count($chunk['outcomes']) === 5 && $chunk['outcomes'][$chunkKeys[4]]['state'] === 'complete'
+        && (int) $q("SELECT count(*) FROM translation_workbench_events WHERE event_type='automatic_workflow_item' AND details->>'run'=?", [$chunkId])->fetchColumn() === 5,
+        'Continuations do not retry earlier blocked items or repeat publication');
+
+    $mixed = "<?php
+__('Fixed');
+__(\$dynamic);
+";
+    file_put_contents($dir.'/mixed.php', $mixed);
+    $mixedFile = $q("INSERT INTO translation_workbench_source_files(path) VALUES('mixed.php') RETURNING id")->fetchColumn();
+    $mixedIds = [];
+    foreach ([2 => "__('Fixed')", 3 => '__($dynamic)'] as $line => $expression) {
+        $mixedIds[] = (int) $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
+            VALUES(?,?,?,1,?,'Fixed','Fixed','ui.button.fixed','{}') RETURNING id", [$mixedFile, $scan, $line, $expression])->fetchColumn();
+    }
+    $mixedRun = (string) Str::uuid();
+    $hashes = ['mixed.php' => hash('sha256', $mixed)];
+    $scanWriter->confirmAutomaticSource($mixedRun, $hashes, 7);
+    $mixedStatus = $scanWriter->automaticConfirmationStatus($mixedRun, $hashes)['files']['mixed.php'];
+    $confirmed = $q("SELECT sf.finding_id FROM translation_workbench_scan_findings sf JOIN translation_workbench_operations o ON o.id=sf.scan_run_id
+        WHERE o.result->>'workflow'=?", [$mixedRun])->fetchAll(PDO::FETCH_COLUMN);
+    $check($mixedStatus['state'] === 'blocked' && isset($mixedStatus['reason']) && $confirmed === [$mixedIds[0]],
+        'Keep the dynamic call under review while confirming the unchanged call: '.json_encode([$mixedStatus, $confirmed]));
+
+    $batchScan = (string) Str::uuid();
+    $batchHashes = [];
+    foreach (range(1, 33) as $index) {
+        $batchHashes["absent_$index.php"] = hash('sha256', 'not found');
+    }
+    $scanWriter->confirmAutomaticSource($batchScan, $batchHashes, 7);
+    $firstBatch = $scanWriter->automaticConfirmationStatus($batchScan, $batchHashes);
+    $check($firstBatch['pending'] && $firstBatch['files']['absent_33.php']['state'] === 'pending',
+        'The targeted scan yields before checking all 33 files');
+    $scanWriter->confirmAutomaticSource($batchScan, $batchHashes, 7);
+    $secondBatch = $scanWriter->automaticConfirmationStatus($batchScan, $batchHashes);
+    $check(! $secondBatch['pending'] && $secondBatch['files']['absent_1.php'] === $firstBatch['files']['absent_1.php'],
+        'Scan continuation preserves previous outcomes');
 
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {

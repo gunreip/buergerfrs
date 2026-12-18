@@ -20,14 +20,15 @@ trait AssignsLinkedCandidates
         $rows = $this->query(<<<'SQL'
             WITH candidates AS MATERIALIZED (
                 SELECT f.id,f.source_file_id,f.source_line,f.source_column,f.raw_expression,COALESCE(f.raw_literal,f.suggested_literal) AS literal,
-                    l.key_id AS assigned,min(l.key_id) OVER matches AS key_id,
+                    groups.value::bigint AS expression_group,l.key_id AS assigned,min(l.key_id) OVER matches AS key_id,
                     max(l.key_id) OVER matches AS last_key,count(l.key_id) OVER matches AS linked
                 FROM translation_workbench_findings f
+                JOIN jsonb_each_text(?::jsonb) groups ON groups.key::bigint=f.id
                 LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
                 WHERE f.status='active' AND trim(COALESCE(f.raw_literal,f.suggested_literal))<>''
-                WINDOW matches AS (PARTITION BY COALESCE(f.raw_literal,f.suggested_literal))
+                WINDOW matches AS (PARTITION BY groups.value)
             )
-            SELECT c.id,s.path,c.source_line,c.source_column,c.raw_expression,c.literal,c.key_id,c.linked,n.id AS name_id,n.full_name
+            SELECT c.id,s.path,c.source_line,c.source_column,c.raw_expression,c.literal,c.expression_group,c.key_id,c.linked,n.id AS name_id,n.full_name
             FROM candidates c
             JOIN translation_workbench_source_files s ON s.id=c.source_file_id
             JOIN translation_workbench_key_names n ON n.key_id=c.key_id AND n.valid_to IS NULL AND n.namespace=''
@@ -41,7 +42,7 @@ trait AssignsLinkedCandidates
                 WHERE e.locale=? AND e.state='linked'
             )
             ORDER BY c.id DESC
-            SQL, [$locale, $locale]);
+            SQL, [json_encode((object) $this->candidateGroups(), JSON_THROW_ON_ERROR), $locale, $locale]);
         $segments = TranslationKeySegments::configured();
         $result = [];
         while ($row = $rows->fetch(PDO::FETCH_ASSOC)) {
@@ -53,8 +54,11 @@ trait AssignsLinkedCandidates
         return $result;
     }
 
-    public function linkedCandidateDetails(int $key, string $name, string $locale, array $literals): array
+    public function linkedCandidateDetails(int $key, string $name, string $locale, array $candidateIds): array
     {
+        $groups = $this->candidateGroups($candidateIds);
+        $selected = array_intersect_key($groups, array_flip($candidateIds));
+        $matching = array_keys(array_intersect($groups, $selected));
         $linked = $this->query(<<<'SQL'
             SELECT f.id,f.raw_expression,s.path,f.source_line,f.source_column
             FROM translation_workbench_key_findings l
@@ -62,9 +66,9 @@ trait AssignsLinkedCandidates
             JOIN translation_workbench_source_files s ON s.id=f.source_file_id
             JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
             WHERE l.key_id=? AND l.valid_to IS NULL AND n.namespace='' AND n.full_name=?
-                AND COALESCE(f.raw_literal,f.suggested_literal) IN (SELECT jsonb_array_elements_text(?::jsonb))
+                AND f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))
             ORDER BY f.id
-            SQL, [$key, $name, json_encode(array_values($literals), JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_ASSOC);
+            SQL, [$key, $name, json_encode($matching, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_ASSOC);
 
         $revision = $this->scalarRevision($key, $locale);
         $values = $this->translationEditorValues($key, $name, '', $locale, $revision);
@@ -107,7 +111,20 @@ trait AssignsLinkedCandidates
                         $operation, $actor, $reason, eventIndex: count($links), reasonLocale: 'en');
                 }
 
-                return ['links' => $links];
+                $drafts = new InitialTranslationDrafts($this->db, $this);
+                $tasks = (new WorkInProgress($this->db))->tasksForFindings(array_keys($selection), $locale);
+                $initial = [];
+                foreach (array_unique(array_column($selection, 'key_id')) as $key) {
+                    if (! isset($tasks[$key])) {
+                        continue;
+                    }
+                    $revisions = $drafts->saveForAssignment($tasks[$key], $locale, $actor);
+                    if ($revisions) {
+                        $initial[$key] = $revisions;
+                    }
+                }
+
+                return ['links' => $links, 'initial_revisions' => $initial];
             });
 
         return count($selection);

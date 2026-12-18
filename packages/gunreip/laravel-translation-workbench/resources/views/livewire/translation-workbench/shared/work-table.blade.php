@@ -240,6 +240,11 @@
                             {{ __('Source replacement pending: :count findings', ['count' => $work['source_pending']]) }}
                         </flux:callout.text>
                     @endif
+                    @if (($work['scan_pending'] ?? 0) > 0)
+                        <flux:callout.text class="mt-1 text-xs">
+                            {{ __('Scan confirmation pending: :count', ['count' => $work['scan_pending']]) }}
+                        </flux:callout.text>
+                    @endif
                 </flux:table.cell>
                 {{-- Table Body ColumnLast Manual Edit --}}
                 <flux:table.cell>

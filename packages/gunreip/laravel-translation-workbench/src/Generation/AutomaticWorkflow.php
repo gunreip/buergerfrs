@@ -20,10 +20,12 @@ class AutomaticWorkflow
     {
         $selection = [];
         $required = array_unique(['en', $target]);
+        $tasks = (new WorkInProgress($this->db))->tasksForKeys($keys, $target);
+        $languages = $this->editor->workflowStates(array_filter(array_column($tasks, 'finding_id')));
         foreach ($keys as $key) {
             $item = ['key' => $key, 'name' => '', 'finding_count' => 0, 'revisions' => [], 'error' => null];
             try {
-                $task = $this->editor->workItem($key, $target);
+                $task = $tasks[$key] ?? null;
                 if (! $task || empty($task['finding_id']) || in_array($task['step'], ['archived', 'complete'], true)) {
                     throw new RuntimeException(__('translation-workbench.automatic-workflow.no_active_work_item_is_available_for_this_key'));
                 }
@@ -33,9 +35,14 @@ class AutomaticWorkflow
                     throw new RuntimeException(__('translation-workbench.automatic-workflow.finish_the_existing_publication_or_source_replacement_before_starting_automatic_work'));
                 }
 
-                $states = array_column($this->states($key), null, 'locale');
+                $item['source_pending'] = (int) $task['source_pending'];
+                $item['scan_pending'] = (int) $task['scan_pending'];
+                $states = array_column($languages[$task['finding_id']] ?? [], null, 'locale');
+                if (array_diff($required, array_keys($states))) {
+                    $item['initial'] = (new InitialTranslationDrafts($this->db, $this->editor))->preview($task, $target);
+                }
                 foreach ($required as $locale) {
-                    if (!isset($states[$locale])) {
+                    if (! isset($states[$locale]) && ! in_array($locale, $item['initial']['locales'] ?? [], true)) {
                         $item['missing_draft_finding_id'] = (int) $task['finding_id'];
                         throw new RuntimeException(__('translation-workbench.automatic-workflow.save_a_translation_draft_for_locale_first', ['locale' => $locale]));
                     }
@@ -66,9 +73,37 @@ class AutomaticWorkflow
         return $selection;
     }
 
+    public function startLinkedSource(array $selection, string $locale, int $actor): string
+    {
+        $items = [];
+        $locales = array_unique(['en', $locale]);
+        foreach (collect($selection)->groupBy('key_id') as $key => $rows) {
+            $name = $rows->first()['full_name'];
+            $revisions = [];
+            foreach ($this->editor->savedLanguageVariants($key, $locales) as $language => $saved) {
+                $snapshot = RevisionReviewContext::snapshot($this->db, $saved['id']);
+                $revisions[$language] = ['id' => (int) $saved['id'], 'context' => $this->compactContext($snapshot['context'])];
+            }
+            $ids = $rows->pluck('id')->all();
+            $links = array_values(array_filter($revisions['en']['context']['usages'] ?? [],
+                fn ($usage) => in_array($usage['finding'], $ids, true)));
+            $items[] = [
+                'key' => $key, 'name' => $name, 'finding_count' => count($ids),
+                'linked_usages' => $links, 'revisions' => $revisions, 'source' => (string) Str::uuid(),
+                'error' => count($revisions) !== count($locales)
+                    ? __('Assignment saved. A published translation is required for both languages.')
+                    : null,
+            ];
+        }
+        $id = (string) Str::uuid();
+        $this->start($id, $items, $actor, true);
+
+        return $id;
+    }
+
     public function start(string $id, array $selection, int $actor, bool $applySource): void
     {
-        if ($actor < 1 || !collect($selection)->contains(fn ($item) => $item['error'] === null)) {
+        if ($actor < 1 || ! collect($selection)->contains(fn ($item) => $item['error'] === null || isset($item['linked_usages']))) {
             throw new RuntimeException(__('translation-workbench.automatic-workflow.select_at_least_one_entry_with_saved_drafts'));
         }
         (new BaselineOperation($this->db))->run(
@@ -76,6 +111,21 @@ class AutomaticWorkflow
             'automatic_workflow_started',
             [$actor, $selection, $applySource],
             function () use ($id, $actor, $selection, $applySource) {
+                $drafts = new InitialTranslationDrafts($this->db, $this->editor);
+                foreach ($selection as $index => $item) {
+                    if ($item['error'] !== null || empty($item['initial'])) {
+                        continue;
+                    }
+                    $this->currentStates($item, []);
+                    foreach ($drafts->save($item['initial'], $actor) as $locale => $revision) {
+                        $snapshot = RevisionReviewContext::snapshot($this->db, $revision);
+                        $selection[$index]['revisions'][$locale] = [
+                            'id' => $revision,
+                            'context' => $this->compactContext($snapshot['context']),
+                        ];
+                    }
+                    unset($selection[$index]['initial']);
+                }
                 $this->event($id, 'automatic_workflow_started', $actor, 'Automatic workflow started.',
                     ['keys' => array_column($selection, 'key'), 'apply_source' => $applySource]);
 
@@ -89,7 +139,7 @@ class AutomaticWorkflow
         $record = $this->query("SELECT result,completed_at FROM translation_workbench_operations
             WHERE id=? AND kind='automatic_workflow_started'", [$id])->fetch(PDO::FETCH_ASSOC);
         $run = $record ? json_decode($record['result'], true, flags: JSON_THROW_ON_ERROR) : null;
-        if (!$run || $run['actor'] !== $actor) {
+        if (! $run || $run['actor'] !== $actor) {
             throw new RuntimeException(__('translation-workbench.automatic-workflow.this_automatic_workflow_is_unavailable'));
         }
 
@@ -116,17 +166,28 @@ class AutomaticWorkflow
             'last_executed_at' => max($lastExecutedAt, $scan['executed_at'] ?? $lastExecutedAt)];
     }
 
-    public function run(string $id, int $actor): array
+    public function run(string $id, int $actor, int $offset = 0): array
     {
         $run = $this->status($id, $actor);
         $sourceBatches = array_column($run['selection'], 'source');
-        foreach ($run['selection'] as $item) {
-            $key = $item['key'];
-            if ($item['error'] !== null || ($run['outcomes'][$key]['state'] ?? null) === 'complete') {
+        $linked = isset($run['selection'][0]['linked_usages']);
+        $deadline = microtime(true) + 8;
+        $processed = 0;
+        foreach (array_values($run['selection']) as $index => $item) {
+            if ($index < $offset) {
                 continue;
             }
+            $key = $item['key'];
+            if ($item['error'] !== null || ($linked && isset($run['outcomes'][$key])) || ($run['outcomes'][$key]['state'] ?? null) === 'complete') {
+                continue;
+            }
+            // Automatic continuations pass blocked items once. A manual retry starts at zero.
+            if ($processed >= 4 || ($processed && microtime(true) >= $deadline)) {
+                return $this->status($id, $actor) + ['next_offset' => $index];
+            }
+            $processed++;
             $lock = 'automatic-workflow-key:'.$key;
-            if (!$this->query('SELECT pg_try_advisory_lock(hashtextextended(?,0))', [$lock])->fetchColumn()) {
+            if (! $this->query('SELECT pg_try_advisory_lock(hashtextextended(?,0))', [$lock])->fetchColumn()) {
                 continue;
             }
             try {
@@ -158,9 +219,17 @@ class AutomaticWorkflow
             }
         }
 
-        $this->scanner->confirmAutomaticSource($id, $this->automaticSourceHashes($run), $actor);
+        $hashes = $this->automaticSourceHashes($run);
+        if ($hashes && $processed && microtime(true) >= $deadline) {
+            return $this->status($id, $actor) + ['next_offset' => count($run['selection'])];
+        }
+        $this->scanner->confirmAutomaticSource($id, $hashes, $actor);
+        $status = $this->status($id, $actor);
+        if ($status['source_scan']['pending']) {
+            $status['next_offset'] = count($run['selection']);
+        }
 
-        return $this->status($id, $actor);
+        return $status;
     }
 
     private function automaticSourceHashes(array $run): array
@@ -179,11 +248,77 @@ class AutomaticWorkflow
         $movementBatches = $existingSource === null ? $sourceBatches : null;
         $states = $this->currentStates($item, $movementBatches);
 
+        if (! isset($item['linked_usages'])) {
+            $this->publishRevisions($item, $states, $movementBatches, $actor, $suffix, $stage);
+            $states = $this->currentStates($item, $movementBatches);
+        }
+        $stage = 'publication';
+        if (array_filter($states, fn ($entry) => $entry['state'] !== 'published')) {
+            if (isset($item['linked_usages'])) {
+                throw new RuntimeException(__('Assignment saved. Publish the saved revisions in the regular workflow before replacing source code.'));
+            }
+            throw new RuntimeException(__('translation-workbench.automatic-workflow.a_selected_revision_is_no_longer_published'));
+        }
+        $files = array_column($this->editor->translationFiles($key, $item['name'], array_keys($item['revisions'])), null, 'locale');
+        foreach (array_keys($item['revisions']) as $locale) {
+            if (($files[$locale]['state'] ?? null) !== 'published') {
+                throw new RuntimeException(__('translation-workbench.automatic-workflow.the_language_file_for_locale_does_not_match_the_published_revision', ['locale' => $locale]));
+            }
+        }
+
+        $stage = 'source';
+        if ($existingSource !== null) {
+            $this->source->apply($item['source'], $actor);
+
+            return ['message' => __('translation-workbench.source.source_replaced_a_scan_is_required_to_confirm_the_updated_positions')];
+        }
+
+        if (isset($item['linked_usages'])) {
+            $links = ReviewUsageContinuity::resolveUsages($this->db, $item['linked_usages'], $key, $sourceBatches);
+            if (count($links ?? []) !== $item['finding_count'] || $states[0]['snapshot']['context']['full_name'] !== $item['name']) {
+                throw new RuntimeException(__('The selected assignments changed. Review the findings again.'));
+            }
+            $this->source->prepareLinkedBatch($key, array_column($links, 'finding'), $actor,
+                'Automatically replaced selected shared candidates'.$suffix, $item['source']);
+            $this->source->apply($item['source'], $actor);
+
+            return ['message' => __('Source replaced for the selected findings.')];
+        }
+
+        $ids = $this->editor->remainingSourceGroupIds($key);
+        if ($ids === []) {
+            return ['message' => __('translation-workbench.source.the_assigned_key_is_already_used_in_source')];
+        }
+        $authorizedFindings = array_column($states[0]['snapshot']['context']['usages'], 'finding');
+        if (array_diff($ids, $authorizedFindings) !== []) {
+            throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
+        }
+        $preview = $this->source->previewBatch($key, $ids);
+        if (! $preview['ready']) {
+            $blocked = array_values(array_filter($preview['items'], fn ($entry) => ! $entry['ready'] && ! $entry['already_set']));
+            $first = $blocked[0] ?? null;
+            throw new RuntimeException($first
+                ? __('translation-workbench.finding.blade-var.finding_id_reason', ['id' => $first['finding'], 'reason' => $first['blocker']])
+                : __('translation-workbench.source.replacement.source_replacement_is_not_ready'));
+        }
+        if (! $applySource) {
+            return ['message' => __('translation-workbench.source.source_replacement_preview_is_ready'), 'preview' => true];
+        }
+
+        $this->source->prepareBatch($key, $ids, $preview['fingerprint'], $actor,
+            'Automatically replaced reviewed source occurrences'.$suffix, $item['source']);
+        $this->source->apply($item['source'], $actor);
+
+        return ['message' => __('translation-workbench.source.source_replaced_a_scan_is_required_to_confirm_the_updated_positions')];
+    }
+
+    private function publishRevisions(array $item, array $states, ?array $movementBatches, int $actor, string $suffix, string &$stage): void
+    {
         $drafts = $pending = [];
         foreach ($states as $entry) {
             $revision = $entry['revision'];
             if ($entry['state'] === 'draft') {
-                if ($entry['snapshot']['latest_decision'] !== null && !$this->canReviewPublishedRevisionAgain($entry['snapshot'])) {
+                if ($entry['snapshot']['latest_decision'] !== null && ! $this->canReviewPublishedRevisionAgain($entry['snapshot'])) {
                     throw new RuntimeException(__('translation-workbench.automatic-workflow.a_previous_review_decision_needs_manual_attention'));
                 }
                 $drafts[$revision] = $entry['snapshot']['fingerprint'];
@@ -213,50 +348,6 @@ class AutomaticWorkflow
                 'Automatically published approved revisions'.$suffix, $fingerprints, 'en');
             $this->publisher->publish($publication['run'], $publication['fingerprint']);
         }
-
-        $states = $this->currentStates($item, $movementBatches);
-        if (array_filter($states, fn ($entry) => $entry['state'] !== 'published')) {
-            throw new RuntimeException(__('translation-workbench.automatic-workflow.a_selected_revision_is_no_longer_published'));
-        }
-        $files = array_column($this->editor->translationFiles($key, $item['name'], array_keys($item['revisions'])), null, 'locale');
-        foreach (array_keys($item['revisions']) as $locale) {
-            if (($files[$locale]['state'] ?? null) !== 'published') {
-                throw new RuntimeException(__('translation-workbench.automatic-workflow.the_language_file_for_locale_does_not_match_the_published_revision', ['locale' => $locale]));
-            }
-        }
-
-        $stage = 'source';
-        if ($existingSource !== null) {
-            $this->source->apply($item['source'], $actor);
-
-            return ['message' => __('translation-workbench.source.source_replaced_a_scan_is_required_to_confirm_the_updated_positions')];
-        }
-
-        $ids = $this->editor->remainingSourceGroupIds($key);
-        if ($ids === []) {
-            return ['message' => __('translation-workbench.source.the_assigned_key_is_already_used_in_source')];
-        }
-        $authorizedFindings = array_column($states[0]['snapshot']['context']['usages'], 'finding');
-        if (array_diff($ids, $authorizedFindings) !== []) {
-            throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
-        }
-        $preview = $this->source->previewBatch($key, $ids);
-        if (!$preview['ready']) {
-            $blocked = array_values(array_filter($preview['items'], fn ($entry) => !$entry['ready'] && !$entry['already_set']));
-            $first = $blocked[0] ?? null;
-            throw new RuntimeException($first
-                ? __('translation-workbench.finding.blade-var.finding_id_reason', ['id' => $first['finding'], 'reason' => $first['blocker']])
-                : __('translation-workbench.source.replacement.source_replacement_is_not_ready'));
-        }
-        if (!$applySource) {
-            return ['message' => __('translation-workbench.source.source_replacement_preview_is_ready'), 'preview' => true];
-        }
-
-        $this->source->prepareBatch($key, $ids, $preview['fingerprint'], $actor,
-            'Automatically replaced reviewed source occurrences'.$suffix, $item['source']);
-        $this->source->apply($item['source'], $actor);
-
-        return ['message' => __('translation-workbench.source.source_replaced_a_scan_is_required_to_confirm_the_updated_positions')];
     }
 
     private function canReviewPublishedRevisionAgain(array $snapshot): bool
@@ -286,12 +377,12 @@ class AutomaticWorkflow
         $result = [];
         foreach ($item['revisions'] as $locale => $selected) {
             $entry = $states[$locale] ?? null;
-            if (!$entry || (int) $entry['revision'] !== $selected['id']) {
+            if (! $entry || (int) $entry['revision'] !== $selected['id']) {
                 throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
             }
             $snapshot = RevisionReviewContext::snapshot($this->db, $selected['id']);
             $context = $this->compactContext($snapshot['context']);
-            if (!ReviewUsageContinuity::contextMatches($this->db, $selected['context'], $context, $movementBatches)) {
+            if (! ReviewUsageContinuity::contextMatches($this->db, $selected['context'], $context, $movementBatches)) {
                 throw new RuntimeException(__('translation-workbench.automatic-workflow.the_saved_revisions_or_assignments_changed_select_the_key_again'));
             }
             $result[] = ['revision' => $selected['id'], 'state' => $entry['state'], 'snapshot' => $snapshot];

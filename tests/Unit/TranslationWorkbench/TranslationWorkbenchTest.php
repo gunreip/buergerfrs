@@ -3502,6 +3502,29 @@ it('counts only checked keys from the current work page and clears selection whe
         ->and(trim($buttons[1]->textContent))->toBe(__('translation-workbench.selection.check_selection'));
 });
 
+it('labels verified initial drafts in the automatic workflow preview without saving them', function () {
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $row = ['key_id' => 8, 'namespace' => '', 'full_name' => 'ui.button.save', 'finding_count' => 1,
+        'finding_id' => 11, 'locales' => 'de', 'step' => 'translations',
+        'source_pending' => 1, 'occurred_at' => '2026-11-08 10:00:00+00', 'actor_id' => 7];
+    $editor->shouldReceive('workTasks')->andReturn(new LengthAwarePaginator([$row], 1, 25));
+    $automatic = Mockery::mock(AutomaticWorkflow::class);
+    $automatic->shouldReceive('selection')->once()->andReturn([[
+        'key' => 8, 'name' => 'ui.button.save', 'finding_count' => 1,
+        'revisions' => ['de' => ['id' => 12]], 'initial' => ['locales' => ['en']], 'error' => null,
+    ]]);
+    $automatic->shouldNotReceive('start');
+    app()->instance(AutomaticWorkflow::class, $automatic);
+
+    Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
+        ->set('automaticWorkflowKeys', ['8'])->call('prepareAutomaticWorkflow')
+        ->assertSee('Create a draft from the verified language file on confirmation')
+        ->assertSee('#12')->assertDontSeeHtml('openAutomaticDraftFinding(8)');
+});
+
 it('opens the finding editor from a missing draft in the automatic workflow preview', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $user = new User;
@@ -3543,6 +3566,7 @@ it('confirms selected work before starting an automatic run and restores its res
     $editor->shouldReceive('workTasks')->andReturn(new LengthAwarePaginator([$row], 1, 25));
     $automatic = Mockery::mock(AutomaticWorkflow::class);
     $items = [['key' => 8, 'name' => 'ui.button.save', 'finding_count' => 3, 'error' => null,
+        'source_pending' => 1, 'scan_pending' => 2,
         'revisions' => ['en' => ['id' => 11], 'de' => ['id' => 12], 'de-AT' => ['id' => 13]]]];
     $result = ['selection' => $items, 'outcomes' => [8 => ['state' => 'complete', 'message' => 'Preview ready', 'preview' => true]]];
     $automatic->shouldReceive('selection')->with([8], 'de', ['de-AT'])->once()->andReturn($items);
@@ -3563,6 +3587,7 @@ it('confirms selected work before starting an automatic run and restores its res
         ->toHaveCount(1);
     expect($xpath->evaluate('normalize-space(.//*[@data-flux-callout]//*[@data-slot="heading"]//*[@data-flux-badge][1])', $modal))
         ->toBe('Findings: 3')
+        ->and($modal->textContent)->toContain('Keys: 1', 'Source replacement pending: 1', 'Scan confirmation pending: 2')
         ->and($xpath->evaluate('normalize-space(.//dl/dt)', $modal))->toBe('#8:');
     $languageRows = $xpath->query('.//dd//div[./*[@data-flux-flag]]', $modal);
     expect($languageRows)->toHaveCount(3);
@@ -4250,11 +4275,14 @@ it('assigns only checked linked candidates from the reviewed list', function () 
     $second = ['id' => 12, 'path' => 'lengths.blade.php'] + $first;
     $third = ['id' => 13, 'key_id' => 9, 'literal' => 'Cancel', 'raw_expression' => "__('Cancel')", 'full_name' => 'ui.button.cancel'] + $first;
     $editor->shouldReceive('linkedCandidates')->once()->with('de')->andReturn([11 => $first, 12 => $second, 13 => $third]);
-    $editor->shouldReceive('linkedCandidateDetails')->once()->with(8, 'ui.button.save', 'de', ['Save'])->andReturn([
+    $editor->shouldReceive('linkedCandidateDetails')->once()->with(8, 'ui.button.save', 'de', [11, 12])->andReturn([
         'linked' => [['id' => 42, 'path' => 'linked.blade.php'] + $first],
         'source' => 'Save', 'target' => 'Speichern <test>',
     ]);
     $editor->shouldReceive('assignLinkedCandidates')->once()->with([12 => $second], 'de', 7)->andReturn(1);
+
+    $this->mock(AutomaticWorkflow::class)->shouldReceive('startLinkedSource')->once()
+        ->with([12 => $second], 'de', 7)->andThrow(new RuntimeException('Source unavailable'));
 
     Livewire::test(TranslationWorkbench::class)
         ->assertDontSeeHtml('wire:click="openLinkedCandidates"')
@@ -4265,6 +4293,8 @@ it('assigns only checked linked candidates from the reviewed list', function () 
         ->set('status', 'shared_candidates')
         ->assertSeeHtml('wire:click="openLinkedCandidates"')
         ->call('openLinkedCandidates')
+        ->assertDontSeeHtml('wire:model="linkedApplySource"')
+        ->assertSee('Confirm assignment and replace source code')
         ->assertSee('ui.button.cancel')
         ->assertSee('ui.button.save')
         ->assertSeeInOrder(['Existing keys', '2', 'Assigned findings', '6', 'Unassigned findings', '3',
@@ -4291,4 +4321,33 @@ it('assigns only checked linked candidates from the reviewed list', function () 
         ->assertDispatched('workbench-tab-counts-invalidated')
         ->assertSet('linkedCandidateRows', [])
         ->assertSet('linkedCandidatesOpen', false);
+});
+
+it('runs linked source replacement only for the confirmed findings', function () {
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $first = ['id' => 11, 'key_id' => 8, 'literal' => 'Save', 'raw_expression' => "__('Save')", 'full_name' => 'ui.button.save',
+        'linked' => 3, 'path' => 'count.blade.php', 'source_line' => 273, 'source_column' => 49];
+    $second = ['id' => 12] + $first;
+    $editor->shouldReceive('linkedCandidates')->once()->with('de')->andReturn([$first, $second]);
+    $editor->shouldReceive('assignLinkedCandidates')->once()->with([12 => $second], 'de', 7)->andReturn(1);
+    $automatic = Mockery::mock(AutomaticWorkflow::class);
+    app()->instance(AutomaticWorkflow::class, $automatic);
+    $automatic->shouldReceive('startLinkedSource')->once()->with([12 => $second], 'de', 7)->andReturn('run');
+    $run = ['selection' => [['key' => 8, 'name' => 'ui.button.save', 'linked_usages' => [], 'error' => null, 'revisions' => []]],
+        'outcomes' => [8 => ['state' => 'complete', 'message' => 'Selected source replaced.']], 'applySource' => true];
+    $automatic->shouldReceive('run')->once()->with('run', 7)->andReturn(['next_offset' => 1] + $run);
+    $automatic->shouldReceive('run')->once()->with('run', 7, 1)->andReturn($run);
+
+    Livewire::test(TranslationWorkbench::class)
+        ->call('openLinkedCandidates')
+        ->set('linkedCandidateIds', ['12'])
+        ->call('confirmLinkedCandidates')
+        ->assertSet('linkedCandidatesOpen', false)
+        ->assertSet('automaticWorkflowRun', 'run')
+        ->call('resumeAutomaticWorkflow')
+        ->assertSee('Selected source replaced.')
+        ->assertDispatched('workbench-tab-counts-invalidated');
 });

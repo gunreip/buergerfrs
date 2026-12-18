@@ -35,6 +35,15 @@
                         <x-ui.number :value="array_sum(array_column($automaticWorkflowSelection, 'finding_count'))" />
                     </span>
                 </flux:badge>
+                <flux:badge color="zinc" size="sm">
+                    {{ __('Keys: :count', ['count' => count($automaticWorkflowSelection)]) }}
+                </flux:badge>
+                <flux:badge color="amber" size="sm">
+                    {{ __('Source replacement pending: :count', ['count' => array_sum(array_column($automaticWorkflowSelection, 'source_pending'))]) }}
+                </flux:badge>
+                <flux:badge color="amber" size="sm">
+                    {{ __('Scan confirmation pending: :count', ['count' => array_sum(array_column($automaticWorkflowSelection, 'scan_pending'))]) }}
+                </flux:badge>
             </flux:callout.heading>
             <flux:callout.text>{{ __('The automatic workflow will process the selected items.') }}</flux:callout.text>
             <x-translation-workbench::ui.common.details
@@ -84,7 +93,11 @@
                                         />
                                         <flux:callout.text class="flex items-center gap-1">
                                             <span>{{ $locale }}</span>
-                                            <span class="tabular-nums">#{{ $revision }}</span>
+                                            @if ($revision === null)
+                                                <span>{{ __('Create a draft from the verified language file on confirmation') }}</span>
+                                            @else
+                                                <span class="tabular-nums">#{{ $revision }}</span>
+                                            @endif
                                         </flux:callout.text>
                                     </div>
                                 @endforeach

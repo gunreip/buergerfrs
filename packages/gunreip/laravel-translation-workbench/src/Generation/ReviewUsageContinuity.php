@@ -84,13 +84,27 @@ final class ReviewUsageContinuity
         unset($expected['usages']);
         $actualUsages = $current['usages'];
         unset($current['usages']);
-        if ($expected != $current) return false;
-        if ($usages == $actualUsages) return true;
-        $params = [json_encode($usages, JSON_THROW_ON_ERROR), $expected['key_id']];
+        if ($expected != $current) {
+            return false;
+        }
+        if ($usages == $actualUsages) {
+            return true;
+        }
+        if ($workflowBatches !== null && ($workflowBatches === [] || count($usages) !== count($actualUsages))) {
+            return false;
+        }
+
+        $resolved = self::resolveUsages($db, $usages, $expected['key_id'], $workflowBatches);
+
+        return $resolved !== null && $resolved == $actualUsages;
+    }
+
+    public static function resolveUsages(PDO $db, array $usages, int $key, ?array $workflowBatches): ?array
+    {
+        $params = [json_encode($usages, JSON_THROW_ON_ERROR), $key];
         $inputs = '?::jsonb AS review_usages, ?::bigint AS review_key';
         $resolvedSql = self::RESOLVED;
         if ($workflowBatches !== null) {
-            if ($workflowBatches === [] || count($usages) !== count($actualUsages)) return false;
             $resolvedSql = self::WALK."\n".self::WORKFLOW_MOVEMENT."\n".self::RESOLVE;
             $inputs .= ', ?::jsonb AS workflow_batches';
             $params[] = json_encode($workflowBatches, JSON_THROW_ON_ERROR);
@@ -100,6 +114,6 @@ final class ReviewUsageContinuity
         $resolved = $query->fetchColumn();
 
         return $resolved !== null && $resolved !== false
-            && json_decode($resolved, true, flags: JSON_THROW_ON_ERROR) == $actualUsages;
+            ? json_decode($resolved, true, flags: JSON_THROW_ON_ERROR) : null;
     }
 }

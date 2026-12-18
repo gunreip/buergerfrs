@@ -2,8 +2,10 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use Gunreip\TranslationWorkbench\Scanner\SuggestedKeyFactory;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\CopiedSourceContext;
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
@@ -28,6 +30,7 @@ final class CompleteRescanWriter
 
         $total = 2 * count($plan['inventory']['hashes']) + 1;
         $this->progress && ($this->progress)('preview_complete', $total, $total);
+
         return ['paths' => $paths, 'lang' => $lang, 'database' => $before, 'plan' => $plan];
     }
 
@@ -69,7 +72,7 @@ final class CompleteRescanWriter
     public function confirmAutomaticSource(string $workflow, array $hashes, int $actor): void
     {
         $lock = self::AUTOMATIC_CONFIRMATION.':'.$workflow;
-        if ($hashes === [] || !$this->q('SELECT pg_try_advisory_lock(hashtextextended(?,0))', [$lock])->fetchColumn()) {
+        if ($hashes === [] || ! $this->q('SELECT pg_try_advisory_lock(hashtextextended(?,0))', [$lock])->fetchColumn()) {
             return;
         }
         try {
@@ -82,7 +85,7 @@ final class CompleteRescanWriter
     private function saveAutomaticConfirmation(string $workflow, array $hashes, int $actor): void
     {
         $previous = $this->automaticConfirmationStatus($workflow, $hashes);
-        if (!$previous['pending']) {
+        if (! $previous['pending']) {
             return;
         }
 
@@ -96,15 +99,20 @@ final class CompleteRescanWriter
             $source = new SourceReplacementPreview;
             $confirmations = $confirmedHashes = [];
 
+            $deadline = microtime(true) + 8;
+            $processed = 0;
             foreach ($files as $path => &$file) {
                 if ($file['state'] !== 'pending') {
                     continue;
                 }
+                if ($processed >= 32 || ($processed && microtime(true) >= $deadline)) {
+                    break;
+                }
+                $processed++;
                 try {
                     $absolute = $source->path(base_path(), $path);
-                    $ids = $this->confirmationPlanForFile($path, $absolute, $file['hash'], $lang);
-                    $confirmations[$path] = ['file' => $absolute, 'ids' => $ids];
-                } catch (RuntimeException|\ErrorException|\Illuminate\Contracts\Filesystem\FileNotFoundException $error) {
+                    $confirmations[$path] = ['file' => $absolute] + $this->confirmationPlanForFile($path, $absolute, $file['hash'], $lang);
+                } catch (RuntimeException|\ErrorException|FileNotFoundException $error) {
                     $file += ['reason' => $error->getMessage()];
                     $file['state'] = 'blocked';
                 }
@@ -116,9 +124,15 @@ final class CompleteRescanWriter
                     $files[$path]['state'] = 'blocked';
                     $files[$path]['reason'] = __('The file changed after source replacement. Run a regular scan.');
                     unset($confirmations[$path]);
+
                     continue;
                 }
-                $files[$path]['state'] = 'confirmed';
+                if (isset($confirmation['reason'])) {
+                    $files[$path]['state'] = 'blocked';
+                    $files[$path]['reason'] = $confirmation['reason'];
+                } else {
+                    $files[$path]['state'] = 'confirmed';
+                }
                 $files[$path]['count'] = count($confirmation['ids']);
                 $confirmedHashes[$path] = $files[$path]['hash'];
             }
@@ -136,7 +150,7 @@ final class CompleteRescanWriter
                 }
             }
             $summary = ['workflow' => $workflow, 'files' => $files];
-            $this->q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES (?, ?, ?, ?, ?::jsonb)",
+            $this->q('INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES (?, ?, ?, ?, ?::jsonb)',
                 [$operation, self::AUTOMATIC_CONFIRMATION, $actor, 'Checked the files written by automatic source replacement.', json_encode($summary, JSON_THROW_ON_ERROR)]);
 
             return $summary;
@@ -151,24 +165,33 @@ final class CompleteRescanWriter
         $findings = $this->findings($path);
         $plan = $this->buildPlan([$path], $findings, $lang);
         $file = $plan['files'][$path] ?? [];
-        if (!isset($plan['inventory']['hashes'][$path])) {
+        if (! isset($plan['inventory']['hashes'][$path])) {
             throw new RuntimeException(__('This file could not be scanned in the configured source scope.'));
         }
         if ($plan['inventory']['hashes'][$path] !== $hash) {
-            throw new RuntimeException(__('translation-workbench.source.the_file_changed_after_source_replacement_run_a_regular_scan'));
+            throw new RuntimeException(__('The file changed after source replacement. Run a regular scan.'));
         }
-        if (!empty($file['issues'][0])) {
+        if (! empty($file['issues'][0])) {
             $issue = $file['issues'][0];
-            throw new RuntimeException(__('translation-workbench.finding.the_finding_at_line_column_needs_review_reason', [
-                'line' => $issue['line'], 'column' => $issue['column'], 'reason' => Str::headline($issue['reason']),
-            ]));
+            $reason = isset($issue['line'], $issue['column'])
+                ? __('translation-workbench.finding.the_finding_at_line_column_needs_review_reason', [
+                    'line' => $issue['line'], 'column' => $issue['column'], 'reason' => Str::headline($issue['reason']),
+                ])
+                : Str::headline($issue['reason']);
+            // Only exact, unchanged positions can be confirmed in a file under review.
+            $ids = array_values(array_filter($file['confirmed'] ?? [], static fn ($id) => ($file['position_preview'][$id]['state'] ?? null) === 'unchanged'));
+            if (($file['state'] ?? null) !== 'review' || ! $ids) {
+                throw new RuntimeException($reason);
+            }
+
+            return ['ids' => $ids, 'reason' => $reason];
         }
-        if (($file['state'] ?? null) !== 'ready' || !empty($file['created']) || !empty($file['moved']) || !empty($file['removed'])
+        if (($file['state'] ?? null) !== 'ready' || ! empty($file['created']) || ! empty($file['moved']) || ! empty($file['removed'])
             || empty($file['confirmed']) || count($file['confirmed']) !== count($findings)) {
             throw new RuntimeException(__('translation-workbench.literal.the_scan_found_differences_beyond_position_confirmation_review_this_file_in_a_regular_scan'));
         }
 
-        return $file['confirmed'];
+        return ['ids' => $file['confirmed']];
     }
 
     public function apply(string $operation, array $request, ?callable $fault = null, ?int $actor = null): array
@@ -187,7 +210,9 @@ final class CompleteRescanWriter
                 throw new RuntimeException('Stale rescan source plan');
             }
             $byId = array_column($old, null, 'id');
-            if ($plan['suggestion_initializations'] !== [] && ($actor === null || $actor < 1)) throw new RuntimeException('A user ID is required to record missing SuggestedKey initialization.');
+            if ($plan['suggestion_initializations'] !== [] && ($actor === null || $actor < 1)) {
+                throw new RuntimeException('A user ID is required to record missing SuggestedKey initialization.');
+            }
             $reviews = array_filter($plan['files'], fn ($file) => in_array($file['state'], ['review', 'relocation_review'], true));
             foreach ($reviews as &$review) {
                 unset($review['created'], $review['moved'], $review['confirmed'], $review['removed']);
@@ -230,7 +255,9 @@ final class CompleteRescanWriter
                         ? 'Source call reformatted at the same position' : 'Unique same-file movement';
                     $retirements[$reason][] = $move['predecessor'];
                 }
-                foreach ($retirements as $reason => $ids) $this->retireFindings($ids, $reason);
+                foreach ($retirements as $reason => $ids) {
+                    $this->retireFindings($ids, $reason);
+                }
                 $result['removed'] = [...$result['removed'], ...($file['removed'] ?? [])];
                 $confirmed = $file['confirmed'] ?? [];
                 $result['confirmed'] += count($confirmed);
@@ -255,7 +282,9 @@ final class CompleteRescanWriter
                             $this->q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (?,?)', [$id, $links[$predecessor]]);
                         }
                         $pair = ['predecessor' => $predecessor, 'successor' => $id];
-                        if (isset($change['evidence'])) $pair['evidence'] = $change['evidence'];
+                        if (isset($change['evidence'])) {
+                            $pair['evidence'] = $change['evidence'];
+                        }
                         $result['moved'][] = $pair;
                     } else {
                         $result['created'][] = $id;
@@ -329,18 +358,23 @@ final class CompleteRescanWriter
     private function suggestions(array $plan): array
     {
         $allocator = new SuggestedKeyAllocator($this->db);
-        $factory = new \Gunreip\TranslationWorkbench\Scanner\SuggestedKeyFactory;
+        $factory = new SuggestedKeyFactory;
         $all = $this->db->query('SELECT f.*,s.path FROM translation_workbench_findings f JOIN translation_workbench_source_files s ON s.id=f.source_file_id ORDER BY f.id')->fetchAll(PDO::FETCH_ASSOC);
         $byId = array_column($all, null, 'id');
         $plan['suggestion_initializations'] = [];
         foreach ($all as $finding) {
             if ($finding['status'] !== 'active' || $finding['suggested_key'] !== null
-                || !isset($plan['files'][$finding['path']]) || $plan['files'][$finding['path']]['state'] === 'outside_scope') continue;
+                || ! isset($plan['files'][$finding['path']]) || $plan['files'][$finding['path']]['state'] === 'outside_scope') {
+                continue;
+            }
             $ancestor = $finding;
             $inherited = null;
             while ($ancestor['predecessor_id'] !== null && isset($byId[$ancestor['predecessor_id']])) {
                 $ancestor = $byId[$ancestor['predecessor_id']];
-                if ($ancestor['suggested_key'] !== null) { $inherited = $ancestor['suggested_key']; break; }
+                if ($ancestor['suggested_key'] !== null) {
+                    $inherited = $ancestor['suggested_key'];
+                    break;
+                }
             }
             $base = $finding['raw_literal'] !== null
                 ? $factory->forLiteral($finding['raw_literal'], $finding['path'])->key
@@ -362,6 +396,7 @@ final class CompleteRescanWriter
             unset($capture);
         }
         unset($file);
+
         return $plan;
     }
 
@@ -397,11 +432,13 @@ final class CompleteRescanWriter
             if ($row['blade_attribute'] !== null) {
                 $rows[$index]['blade_attribute'] = json_decode($row['blade_attribute'], true, flags: JSON_THROW_ON_ERROR);
             }
-            if (!$row['source_window'] && $row['capture_hash']) {
+            if (! $row['source_window'] && $row['capture_hash']) {
                 $missing[$row['captured_scan_id']][] = $index;
             }
         }
-        if (!$missing) return $rows;
+        if (! $missing) {
+            return $rows;
+        }
         $snapshots = $this->db->prepare("SELECT result->>'finish' AS scan,result->>'path' AS path,result->>'after' AS bytes
             FROM translation_workbench_operations WHERE kind='source_replacement_prepared'
             AND result->>'finish' IN (SELECT jsonb_array_elements_text(?::jsonb))");
@@ -414,7 +451,7 @@ final class CompleteRescanWriter
                 $row = $rows[$index];
                 if ($row['capture_hash'] === $hash && $row['path'] === $snapshot['path']) {
                     $rows[$index]['source_window'] = CompleteRescanPlan::sourceWindow($lines, $row['source_line'], $row['source_column']);
-                    if ($row['captured_context'] === 'blade_bound_attribute' && !isset($row['blade_attribute']['array_key'])) {
+                    if ($row['captured_context'] === 'blade_bound_attribute' && ! isset($row['blade_attribute']['array_key'])) {
                         $line = $row['source_line'] - 1;
                         $column = $row['source_column'] - 1;
                         if ($line < 0 || $column < 0 || $column >= strlen($lines[$line] ?? '')) {
@@ -432,6 +469,7 @@ final class CompleteRescanWriter
                 }
             }
         }
+
         return $rows;
     }
 

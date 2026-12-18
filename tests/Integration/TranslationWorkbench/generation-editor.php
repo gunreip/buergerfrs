@@ -59,7 +59,7 @@ try {
     $scan = (string) Str::uuid();
     $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed','{}',now())", [$scan]);
     $file = $q("INSERT INTO translation_workbench_source_files(path) VALUES('fixture.php') RETURNING id")->fetchColumn();
-    $create = static fn ($line, $expression = 'example') => (int) $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_literal,suggested_key,provenance) VALUES(?,?,?,1,?,'Example','fixture.source.example','{}') RETURNING id", [$file, $scan, $line, $expression])->fetchColumn();
+    $create = static fn ($line, $expression = "__('Example')") => (int) $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_literal,suggested_key,provenance) VALUES(?,?,?,1,?,'Example','fixture.source.example','{}') RETURNING id", [$file, $scan, $line, $expression])->fetchColumn();
     $one = $create(1);
     $two = $create(2);
     $raw = $q('SELECT raw_expression,raw_literal,suggested_key,provenance FROM translation_workbench_findings WHERE id=?', [$one])->fetch(PDO::FETCH_ASSOC);
@@ -67,6 +67,35 @@ try {
     $first = $editor->assign($one, 0, null, 7, 'Create first key', 'ui.button.example');
     $key = $first['key'];
     $link = $first['link'];
+    $db->beginTransaction();
+    try {
+        $plain = $create(10);
+        $formatted = $create(11, "__(\n 'Example',\n)");
+        $fixed = $create(12, "__('Example', locale: 'en')");
+        $german = $create(13, "__('Example', locale: 'de')");
+        $variable = $create(14, "__('Example', locale: \$locale)");
+        $summaries = $editor->sharedSummaries([$one, $fixed, $german, $variable]);
+        $check($summaries[$one]['candidates'] === 4 && $summaries[$one]['linked'] === 1
+            && $summaries[$fixed]['candidates'] === 1 && $summaries[$fixed]['linked'] === 0
+            && $summaries[$german]['candidates'] === 1 && $summaries[$variable]['candidates'] === 1,
+            'Separate omitted, fixed and variable locales in candidate counters');
+        $check($editor->page('', '', 'shared_candidates', 1)->total() === 4
+            && $editor->page('', (string) $fixed, 'shared_candidates', 1)->total() === 0
+            && $editor->page('', '', 'active_compact', 1)->total() === 4, 'Status and compact groups follow the same expressions');
+        $check($editor->sharedFindings($one, 1)->total() === 4
+            && $editor->selectableSharedFindingIds($one, $key) === [$two, $plain, $formatted]
+            && $editor->selectableSharedFindingCounts($one, $key, [$plain, $fixed]) === ['total' => 3, 'selected' => 1],
+            'Only offer matching calls across all pages');
+        $check($editor->shortTrackCandidateIds($plain) === [(string) $two, (string) $formatted]
+            && $editor->shortTrackCandidates($fixed, 1)->total() === 0, 'Short track excludes different arguments');
+        $reject(fn () => $editor->shortTrackFindingSelection($plain, [$fixed]), 'Select open findings');
+        $reject(fn () => $editor->previewSharedAssignment($one, [$fixed]), 'Select active findings');
+        $editor->assign($fixed, $key, null, 7, 'Existing link');
+        $check($editor->sharedFindings($one, 1)->total() === 5 && $editor->sharedSummaries([$one])[$one]['shared'] === 2,
+            'Keep existing shared links visible independently of candidate grouping');
+    } finally {
+        $db->rollBack();
+    }
     $check($editor->inspect($one, 'en')['finding']['key_id'] == $key, 'Assignment not visible');
     $reject(fn () => $editor->sourcePreview($one, $key, 999999, 'en'), 'assignment changed');
     $editor->assign($two, $key, null, 7, 'Shared translation');

@@ -30,3 +30,6 @@
 @include('translation-workbench::livewire.translation-workbench.modals.source-issue-archive')
 
 @include('translation-workbench::livewire.translation-workbench.modals.run-scan')
+@if ($automaticWorkflowResults !== [])
+    @include('translation-workbench::livewire.translation-workbench.modals.automatic-workflow-results')
+@endif

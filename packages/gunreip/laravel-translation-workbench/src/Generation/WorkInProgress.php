@@ -34,6 +34,16 @@ final class WorkInProgress
             $params)->fetchAll(PDO::FETCH_COLUMN);
     }
 
+    public function tasksForFindings(array $findingIds, string $target): array
+    {
+        if (! $findingIds) {
+            return [];
+        }
+        [$sql, $params] = $this->tasks($target, null, findingIds: $findingIds);
+
+        return array_column($this->query($sql.' SELECT * FROM tasks', $params)->fetchAll(PDO::FETCH_ASSOC), null, 'key_id');
+    }
+
     public function findingIds(array $findingIds, string $target): array
     {
         if ($findingIds === []) {
@@ -108,11 +118,27 @@ final class WorkInProgress
         return $row ?: null;
     }
 
-    private function tasks(string $target, ?int $actor, ?int $key = null, array $migrationSourceKeys = [], array $findingIds = []): array
+    public function tasksForKeys(array $keys, string $target): array
+    {
+        if (! $keys) {
+            return [];
+        }
+        [$sql, $params] = $this->tasks($target, null, array_values($keys));
+
+        return array_column($this->query($sql.' SELECT * FROM tasks', $params)->fetchAll(PDO::FETCH_ASSOC), null, 'key_id');
+    }
+
+    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = []): array
     {
         $params = [$target, $actor];
         $keyInput = $migrationCandidates = $requestedFindings = $lastWorkFilter = $reviewFilter = '';
-        if ($key !== null) {
+        if (is_array($key)) {
+            $params[] = json_encode($key, JSON_THROW_ON_ERROR);
+            $keyInput = ', ?::jsonb AS requested_keys';
+            $keys = 'SELECT jsonb_array_elements_text(requested_keys)::bigint FROM input';
+            $lastWorkFilter = " WHERE key_id IN ($keys)";
+            $reviewFilter = " AND s.key_id IN ($keys)";
+        } elseif ($key !== null) {
             $params[] = $key;
             $keyInput = ', ?::bigint AS requested_key';
             $lastWorkFilter = ' WHERE key_id=(SELECT requested_key FROM input)';

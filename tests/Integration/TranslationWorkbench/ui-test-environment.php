@@ -9,7 +9,10 @@ use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
 use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
 use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
+use Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -65,9 +68,9 @@ try {
     $access->shouldReceive('authorize');
     $app->instance(TranslationWorkbenchEditorAccess::class, $access);
     // Account metadata belongs to the host application, outside this isolated workbench schema.
-    $userSummary = Mockery::mock(\Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary::class);
+    $userSummary = Mockery::mock(WorkbenchUserSummary::class);
     $userSummary->shouldReceive('find')->andReturn(null);
-    $app->instance(\Gunreip\TranslationWorkbench\Support\WorkbenchUserSummary::class, $userSummary);
+    $app->instance(WorkbenchUserSummary::class, $userSummary);
     $environment = app(WorkbenchTestEnvironment::class);
     $token = $environment->start();
     $firstRoot = $environment->root();
@@ -76,7 +79,7 @@ try {
     $check($editor->page('', '', 'all', 1)->total() === 24, 'Expected multiple cases per state');
     $check((int) $editor->totals()['revisions'] === 0, 'Initial test data must contain no translation revisions');
     $check(app(GenerationPublisher::class)->recent() === [], 'Initial test data must contain no publication runs');
-    $check(count(\Illuminate\Support\Facades\File::allFiles($firstRoot.'/lang')) === 0, 'Initial language directory must contain no published translations');
+    $check(count(File::allFiles($firstRoot.'/lang')) === 0, 'Initial language directory must contain no published translations');
     $catalog = json_decode(file_get_contents($firstRoot.'/cases.json'), true);
     foreach (array_count_values(array_column($catalog, 'state')) as $count) {
         $check($count === 3, 'Every scenario needs three variants');
@@ -125,7 +128,7 @@ try {
             $plan = $publisher->prepare((string) Str::uuid(), [$revision], 7, 'UI test publication');
             config(['translation-workbench.allowed_first_translation_key_segments' => ['admin']]);
             $reject(fn () => $publisher->publish($plan['run'], $plan['fingerprint']), 'Allowed translation groups');
-            $check(!is_file($firstRoot.'/lang/en/ui.php'), 'Removed config root must block writing a prepared publication');
+            $check(! is_file($firstRoot.'/lang/en/ui.php'), 'Removed config root must block writing a prepared publication');
             config(['translation-workbench.allowed_first_translation_key_segments' => $allowedSegments]);
             $publisher->publish($plan['run'], $plan['fingerprint']);
             $check($publisher->inspect($plan['run'])['state'] === 'complete', 'Publication must complete in the fixture language directory');
@@ -140,7 +143,7 @@ try {
     $publisher->publish($swissPlan['run'], $swissPlan['fingerprint']);
     $swissValues = require $firstRoot.'/lang/de-ch/ui.php';
     $check($swissValues['test']['new_key'] === 'Schweizer Text' && $swissValues['existing']['label'] === 'Keep me', 'Regional publication must update existing lowercase files and preserve other values');
-    $check(!is_dir($firstRoot.'/lang/de-CH') && $editor->inspect($unassigned, 'de-CH')['revision']['value'] === 'Schweizer Text', 'Publication must preserve the database locale without creating another directory');
+    $check(! is_dir($firstRoot.'/lang/de-CH') && $editor->inspect($unassigned, 'de-CH')['revision']['value'] === 'Schweizer Text', 'Publication must preserve the database locale without creating another directory');
     mkdir($firstRoot.'/lang/de-CH');
     $reject(fn () => $publisher->prepare((string) Str::uuid(), [$swissRevision], 7, 'Duplicate folder'), 'Ambiguous locale directory');
     rmdir($firstRoot.'/lang/de-CH');
@@ -157,7 +160,7 @@ try {
     $oldWorkflow = $editor->workflowOverview($unassigned, 'de');
     $successorWorkflow = $editor->workflowOverview((int) $oldWorkflow['successor'], 'de');
     $sourceSteps = array_column($successorWorkflow['steps'], null, 'id');
-    $check($sourceSteps['source']['done'] && !$sourceSteps['scan']['done'], 'Source rewrite must not pretend a later full scan has occurred');
+    $check($sourceSteps['source']['done'] && ! $sourceSteps['scan']['done'], 'Source rewrite must not pretend a later full scan has occurred');
     $check((int) $oldWorkflow['successor'] !== $unassigned, 'Archived finding must retain its successor navigation');
     $service = app(GenerationCaseDecisions::class);
     $snapshot = $service->snapshot();
@@ -181,7 +184,7 @@ try {
         throw new RuntimeException('Old real-mode page accepted');
     } catch (HttpException $e) {
         $check($e->getStatusCode() === 409, 'Old real-mode page must require reload');
-        $response = app(\Illuminate\Contracts\Debug\ExceptionHandler::class)->render(request(), $e);
+        $response = app(ExceptionHandler::class)->render(request(), $e);
         $check($response->getStatusCode() === 409 && $response->headers->get('X-Workbench-Mode-Changed') === '1'
             && isset($response->getData(true)['action']), 'Mode conflict must provide the reload notice');
     }
@@ -324,7 +327,7 @@ try {
         ->call('openReviewBatch')->assertSet('reviewBatchOpen', true)->assertSee('Review '.count($revisionIds).' selected revisions')
         ->assertSet('reviewBatchReasonLocale', 'de')->assertSeeHtml('reviewBatchReasonLocale')
         ->set('reviewBatchReasonLocale', 'en');
-    $reviewDom = new DOMDocument();
+    $reviewDom = new DOMDocument;
     @$reviewDom->loadHTML($component->html());
     $reviewXpath = new DOMXPath($reviewDom);
     $reasonInput = $reviewXpath->query('//input[starts-with(@id, "review-batch-reason-search-")]')->item(0);
@@ -376,8 +379,7 @@ try {
         ->set('publicationReason', 'Publish reviewed English source');
     $allowedSegments = config('translation-workbench.allowed_first_translation_key_segments');
     config(['translation-workbench.allowed_first_translation_key_segments' => ['admin']]);
-    $component->call('preparePublicationTask')->assertDispatched('toast-show', fn ($event, $params) =>
-        $params['slots']['heading'] === 'First key segment “ui” is not allowed'
+    $component->call('preparePublicationTask')->assertDispatched('toast-show', fn ($event, $params) => $params['slots']['heading'] === 'First key segment “ui” is not allowed'
         && str_contains($params['slots']['text'], 'ui.test.editor_workflow'));
     config(['translation-workbench.allowed_first_translation_key_segments' => $allowedSegments]);
     $component->call('preparePublicationTask')
@@ -405,14 +407,14 @@ try {
     app(GenerationEditor::class)->assign($otherFinding, (int) $variantSnapshot['finding']['key_id'],
         (int) $other['finding']['link_id'], 7, 'Test changed review source context');
     $check($worklist->page('', 1)->total() === 0, 'New source assignment must invalidate the pending review context');
-    $check($statesFor($unassigned)['de'] === 'draft', 'Changed linkage must not present stale approval as current Published status');
+    $linkedStates = $statesFor($unassigned);
+    $check($linkedStates['de'] === 'published', 'Adding a usage preserves the unchanged published German revision');
+    $check($linkedStates['de-AT'] === 'draft', 'An unpublished approval must be reviewed again after adding a usage');
     $check($worklist->publicationPage('', 1)->total() === 0, 'Changed source linkage must invalidate publication approval');
     $component->set('publicationReason', 'Attempt stale publication')->call('preparePublicationTask')
         ->assertSet('publicationTaskOpen', true)
-        ->assertDispatched('toast-show', fn ($event, $params) =>
-            $params['dataset']['variant'] === 'danger' && str_contains($params['slots']['text'], 'no longer waiting for publication'))
+        ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'danger' && str_contains($params['slots']['text'], 'no longer waiting for publication'))
         ->assertDontSee('This is the same occurrence at a new position');
-
 
     $archivedRows = app(GenerationEditor::class)->page('', '', 'obsolete', 1)->items();
     $movedRows = array_values(array_filter($archivedRows, fn ($row) => $row['successor_id'] !== null));

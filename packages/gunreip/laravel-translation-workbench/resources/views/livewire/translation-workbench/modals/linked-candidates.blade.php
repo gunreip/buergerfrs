@@ -7,8 +7,8 @@
     @if ($linkedCandidatesOpen)
         @php
             $groups = collect($linkedCandidateRows)->groupBy('key_id');
-            // Each candidate repeats the linked count for its literal.
-            $assignedByKey = $groups->map(fn ($rows) => $rows->uniqueStrict('literal')->sum('linked'));
+            // Each candidate repeats the linked count for its expression group.
+            $assignedByKey = $groups->map(fn($rows) => $rows->uniqueStrict('expression_group')->sum('linked'));
         @endphp
         <div
             class="space-y-4"
@@ -44,7 +44,7 @@
                     {{ __('Assign findings to existing keys') }}
                 </flux:callout.heading>
                 <flux:callout.text>
-                    {{ __('Each finding matches one key with a translation for :locale. Translations and source files stay unchanged.', ['locale' => $linkedCandidateLocale]) }}
+                    {{ __('Each finding matches one key with a translation for :locale. Missing drafts can be created from verified language files. The files stay unchanged.', ['locale' => $linkedCandidateLocale]) }}
                 </flux:callout.text>
                 <div class="grid grid-cols-2 gap-4">
                     <flux:callout
@@ -119,6 +119,15 @@
                         />
                     </x-translation-workbench::ui.common.details>
                 </flux:callout>
+                <flux:callout
+                    color="green"
+                    icon="square-check-big"
+                    :heading="__('Source code replacement')"
+                >
+                    <flux:callout.text>
+                        {{ __('After assignment, the workflow replaces only the selected occurrences in the source code when both languages are published. It then scans the changed files. Blocked findings stay assigned.') }}
+                    </flux:callout.text>
+                </flux:callout>
             @else
                 <flux:callout
                     color="red"
@@ -155,7 +164,7 @@
                         x-bind:disabled="$wire.linkedCandidateIds.length === 0"
                         wire:click="confirmLinkedCandidates"
                     >
-                        {{ __('Confirm assignment') }}
+                        {{ __('Confirm assignment and replace source code') }}
                     </flux:button>
                 </flux:button.group>
             </div>

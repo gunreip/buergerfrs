@@ -42,7 +42,8 @@
     @if (
         $automaticWorkflowRun !== '' &&
             (($automaticWorkflowSourceScan['pending'] ?? false) ||
-                collect($automaticWorkflowResults)->contains(fn($item) => !$item['error'] && ($item['state'] ?? null) !== 'complete')))
+                collect($automaticWorkflowResults)->contains(fn($item) => !$item['error'] &&
+                        ($item['linked_only'] ?? false ? !isset($item['state']) : ($item['state'] ?? null) !== 'complete'))))
         <flux:button.group>
             <flux:button
                 size="sm"
@@ -80,7 +81,3 @@
         </flux:button>
     </flux:button.group>
 </div>
-
-@if ($automaticWorkflowResults !== [])
-    @include('translation-workbench::livewire.translation-workbench.modals.automatic-workflow-results')
-@endif

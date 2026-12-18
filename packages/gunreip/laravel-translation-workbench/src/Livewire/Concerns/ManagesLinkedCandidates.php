@@ -3,6 +3,7 @@
 namespace Gunreip\TranslationWorkbench\Livewire\Concerns;
 
 use Flux\Flux;
+use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
@@ -45,7 +46,7 @@ trait ManagesLinkedCandidates
 
         $locale = $this->linkedCandidateLocale;
         $details = app(GenerationEditor::class)->linkedCandidateDetails(
-            $key, $group->first()['full_name'], $locale, $group->pluck('literal')->uniqueStrict()->values()->all()
+            $key, $group->first()['full_name'], $locale, $group->pluck('id')->all()
         );
 
         return view('translation-workbench::livewire.translation-workbench.modals.linked-candidate-details', [
@@ -70,7 +71,8 @@ trait ManagesLinkedCandidates
             if (! $this->linkedCandidatesOpen || ! $selection || $this->linkedCandidateLocale !== $this->reasonTargetLocale()) {
                 throw new RuntimeException(__('Review the shared candidates again.'));
             }
-            $count = app(GenerationEditor::class)->assignLinkedCandidates($selection, $this->linkedCandidateLocale, (int) auth()->id());
+            $actor = $this->authorizeAutomaticWorkflow();
+            $count = app(GenerationEditor::class)->assignLinkedCandidates($selection, $this->linkedCandidateLocale, $actor);
         } catch (RuntimeException $error) {
             Flux::toast(heading: __('Shared assignment failed'), text: $error->getMessage(), variant: 'danger');
 
@@ -81,5 +83,14 @@ trait ManagesLinkedCandidates
         $this->linkedCandidateRows = $this->linkedCandidateIds = [];
         $this->dispatch('workbench-tab-counts-invalidated');
         $this->successToast(__('Shared key assignment confirmed'), __('Findings linked: :count', ['count' => $count]));
+
+        try {
+            $this->automaticWorkflowRun = app(AutomaticWorkflow::class)->startLinkedSource($selection, $this->linkedCandidateLocale, $actor);
+            $this->automaticWorkflowFollowUp = [];
+            session()->put('workbench.automatic-run', $this->automaticWorkflowRun);
+            $this->resumeAutomaticWorkflow();
+        } catch (RuntimeException $error) {
+            Flux::toast(heading: __('Assignments saved. Source replacement could not start.'), text: $error->getMessage(), variant: 'warning');
+        }
     }
 }

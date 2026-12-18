@@ -95,10 +95,14 @@ class SourceReplacementWriter
         return (new GenerationEditor($this->db, $this->root, $this->languageRoot))->remainingSourceGroupIds($key);
     }
 
-    private function batchDraft(int $key, array $ids): array
+    private function batchDraft(int $key, array $ids, bool $selectedOnly = false): array
     {
         sort($ids);
-        if ($ids === [] || $ids !== $this->remainingIds($key)) throw new RuntimeException('The selected key group changed. Release the selection and select it again.');
+        $remaining = $this->remainingIds($key);
+        $expected = $selectedOnly ? array_values(array_intersect($remaining, $ids)) : $remaining;
+        if ($ids === [] || $ids !== $expected) {
+            throw new RuntimeException('The selected key group changed. Release the selection and select it again.');
+        }
         $editor = new GenerationEditor($this->db, $this->root, $this->languageRoot);
         $previewer = new SourceReplacementPreview;
         $items = $groups = $plans = [];
@@ -106,11 +110,15 @@ class SourceReplacementWriter
         foreach ($ids as $id) {
             try {
                 $context = $editor->inspectForSourceReplacement($id, 'en');
-                if ((int) $context['finding']['key_id'] !== $key) throw new RuntimeException('The key assignment changed.');
+                if ((int) $context['finding']['key_id'] !== $key) {
+                    throw new RuntimeException('The key assignment changed.');
+                }
                 $keyName = $context['finding']['full_name'];
                 $preview = $previewer->inspect($context, 'en', $this->root, $this->languageRoot);
                 $items[$id] = $preview;
-                if ($preview['ready']) $groups[$preview['path']][] = ['preview' => $preview, 'review' => $context['review']];
+                if ($preview['ready']) {
+                    $groups[$preview['path']][] = ['preview' => $preview, 'review' => $context['review']];
+                }
             } catch (RuntimeException $error) {
                 $items[$id] = ['finding' => $id, 'path' => $context['finding']['path'] ?? '',
                     'line' => $context['finding']['source_line'] ?? null, 'column' => $context['finding']['source_column'] ?? null,
@@ -125,21 +133,29 @@ class SourceReplacementWriter
             try {
                 $pending = $this->q("SELECT id FROM translation_workbench_operations o WHERE kind='source_replacement_prepared' AND result->>'path'=?
                     AND NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=(o.result->>'finish')::uuid)", [$path])->fetchColumn();
-                if ($pending) throw new RuntimeException('This file has an open source replacement: '.$pending);
+                if ($pending) {
+                    throw new RuntimeException('This file has an open source replacement: '.$pending);
+                }
                 $absolute = $previewer->path($this->root, $path);
                 $before = file_get_contents($absolute);
                 $rows = $this->rows($path);
                 $previews = array_column($group, 'preview');
                 foreach ($previews as $preview) {
-                    if (hash('sha256', $before) !== $preview['source_sha256']) throw new RuntimeException('Source changed during the group preview.');
+                    if (hash('sha256', $before) !== $preview['source_sha256']) {
+                        throw new RuntimeException('Source changed during the group preview.');
+                    }
                 }
                 $composed = (new SourceReplacementFilePlan)->build($path, $before, $rows, $previews, $this->scanner);
-                if (file_get_contents($absolute) !== $before) throw new RuntimeException('Source changed during the group preview.');
+                if (file_get_contents($absolute) !== $before) {
+                    throw new RuntimeException('Source changed during the group preview.');
+                }
                 foreach ($composed['nested_calls'] as $inner => $parents) {
                     $items[$inner]['nested_parents'] = array_column($parents, 'outer_finding');
                     foreach ($parents as $parent) {
                         $outer = $parent['outer_finding'];
-                        if (isset($items[$outer])) $items[$outer]['nested_members'][] = $inner;
+                        if (isset($items[$outer])) {
+                            $items[$outer]['nested_members'][] = $inner;
+                        }
                     }
                 }
                 $plans[$path] = ['path' => $path, 'rows' => $rows, 'before' => $before, ...$composed,
@@ -149,15 +165,22 @@ class SourceReplacementWriter
                     $id = $entry['preview']['finding'];
                     $items[$id]['ready'] = false;
                     $items[$id]['blocker'] = $error->getMessage();
-                    if ($error instanceof NestedSourceReplacement) $items[$id]['nested_replacement'] = $error->details();
-                    if ($error instanceof SourceScanRequired) $items[$id]['scan_required'] = $error->details();
-                    if (!empty($pending)) $items[$id]['pending_run'] = $pending;
+                    if ($error instanceof NestedSourceReplacement) {
+                        $items[$id]['nested_replacement'] = $error->details();
+                    }
+                    if ($error instanceof SourceScanRequired) {
+                        $items[$id]['scan_required'] = $error->details();
+                    }
+                    if (! empty($pending)) {
+                        $items[$id]['pending_run'] = $pending;
+                    }
                 }
             }
         }
         uasort($items, fn ($a, $b) => [$a['path'], $a['finding']] <=> [$b['path'], $b['finding']]);
-        $blocked = count(array_filter($items, fn ($item) => !$item['ready'] && !$item['already_set']));
-        return ['key_id' => $key, 'key' => $keyName, 'finding_ids' => $ids, 'items' => array_values($items), 'plans' => $plans,
+        $blocked = count(array_filter($items, fn ($item) => ! $item['ready'] && ! $item['already_set']));
+
+        return [...($selectedOnly ? ['remaining' => $remaining] : []), 'key_id' => $key, 'key' => $keyName, 'finding_ids' => $ids, 'items' => array_values($items), 'plans' => $plans,
             'ready' => $blocked === 0 && $plans !== [], 'blocked' => $blocked];
     }
 
@@ -235,7 +258,7 @@ class SourceReplacementWriter
         $observations = $hashes = [];
         foreach ($rows as $row) {
             $path = $row['path'];
-            if (!array_key_exists($path, $hashes)) {
+            if (! array_key_exists($path, $hashes)) {
                 try {
                     $hashes[$path] = hash_file('sha256', (new SourceReplacementPreview)->path($this->root, $path));
                 } catch (RuntimeException) {
@@ -254,6 +277,7 @@ class SourceReplacementWriter
     {
         $fingerprint = hash('sha256', json_encode($draft, JSON_THROW_ON_ERROR));
         unset($draft['plans']);
+
         return ['batch' => true, 'finding' => $draft['finding_ids'][0], 'fingerprint' => $fingerprint,
             'source_locale' => 'en', ...$draft];
     }
@@ -264,24 +288,56 @@ class SourceReplacementWriter
         $next = function (int $index) use (&$next, $paths, $action) {
             return $index === count($paths) ? $action() : $this->locked($paths[$index], fn () => $next($index + 1));
         };
+
         return $next(0);
     }
 
     public function prepareBatch(int $key, array $ids, string $expected, int $actor, string $reason, ?string $run = null): string
     {
-        if ($actor < 1 || trim($reason) === '') throw new RuntimeException('Actor and reason required.');
+        if ($actor < 1 || trim($reason) === '') {
+            throw new RuntimeException('Actor and reason required.');
+        }
         $draft = $this->batchDraft($key, $ids);
         $preview = $this->batchPreview($draft);
-        if (!$draft['ready'] || !hash_equals($expected, $preview['fingerprint'])) throw new RuntimeException('The group preview changed or is blocked. Reopen the preview.');
-        $run ??= (string) Str::uuid();
+        if (! $draft['ready'] || ! hash_equals($expected, $preview['fingerprint'])) {
+            throw new RuntimeException('The group preview changed or is blocked. Reopen the preview.');
+        }
+
+        return $this->persistBatch($draft, $preview, $actor, $reason, $run ?? (string) Str::uuid());
+    }
+
+    public function prepareLinkedBatch(int $key, array $ids, int $actor, string $reason, string $run): void
+    {
+        if ($actor < 1 || trim($reason) === '') {
+            throw new RuntimeException('Actor and reason required.');
+        }
+        $draft = $this->batchDraft($key, $ids, selectedOnly: true);
+        if (! $draft['ready']) {
+            foreach ($draft['items'] as $item) {
+                if (! $item['ready'] && ! $item['already_set']) {
+                    throw new RuntimeException(__('translation-workbench.finding.blade-var.finding_id_reason', ['id' => $item['finding'], 'reason' => $item['blocker']]));
+                }
+            }
+            throw new RuntimeException(__('translation-workbench.source.replacement.source_replacement_is_not_ready'));
+        }
+        $this->persistBatch($draft, $this->batchPreview($draft), $actor, $reason, $run);
+    }
+
+    private function persistBatch(array $draft, array $preview, int $actor, string $reason, string $run): string
+    {
+        $expected = $preview['fingerprint'];
         $this->lockedFiles(array_keys($draft['plans']), fn () => (new BaselineOperation($this->db))->run($run, 'source_replacement_batch_prepared',
             [$expected, $actor, $reason], function () use ($draft, $preview, $run, $actor, $reason) {
                 $this->databaseLock();
-                if ($draft['finding_ids'] !== $this->remainingIds($draft['key_id'])) throw new RuntimeException('The selected findings changed.');
+                if (($draft['remaining'] ?? $draft['finding_ids']) !== $this->remainingIds($draft['key_id'])) {
+                    throw new RuntimeException('The selected findings changed.');
+                }
                 $files = [];
                 foreach ($draft['plans'] as $path => $plan) {
                     if ($pending = $this->q("SELECT id FROM translation_workbench_operations o WHERE kind='source_replacement_prepared' AND result->>'path'=?
-                        AND NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=(o.result->>'finish')::uuid)", [$path])->fetchColumn()) throw new RuntimeException('This file has an open source replacement: '.$pending);
+                        AND NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=(o.result->>'finish')::uuid)", [$path])->fetchColumn()) {
+                        throw new RuntimeException('This file has an open source replacement: '.$pending);
+                    }
                     $this->validateFilePlan($plan);
                     $fileRun = (string) Str::uuid();
                     $plan += ['run' => $fileRun, 'finish' => (string) Str::uuid(), 'root' => $this->root, 'language_root' => $this->languageRoot,
@@ -289,19 +345,27 @@ class SourceReplacementWriter
                     (new BaselineOperation($this->db))->run($fileRun, 'source_replacement_prepared', [$run, $path], fn () => $plan);
                     $files[] = ['run' => $fileRun, 'path' => $path];
                 }
+
                 return ['run' => $run, 'root' => $this->root, 'language_root' => $this->languageRoot, 'actor' => $actor,
                     'reason' => $reason, 'preview' => $preview, 'files' => $files, 'close' => (string) Str::uuid()];
             }));
+
         return $run;
     }
 
     private function validateFilePlan(array $plan, bool $allowWritten = false): void
     {
-        if ($this->rows($plan['path']) != $plan['rows']) throw new RuntimeException('Source findings or assignments changed.');
+        if ($this->rows($plan['path']) != $plan['rows']) {
+            throw new RuntimeException('Source findings or assignments changed.');
+        }
         $path = (new SourceReplacementPreview)->path($this->root, $plan['path']);
         $bytes = file_get_contents($path);
-        if ($allowWritten && $bytes === $plan['after']) return;
-        if ($bytes !== $plan['before']) throw new RuntimeException('Source file changed outside this operation.');
+        if ($allowWritten && $bytes === $plan['after']) {
+            return;
+        }
+        if ($bytes !== $plan['before']) {
+            throw new RuntimeException('Source file changed outside this operation.');
+        }
         $validated = null;
         foreach ($plan['reviews'] ?? [$plan['review']] as $review) {
             if ($validated !== null && $review === $validated) {
@@ -328,17 +392,25 @@ class SourceReplacementWriter
     private function reviewMatches(array $review): bool
     {
         $current = RevisionReviewContext::snapshot($this->db, (int) $review['context']['revision_id']);
+
         return $review['latest_decision'] === $current['latest_decision']
             && ReviewUsageContinuity::contextMatches($this->db, $review['context'], $current['context']);
     }
 
     private function batchPlan(string $run): ?array
     {
-        if (!Str::isUuid($run)) throw new RuntimeException('Invalid source replacement ID.');
+        if (! Str::isUuid($run)) {
+            throw new RuntimeException('Invalid source replacement ID.');
+        }
         $json = $this->q("SELECT result FROM translation_workbench_operations WHERE id=? AND kind='source_replacement_batch_prepared'", [$run])->fetchColumn();
-        if (!$json) return null;
+        if (! $json) {
+            return null;
+        }
         $plan = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
-        if ($plan['root'] !== $this->root || $plan['language_root'] !== $this->languageRoot) throw new RuntimeException('Source replacement root changed.');
+        if ($plan['root'] !== $this->root || $plan['language_root'] !== $this->languageRoot) {
+            throw new RuntimeException('Source replacement root changed.');
+        }
+
         return $plan;
     }
 
@@ -357,6 +429,7 @@ class SourceReplacementWriter
         $states = array_column($files, 'state');
         $state = count(array_filter($states, fn ($s) => $s === 'complete')) === count($files) ? 'complete'
             : (count(array_filter($states, fn ($s) => in_array($s, ['closed', 'complete'], true))) === count($files) ? 'closed' : 'pending');
+
         return ['batch' => true, 'run' => $plan['run'], 'actor' => $plan['actor'], 'reason' => $plan['reason'], 'preview' => $plan['preview'],
             'files' => $files, 'state' => $state, 'file_state' => 'per_file', 'result' => ['successors' => $successors]];
     }
@@ -364,7 +437,7 @@ class SourceReplacementWriter
     public function acknowledgeBatch(string $run, int $actor): void
     {
         $plan = $this->batchPlan($run);
-        if (!$plan || $actor < 1 || $actor !== $plan['actor']) {
+        if (! $plan || $actor < 1 || $actor !== $plan['actor']) {
             throw new RuntimeException('Only the preparing user may confirm the batch result.');
         }
 
@@ -374,32 +447,42 @@ class SourceReplacementWriter
             JOIN translation_workbench_operations prepared ON prepared.id=files.run::uuid
             JOIN translation_workbench_operations applied ON applied.id=(prepared.result->>'finish')::uuid
             WHERE applied.kind='source_replacement_applied'", [json_encode($files, JSON_THROW_ON_ERROR)])->fetchColumn();
-        if (!$files || (int) $completed !== count($files)) {
+        if (! $files || (int) $completed !== count($files)) {
             throw new RuntimeException('All selected source replacements must be completed before confirming the result.');
         }
         $this->q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details)
             VALUES (?, 'source_replacement_batch_acknowledged', ?, 'Completed source replacements acknowledged', ?::jsonb)
             ON CONFLICT (operation_id,event_index) DO NOTHING", [
-                $run, $actor, json_encode(['key' => $plan['preview']['key_id']], JSON_THROW_ON_ERROR),
-            ]);
+            $run, $actor, json_encode(['key' => $plan['preview']['key_id']], JSON_THROW_ON_ERROR),
+        ]);
     }
 
     private function applyBatch(array $plan, int $actor, ?callable $fault): array
     {
-        if ($actor !== $plan['actor']) throw new RuntimeException('Only the preparing user may apply this source replacement.');
+        if ($actor !== $plan['actor']) {
+            throw new RuntimeException('Only the preparing user may apply this source replacement.');
+        }
+
         return $this->lockedFiles(array_column($plan['files'], 'path'), function () use ($plan, $actor, $fault) {
             // Check every unfinished file before the first write. Each file is checked again on application.
             foreach ($plan['files'] as $file) {
                 $state = $this->inspect($file['run']);
-                if ($state['state'] === 'closed') throw new RuntimeException('A file operation was closed. Inspect the group before continuing.');
-                if ($state['state'] !== 'complete') $this->validateFilePlan($this->plan($file['run']), true);
+                if ($state['state'] === 'closed') {
+                    throw new RuntimeException('A file operation was closed. Inspect the group before continuing.');
+                }
+                if ($state['state'] !== 'complete') {
+                    $this->validateFilePlan($this->plan($file['run']), true);
+                }
             }
             $successors = [];
             foreach ($plan['files'] as $index => $file) {
                 $result = $this->apply($file['run'], $actor, $fault);
                 $successors = [...$successors, ...$result['successors']];
-                if ($fault) $fault('after_file');
+                if ($fault) {
+                    $fault('after_file');
+                }
             }
+
             return ['key' => $plan['preview']['key_id'], 'successors' => $successors];
         });
     }
@@ -444,7 +527,9 @@ class SourceReplacementWriter
 
     public function inspect(string $run): array
     {
-        if ($batch = $this->batchPlan($run)) return $this->inspectBatch($batch);
+        if ($batch = $this->batchPlan($run)) {
+            return $this->inspectBatch($batch);
+        }
         $plan = $this->plan($run);
         $receipt = $this->q('SELECT kind,result FROM translation_workbench_operations WHERE id=?', [$plan['finish']])->fetch(PDO::FETCH_ASSOC);
         $path = (new SourceReplacementPreview)->path($this->root, $plan['path']);
@@ -457,7 +542,7 @@ class SourceReplacementWriter
         $impacts = array_map(function ($transition) use ($originals) {
             $original = $originals[$transition['predecessor']];
 
-            return ['finding' => (int) $original['id'], 'kind' => !empty($transition['nested_update'])
+            return ['finding' => (int) $original['id'], 'kind' => ! empty($transition['nested_update'])
                 ? 'Enclosing call updated' : (($transition['movement'] ?? false) ? 'Position changed' : 'Source argument replaced'),
                 'key_id' => $original['key_id'], 'key' => $original['full_name'],
                 'before_line' => (int) $original['source_line'], 'before_column' => (int) $original['source_column'],
@@ -479,14 +564,19 @@ class SourceReplacementWriter
             WHERE (p.kind='source_replacement_prepared' AND p.result->>'batch' IS NULL) OR p.kind='source_replacement_batch_prepared'
             ORDER BY (done.id IS NULL) DESC,p.completed_at DESC")->fetchAll(PDO::FETCH_ASSOC);
         foreach ($runs as &$run) {
-            if ($run['kind'] === 'source_replacement_batch_prepared') $run['state'] = $this->inspect($run['id'])['state'];
+            if ($run['kind'] === 'source_replacement_batch_prepared') {
+                $run['state'] = $this->inspect($run['id'])['state'];
+            }
         }
+
         return $runs;
     }
 
     public function apply(string $run, int $actor, ?callable $fault = null): array
     {
-        if ($batch = $this->batchPlan($run)) return $this->applyBatch($batch, $actor, $fault);
+        if ($batch = $this->batchPlan($run)) {
+            return $this->applyBatch($batch, $actor, $fault);
+        }
         $plan = $this->plan($run);
         if ($actor !== $plan['actor']) {
             throw new RuntimeException('Only the preparing user may apply this source replacement.');
@@ -542,16 +632,24 @@ class SourceReplacementWriter
     public function close(string $run, int $actor, string $reason): array
     {
         if ($batch = $this->batchPlan($run)) {
-            if ($actor < 1 || trim($reason) === '') throw new RuntimeException('Actor and reason required.');
+            if ($actor < 1 || trim($reason) === '') {
+                throw new RuntimeException('Actor and reason required.');
+            }
+
             return $this->lockedFiles(array_column($batch['files'], 'path'), fn () => (new BaselineOperation($this->db))->run(
                 $batch['close'], 'source_replacement_batch_closed', [$run, $actor, $reason], function () use ($batch, $actor, $reason) {
                     foreach ($batch['files'] as $file) {
                         $state = $this->inspect($file['run']);
-                        if ($state['state'] === 'pending' && $state['file_state'] !== 'original') throw new RuntimeException('An unfinished file was already changed. Resume reconciliation before closing.');
+                        if ($state['state'] === 'pending' && $state['file_state'] !== 'original') {
+                            throw new RuntimeException('An unfinished file was already changed. Resume reconciliation before closing.');
+                        }
                     }
                     foreach ($batch['files'] as $file) {
-                        if ($this->inspect($file['run'])['state'] === 'pending') $this->close($file['run'], $actor, $reason);
+                        if ($this->inspect($file['run'])['state'] === 'pending') {
+                            $this->close($file['run'], $actor, $reason);
+                        }
                     }
+
                     return ['run' => $batch['run']];
                 }));
         }
