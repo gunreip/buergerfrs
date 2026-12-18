@@ -53,7 +53,7 @@ export async function writeHardcopyGallery(directory, coverage) {
 
 // Rebuild the gallery from existing screenshots without running browser workflows again.
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-    const directory = path.resolve(process.argv[2] ?? 'storage/app/private/playwright/hardcopies');
+    const directory = path.resolve(process.argv[2] ?? 'storage/app/private/playwright-outputs/hardcopies');
     await writeHardcopyGallery(directory, JSON.parse(await readFile(path.join(directory, 'coverage.json'), 'utf8')));
     console.log('Galerie aktualisiert:', path.join(directory, 'index.html'));
 }

@@ -8,7 +8,7 @@ export default defineConfig({
     outputDir: 'storage/app/private/playwright/results',
     reporter: [
         ['list'],
-        ['html', { outputFolder: 'storage/app/private/playwright/report', open: 'never' }],
+        ['html', { outputFolder: 'storage/app/private/playwright-outputs/report', open: 'never' }],
     ],
     use: {
         baseURL: 'https://buergerfrs.test',

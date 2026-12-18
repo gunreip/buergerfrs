@@ -2,6 +2,8 @@
 
 ## Playwright im lokalen Administrationsmenü
 
+- Galerie und Report liegen unter `storage/app/private/playwright-outputs/`. PHP-FPM kann die Ausgaben über vererbte Leserechte laden. Der bisherige Ordner `playwright/` bleibt für die Testsitzung und Diagnosen gesperrt.
+
 - Unter Administration → Playwright öffnen Gallery und Report die lokal vorhandenen Ausgaben in eigenen Tabs. Ohne die jeweilige HTML-Datei bleibt der Eintrag deaktiviert. Die Galerie zeigt den letzten erfolgreichen Lauf, der Report den zuletzt erzeugten Testbericht.
 - Die regulären Admin-Middlewares gelten auch für Playwright. Nur lokal angemeldete Admins und Super-Admins erhalten ohne zusätzliche E-Mail-Prüfung Zugriff auf die beiden HTML-Seiten und die zugehörigen PNGs. Sitzungsdaten und andere Testdateien bleiben privat. Das Menü startet keinen Testlauf.
 

@@ -21,10 +21,10 @@ final class PlaywrightController
     {
         abort_unless(app()->isLocal(), 404);
 
-        $root = realpath(Storage::disk('local')->path('playwright'));
+        $root = realpath(Storage::disk('local')->path('playwright-outputs'));
         abort_if($root === false, 404);
         $path = $root.'/'.$relative;
-        abort_unless(realpath($path) === $path && is_file($path), 404);
+        abort_unless(realpath($path) === $path && is_file($path) && is_readable($path), 404);
 
         // Only the interactive report needs JavaScript and localStorage.
         $policy = $relative === 'report/index.html'

@@ -199,8 +199,8 @@
 
     @if (app()->isLocal() && auth()->user()?->hasAnyRole(['Admin', 'Super-Admin']))
         @php
-            $galleryAvailable = Storage::disk('local')->exists('playwright/hardcopies/index.html');
-            $reportAvailable = Storage::disk('local')->exists('playwright/report/index.html');
+            $galleryAvailable = Storage::disk('local')->exists('playwright-outputs/hardcopies/index.html');
+            $reportAvailable = Storage::disk('local')->exists('playwright-outputs/report/index.html');
         @endphp
         <flux:sidebar.group
             class="grid"

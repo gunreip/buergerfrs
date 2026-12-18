@@ -99,11 +99,23 @@ workflow and existing scan details are opened read-only before enabling that
 environment; the test does not start or save a working-data scan.
 
 Screenshots are published after a successful run to the same directory:
-`storage/app/private/playwright/hardcopies/index.html`. Existing images with the
+`storage/app/private/playwright-outputs/hardcopies/index.html`. Existing images with the
 same names are replaced. `coverage.json` lists the captured views and any
 scan-dependent views for which the current dataset provides no example.
 A failed run leaves the previous gallery intact; its diagnostic screenshots
 remain in the Playwright results directory.
+
+Administration → Playwright opens the gallery and the HTML report
+(`storage/app/private/playwright-outputs/report/index.html`) in separate tabs.
+Keep the session and test diagnostics in the owner-only `playwright/` directory.
+On a new Linux checkout with PHP-FPM running as `www-data`, prepare the output
+directory before the first run so future files inherit read access:
+
+```bash
+mkdir -m 700 storage/app/private/playwright-outputs
+setfacl -b -k storage/app/private/playwright-outputs
+setfacl -m u:www-data:rx,g::---,o::---,d:u::rwx,d:u:www-data:rx,d:g::---,d:o::--- storage/app/private/playwright-outputs
+```
 
 When authentication expires, renew the dedicated local browser session:
 

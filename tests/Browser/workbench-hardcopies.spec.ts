@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { writeHardcopyGallery } from './support/hardcopy-gallery.mjs';
 
@@ -8,7 +8,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
     page.setDefaultTimeout(25_000);
     page.setDefaultNavigationTimeout(60_000);
     const unavailable: string[] = [];
-    const directory = path.resolve('storage/app/private/playwright/hardcopies');
+    const directory = path.resolve('storage/app/private/playwright-outputs/hardcopies');
     await mkdir(directory, { recursive: true });
     const shots: string[] = [];
 
@@ -286,7 +286,8 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
     const coverage = { capturedAt: new Date().toISOString(), captured: shots, unavailable };
     await writeFile(path.join(directory, 'coverage.json'), JSON.stringify(coverage, null, 2));
     for (const name of shots) {
-        await rename(test.info().outputPath(name + '.png'), path.join(directory, name + '.png'));
+        // Create images under the output directory so they inherit its web server access.
+        await writeFile(path.join(directory, name + '.png'), await readFile(test.info().outputPath(name + '.png')));
     }
     await writeHardcopyGallery(directory, coverage);
     console.log('Hardcopys:', directory);
