@@ -122,6 +122,8 @@ it('filters the embedded report and separates retries, errors and attachments', 
                 'title' => 'Set up browser', 'duration' => 20,
                 'steps' => [['title' => 'Launch browser', 'duration' => 10]],
             ]],
+        ], [
+            'title' => 'Navigate', 'duration' => 5, 'subtitle' => '/admin',
         ]],
         'attachments' => [
             ['name' => 'missing', 'contentType' => 'image/png', 'path' => 'data/'.str_repeat('b', 40).'.png'],
@@ -164,7 +166,11 @@ it('filters the embedded report and separates retries, errors and attachments', 
     $steps = HTMLDocument::createFromString($report->html(), LIBXML_NOERROR)
         ->querySelector('[data-flux-tab-panel][name="steps"]');
     expect($steps->querySelectorAll('[data-flux-callout]'))->toHaveCount(1)
-        ->and($steps->querySelector('[data-flux-callout]')->textContent)->toContain('Open editor', 'Set up browser', 'Launch browser');
+        ->and($steps->querySelector('[data-flux-callout]')->textContent)->toContain('Open editor', 'Set up browser', 'Launch browser', 'Navigate', '/admin');
+    $leaves = $steps->querySelectorAll('[data-playwright-step-leaf]');
+    expect($leaves)->toHaveCount(1)
+        ->and($leaves->item(0)->textContent)->toContain('Launch browser', '10 ms')
+        ->and($leaves->item(0)->querySelector('button, summary, svg'))->toBeNull();
 
     $report->call('openTest', 'unknown', 0)->assertSee('This test attempt is no longer available.');
 });

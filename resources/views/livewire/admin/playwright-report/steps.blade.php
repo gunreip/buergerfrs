@@ -1,4 +1,15 @@
 @forelse ($steps as $step)
+    @if (empty($step['steps']) && empty($step['subtitle']) && empty($step['error']) && !isset($step['location']['file'], $step['location']['line']))
+        <div data-playwright-step-leaf class="border-b border-zinc-800/10 py-4 ps-7 text-sm font-medium first:pt-0 last:border-b-0 last:pb-0 dark:border-white/10">
+            <span class="float-end ms-3 font-mono text-xs tabular-nums">{{ $step['duration'] }} ms</span>
+            {{ $step['title'] }}
+            @if (!empty($step['skipped']))
+                <flux:badge size="sm">{{ __('Skipped') }}</flux:badge>
+            @endif
+        </div>
+        @continue
+    @endif
+
     <details class="py-2 text-sm">
         <summary class="cursor-pointer">
             <span class="float-end ms-3 font-mono text-xs">{{ $step['duration'] }} ms</span>
