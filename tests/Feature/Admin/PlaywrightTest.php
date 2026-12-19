@@ -3,6 +3,7 @@
 use App\Livewire\Admin\PlaywrightGallery;
 use App\Livewire\Admin\PlaywrightReport;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 
@@ -115,7 +116,13 @@ it('filters the embedded report and separates retries, errors and attachments', 
     $failed = [
         'status' => 'failed',
         'errors' => [['message' => "\033[31m<script>Failure</script>\033[0m"]],
-        'steps' => [['title' => 'Open editor', 'duration' => 30, 'location' => $location]],
+        'steps' => [[
+            'title' => 'Open editor', 'duration' => 30, 'location' => $location,
+            'steps' => [[
+                'title' => 'Set up browser', 'duration' => 20,
+                'steps' => [['title' => 'Launch browser', 'duration' => 10]],
+            ]],
+        ]],
         'attachments' => [
             ['name' => 'missing', 'contentType' => 'image/png', 'path' => 'data/'.str_repeat('b', 40).'.png'],
             ['name' => 'stdout', 'contentType' => 'text/plain', 'body' => 'Test output'],
@@ -141,7 +148,7 @@ it('filters the embedded report and separates retries, errors and attachments', 
     $zip->close();
     $disk->put('playwright-outputs/report/index.html', '<template id="playwrightReportBase64">data:application/zip;base64,'.base64_encode($disk->get('fixture.zip')).'</template>');
 
-    Livewire::test(PlaywrightReport::class)
+    $report = Livewire::test(PlaywrightReport::class)
         ->assertSee('Example test')
         ->assertSee('example.spec.ts:6:1')
         ->set('status', 'unexpected')->assertDontSee('Example test')
@@ -152,8 +159,14 @@ it('filters the embedded report and separates retries, errors and attachments', 
         ->set('attempt', 0)->assertSee('Open editor')
         ->assertSee('<script>Failure</script>')->assertDontSee('<script>Failure</script>', false)
         ->assertSee('Test output')->assertSee('Error context')
-        ->assertSee('Screenshot unavailable: missing')
-        ->call('openTest', 'unknown', 0)->assertSee('This test attempt is no longer available.');
+        ->assertSee('Screenshot unavailable: missing');
+
+    $steps = HTMLDocument::createFromString($report->html(), LIBXML_NOERROR)
+        ->querySelector('[data-flux-tab-panel][name="steps"]');
+    expect($steps->querySelectorAll('[data-flux-callout]'))->toHaveCount(1)
+        ->and($steps->querySelector('[data-flux-callout]')->textContent)->toContain('Open editor', 'Set up browser', 'Launch browser');
+
+    $report->call('openTest', 'unknown', 0)->assertSee('This test attempt is no longer available.');
 });
 
 it('offers the original report when the embedded data is unreadable', function () {

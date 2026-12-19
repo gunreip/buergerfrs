@@ -30,9 +30,12 @@
                     <flux:tab name="attachments">{{ __('Attachments') }} ({{ count($attachments) }})</flux:tab>
                 </flux:tabs>
                 <flux:tab.panel name="steps">
-                    <div class="max-h-[60vh] divide-y divide-zinc-500/20 overflow-auto">
+                    <flux:callout
+                        class="mb-1 max-h-[60vh] overflow-auto"
+                        color="sky"
+                    >
                         @include('livewire.admin.playwright-report.steps', ['steps' => $result['steps']])
-                    </div>
+                    </flux:callout>
                 </flux:tab.panel>
                 <flux:tab.panel name="screenshots">
                     <div class="grid max-h-[60vh] gap-4 overflow-auto sm:grid-cols-2 lg:grid-cols-3"
