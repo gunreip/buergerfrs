@@ -34,6 +34,9 @@
                         class="mb-1 max-h-[60vh] overflow-auto"
                         color="sky"
                     >
+                        <flux:callout.text class="mb-3">
+                            {{ __('Playwright lists the steps for this test attempt in the order they ran. The time on the right shows how long each step took in milliseconds. Expand a step marked with an arrow to see nested steps, source locations, URLs or error messages.') }}
+                        </flux:callout.text>
                         @include('livewire.admin.playwright-report.steps', ['steps' => $result['steps']])
                     </flux:callout>
                 </flux:tab.panel>
