@@ -361,7 +361,7 @@
             class="min-w-0"
             color="emerald"
         >
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
                 {{ __('The two SWITCH components and the return are authored separately. actionLabel.return = false removes the direct outer return stem, so no route bypasses the nested block. The following outer CASE reserves 28rem of vertical space; adjust this when changing the inner example.') }}
             </flux:callout.text>

@@ -3,10 +3,11 @@
     :color="$openSourceIssueTotal > 0 ? 'red' : 'sky'"
     :heading="__('translation-workbench.tabs.source_issues')"
     :text="$resolvedSourceIssues
-        ? __('Saved source position decisions and issues resolved by a scan.')
-        : ($showsManualSourceDecisions
-            ? __('Open source issues and manual decisions saved since the last regular scan.')
-            : __('Open finding positions from the latest saved scan and blocked source replacements.'))"
+        ?
+        __('Saved source position decisions and issues resolved by a scan.') :
+        ($showsManualSourceDecisions ?
+            __('Open source issues and manual decisions saved since the last regular scan.') :
+            __('Open finding positions from the latest saved scan and blocked source replacements.'))"
 >
     @php
         $observationLabels = [
@@ -65,7 +66,10 @@
             {{-- Table Header Column Finding and captured position --}}
             <flux:table.column>
                 <flux:tooltip>
-                    <flux:callout.heading class="ml-2" tabindex="0">{{ __('Finding and captured position') }}</flux:callout.heading>
+                    <flux:callout.heading
+                        class="ml-2"
+                        tabindex="0"
+                    >{{ __('Finding and captured position') }}</flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('Finding and captured position')"
                         :text="__('The saved finding ID, expression and source position used for comparison.')"
@@ -78,7 +82,9 @@
                         <flux:callout.heading tabindex="0">{{ __('Resolution') }}</flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('Resolution')"
-                            :text="__('How the issue was resolved, either by a saved manual decision or by a scan.')"
+                            :text="__(
+                                'How the issue was resolved, either by a saved manual decision or by a scan.',
+                            )"
                         />
                     </flux:tooltip>
                 </flux:table.column>
@@ -96,7 +102,9 @@
                         <flux:callout.heading tabindex="0">{{ __('Related finding') }}</flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('Related finding')"
-                            :text="__('Open the successor finding after a move or the retained finding after duplicate archiving.')"
+                            :text="__(
+                                'Open the successor finding after a move or the retained finding after duplicate archiving.',
+                            )"
                         />
                     </flux:tooltip>
                 </flux:table.column>
@@ -107,14 +115,19 @@
                         <flux:callout.heading tabindex="0">{{ __('Blocked replacements') }}</flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('Blocked replacements')"
-                            :text="__('The findings and translation keys whose source replacements are waiting on this issue.')"
+                            :text="__(
+                                'The findings and translation keys whose source replacements are waiting on this issue.',
+                            )"
                         />
                     </flux:tooltip>
                 </flux:table.column>
                 {{-- Table Header Column Cause --}}
                 <flux:table.column>
                     <flux:tooltip>
-                        <flux:callout.heading class="ml-2" tabindex="0">{{ __('Cause') }}</flux:callout.heading>
+                        <flux:callout.heading
+                            class="ml-2"
+                            tabindex="0"
+                        >{{ __('Cause') }}</flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('Cause')"
                             :text="__('Why the issue is open and whether a new scan or manual review is needed.')"
@@ -127,14 +140,19 @@
                         <flux:callout.heading tabindex="0">{{ __('Source observations') }}</flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('Source observations')"
-                            :text="__('What the current source check found, including possible moves and multiple matches.')"
+                            :text="__(
+                                'What the current source check found, including possible moves and multiple matches.',
+                            )"
                         />
                     </flux:tooltip>
                 </flux:table.column>
                 {{-- Table Header Column Check --}}
                 <flux:table.column align="center">
                     <flux:tooltip>
-                        <span class="inline-flex" @if ($archivable === []) tabindex="0" @endif>
+                        <span
+                            class="inline-flex"
+                            @if ($archivable === []) tabindex="0" @endif
+                        >
                             <flux:checkbox.all
                                 wire:key="source-issues-check-all-{{ md5(implode(',', $archivableSourceIssueIds)) }}"
                                 wire:change="toggleAllSourceIssues"
@@ -152,17 +170,22 @@
                         </span>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('Archive selection')"
-                            :text="__('Select or clear eligible findings across all pages of the filtered results. Use Check selection to review them before archiving.')"
+                            :text="__(
+                                'Select or clear eligible findings across all pages of the filtered results. Use Check selection to review them before archiving.',
+                            )"
                         />
                     </flux:tooltip>
                 </flux:table.column>
                 {{-- Table Header Column Actions --}}
                 <flux:table.column>
                     <flux:tooltip>
-                        <flux:callout.heading tabindex="0">{{ __('translation-workbench.action.actions') }}</flux:callout.heading>
+                        <flux:callout.heading tabindex="0">{{ __('translation-workbench.action.actions') }}
+                        </flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('translation-workbench.action.actions')"
-                            :text="__('Compare the captured and current source or inspect a prepared replacement when available.')"
+                            :text="__(
+                                'Compare the captured and current source or inspect a prepared replacement when available.',
+                            )"
                         />
                     </flux:tooltip>
                 </flux:table.column>
@@ -235,7 +258,11 @@
                         <flux:table.cell>—</flux:table.cell>
                         <flux:table.cell>—</flux:table.cell>
                         <flux:table.cell class="w-36">
-                            <flux:badge size="sm" color="green" icon="check">
+                            <flux:badge
+                                size="sm"
+                                color="green"
+                                icon="check"
+                            >
                                 {{ $resolutionLabels[$issue['resolution']] }}
                             </flux:badge>
                         </flux:table.cell>
@@ -410,6 +437,8 @@
                             <flux:button.group>
                                 <flux:button
                                     size="sm"
+                                    variant="outline"
+                                    color="fuchsia"
                                     square
                                     wire:click="openSourceIssue({{ $issue['id'] }})"
                                 >
@@ -417,6 +446,8 @@
                                 </flux:button>
                                 <flux:button
                                     size="sm"
+                                    variant="outline"
+                                    color="fuchsia"
                                     wire:click="openSourceIssue({{ $issue['id'] }})"
                                 >
                                     {{ __('translation-workbench.source.compare_source') }}

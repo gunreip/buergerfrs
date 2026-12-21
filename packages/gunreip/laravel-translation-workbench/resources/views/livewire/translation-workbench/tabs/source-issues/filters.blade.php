@@ -92,9 +92,9 @@
 
     <x-slot name="toggles">
         <flux:field>
-            <flux:label>{{ __('Status') }}</flux:label>
+            <flux:label>{{ __('ui.state.status') }}</flux:label>
             <flux:select variant="listbox" options:class="min-w-36" wire:model.live="sourceIssueFilters.status">
-                <flux:select.option value="open">{{ __('Open') }}</flux:select.option>
+                <flux:select.option value="open">{{ __('translation-workbench.buttons.open') }}</flux:select.option>
                 <flux:select.option value="open-with-manual-decisions">{{ __('Open + manually decided') }}</flux:select.option>
                 <flux:select.option value="resolved">{{ __('Resolved') }}</flux:select.option>
             </flux:select>

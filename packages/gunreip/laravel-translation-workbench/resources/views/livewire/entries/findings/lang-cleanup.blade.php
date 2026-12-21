@@ -99,7 +99,7 @@
                 </flux:table.column>
                 {{-- Column Header Group --}}
                 <flux:table.column>
-                    {{ __('Group') }}
+                    {{ __('admin.translation_list.modal.group') }}
                 </flux:table.column>
                 {{-- Column Header Values --}}
                 <flux:table.column>
@@ -116,7 +116,7 @@
                 {{-- Column Header Usage --}}
                 <flux:table.column>
                     <span class="inline-flex items-center gap-1">
-                        <span>{{ __('Usage') }}</span>
+                        <span>{{ __('admin.translation_list.modal.usage') }}</span>
                         <x-ui.tooltip.simple
                             :header="__('Code usage')"
                             :text="__(
@@ -127,12 +127,12 @@
                 </flux:table.column>
                 {{-- Column Header Context --}}
                 <flux:table.column>
-                    {{ __('Context') }}
+                    {{ __('admin.translation_list.modal_history.context') }}
                 </flux:table.column>
                 {{-- Column Header History --}}
                 <flux:table.column>
                     <span class="inline-flex items-center gap-1">
-                        <span>{{ __('History') }}</span>
+                        <span>{{ __('admin.translation_list.table.history') }}</span>
                         <x-ui.tooltip.simple
                             :header="__('Cleanup row history')"
                             :text="__(
@@ -288,7 +288,7 @@
                                     size="sm"
                                     variant="subtle"
                                 >
-                                    {{ __('Obsolete') }}: {{ number_format((int) $row['finding_obsolete_count']) }}
+                                    {{ __('admin.translation_list.meta.obsolete') }}: {{ number_format((int) $row['finding_obsolete_count']) }}
                                 </flux:badge>
                                 <flux:badge
                                     size="sm"
@@ -385,7 +385,7 @@
                             @endphp
                             <div class="space-y-0.5 text-sm text-zinc-500">
                                 <div class="flex items-center gap-1">
-                                    <flux:text class="min-w-20 text-zinc-400">{{ __('Created') }}:</flux:text>
+                                    <flux:text class="min-w-20 text-zinc-400">{{ __('ui.labels.created') }}:</flux:text>
                                     <x-ui.date-time.ago :value="$historyCreatedAt" />
                                 </div>
                                 <div class="flex items-center gap-1">
@@ -446,14 +446,14 @@
                                                     {{ __('Inventory') }}
                                                 </flux:heading>
                                                 <flux:text class="text-zinc-400">
-                                                    {{ __('Created') }}
+                                                    {{ __('ui.labels.created') }}
                                                 </flux:text>
                                                 <x-ui.date-time.date-time
                                                     :value="$row['inventory_created_at'] ?? null"
                                                     size="xs"
                                                 />
                                                 <flux:text class="text-zinc-400">
-                                                    {{ __('Updated') }}
+                                                    {{ __('ui.badge.updated') }}
                                                 </flux:text>
                                                 <x-ui.date-time.date-time
                                                     :value="$row['inventory_updated_at'] ?? null"
@@ -467,7 +467,7 @@
                                                     size="xs"
                                                 />
                                                 <flux:text class="text-zinc-400">
-                                                    {{ __('Last seen') }}
+                                                    {{ __('admin.translation_list.table.last_seen') }}
                                                 </flux:text>
                                                 <x-ui.date-time.date-time
                                                     :value="$row['last_seen_at'] ?? null"

@@ -763,7 +763,7 @@
 
                 {{-- Button Cancel --}}
                 <x-ui.button.cancel
-                    label="{{ __('ui.actions.close') }}"
+                    label="{{ __('ui.button.close.close') }}"
                     icon="circle-x"
                     :loading="true"
                     wire:click="closeTranslationKey"

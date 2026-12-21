@@ -5,12 +5,16 @@
                 <flux:button
                     aria-haspopup="dialog"
                     size="sm"
+                    variant="outline"
+                    color="sky"
                     square
                 >
                     <flux:icon.list-bullet class="size-6" />
                 </flux:button>
                 <flux:button
                     aria-haspopup="dialog"
+                    variant="outline"
+                    color="sky"
                     size="sm"
                 >
                     {{ __('translation-workbench.workflow.last_workflow_results') }}
@@ -22,6 +26,8 @@
         <flux:button.group>
             <flux:button
                 size="sm"
+                variant="outline"
+                color="sky"
                 square
                 wire:key="automatic-workflow-new-scan"
                 wire:click="openNewSourceScan"
@@ -31,6 +37,8 @@
             </flux:button>
             <flux:button
                 size="sm"
+                variant="outline"
+                color="sky"
                 wire:key="automatic-workflow-new-scan"
                 wire:click="openNewSourceScan"
                 :disabled="$automaticWorkflowFollowUpRunning"
@@ -47,6 +55,8 @@
         <flux:button.group>
             <flux:button
                 size="sm"
+                variant="outline"
+                color="sky"
                 square
                 wire:click="resumeAutomaticWorkflow"
             >
@@ -54,6 +64,8 @@
             </flux:button>
             <flux:button
                 size="sm"
+                variant="outline"
+                color="sky"
                 wire:click="resumeAutomaticWorkflow"
             >
                 {{ __('translation-workbench.workflow.resume_automatic_workflow') }}
@@ -63,6 +75,8 @@
     <flux:button.group>
         <flux:button
             size="sm"
+            variant="outline"
+            color="sky"
             square
             wire:click="prepareAutomaticWorkflow"
             :disabled="$automaticWorkflowKeys === []"
@@ -71,6 +85,8 @@
         </flux:button>
         <flux:button
             size="sm"
+            variant="outline"
+            color="sky"
             wire:click="prepareAutomaticWorkflow"
             :disabled="$automaticWorkflowKeys === []"
         >

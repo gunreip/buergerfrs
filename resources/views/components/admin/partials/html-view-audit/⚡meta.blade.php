@@ -102,7 +102,7 @@
                     />
                     <flux:badge
                         variant="subtle"
-                        :label="__('Total').
+                        :label="__('ui.badge.total').
                         ': '.($historyCounts['total'] ?? 0)"
                     />
                 </div>

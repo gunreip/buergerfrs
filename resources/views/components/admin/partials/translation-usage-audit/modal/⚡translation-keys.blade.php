@@ -106,7 +106,7 @@
                                 variant="subtle"
                                 color="zinc"
                             >
-                                {{ __('Total') }} {{ $keyUsageTotal }}
+                                {{ __('ui.badge.total') }} {{ $keyUsageTotal }}
                             </flux:badge>
 
                             <flux:badge

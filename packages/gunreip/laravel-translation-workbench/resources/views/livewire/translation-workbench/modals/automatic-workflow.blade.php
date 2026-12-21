@@ -31,7 +31,7 @@
                     size="sm"
                 >
                     <span class="inline-flex items-center gap-1">
-                        <span>{{ __('Findings') . ':' }}</span>
+                        <span>{{ __('translation-workbench.tabs.findings') . ':' }}</span>
                         <x-ui.number :value="array_sum(array_column($automaticWorkflowSelection, 'finding_count'))" />
                     </span>
                 </flux:badge>
@@ -74,7 +74,8 @@
                                     icon="pencil-square"
                                     wire:click="openAutomaticDraftFinding({{ (int) $item['key'] }})"
                                     wire:loading.attr="disabled"
-                                    :aria-label="__('translation-workbench.blade-var-findings.open_finding_id', ['id' => $item['missing_draft_finding_id']]).
+                                    :aria-label="__('translation-workbench.blade-var-findings.open_finding_id', ['id' => $item[
+                                        'missing_draft_finding_id']]).
                                     ' · '.$item['error']"
                                 >
                                     {{ $item['error'] }}
@@ -111,7 +112,7 @@
         <flux:callout
             color="green"
             icon="check"
-            heading="{{ __('Source code replacement') }}"
+            heading="{{ __('translation-workbench.source.source_code_replacement') }}"
         >
             <flux:checkbox
                 wire:model="automaticWorkflowApplySource"
@@ -126,16 +127,26 @@
 
         <div class="flex flex-wrap justify-end gap-2">
             <flux:modal.close>
-                <flux:button
-                    variant="ghost"
-                    icon="x"
-                >
-                    {{ __('translation-workbench.cancel.cancel') }}
-                </flux:button>
+                <flux:button.group>
+                    <flux:button
+                        variant="outline"
+                        color="red"
+                        square
+                    >
+                        <flux:icon.x class="size-6" />
+                    </flux:button>
+                    <flux:button
+                        variant="outline"
+                        color="red"
+                    >
+                        {{ __('translation-workbench.cancel.cancel') }}
+                    </flux:button>
+                </flux:button.group>
             </flux:modal.close>
             <flux:button.group>
                 <flux:button
-                    variant="primary"
+                    variant="outline"
+                    color="green"
                     square
                     wire:click="startAutomaticWorkflow"
                     :disabled="!collect($automaticWorkflowSelection)->contains(fn ($item) => !$item['error'])"
@@ -143,7 +154,8 @@
                     <flux:icon.pencil-sparkles class="size-6" />
                 </flux:button>
                 <flux:button
-                    variant="primary"
+                    variant="outline"
+                    color="green"
                     wire:click="startAutomaticWorkflow"
                     :disabled="!collect($automaticWorkflowSelection)->contains(fn ($item) => !$item['error'])"
                 >

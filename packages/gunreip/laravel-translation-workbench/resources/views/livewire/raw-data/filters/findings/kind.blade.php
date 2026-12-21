@@ -23,7 +23,7 @@
             @foreach ($findingOptions['kinds'] ?? [] as $kind)
                 @php
                     $kindLabel = match ($kind) {
-                        'dynamic_multi' => __('Dynamic values'),
+                        'dynamic_multi' => __('translation-workbench.values.dynamic_values'),
                         'dynamic_numeric' => __('Numeric dynamic'),
                         default => $kind,
                     };

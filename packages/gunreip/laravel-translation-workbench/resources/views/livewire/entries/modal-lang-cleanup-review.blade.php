@@ -110,7 +110,7 @@
                                 {{ number_format((int) $inventory->finding_commented_out_count) }}
                             </flux:badge>
                             <flux:badge size="sm">
-                                {{ __('Obsolete') }}: {{ number_format((int) $inventory->finding_obsolete_count) }}
+                                {{ __('admin.translation_list.meta.obsolete') }}: {{ number_format((int) $inventory->finding_obsolete_count) }}
                             </flux:badge>
                         </div>
                     </flux:callout.text>
@@ -161,7 +161,7 @@
                         <div class="flex flex-wrap gap-1">
                             <flux:badge size="sm">{{ __('translation-workbench.active.active') }}:
                                 {{ number_format($langValues->where('status', 'active')->count()) }}</flux:badge>
-                            <flux:badge size="sm">{{ __('Obsolete') }}:
+                            <flux:badge size="sm">{{ __('admin.translation_list.meta.obsolete') }}:
                                 {{ number_format($langValues->where('status', 'obsolete')->count()) }}</flux:badge>
                             <flux:badge size="sm">{{ __('translation-workbench.locales.locales') }}:
                                 {{ number_format($langValues->pluck('locale')->unique()->count()) }}</flux:badge>
@@ -182,7 +182,7 @@
                                 <flux:table.column>{{ __('Locale') }}</flux:table.column>
                                 <flux:table.column>{{ __('ui.state.status') }}</flux:table.column>
                                 <flux:table.column>{{ __('Value') }}</flux:table.column>
-                                <flux:table.column>{{ __('Updated') }}</flux:table.column>
+                                <flux:table.column>{{ __('ui.badge.updated') }}</flux:table.column>
                             </flux:table.columns>
                             <flux:table.rows>
                                 @forelse ($langValues as $langValue)

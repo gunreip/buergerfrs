@@ -33,7 +33,7 @@
                 {{ __('translation-workbench.namespace.namespace') }}
             </flux:table.column>
             <flux:table.column>
-                {{ __('Group') }}
+                {{ __('admin.translation_list.modal.group') }}
             </flux:table.column>
             <flux:table.column>
                 <span class="inline-flex items-center gap-1">

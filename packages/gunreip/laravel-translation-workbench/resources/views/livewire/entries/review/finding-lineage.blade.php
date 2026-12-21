@@ -33,7 +33,7 @@
                             <flux:button type="button" size="xs" variant="outline" icon="clock"
                                 wire:click="openFindingVersion({{ $version['id'] }})" wire:loading.attr="disabled" wire:target="openFindingVersion"
                                 :tooltip="__('Open read-only history for finding #:id', ['id' => $version['id']])">
-                                {{ __('History') }}
+                                {{ __('admin.translation_list.table.history') }}
                             </flux:button>
                         </flux:table.cell>
                     </flux:table.row>

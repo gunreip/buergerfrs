@@ -82,7 +82,7 @@
                             size="sm"
                             color="amber"
                         >
-                            {{ __('Obsolete') }}: {{ number_format((int) $mainRow['obsolete_finding_count']) }}
+                            {{ __('admin.translation_list.meta.obsolete') }}: {{ number_format((int) $mainRow['obsolete_finding_count']) }}
                         </flux:badge>
                         @if ((int) $mainRow['commented_out_finding_count'] > 0)
                             <flux:badge
@@ -143,7 +143,7 @@
                             size="sm"
                             color="rose"
                         >
-                            {{ __('Events') }}: {{ number_format((int) $mainRow['timeline_event_count']) }}
+                            {{ __('admin.translation_list.modal_history.events') }}: {{ number_format((int) $mainRow['timeline_event_count']) }}
                         </flux:badge>
                         <div class="flex flex-wrap gap-1">
                             @foreach ($mainEventSummary as $eventType => $eventCount)
@@ -206,7 +206,7 @@
                                 {{ $locale }}:
                                 {{ __('translation-workbench.active.active') }} {{ number_format($activeCount) }}
                                 @if ($obsoleteCount > 0)
-                                    · {{ __('Obsolete') }} {{ number_format($obsoleteCount) }}
+                                    · {{ __('admin.translation_list.meta.obsolete') }} {{ number_format($obsoleteCount) }}
                                 @endif
                                 @if ($deletedCount > 0)
                                     · {{ __('translation-workbench.deleted.deleted') }} {{ number_format($deletedCount) }}

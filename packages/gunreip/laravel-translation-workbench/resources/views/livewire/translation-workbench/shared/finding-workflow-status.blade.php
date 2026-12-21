@@ -13,7 +13,7 @@
     <flux:badge
         size="sm"
         color="sky"
-    >{{ __('Assigned') }}</flux:badge>
+    >{{ __('ui.states.assigned') }}</flux:badge>
 @else
     @foreach ($workflowGroups as $workflowGroup)
         @php

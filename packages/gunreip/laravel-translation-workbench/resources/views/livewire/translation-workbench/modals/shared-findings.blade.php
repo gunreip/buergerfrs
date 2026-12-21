@@ -1,14 +1,17 @@
 <flux:modal
-    data-workbench-notice-form="shared-findings"
     class="max-w-9/10 w-full"
     name="workbench-shared-findings"
+    data-workbench-notice-form="shared-findings"
     wire:model="sharedOpen"
 >
     <x-translation-workbench::ui.common.modal-loading
         :delay="false"
         :labels="[
             'sortSharedFindings' => __('Sorting matching findings …'),
-            ...array_fill_keys(['sharedPerPage', 'gotoPage', 'nextPage', 'previousPage', 'setPage'], __('Loading matching findings …')),
+            ...array_fill_keys(
+                ['sharedPerPage', 'gotoPage', 'nextPage', 'previousPage', 'setPage'],
+                __('Loading matching findings …'),
+            ),
             ...array_fill_keys(['toggleAllSharedSelection', 'sharedSelection'], __('Updating finding selection …')),
             'reviewSharedAssignment' => __('Preparing shared key assignment preview …'),
             'assignSharedReferenceKey' => __('Loading finding …'),
@@ -31,7 +34,7 @@
                 $canAddSharedFindings = !empty($sharedReference['key_id']) && $sharedRows->total() > $sharedCount;
             @endphp
             <flux:text>
-                {{ __('Active findings with exactly the same captured literal or the same assigned key, including the current finding. Select which findings should use the target key. Unselected findings keep their existing assignments.') }}
+                {{ __('Active findings with the same source text and call arguments or the same assigned key, including the current finding. Select which findings should use the target key. Unselected findings keep their existing assignments.') }}
             </flux:text>
             <flux:callout
                 color="sky"
@@ -53,17 +56,35 @@
                     icon="key"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <flux:callout.heading>
-                            {{ __('Shared target key') }} · #{{ $sharedReference['key_id'] }}
+                        <flux:callout.heading class="ga-2 flex flex-wrap items-center">
+                            {{ __('Shared target key') }}
+                            <flux:icon.dot />{{ __('Translation key:') }}
+                            <flux:callout.text>
+                                #{{ $sharedReference['key_id'] }}
+                            </flux:callout.text>
                         </flux:callout.heading>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <flux:badge :color="$countsMatch ? 'green' : 'amber'">
-                                {{ __('Shared candidates') }} · {{ $candidateCount }}
-                            </flux:badge>
+                        <div>
+                            <flux:tooltip>
+                                <flux:badge
+                                    inset="top bottom"
+                                    :color="$countsMatch ? 'green' : 'amber'"
+                                    icon="share-2"
+                                >
+                                    {{ __('Shared candidates') }} · {{ $candidateCount }}
+                                    <x-translation-workbench::ui.common.tooltip-content
+                                        :heading="__('Shared candidates')"
+                                        :text="__(
+                                            'Number of active findings that are candidates for this shared key, across all pages.',
+                                        )"
+                                    />
+                                </flux:badge>
+                            </flux:tooltip>
                             <flux:tooltip>
                                 <flux:badge
                                     tabindex="0"
+                                    inset="top bottom"
                                     :color="$countsMatch ? 'green' : 'red'"
+                                    icon="language"
                                 >
                                     {{ __('Shared translations') }} · {{ $sharedCount }}
                                 </flux:badge>
@@ -81,9 +102,11 @@
                             {{ !empty($sharedReference['namespace']) ? $sharedReference['namespace'] . '::' : '' }}{{ $sharedReference['full_name'] ?? '' }}
                         </flux:callout.text>
                     </flux:callout>
-                    <flux:callout.text>
-                        {{ __('This is the saved key assignment of the current finding. Save a different key assignment in the editor first if needed.') }}
-                    </flux:callout.text>
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+                        <flux:callout.text>
+                            {{ __('This is the saved key assignment of the current finding. Save a different key assignment in the editor first if needed.') }}
+                        </flux:callout.text>
+                    </div>
                 </flux:callout>
             @else
                 <flux:callout
@@ -96,12 +119,11 @@
                                 size="sm"
                                 icon="key"
                                 wire:click="assignSharedReferenceKey"
-                            >{{ __('Assign a translation key') }}</flux:button>
+                            >{{ __('translation-workbench.translation.assign_a_translation_key') }}</flux:button>
                         </x-slot>
                     @endif
                 </flux:callout>
             @endif
-
 
             <flux:callout color="amber">
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -131,7 +153,7 @@
                 </div>
                 {{-- Table of shared findings: --}}
                 <flux:checkbox.group>
-                    <flux:table container:class="max-h-120 overflow-x-auto app-table-scrollbar">
+                    <flux:table container:class="max-h-96 overflow-x-auto app-table-scrollbar">
                         {{-- Table Header --}}
                         <flux:table.columns
                             class="app-table-header-rounded"
@@ -286,7 +308,9 @@
                                                     wire:model.live="sharedSelection"
                                                     :value="(string) $match['id']"
                                                     :disabled="!in_array((string) $match['id'], $selectableSharedIds, true)"
-                                                    :aria-label="__('translation-workbench.finding.select_finding_id', ['id' => $match['id']])"
+                                                    :aria-label="__('translation-workbench.finding.select_finding_id', ['id' =>
+                                                        $match['id']
+                                                    ])"
                                                 />
                                             @endif
                                         </div>
@@ -302,6 +326,7 @@
                                                     <flux:badge
                                                         size="sm"
                                                         color="sky"
+                                                        icon="search-check"
                                                     >{{ __('Current finding') }}</flux:badge>
                                                 @endif
                                                 @if ($match['key_id'] == ($sharedReference['key_id'] ?? null))
@@ -309,6 +334,7 @@
                                                         class="mb-1"
                                                         color="green"
                                                         size="sm"
+                                                        icon="key"
                                                     >
                                                         {{ __('Same assigned key') }}
                                                     </flux:badge>
@@ -317,6 +343,7 @@
                                                             tabindex="0"
                                                             color="green"
                                                             size="sm"
+                                                            icon="circle-dashed-check"
                                                         >
                                                             {{ __('Assignment reason') }}
                                                         </flux:badge>
@@ -332,6 +359,7 @@
                                                     <flux:badge
                                                         size="sm"
                                                         color="fuchsia"
+                                                        icon="message-square-diff"
                                                     >
                                                         {{ __('Different assigned key') }}
                                                     </flux:badge>
@@ -341,6 +369,7 @@
                                             <flux:badge
                                                 color="amber"
                                                 size="sm"
+                                                icon="circle-alert"
                                             >{{ __('translation-workbench.assigned.not_assigned') }}</flux:badge>
                                         @endif
                                     </flux:table.cell>
@@ -360,7 +389,8 @@
 
                 <flux:callout.heading class="flex items-center justify-end">
                     {{ __('Matching findings:') }} <flux:callout.text>
-                        {{ __('translation-workbench.blade-var-only.count', ['count' => $sharedRows->total()]) }}</flux:callout.text>
+                        {{ __('translation-workbench.blade-var-only.count', ['count' => $sharedRows->total()]) }}
+                    </flux:callout.text>
                     @if (($sharedReference['status'] ?? null) === 'active' && !empty($sharedReference['key_id']))
                         <flux:icon.dot />{{ __('Already assigned:') }} <flux:callout.text>
                             {{ __(':count (#:id)', ['count' => $sharedCount, 'id' => $sharedFinding]) }}
@@ -379,9 +409,34 @@
             @if (($sharedReference['status'] ?? null) === 'active' && !empty($sharedReference['key_id']))
                 <flux:callout
                     color="green"
-                    heading="{{ __('Shared / UI candidates assignment reason') }}"
+                    {{-- heading="{{ __('Shared / UI candidates assignment reason') }}" --}}
                     icon="pencil-line"
                 >
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <flux:callout.heading>
+                                {{ __('Shared / UI candidates assignment reason') }}
+                            </flux:callout.heading>
+                        </div>
+                        @unless ($canAddSharedFindings)
+                            <flux:tooltip>
+                                <flux:badge
+                                    tabindex="0"
+                                    color="green"
+                                    size="sm"
+                                    icon="equal-approximately"
+                                >
+                                    {{ __('translation-workbench.assigned.already_assigned') }}
+                                </flux:badge>
+                                <x-translation-workbench::ui.common.tooltip-content
+                                    :heading="__('translation-workbench.assigned.already_assigned')"
+                                    :text="__(
+                                        'All listed findings already use this key. No new assignment reason is needed. Saved reasons can be inspected beside each assigned finding.',
+                                    )"
+                                />
+                            </flux:tooltip>
+                        @endunless
+                    </div>
                     <div class="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
                         <flux:field class="min-w-0">
                             <flux:label class="shrink-0">
@@ -389,24 +444,6 @@
                                     {{ __('Reason for assignment') }}
                                 </flux:callout.heading>
                             </flux:label>
-                            @unless ($canAddSharedFindings)
-                                <flux:tooltip>
-                                    <flux:badge
-                                        tabindex="0"
-                                        color="green"
-                                        size="sm"
-                                    >
-                                        {{ __('translation-workbench.assigned.already_assigned') }}
-                                    </flux:badge>
-                                    <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('translation-workbench.assigned.already_assigned')"
-                                        :text="__(
-                                            'All listed findings already use this key. No new assignment reason is needed. Saved reasons can be inspected beside each assigned finding.',
-                                        )"
-                                    />
-                                </flux:tooltip>
-                            @endunless
-
                             <flux:select
                                 variant="listbox"
                                 searchable
@@ -432,7 +469,6 @@
                         <flux:button.group class="justify-self-end">
                             <flux:button
                                 icon="check"
-                                {{-- size="sm" --}}
                                 variant="filled"
                                 color="green"
                                 wire:click="reviewSharedAssignment"
@@ -443,7 +479,6 @@
                                 wire:target="sharedReason, sharedSelection, reviewSharedAssignment"
                             />
                             <flux:button
-                                {{-- size="sm" --}}
                                 variant="filled"
                                 color="green"
                                 wire:click="reviewSharedAssignment"
@@ -457,6 +492,9 @@
                             </flux:button>
                         </flux:button.group>
                     </div>
+                    <flux:callout.text>
+                        {{ __('This is the reason for the assignment.') }}
+                    </flux:callout.text>
                 </flux:callout>
             @endif
         </div>

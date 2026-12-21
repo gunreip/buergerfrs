@@ -383,7 +383,7 @@
             class="min-w-0"
             color="emerald"
         >
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
                 {{ __('Outer bridge-length=4rem and inner bridge-length=12rem create the crossings. Each inner action uses bridgeOutLength=16rem so the crossing lies on the outgoing bridge, outside its text. Four explicit lineJumps target outer.case.published.entry. CASE published reserves 32rem for the inner SWITCH and return. All values are editable in the example source.') }}
             </flux:callout.text>

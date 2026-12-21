@@ -360,7 +360,7 @@
             class="min-w-0"
             color="emerald"
         >
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
                 {{ __('The outer SWITCH, both inner SWITCH components and their two returns are authored separately. actionLabel.return = false removes the direct outer return stem, so no route bypasses the nested block. The outer SWITCH explicitly uses bridge-length = 8rem to keep the right-facing inner SWITCH on the left of the outer selection rail. CASE published explicitly reserves 22rem and DEFAULT 29rem for the preceding inner SWITCH and its return.') }}
             </flux:callout.text>

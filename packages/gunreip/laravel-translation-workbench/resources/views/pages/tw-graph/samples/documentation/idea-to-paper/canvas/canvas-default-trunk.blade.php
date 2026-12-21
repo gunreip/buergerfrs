@@ -258,7 +258,7 @@
         color="emerald"
     >
         <flux:callout.heading icon="square-dashed-text">
-            {{ __('Preview') }}
+            {{ __('ui.labels.preview') }}
         </flux:callout.heading>
         {{-- canvas-preview-tools:start --}}
         <x-translation-workbench::ui.tw-graph.preview-tools

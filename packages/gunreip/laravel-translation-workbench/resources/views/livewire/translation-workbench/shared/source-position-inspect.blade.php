@@ -4,6 +4,7 @@
             <flux:button
                 size="sm"
                 variant="outline"
+                color="sky"
                 square
                 wire:click="inspectSourcePositionOccupant({{ $occupant['id'] }})"
             >
@@ -12,6 +13,7 @@
             <flux:button
                 size="sm"
                 variant="outline"
+                color="sky"
                 wire:click="inspectSourcePositionOccupant({{ $occupant['id'] }})"
             >
                 {{ __('Inspect finding #:id at :position', ['id' => $occupant['id'], 'position' => $coordinate]) }}

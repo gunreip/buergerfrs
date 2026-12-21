@@ -21,7 +21,7 @@
             wire:key="submit-drafts-{{ $selected }}-{{ $context['sourceRevision'] ?? 0 }}-{{ $context['revision']['id'] ?? 0 }}"
         >
             <flux:button
-                variant="filled"
+                variant="outline"
                 color="sky"
                 size="sm"
                 icon="paper-airplane"
@@ -31,7 +31,7 @@
                 wire:loading.attr="disabled"
             />
             <flux:button
-                variant="filled"
+                variant="outline"
                 color="sky"
                 size="sm"
                 wire:click="submitForReview"
@@ -45,6 +45,8 @@
     </div>
     <x-translation-workbench::ui.common.tooltip-content
         :heading="__('Submit saved drafts for review')"
-        :text="__('Submit saved source, main-language and selected variant drafts for review. Save all changes first and complete the selected languages. This does not approve or publish them.')"
+        :text="__(
+            'Submit saved source, main-language and selected variant drafts for review. Save all changes first and complete the selected languages. This does not approve or publish them.',
+        )"
     />
 </flux:tooltip>

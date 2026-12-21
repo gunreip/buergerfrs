@@ -138,7 +138,7 @@
                                                 />
                                                 <flux:callout.text>
                                                     {{ __('Decided by') }}
-                                                    {{ $actor['name'] ?? '' ?: ($actor['email'] ?? '' ?: __('User')) }}
+                                                    {{ $actor['name'] ?? '' ?: ($actor['email'] ?? '' ?: __('admin.user_list.meta.user')) }}
                                                     #{{ $decision['actor_id'] }}
                                                 </flux:callout.text>
                                                 <span aria-hidden="true">·</span>

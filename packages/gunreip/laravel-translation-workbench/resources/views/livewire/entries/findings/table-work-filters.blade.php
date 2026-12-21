@@ -14,9 +14,9 @@
             {{-- Search Filter --}}
             <flux:label>
                 <span class="inline-flex items-center gap-1">
-                    <span>{{ __('Search') }}</span>
+                    <span>{{ __('ui.actions.search') }}</span>
                     <x-ui.tooltip.simple
-                        :header="__('Search')"
+                        :header="__('ui.actions.search')"
                         :text="__(
                             'Searches visible text context such as source path, scanned literal, suggested keys and translation keys. IDs are filtered with dedicated ID filters where available.',
                         )"
@@ -271,7 +271,7 @@
         {{-- Group Filter --}}
         <flux:label>
             <span class="inline-flex items-center gap-1">
-                <span>{{ __('Group') }}</span>
+                <span>{{ __('admin.translation_list.modal.group') }}</span>
                 <x-ui.tooltip.simple
                     :header="__('Translation group')"
                     :text="__(
@@ -648,7 +648,7 @@
     </flux:field>
 
     <flux:field class="col-span-1">
-        <flux:label>{{ __('Obsolete') }}</flux:label>
+        <flux:label>{{ __('admin.translation_list.meta.obsolete') }}</flux:label>
         <flux:toggle
             class="w-full cursor-pointer"
             wire:model.live="showObsoleteFindings"

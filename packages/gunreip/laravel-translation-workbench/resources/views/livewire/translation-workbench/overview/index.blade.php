@@ -13,6 +13,7 @@
                         <flux:badge
                             color="amber"
                             size="sm"
+                            icon="scan-text"
                         >
                             {{ __('translation-workbench.buttons.new_scan_required') }}
                         </flux:badge>
@@ -21,8 +22,10 @@
                         <flux:badge
                             color="amber"
                             size="sm"
+                            icon="list-clock"
                         >
-                            {{ __('translation-workbench.source.source_review_pending') }} · {{ number_format($reviewFindings) }}
+                            {{ __('translation-workbench.source.source_review_pending') }} ·
+                            {{ number_format($reviewFindings) }}
                         </flux:badge>
                     @endif
                     @if ($scanRequirement['last_scan_at'] ?? null)
@@ -57,29 +60,41 @@
             :text="__('The last saved scan flagged these findings for manual review. Open source issues to compare the affected occurrences.')"
         >
             <x-slot name="actions">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        square
-                        wire:click="$set('tab', 'source-issues')"
-                    >
-                        <flux:icon.message-square-diff class="size-5" />
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        wire:click="$set('tab', 'source-issues')"
-                    >
-                        {{ __('translation-workbench.tabs.source_issues') }}
-                    </flux:button>
-                </flux:button.group>
+                <flux:tooltip>
+                    <flux:button.group>
+                        <flux:button
+                            size="sm"
+                            variant="outline"
+                            color="red"
+                            square
+                            wire:click="$set('tab', 'source-issues')"
+                        >
+                            <flux:icon.message-square-diff class="size-5" />
+                        </flux:button>
+                        <flux:button
+                            size="sm"
+                            variant="outline"
+                            color="red"
+                            wire:click="$set('tab', 'source-issues')"
+                        >
+                            {{ __('translation-workbench.tabs.source_issues') }}
+                        </flux:button>
+                    </flux:button.group>
+                    <x-translation-workbench::ui.common.tooltip-content
+                        :heading="__('translation-workbench.source.source_review_pending')"
+                        :text="__(
+                            'The last saved scan flagged these findings for manual review. Open source issues to compare the affected occurrences.',
+                        )"
+                    />
+                </flux:tooltip>
             </x-slot>
         </flux:callout>
     @endif
 
     @if ($scanRequirement['required'] && !$automaticWorkflowFollowUpRunning)
         <flux:callout
-            data-workbench-scan-required
             class="mt-3"
+            data-workbench-scan-required
             inline
             color="amber"
             icon="radar"
@@ -99,7 +114,7 @@
                             <flux:button
                                 size="sm"
                                 color="amber"
-                                variant="filled"
+                                variant="outline"
                                 square
                             >
                                 <flux:icon.information-circle class="size-5" />
@@ -107,7 +122,7 @@
                             <flux:button
                                 size="sm"
                                 color="amber"
-                                variant="filled"
+                                variant="outline"
                             >
                                 {{ __('translation-workbench.findings.affected_findings') }}
                             </flux:button>
@@ -129,7 +144,7 @@
                     <flux:tooltip>
                         <flux:button.group>
                             <flux:button
-                                variant="filled"
+                                variant="outline"
                                 square
                                 color="red"
                                 size="sm"
@@ -140,7 +155,7 @@
                                 <flux:icon.arrow-path class="size-5" />
                             </flux:button>
                             <flux:button
-                                variant="filled"
+                                variant="outline"
                                 color="red"
                                 size="sm"
                                 wire:click="refreshScanRequirement"

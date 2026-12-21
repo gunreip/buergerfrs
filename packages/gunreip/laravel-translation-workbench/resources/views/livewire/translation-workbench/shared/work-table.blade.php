@@ -114,7 +114,9 @@
                     </div>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.workflow.automatic_workflow')"
-                        :text="__('translation-workbench.literal.select_or_clear_all_eligible_entries_on_this_page_for_the_automatic_workflow')"
+                        :text="__(
+                            'translation-workbench.literal.select_or_clear_all_eligible_entries_on_this_page_for_the_automatic_workflow',
+                        )"
                     />
                 </flux:tooltip>
             </flux:table.column>
@@ -171,12 +173,12 @@
                         @if ($work['finding_id'])
                             @if (($linkWorkFindings ?? false) && $work['finding_count'] > 0)
                                 <flux:badge
-                                    as="button"
+                                    class="cursor-pointer"
                                     type="button"
+                                    as="button"
                                     size="sm"
                                     color="sky"
                                     icon="eye"
-                                    class="cursor-pointer"
                                     wire:click="openFindingInList({{ (int) $work['finding_id'] }})"
                                 >
                                     {{ __('View finding #:id', ['id' => $work['finding_id']]) }}
@@ -289,7 +291,7 @@
                         <flux:button.group>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="green"
                                 square
                                 wire:click="resumeWork({{ $work['key_id'] }})"
@@ -301,7 +303,7 @@
                             </flux:button>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="green"
                                 wire:click="resumeWork({{ $work['key_id'] }})"
                                 wire:loading.attr="disabled"

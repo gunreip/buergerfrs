@@ -32,7 +32,7 @@
                         size="sm"
                         color="{{ $suspicious > 0 ? 'red' : 'green' }}"
                     >
-                        {{ $suspicious > 0 ? __('Needs review') : __('Clear') }}
+                        {{ $suspicious > 0 ? __('Needs review') : __('ui.button.clear.clear') }}
                     </flux:badge>
                 </span>
             </flux:callout.heading>
@@ -57,7 +57,7 @@
         </flux:callout>
 
         <div class="grid grid-cols-1 gap-3 xl:grid-cols-4">
-            @foreach ([['title' => __('Keyed findings scanned'), 'count' => $summary['keyed_findings_scanned'] ?? 0, 'color' => 'sky', 'icon' => 'scan-search'], ['title' => __('Open suspicious'), 'count' => $suspicious, 'color' => $suspicious > 0 ? 'red' : 'green', 'icon' => $suspicious > 0 ? 'octagon-alert' : 'circle-check'], ['title' => __('Reviewed'), 'count' => $summary['reviewed'] ?? 0, 'color' => ($summary['reviewed'] ?? 0) > 0 ? 'green' : 'zinc', 'icon' => 'clipboard-check'], ['title' => __('Since'), 'count' => $summary['since_at'] ?? __('translation-workbench.all.all'), 'color' => 'zinc', 'icon' => 'calendar-clock']] as $callout)
+            @foreach ([['title' => __('Keyed findings scanned'), 'count' => $summary['keyed_findings_scanned'] ?? 0, 'color' => 'sky', 'icon' => 'scan-search'], ['title' => __('Open suspicious'), 'count' => $suspicious, 'color' => $suspicious > 0 ? 'red' : 'green', 'icon' => $suspicious > 0 ? 'octagon-alert' : 'circle-check'], ['title' => __('admin.translation_list.modal_edit.reviewed'), 'count' => $summary['reviewed'] ?? 0, 'color' => ($summary['reviewed'] ?? 0) > 0 ? 'green' : 'zinc', 'icon' => 'clipboard-check'], ['title' => __('translation-workbench.since.since'), 'count' => $summary['since_at'] ?? __('translation-workbench.all.all'), 'color' => 'zinc', 'icon' => 'calendar-clock']] as $callout)
                 {{-- Callout Summary Item --}}
                 <flux:callout
                     color="{{ $callout['color'] }}"
@@ -106,7 +106,7 @@
                                         />
                                     </flux:callout.text>
                                 @else
-                                    <span class="text-sky-500">{{ __('NULL') }}</span>
+                                    <span class="text-sky-500">{{ __('ui.null.null') }}</span>
                                 @endif
                             </div>
                         @endforeach
@@ -134,7 +134,7 @@
                         <flux:table.column class="w-[24rem]">{{ __('translation-workbench.source.source') }}</flux:table.column>
                         <flux:table.column class="w-[18rem]">{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                         <flux:table.column class="w-[18rem]">{{ __('translation-workbench.key.suggested_key') }}</flux:table.column>
-                        <flux:table.column class="w-[18rem]">{{ __('Context') }}</flux:table.column>
+                        <flux:table.column class="w-[18rem]">{{ __('admin.translation_list.modal_history.context') }}</flux:table.column>
                         <flux:table.column class="w-32 text-right">{{ __('translation-workbench.action.actions') }}</flux:table.column>
                     </flux:table.columns>
                     <flux:table.rows>
@@ -259,7 +259,7 @@
                                                         size="sm"
                                                         color="sky"
                                                     >
-                                                        {{ __('Line') }}: {{ $row['source_line'] }}
+                                                        {{ __('admin.translation_list.modal.line') }}: {{ $row['source_line'] }}
                                                     </flux:badge>
                                                 </span>
                                             @endif
@@ -315,14 +315,14 @@
                                                 size="sm"
                                                 color="{{ ((int) ($row['active_usage_count'] ?? 0)) > 1 ? 'green' : 'amber' }}"
                                             >
-                                                {{ __('Usage') }}:
+                                                {{ __('admin.translation_list.modal.usage') }}:
                                                 {{ number_format((int) ($row['active_usage_count'] ?? 0)) }}
                                             </flux:badge>
                                             <flux:badge
                                                 size="sm"
                                                 color="{{ ((int) ($row['reviewed_usage_count'] ?? 0)) > 0 ? 'green' : 'zinc' }}"
                                             >
-                                                {{ __('Reviewed') }}:
+                                                {{ __('admin.translation_list.modal_edit.reviewed') }}:
                                                 {{ number_format((int) ($row['reviewed_usage_count'] ?? 0)) }}
                                             </flux:badge>
                                             <flux:badge

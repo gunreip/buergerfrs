@@ -31,7 +31,7 @@
             <flux:callout
                 color="green"
                 icon="file-plus-corner"
-                heading="{{ __('Source path') }}"
+                heading="{{ __('translation-workbench.source.source_path') }}"
             >
                 <flux:callout.text class="break-all">
                     <code>{{ $selectedCase['source_path'] }}:{{ $selectedCase['source_line'] }}</code>
@@ -76,7 +76,7 @@
                         </flux:callout.text>
                         @if (isset($decisions[$selected]))
                             <flux:callout.text>{{ __('Last decision') }}: {{ $decisions[$selected]['occurred_at'] }} ·
-                                {{ __('User ID') }} {{ $decisions[$selected]['actor_id'] }}</flux:callout.text>
+                                {{ __('ui.user.user-id') }} {{ $decisions[$selected]['actor_id'] }}</flux:callout.text>
                         @endif
                     </flux:field>
                 </flux:callout>
@@ -108,7 +108,7 @@
                         variant="primary"
                         wire:click="save"
                         :disabled="$sourceChanged"
-                    >{{ __('Save decision') }}</flux:button>
+                    >{{ __('ui.button.save.save_decision') }}</flux:button>
                 </flux:button.group>
             </div>
         @endif

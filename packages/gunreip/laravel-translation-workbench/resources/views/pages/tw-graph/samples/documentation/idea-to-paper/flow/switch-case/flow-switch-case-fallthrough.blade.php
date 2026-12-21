@@ -394,7 +394,7 @@
             class="min-w-0"
             color="emerald"
         >
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
                 {{ __('cases[].fallThrough = true connects the action output to the next action entry, after its CASE selection point. It does not test the next CASE again. The example explicitly sets arc-radius=2.75rem, bridge-length=4.75rem, actionLabel.bridgeOutLength=2rem, fallThroughJoinLength=2.75rem and the following stemLength=14rem. These values can be edited independently; fallThrough does not override them. A normal break skips all remaining actions.') }}
             </flux:callout.text>

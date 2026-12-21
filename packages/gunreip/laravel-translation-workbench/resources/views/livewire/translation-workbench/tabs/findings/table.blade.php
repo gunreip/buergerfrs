@@ -1,8 +1,24 @@
 <div class="flex flex-wrap justify-end gap-2">
     @if ($status === 'shared_candidates')
-        <flux:button size="sm" icon="link" wire:click="openLinkedCandidates">
-            {{ __('Automatic workflow shared candidates') }}
-        </flux:button>
+        <flux:button.group>
+            <flux:button
+                size="sm"
+                variant="outline"
+                color="sky"
+                square
+                wire:click="openLinkedCandidates"
+            >
+                <flux:icon.link class="size-5" />
+            </flux:button>
+            <flux:button
+                size="sm"
+                variant="outline"
+                color="sky"
+                wire:click="openLinkedCandidates"
+            >
+                {{ __('translation-workbench.candidates.automatic_workflow_shared_candidates') }}
+            </flux:button>
+        </flux:button.group>
     @endif
     @include('translation-workbench::livewire.translation-workbench.shared.scan-actions')
 </div>
@@ -364,7 +380,9 @@
                                             ? __(
                                                 'A nested replacement updated the recorded expression of this enclosing call.',
                                             )
-                                            : __('translation-workbench.finding.the_successor_finding_replaces_this_archived_finding');
+                                            : __(
+                                                'translation-workbench.finding.the_successor_finding_replaces_this_archived_finding',
+                                            );
                                 @endphp
                                 <flux:tooltip toggleable>
                                     <flux:badge
@@ -509,7 +527,7 @@
                 {{-- Table Row Column Empty --}}
                 <flux:table.cell colspan="8">
                     <flux:callout.text>
-                        {{ __('No findings match these filters.') }}
+                        {{ __('translation-workbench.findings.no_findings_match_these_filters') }}
                     </flux:callout.text>
                 </flux:table.cell>
             </flux:table.row>

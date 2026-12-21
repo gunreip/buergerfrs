@@ -3,7 +3,7 @@
 <flux:table container:class="app-table-scrollbar">
     <flux:table.columns class="app-table-header-rounded">
         <flux:table.column>{{ __('Locale') }}</flux:table.column>
-        <flux:table.column>{{ __('Role') }}</flux:table.column>
+        <flux:table.column>{{ __('ui.labels.role') }}</flux:table.column>
         <flux:table.column>{{ __('Main') }}</flux:table.column>
         <flux:table.column>{{ __('Parent') }}</flux:table.column>
         <flux:table.column align="end">{{ __('ui.values.values') }}</flux:table.column>

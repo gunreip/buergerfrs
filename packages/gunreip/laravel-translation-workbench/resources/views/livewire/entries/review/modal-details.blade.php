@@ -72,7 +72,7 @@
                         size="sm"
                         variant="subtle"
                     >
-                        {{ __('Line') }} {{ $reviewFinding->source_line ?? 1 }}
+                        {{ __('admin.translation_list.modal.line') }} {{ $reviewFinding->source_line ?? 1 }}
                     </flux:badge>
                     @if ($reviewFinding->function_name)
                         <flux:badge
@@ -308,10 +308,10 @@
                     <div class="space-y-1">
                         <flux:callout.heading>
                             <span class="text-xs uppercase">
-                                {{ __('Group') }}
+                                {{ __('admin.translation_list.modal.group') }}
                             </span>
                             <x-ui.tooltip.simple
-                                :header="__('Group')"
+                                :header="__('admin.translation_list.modal.group')"
                                 :text="__('The group derived from the scanner and linked workbench key.')"
                             />
                         </flux:callout.heading>

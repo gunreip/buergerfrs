@@ -1,8 +1,15 @@
 # Arbeitsstand
 
+## Sammelabschluss vom 21. Dezember 2026
+
+- BuergerFRS 0.6.1, Translation Workbench 0.24.2 und TW-Graph 0.4.5 enthalten die Korrekturen an den übersetzten Oberflächen. Die lokalen Playwright-Werkzeuge erhalten keine eigene Produktversion.
+- Der globale Inspector-Schalter protokolliert Änderungen über `admin.settings.translation_inspector_mode.changed`. Der Eintrag enthält den bisherigen und den neuen Schaltzustand. Die persönliche Aktivierung bleibt sitzungsbezogen.
+- Die TW-Graph-Übersicht gibt die Layoutdaten nach dem letzten Teilgraphen frei. Der Speichertest prüft weiterhin die vollständige Übersicht mit 128 MiB einschließlich der simulierten Anfragelast.
+
 ## Playwright im lokalen Administrationsmenü
 
 - Im Report zeigt „Test run history“ die letzten 20 archivierten Läufe ohne Pagination. „Test results“ bleibt auf Testfälle des geöffneten Laufs beschränkt. Der Vergleich erscheint ab zwei Läufen mit Bildern und bietet nur gemeinsame Bildnamen an.
+- Die Run-ID in „Test results“ entspricht der ausgewählten Zeile. „Open report“ führt für andere Läufe direkt zu den Ergebnissen. Im Vergleich sperrt jede Auswahl denselben Lauf auf der Gegenseite.
 - Der Playwright-Reporter archiviert nach dem HTML-Reporter unter `storage/app/private/playwright-outputs/runs/`. Die Run-ID ist der Startzeitpunkt in Millisekunden. Historische Galerien verwenden die tatsächlichen PNG-Anhänge des letzten Versuchs je Test, auch bei Fehlern. Läufe ohne Bilder haben keinen Galerie-Link.
 
 - Der Menüpunkt Report zeigt den letzten Lauf mit Flux. Die Übersicht liegt in `resources/views/livewire/admin/playwright-report.blade.php`, die Detailansichten im gleichnamigen Unterordner. Der Reader liest das eingebettete ZIP aus dem HTML-Report. Der Originalreport bleibt unter `/admin/playwright/report/original.html` verfügbar. Ältere Läufe ohne Browserangabe zeigen diese als nicht erfasst an.

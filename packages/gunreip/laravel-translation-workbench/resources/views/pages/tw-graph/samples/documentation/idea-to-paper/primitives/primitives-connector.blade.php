@@ -257,7 +257,7 @@
             color="emerald"
         >
             <flux:callout.heading icon="eye">
-                {{ __('Preview') }}
+                {{ __('ui.labels.preview') }}
             </flux:callout.heading>
             <x-translation-workbench::ui.tw-graph.preview-tools
                 :dev="$dev ?? true"

@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/keys/group.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Group') }}</flux:label>
+    <flux:label>{{ __('admin.translation_list.modal.group') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.component />

@@ -122,7 +122,7 @@
                         @endif
                     </flux:callout>
                 </div>
-                <div class="flex justify-end"><flux:modal.close><flux:button type="button" variant="outline">{{ __('Close') }}</flux:button></flux:modal.close></div>
+                <div class="flex justify-end"><flux:modal.close><flux:button type="button" variant="outline">{{ __('ui.button.close.close') }}</flux:button></flux:modal.close></div>
             </div>
         @endif
     </flux:modal>

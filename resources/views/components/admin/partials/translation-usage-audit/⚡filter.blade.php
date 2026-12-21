@@ -153,7 +153,7 @@
                         variant="subtle"
                         color="zinc"
                     >
-                        {{ __('Total') }} {{ $auditTypeTotal }}
+                        {{ __('ui.badge.total') }} {{ $auditTypeTotal }}
                     </flux:badge>
                 </div>
 

@@ -18,7 +18,7 @@
                     class="shrink-0"
                     size="lg"
                 />
-                {{ __('Create a translation reason') }}
+                {{ __('translation-workbench.translation.create_a_translation_reason') }}
             </flux:heading>
             <x-translation-workbench::ui.common.input-language-selector
                 class="shrink-0"

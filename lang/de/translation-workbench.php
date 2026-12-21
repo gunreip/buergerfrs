@@ -232,6 +232,7 @@ return [
         'archive_selected_findings' => 'Ausgewählte Ergebnisse archivieren',
         'findings_to_link' => 'Fundstellen verknüpfen',
         'reason_for_additional_findings' => 'Grund für die zusätzlichen Fundstellen',
+        'no_findings_match_these_filters' => 'Es wurden keine Ergebnisse gefunden, die diesen Filtern entsprechen.',
     ],
     'header' => [],
     'history' => [
@@ -252,6 +253,9 @@ return [
         'shared_key' => 'Gemeinsamer Schlüssel',
         'shared_key_assignment_could_not_be_confirmed' => 'Die Zuweisung des gemeinsamen Schlüssels konnte nicht bestätigt werden',
         'suggested_key' => 'Vorgeschlagene Schlüssel',
+        'original' => [
+            'key_id' => 'Key ID',
+        ],
     ],
     'language' => [
         'choose_a_valid_input_language' => 'Wählen Sie eine gültige Eingabesprache aus.',
@@ -457,6 +461,7 @@ return [
         'automatic_follow_up_saved' => 'Die Ergebnisse des Abschlussscans wurden gespeichert.',
         'last_saved_regular_scan' => 'Zuletzt gespeicherter regelmäßiger Scan',
         'scan_results' => 'Scan-Ergebnisse',
+        'open_last_scan' => 'Letzten Scan öffnen',
     ],
     'segment' => [
         'copy_last_segment' => 'Letztes Segment kopieren',
@@ -505,6 +510,7 @@ return [
         'source_unavailable' => 'Quelle nicht verfügbar',
         'selected_source_replacements_completed' => 'Ausgewählte Quelltextersetzungen abgeschlossen',
         'selected_source_replacements_prepared' => 'Ausgewählte Quelltextersetzungen vorbereit',
+        'source_code_replacement' => 'Ersetzung des Quellcodes',
     ],
     'sources' => [
         'classify_dynamic_value_sources' => 'Dynamische Wertquellen klassifizieren',
@@ -628,6 +634,9 @@ return [
         'strang_trunk' => 'Übersetzungsschlüssel-Hauptstrang',
         'the_draft_tab_preserves_the_original_thought_sketch_the_result_tab_uses_a_separate_co' => 'Auf der Registerkarte „Entwurf“ bleibt die ursprüngliche Gedankenskizze erhalten. Die Registerkarte „Ergebnis“ verwendet eine separate Kopie, die zum endgültigen Diagramm angepasst werden kann, ohne den Entwurf zu verändern. Auf der Registerkarte „Ablaufdiagramm“ werden die oben vorgestellten Ablaufkomponenten zusammengestellt.',
         'thought_draft' => 'Gedankenentwurf',
+        'layout' => [
+            'layout' => 'Layout',
+        ],
     ],
     'tw-graph-diagnostics' => [
         'summary' => [
@@ -719,5 +728,23 @@ return [
     ],
     'revoked' => [
         'revoked' => 'Widerrufen',
+    ],
+    'values' => [
+        'dynamic_values' => 'Dynamische Werte',
+    ],
+    'system' => [
+        'system_locales' => 'System-Lokalisierungen',
+    ],
+    'open' => [
+        'open_in_vs_code' => 'In VS Code öffnen',
+    ],
+    'working' => [
+        'working_revision' => 'Arbeitsfassung',
+    ],
+    'candidates' => [
+        'automatic_workflow_shared_candidates' => 'Automatischer Workflow für gemeinsame Kandidaten',
+    ],
+    'since' => [
+        'since' => 'Seit',
     ],
 ];

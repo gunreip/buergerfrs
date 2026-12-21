@@ -669,7 +669,7 @@
                                                                             size="sm"
                                                                             color="zinc"
                                                                         >
-                                                                            {{ __('Line') }}
+                                                                            {{ __('admin.translation_list.modal.line') }}
                                                                             {{ $source['source_line'] ?: '—' }}
                                                                         </flux:badge>
                                                                     </x-ui.tooltip.simple>

@@ -157,7 +157,7 @@
                                                                                         <flux:table.cell
                                                                                             class="whitespace-normal break-all"
                                                                                         >
-                                                                                            {{ __('Line') }}
+                                                                                            {{ __('admin.translation_list.modal.line') }}
                                                                                             {{ $entry['line'] }}
                                                                                             @if ($entry['key_dependency'] ?? null)
                                                                                                 <code

@@ -341,7 +341,7 @@
             class="min-w-0"
             color="emerald"
         >
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
                 {{ __('CASE draft and CASE review connect directly from their dots via short bridges to the compact fusion before the shared action. Fusion arcs start at half the case arc radius; short positive compensators enlarge the arcs into a direct connection; the output lies halfway between the outermost lanes. Case labels explain selection; actions remain inside their bridges. break marks an exit, not an additional action.') }}
             </flux:callout.text>

@@ -31,7 +31,7 @@
                                     color="green"
                                 >
                                     {{ __('ui.state.state') }}:
-                                    {{ __('Dynamic values') }}
+                                    {{ __('translation-workbench.values.dynamic_values') }}
                                 </flux:badge>
                             </x-ui.tooltip.simple>
                         @elseif ($isDynamicFinding)
@@ -147,7 +147,7 @@
                                     size="sm"
                                     color="red"
                                 >
-                                    {{ __('Saved to Langfile') }}: {{ __('No') }}
+                                    {{ __('Saved to Langfile') }}: {{ __('ui.states.no') }}
                                 </flux:badge>
                             </x-ui.tooltip.simple>
                         @endif

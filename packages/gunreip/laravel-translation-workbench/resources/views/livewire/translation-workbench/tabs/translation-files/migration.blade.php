@@ -28,13 +28,13 @@
                     <flux:callout
                         color="green"
                         icon="file-text-sparkles"
-                        heading="{{ __('Overview') }}"
+                        heading="{{ __('ui.title.overview') }}"
                     >
                         <x-translation-workbench::ui.common.details label-width="max-content">
                             <x-translation-workbench::ui.common.details.item :label="__('Translation keys in this file')">
                                 <x-ui.number :value="$migration['error'] === null ? $migration['total_keys'] : null" />
                             </x-translation-workbench::ui.common.details.item>
-                            <x-translation-workbench::ui.common.details.item :label="__('Active findings')">
+                            <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.active.active_findings')">
                                 <x-ui.number :value="$migration['error'] === null ? $migration['active_findings'] : null" />
                             </x-translation-workbench::ui.common.details.item>
                         </x-translation-workbench::ui.common.details>
@@ -118,10 +118,10 @@
                                 >
                                     <flux:tooltip>
                                         <span>
-                                            <flux:callout.heading>{{ __('Active findings') }}</flux:callout.heading>
+                                            <flux:callout.heading>{{ __('translation-workbench.active.active_findings') }}</flux:callout.heading>
                                         </span>
                                         <x-translation-workbench::ui.common.tooltip-content
-                                            :heading="__('Active findings')"
+                                            :heading="__('translation-workbench.active.active_findings')"
                                             :text="[
                                                 __('The number of active source occurrences or assignments for this key. Click the count to open those findings.'),
                                                 __('When sorting this column, keys marked In progress appear after the other keys.'),

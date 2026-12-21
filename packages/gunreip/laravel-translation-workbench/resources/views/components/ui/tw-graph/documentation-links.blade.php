@@ -49,7 +49,7 @@
                     :href="$catalog::url($destination['tabs'], isset($destination['tabs']['results']) ?
                         'tw-graph-documentation-results' : 'tw-graph-documentation')"
                     :wire:click.prevent="$exampleAction"
-                >{{ __('Preview') }}: {{ $destination['label'] }}</flux:button>
+                >{{ __('ui.labels.preview') }}: {{ $destination['label'] }}</flux:button>
             @endforeach
         @elseif ($destinations)
             <flux:dropdown>

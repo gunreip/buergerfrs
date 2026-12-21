@@ -48,7 +48,7 @@
             <flux:callout
                 color="sky"
                 icon="information-circle"
-                :heading="__('Overview')"
+                :heading="__('ui.title.overview')"
             >
                 <x-translation-workbench::ui.common.details>
                     <x-translation-workbench::ui.common.details.item :label="__('Captured source expression')">
@@ -62,7 +62,7 @@
                     <x-translation-workbench::ui.common.details.item :label="__('Current key')">
                         @if ($currentKey === null)
                             <flux:callout.text>
-                                {{ __('Not assigned') }}
+                                {{ __('translation-workbench.assigned.not_assigned') }}
                             </flux:callout.text>
                         @else
                             <x-translation-workbench::ui.common.text-preview
@@ -73,7 +73,7 @@
                             />
                         @endif
                     </x-translation-workbench::ui.common.details.item>
-                    <x-translation-workbench::ui.common.details.item :label="__('Suggested key')">
+                    <x-translation-workbench::ui.common.details.item :label="__('translation-workbench.key.suggested_key')">
                         @if ($suggestedKey === '')
                             <flux:callout.text>
                                 {{ __('No suggested key') }}
@@ -83,7 +83,7 @@
                                 mono
                                 :text="$suggestedKey"
                                 side="center"
-                                :heading="__('Suggested key')"
+                                :heading="__('translation-workbench.key.suggested_key')"
                             />
                         @endif
                     </x-translation-workbench::ui.common.details.item>
@@ -127,14 +127,15 @@
                                     wire:loading.attr="disabled"
                                     wire:target="appendShortTrackSuggestedSegment"
                                 >
-                                    {{ __('Copy last segment') }}
+                                    {{ __('translation-workbench.segment.copy_last_segment') }}
                                 </flux:button>
                             </flux:button.group>
                         </div>
                         @include(
                             'translation-workbench::livewire.translation-workbench.shared.key-segment-selector',
                             [
-                                'keySelectPlaceholder' => __('Choose a translation key'),
+                                'keySelectPlaceholder' => __(
+                                    'translation-workbench.translation.choose_a_translation_key'),
                                 'directAssignmentKeyPattern' => $assignmentKeyPattern,
                                 'keySearchHint' => __(
                                     'translation-workbench.characters.type_at_least_two_characters_in_the_current_key_segment_to_search'),
@@ -264,7 +265,9 @@
                                                         <flux:checkbox
                                                             wire:model.live="shortTrackFindingIds"
                                                             :value="(string) $candidate['id']"
-                                                            :aria-label="__('translation-workbench.finding.select_finding_id', ['id' => $candidate['id']])"
+                                                            :aria-label="__('translation-workbench.finding.select_finding_id', [
+                                                                'id' => $candidate['id']
+                                                            ])"
                                                         />
                                                     </flux:table.cell>
                                                 </flux:table.row>
@@ -526,15 +529,44 @@
                     </flux:callout>
 
                     <div class="flex justify-between gap-2">
-                        <flux:button
-                            type="button"
-                            wire:click="backShortTrack"
-                        >{{ __('pages.settings.two_factor_setup_modal.back') }}</flux:button>
-                        <flux:button
-                            type="submit"
-                            variant="primary"
-                        >{{ $usesExistingKey ? __('translation-workbench.assignments.save_assignments') : __('translation-workbench.assignment.save_assignment_and_draft') }}
-                        </flux:button>
+                        <flux:button.group>
+                            <flux:button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                color="red"
+                                wire:click="backShortTrack"
+                            >
+                                <flux:icon.arrow-big-left-dash class="size-5" />
+                            </flux:button>
+                            <flux:button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                color="red"
+                                wire:click="backShortTrack"
+                            >
+                                {{ __('pages.settings.two_factor_setup_modal.back') }}
+                            </flux:button>
+                        </flux:button.group>
+                        <flux:button.group>
+                            <flux:button
+                                type="submit"
+                                size="sm"
+                                variant="outline"
+                                color="green"
+                            >
+                                <flux:icon.circle-dashed-check class="size-5" />
+                            </flux:button>
+                            <flux:button
+                                type="submit"
+                                size="sm"
+                                variant="outline"
+                                color="green"
+                            >
+                                {{ $usesExistingKey ? __('translation-workbench.assignments.save_assignments') : __('translation-workbench.assignment.save_assignment_and_draft') }}
+                            </flux:button>
+                        </flux:button.group>
                     </div>
                 </form>
             @endif

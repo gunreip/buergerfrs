@@ -11,9 +11,9 @@
                 @else
                     <span>{{ $language }}</span>
                 @endif
-                {{ $field === 'source' ? __('Source language') : __('Target language') }}
+                {{ $field === 'source' ? __('ui.source.source-language') : __('ui.target.target-language') }}
             </span>
-            <span class="min-w-0 break-words whitespace-pre-wrap">{{ $details[$field] === '' ? __('Empty translation') : ($details[$field] ?? __('No translation available')) }}</span>
+            <span class="min-w-0 break-words whitespace-pre-wrap">{{ $details[$field] === '' ? __('translation-workbench.translation.empty_translation') : ($details[$field] ?? __('No translation available')) }}</span>
         </flux:callout.text>
     @endforeach
     @foreach (['linked' => $details['linked'], 'additional' => $additional] as $section => $rows)
@@ -25,7 +25,7 @@
                 <flux:table.column>
                     <flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-label
-                            :label="__('Finding ID')"
+                            :label="__('translation-workbench.finding.finding_id')"
                             :text="__('Unique ID of this occurrence in the source code.')"
                         />
                     </flux:callout.heading>
@@ -44,7 +44,7 @@
                 <flux:table.column>
                     <flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-label
-                            :label="__('Source file')"
+                            :label="__('translation-workbench.literal.source_file')"
                             :text="__('File name followed by the line and column of the finding. Hover over the name to see the full path.')"
                         />
                     </flux:callout.heading>
@@ -52,7 +52,7 @@
                 <flux:table.column align="center">
                     <flux:callout.heading class="justify-center">
                         <x-translation-workbench::ui.common.tooltip-label
-                            :label="__('VSC')"
+                            :label="__('translation-workbench.vsc.vsc')"
                             :text="__('Open the source file at the recorded position in Visual Studio Code.')"
                         />
                     </flux:callout.heading>
@@ -92,7 +92,7 @@
                                 <flux:checkbox
                                     value="{{ $row['id'] }}"
                                     x-model="$wire.linkedCandidateIds"
-                                    :aria-label="__('Select finding #:id', ['id' => $row['id']])"
+                                    :aria-label="__('translation-workbench.finding.select_finding_id', ['id' => $row['id']])"
                                 />
                             </flux:table.cell>
                         @endif

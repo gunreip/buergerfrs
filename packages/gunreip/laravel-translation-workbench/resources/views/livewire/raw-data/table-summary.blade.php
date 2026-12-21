@@ -18,7 +18,7 @@
                 <flux:table container:class="app-table-scrollbar">
                     <flux:table.columns class="app-table-header-rounded">
                         <flux:table.column>{{ __('translation-workbench.column.column') }}</flux:table.column>
-                        <flux:table.column align="end">{{ __('Min') }}</flux:table.column>
+                        <flux:table.column align="end">{{ __('ui.count.min') }}</flux:table.column>
                         <flux:table.column align="end">{{ __('Max') }}</flux:table.column>
                         <flux:table.column align="end">∑</flux:table.column>
                     </flux:table.columns>

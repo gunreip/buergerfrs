@@ -23,7 +23,7 @@
             @foreach ($findingOptions['entry_types'] ?? [] as $entryType)
                 @php
                     $entryTypeLabel = match ($entryType) {
-                        'dynamic' => __('Dynamic values'),
+                        'dynamic' => __('translation-workbench.values.dynamic_values'),
                         'dynamic_numeric' => __('Numeric dynamic'),
                         'key' => __('translation-workbench.translation.translation_key'),
                         'literal' => __('translation-workbench.literal.literal'),

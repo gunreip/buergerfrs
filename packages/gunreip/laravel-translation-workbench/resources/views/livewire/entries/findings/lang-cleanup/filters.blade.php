@@ -7,7 +7,7 @@
         <flux:field class="col-span-4 md:col-span-4">
             <flux:label>
                 <span class="inline-flex items-center gap-1">
-                    <span>{{ __('Search') }}</span>
+                    <span>{{ __('ui.actions.search') }}</span>
                     <x-ui.tooltip.simple
                         :header="__('Cleanup search')"
                         :text="__(
@@ -60,7 +60,7 @@
         </flux:field>
 
         <flux:field class="col-span-10 md:col-span-2">
-            <flux:label>{{ __('Group') }}</flux:label>
+            <flux:label>{{ __('admin.translation_list.modal.group') }}</flux:label>
             <flux:input.group>
                 <flux:input.group.prefix>
                     <flux:icon.folder />
@@ -120,7 +120,7 @@
         </flux:field>
 
         <flux:field class="col-span-10 md:col-span-2">
-            <flux:label>{{ __('Context') }}</flux:label>
+            <flux:label>{{ __('admin.translation_list.modal_history.context') }}</flux:label>
             <flux:input.group>
                 <flux:input.group.prefix>
                     <flux:icon.list-filter />
@@ -159,7 +159,7 @@
         </flux:field>
 
         <flux:field class="col-span-10 md:col-span-3">
-            <flux:label>{{ __('Usage') }}</flux:label>
+            <flux:label>{{ __('admin.translation_list.modal.usage') }}</flux:label>
             <flux:input.group>
                 <flux:input.group.prefix>
                     <flux:icon.activity />

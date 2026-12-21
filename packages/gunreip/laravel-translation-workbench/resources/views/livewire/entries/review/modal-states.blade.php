@@ -526,7 +526,7 @@
                     <span class="mr-1">{{ __('Last') }}:
                         {{ $reviewLastSeenAt?->format('D, d.M.Y H:i') ?? $reviewFinding->last_seen_at }}</span>
                     <x-ui.tooltip.simple
-                        :header="__('Last seen')"
+                        :header="__('admin.translation_list.table.last_seen')"
                         :text="__('Timestamp of the latest scanner detection of this finding.')"
                     />
                 </flux:badge>

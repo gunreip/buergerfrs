@@ -127,6 +127,6 @@
                 <flux:button class="mt-3" variant="danger" wire:click="closeValuePublicationWithoutWriting" wire:loading.attr="disabled">{{ __('Keep files and close this attempt') }}</flux:button>
             </flux:callout>
         @endif
-        <flux:button variant="subtle" wire:click="closeValueApproval">{{ __('Close') }}</flux:button>
+        <flux:button variant="subtle" wire:click="closeValueApproval">{{ __('ui.button.close.close') }}</flux:button>
     </div>
 </flux:modal>

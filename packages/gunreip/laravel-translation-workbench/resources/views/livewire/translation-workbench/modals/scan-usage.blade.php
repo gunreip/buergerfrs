@@ -69,7 +69,7 @@
                 <flux:field>
                     <flux:label>
                         <flux:callout.text>
-                            {{ __('Usage') }}
+                            {{ __('admin.translation_list.modal.usage') }}
                         </flux:callout.text>
                     </flux:label>
                     <flux:input.group>

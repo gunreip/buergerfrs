@@ -6,7 +6,7 @@
             icon="file-text"
         >
             <flux:callout.heading>
-                {{ __('Line') }}
+                {{ __('admin.translation_list.modal.line') }}
             </flux:callout.heading>
             <flux:callout.text>
                 {{ __('Four directions with 4rem and 8rem lines, followed by additional bottom-top 4rem endpoint combinations. Each zinc joint arrow is a visual aid marking the line endpoint and direction. The endpoints are set explicitly to match the direction and length; positive Y coordinates point up.') }}

@@ -27,6 +27,10 @@
 /docs/phpdoc
 /public/docs/phpdoc
 /public/hardcopys/
+/public/console-export/
+/lang/.removed/.workbench-removed-*.bak
+/buergerfrs.code-workspace
+/burgerfrs.session.sql
 /storage/audits/
 /database/dumps/
 /database/results/

@@ -10,7 +10,7 @@
                     <code>{{ $issue['component'] }}</code> — <code>{{ $issue['id'] }}</code><br>
                     <code>{{ $issue['property'] }}</code>:
                     {{ __('Calculated') }} <code>{{ $issue['actual'] === null ? __('unresolved') : $issue['actual'] . 'rem' }}</code>;
-                    {{ __('Required') }} <code>{{ $issue['expected'] }}</code>.
+                    {{ __('ui.form.tab_status_dot.required') }} <code>{{ $issue['expected'] }}</code>.
                 </li>
             @endforeach
         </ul>

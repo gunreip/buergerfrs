@@ -8,7 +8,7 @@
             <x-ui.loading.lazy-indicator
                 :overlay="true"
                 role="status"
-                :text="__('Loading')"
+                :text="__('ui.loading.lazy_indicator.loading')"
             />
         @endif
         @include('translation-workbench::livewire.translation-workbench.tabs.source-usage.header')

@@ -71,7 +71,7 @@
                                         : __('This finding still needs review before translation values should be edited.');
                                     $workflowStatusColor = $reviewStatus === 'reviewed' ? 'amber' : $reviewStatusColor;
                                     $workflowStatusLabel = $reviewStatus === 'reviewed'
-                                        ? __('Key reviewed')
+                                        ? __('translation-workbench.key.key_reviewed')
                                         : str($reviewStatus)->headline();
                                 @endphp
 

@@ -2,7 +2,7 @@
 
 <flux:field class="{{ $fieldClass ?? '' }}">
     <flux:label>
-        {{ __('Context') }}
+        {{ __('admin.translation_list.modal_history.context') }}
     </flux:label>
     <flux:input.group>
         <flux:input.group.prefix>

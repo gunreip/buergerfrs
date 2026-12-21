@@ -456,7 +456,7 @@
                                         {{-- State --}}
                                         <flux:table.column>
                                             <flux:callout.heading>
-                                                {{ __('State') }}
+                                                {{ __('ui.state.state') }}
                                             </flux:callout.heading>
                                         </flux:table.column>
                                         {{-- Current Draft --}}

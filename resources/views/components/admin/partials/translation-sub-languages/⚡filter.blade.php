@@ -82,7 +82,7 @@
     <div class="mt-4 rounded-md border border-zinc-200/70 px-3 py-3 dark:border-zinc-700">
         <div class="mb-2 flex items-center justify-between gap-3">
             <flux:label class="text-sm font-semibold">
-                {{ __('Sub-languages') }}
+                {{ __('ui.languages.sub-languages') }}
             </flux:label>
 
             <flux:badge

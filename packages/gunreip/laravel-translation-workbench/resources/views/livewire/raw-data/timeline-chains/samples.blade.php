@@ -27,7 +27,7 @@
                 sticky
             >
                 <flux:table.column class="w-20">
-                    {{ __('ID') }}
+                    {{ __('admin.user_list.table.id') }}
                 </flux:table.column>
                 <flux:table.column>
                     {{ __('translation-workbench.translation.translation_key') }}
@@ -42,7 +42,7 @@
                     {{ __('Relations') }}
                 </flux:table.column>
                 <flux:table.column>
-                    {{ __('Events') }}
+                    {{ __('admin.translation_list.modal_history.events') }}
                 </flux:table.column>
                 <flux:table.column>
                     {{ __('Related keys') }}
@@ -113,7 +113,7 @@
                                         size="sm"
                                         color="amber"
                                     >
-                                        {{ __('Obsolete') }}:
+                                        {{ __('admin.translation_list.meta.obsolete') }}:
                                         {{ number_format((int) $row['obsolete_finding_count']) }}
                                     </flux:badge>
                                 @endif
@@ -156,7 +156,7 @@
                                     size="sm"
                                     color="rose"
                                 >
-                                    {{ __('Timeline') }}: {{ number_format((int) $row['timeline_event_count']) }}
+                                    {{ __('ui.time.timeline') }}: {{ number_format((int) $row['timeline_event_count']) }}
                                 </flux:badge>
                                 <div class="flex max-w-sm flex-wrap gap-1">
                                     @foreach ($eventSummary as $eventType => $eventCount)

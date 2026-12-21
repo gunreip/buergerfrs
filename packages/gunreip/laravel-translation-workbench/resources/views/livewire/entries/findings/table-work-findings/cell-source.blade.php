@@ -34,7 +34,7 @@
                                 size="sm"
                                 variant="subtle"
                             >
-                                {{ __('Line') }} {{ $finding->source_line ?? '-' }}
+                                {{ __('admin.translation_list.modal.line') }} {{ $finding->source_line ?? '-' }}
                             </flux:badge>
                         </div>
                     </div>

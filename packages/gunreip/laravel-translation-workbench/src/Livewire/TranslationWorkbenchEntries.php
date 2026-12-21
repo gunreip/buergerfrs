@@ -2912,7 +2912,7 @@ class TranslationWorkbenchEntries extends Component
             return ['label' => __('translation-workbench.tabs.review'), 'icon' => 'badge-check'];
         }
 
-        return ['label' => __('System'), 'icon' => 'activity'];
+        return ['label' => __('ui.states.system'), 'icon' => 'activity'];
     }
 
     /**
@@ -2936,7 +2936,7 @@ class TranslationWorkbenchEntries extends Component
                     'key' => $key,
                     'label' => str($key)->replace('_', ' ')->title()->toString(),
                     'old' => $hasOld ? $this->timelineDisplayValue($oldValues[$key], $key) : 'N.i.V.',
-                    'new' => $hasNew ? $this->timelineDisplayValue($newValues[$key], $key) : __('Cleared'),
+                    'new' => $hasNew ? $this->timelineDisplayValue($newValues[$key], $key) : __('admin.translation_list.cleared'),
                     'old_title' => $hasOld ? null : __('No initial value. This field did not have a stored value before this event.'),
                     'new_title' => $hasNew ? null : __('The value was removed by this event.'),
                     'importance' => $importance,
@@ -10343,7 +10343,7 @@ class TranslationWorkbenchEntries extends Component
                 'text' => __('Dynamic keys that can own multiple option values.'),
             ],
             [
-                'title' => __('Dynamic values'),
+                'title' => __('translation-workbench.values.dynamic_values'),
                 'count' => $this->tableCount('translation_workbench_dynamic_key_values'),
                 'color' => 'indigo',
                 'icon' => 'list-plus',
@@ -10538,7 +10538,7 @@ class TranslationWorkbenchEntries extends Component
         if (! Schema::hasTable('locales')) {
             return [
                 [
-                    'label' => __('System locales'),
+                    'label' => __('translation-workbench.system.system_locales'),
                     'count' => 0,
                 ],
             ];
@@ -10573,7 +10573,7 @@ class TranslationWorkbenchEntries extends Component
 
         return [
             [
-                'label' => __('System locales'),
+                'label' => __('translation-workbench.system.system_locales'),
                 'count' => $supportedLocales->count(),
             ],
             [

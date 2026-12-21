@@ -49,9 +49,9 @@
                             {{-- Table Header Column User ID --}}
                             <flux:table.column>
                                 <flux:tooltip>
-                                    <flux:callout.heading>{{ __('User ID') }}</flux:callout.heading>
+                                    <flux:callout.heading>{{ __('ui.user.user-id') }}</flux:callout.heading>
                                     <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('User ID')"
+                                        :heading="__('ui.user.user-id')"
                                         :text="__(
                                             'The database ID of the user who prepared this source replacement.',
                                         )"

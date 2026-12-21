@@ -102,7 +102,7 @@
                                             <x-ui.date-time.time :value="$step['generated_at']" />
                                         </div>
                                     @else
-                                        <span class="text-sky-500">{{ __('NULL') }}</span>
+                                        <span class="text-sky-500">{{ __('ui.null.null') }}</span>
                                     @endif
                                 </flux:table.cell>
                                 <flux:table.cell>

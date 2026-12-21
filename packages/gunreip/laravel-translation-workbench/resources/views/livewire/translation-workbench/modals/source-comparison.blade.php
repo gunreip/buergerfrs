@@ -57,6 +57,7 @@
                         <flux:button
                             size="sm"
                             variant="outline"
+                            color="indigo"
                             square
                             wire:click="openWorkflowStatus({{ $finding['id'] }})"
                             wire:loading.attr="disabled"
@@ -67,6 +68,7 @@
                         <flux:button
                             size="sm"
                             variant="outline"
+                            color="indigo"
                             wire:click="openWorkflowStatus({{ $finding['id'] }})"
                             wire:loading.attr="disabled"
                         >
@@ -140,11 +142,13 @@
                             <flux:badge
                                 size="sm"
                                 color="green"
+                                icon="move-3d"
                             >{{ __('Moves detected (:count)', ['count' => count($plannedMoves)]) }}</flux:badge>
                         @elseif ($surplus)
                             <flux:badge
                                 size="sm"
                                 color="sky"
+                                icon="layers-plus"
                             >{{ __('Surplus finding') }}</flux:badge>
                         @elseif ($retained)
                             @include(
@@ -155,6 +159,7 @@
                             <flux:badge
                                 size="sm"
                                 color="amber"
+                                icon="square-equal"
                             >{{ __('translation-workbench.ambiguous.ambiguous_matches') }}</flux:badge>
                         @endif
                     </div>
@@ -202,6 +207,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="sky"
                                 square
                                 wire:click="previewComparisonPositions"
                                 wire:loading.attr="disabled"
@@ -211,6 +217,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="sky"
                                 wire:click="previewComparisonPositions"
                                 wire:loading.attr="disabled"
                             >
@@ -224,6 +231,7 @@
                                 <flux:button.group>
                                     <flux:button
                                         variant="outline"
+                                        color="amber"
                                         square
                                         wire:click="previewSelectedSource({{ $finding['id'] }})"
                                         wire:loading.attr="disabled"
@@ -232,6 +240,7 @@
                                     </flux:button>
                                     <flux:button
                                         variant="outline"
+                                        color="amber"
                                         wire:click="previewSelectedSource({{ $finding['id'] }})"
                                         wire:loading.attr="disabled"
                                     >
@@ -410,7 +419,9 @@
                                                             </flux:callout.text>
                                                         </x-translation-workbench::ui.common.details.item>
                                                         <x-translation-workbench::ui.common.details.item
-                                                            :label="__('translation-workbench.difference.difference')"
+                                                            :label="__(
+                                                                'translation-workbench.difference.difference',
+                                                            )"
                                                         >
                                                             <flux:callout.text class="flex justify-start">
                                                                 <flux:callout.heading class="mr-2">
@@ -644,7 +655,8 @@
                                                 wire:target="sourcePositionChoice, sourcePositionTarget, selectSourcePosition"
                                             >
                                                 <flux:icon.loading class="size-4" />
-                                                <span class="sr-only">{{ __('translation-workbench.loading.loading-dots') }}</span>
+                                                <span
+                                                    class="sr-only">{{ __('translation-workbench.loading.loading-dots') }}</span>
                                             </span>
                                         </x-translation-workbench::ui.common.details.item>
                                     </x-translation-workbench::ui.common.details>
@@ -686,6 +698,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="sky"
                                 square
                                 wire:click="refreshSourceComparison"
                             >
@@ -694,6 +707,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="sky"
                                 wire:click="refreshSourceComparison"
                             >
                                 {{ __('Refresh comparison') }}
@@ -701,7 +715,7 @@
                         </flux:button.group>
                         <flux:button.group>
                             <flux:button
-                                variant="filled"
+                                variant="outline"
                                 color="amber"
                                 size="sm"
                                 square
@@ -712,7 +726,7 @@
                                 <flux:icon.clapperboard class="size-5" />
                             </flux:button>
                             <flux:button
-                                variant="filled"
+                                variant="outline"
                                 color="amber"
                                 size="sm"
                                 wire:click="applySourcePositionDecision"

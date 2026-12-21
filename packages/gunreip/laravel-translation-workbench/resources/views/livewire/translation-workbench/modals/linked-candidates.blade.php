@@ -33,7 +33,7 @@
                     size="xl"
                 >
                     <flux:icon.square-pen class="inline size-8" />
-                    {{ __('Automatic workflow shared candidates') }}
+                    {{ __('translation-workbench.candidates.automatic_workflow_shared_candidates') }}
                 </flux:heading>
             </div>
             <flux:callout
@@ -49,7 +49,7 @@
                 <div class="grid grid-cols-2 gap-4">
                     <flux:callout
                         color="cyan"
-                        heading="{{ __('Details') }}"
+                        heading="{{ __('translation-workbench.details.details') }}"
                         icon="list-collapse"
                     >
                         <x-translation-workbench::ui.common.details
@@ -58,7 +58,9 @@
                         >
                             <x-translation-workbench::ui.common.details.item
                                 :label="__('Existing keys')"
-                                :tooltip="__('Number of distinct translation keys that match at least one unassigned finding.')"
+                                :tooltip="__(
+                                    'Number of distinct translation keys that match at least one unassigned finding.',
+                                )"
                                 :item="$groups->count()"
                             />
                             <x-translation-workbench::ui.common.details.item
@@ -68,14 +70,16 @@
                             />
                             <x-translation-workbench::ui.common.details.item
                                 :label="__('Unassigned findings')"
-                                :tooltip="__('Findings available for selection. Each matches one existing key with a translation in the target language.')"
+                                :tooltip="__(
+                                    'Findings available for selection. Each matches one existing key with a translation in the target language.',
+                                )"
                                 :item="count($linkedCandidateRows)"
                             />
                         </x-translation-workbench::ui.common.details>
                     </flux:callout>
                     <flux:callout
                         color="green"
-                        heading="{{ __('Summary') }}"
+                        heading="{{ __('translation-workbench.summary.summary') }}"
                         icon="square-dashed-mouse-pointer"
                     >
                         <x-translation-workbench::ui.common.details
@@ -89,14 +93,16 @@
                                 <flux:callout.text x-text="selectedKeys.size">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
                             <x-translation-workbench::ui.common.details.item
-                                :label="__('Selected findings')"
+                                :label="__('translation-workbench.findings.selected_findings')"
                                 :tooltip="__('Unassigned findings you have selected to link to existing keys.')"
                             >
                                 <flux:callout.text x-text="$wire.linkedCandidateIds.length">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
                             <x-translation-workbench::ui.common.details.item
                                 :label="__('Findings overall')"
-                                :tooltip="__('Findings already linked to the selected keys plus the newly selected findings.')"
+                                :tooltip="__(
+                                    'Findings already linked to the selected keys plus the newly selected findings.',
+                                )"
                             >
                                 <flux:callout.text x-text="findingsOverall">0</flux:callout.text>
                             </x-translation-workbench::ui.common.details.item>
@@ -110,11 +116,10 @@
                 <flux:callout
                     color="yellow"
                     icon="information-circle"
-                    heading="{{ __('Reason') }}"
                 >
                     <x-translation-workbench::ui.common.details>
                         <x-translation-workbench::ui.common.details.item
-                            :label="__('Reason')"
+                            :label="__('ui.table.header.reason')"
                             :item="\Gunreip\TranslationWorkbench\Generation\GenerationEditor::linkedCandidateReason()"
                         />
                     </x-translation-workbench::ui.common.details>
@@ -122,7 +127,7 @@
                 <flux:callout
                     color="green"
                     icon="square-check-big"
-                    :heading="__('Source code replacement')"
+                    :heading="__('translation-workbench.source.source_code_replacement')"
                 >
                     <flux:callout.text>
                         {{ __('After assignment, the workflow replaces only the selected occurrences in the source code when both languages are published. It then scans the changed files. Blocked findings stay assigned.') }}
@@ -141,16 +146,23 @@
                     <flux:button.group>
                         <flux:button
                             size="sm"
+                            variant="outline"
+                            color="red"
                             square
                         >
                             <flux:icon.x class="inline size-5" />
                         </flux:button>
-                        <flux:button size="sm">{{ __('Cancel') }}</flux:button>
+                        <flux:button
+                            size="sm"
+                            variant="outline"
+                            color="red"
+                        >{{ __('translation-workbench.cancel.cancel') }}</flux:button>
                     </flux:button.group>
                 </flux:modal.close>
                 <flux:button.group>
                     <flux:button
-                        variant="primary"
+                        variant="outline"
+                        color="green"
                         size="sm"
                         square
                         x-bind:disabled="$wire.linkedCandidateIds.length === 0"
@@ -159,7 +171,8 @@
                         <flux:icon.check-check class="inline size-5" />
                     </flux:button>
                     <flux:button
-                        variant="primary"
+                        variant="outline"
+                        color="green"
                         size="sm"
                         x-bind:disabled="$wire.linkedCandidateIds.length === 0"
                         wire:click="confirmLinkedCandidates"

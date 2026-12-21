@@ -17,7 +17,7 @@ class ManagementActivity
     {
         $this->log(
             event: 'management.person.created',
-            description: __('Person created'),
+            description: __('ui.badge.create_person.person_created'),
             subject: $person,
             properties: [
                 'person' => [

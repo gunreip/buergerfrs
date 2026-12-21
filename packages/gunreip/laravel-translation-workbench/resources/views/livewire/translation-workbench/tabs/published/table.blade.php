@@ -71,10 +71,10 @@
         >
             <flux:tooltip>
                 <flux:callout.heading>
-                    {{ __('Working revision') }}
+                    {{ __('translation-workbench.working.working_revision') }}
                 </flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
-                    :heading="__('Working revision')"
+                    :heading="__('translation-workbench.working.working_revision')"
                     :text="__(
                         'Shows whether the current working revision and key still match the published version. Select this header to sort by this status.',
                     )"
@@ -180,6 +180,7 @@
                         <flux:badge
                             size="sm"
                             color="green"
+                            icon="square-equal"
                         >
                             {{ __('Matches published revision') }}
                         </flux:badge>

@@ -213,9 +213,9 @@
                     wire:click="sortBy('locale')"
                 >
                     <flux:tooltip>
-                        <flux:callout.heading>{{ __('Language') }}</flux:callout.heading>
+                        <flux:callout.heading>{{ __('admin.translation_list.meta.language') }}</flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
-                            :heading="__('Language')"
+                            :heading="__('admin.translation_list.meta.language')"
                             :text="__('The locale of the original language file.')"
                         />
                     </flux:tooltip>
@@ -240,9 +240,9 @@
                     wire:click="sortBy('completed_at')"
                 >
                     <flux:tooltip>
-                        <flux:callout.heading>{{ __('Removed at') }}</flux:callout.heading>
+                        <flux:callout.heading>{{ __('ui.remove.removed.removed-at') }}</flux:callout.heading>
                         <x-translation-workbench::ui.common.tooltip-content
-                            :heading="__('Removed at')"
+                            :heading="__('ui.remove.removed.removed-at')"
                             :text="__('The date and time the Workbench recorded the removal.')"
                         />
                     </flux:tooltip>
@@ -605,13 +605,13 @@
                                         {{-- Table Body Row Column Archived Value --}}
                                         <flux:table.cell>
                                             <flux:callout.text class="break-anywhere">
-                                                {{ $entry['value'] === '' ? __('Intentionally empty translation') : $entry['value'] ?? '—' }}
+                                                {{ $entry['value'] === '' ? __('translation-workbench.translation.intentionally_empty_translation') : $entry['value'] ?? '—' }}
                                             </flux:callout.text>
                                         </flux:table.cell>
                                         @if ($mode === 'comparison')
                                             <flux:table.cell class="whitespace-normal">
                                                 <flux:callout.text class="break-anywhere whitespace-pre-wrap">
-                                                    {{ $entry['current'] === '' ? __('Intentionally empty translation') : $entry['current'] ?? '—' }}
+                                                    {{ $entry['current'] === '' ? __('translation-workbench.translation.intentionally_empty_translation') : $entry['current'] ?? '—' }}
                                                 </flux:callout.text>
                                             </flux:table.cell>
                                         @endif

@@ -122,7 +122,7 @@ final class CompleteRescanWriter
             foreach ($confirmations as $path => $confirmation) {
                 if (@hash_file('sha256', $confirmation['file']) !== $files[$path]['hash']) {
                     $files[$path]['state'] = 'blocked';
-                    $files[$path]['reason'] = __('The file changed after source replacement. Run a regular scan.');
+                    $files[$path]['reason'] = __('translation-workbench.source.the_file_changed_after_source_replacement_run_a_regular_scan');
                     unset($confirmations[$path]);
 
                     continue;
@@ -160,7 +160,7 @@ final class CompleteRescanWriter
     private function confirmationPlanForFile(string $path, string $absolute, string $hash, array $lang): array
     {
         if (@hash_file('sha256', $absolute) !== $hash) {
-            throw new RuntimeException(__('The file changed after source replacement. Run a regular scan.'));
+            throw new RuntimeException(__('translation-workbench.source.the_file_changed_after_source_replacement_run_a_regular_scan'));
         }
         $findings = $this->findings($path);
         $plan = $this->buildPlan([$path], $findings, $lang);
@@ -169,7 +169,7 @@ final class CompleteRescanWriter
             throw new RuntimeException(__('This file could not be scanned in the configured source scope.'));
         }
         if ($plan['inventory']['hashes'][$path] !== $hash) {
-            throw new RuntimeException(__('The file changed after source replacement. Run a regular scan.'));
+            throw new RuntimeException(__('translation-workbench.source.the_file_changed_after_source_replacement_run_a_regular_scan'));
         }
         if (! empty($file['issues'][0])) {
             $issue = $file['issues'][0];

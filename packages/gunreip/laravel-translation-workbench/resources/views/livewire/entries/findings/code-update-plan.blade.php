@@ -369,7 +369,7 @@
                                             class="bg-white dark:bg-zinc-800"
                                             sticky
                                         >
-                                            <flux:table.column class="w-24">{{ __('ID') }}</flux:table.column>
+                                            <flux:table.column class="w-24">{{ __('admin.user_list.table.id') }}</flux:table.column>
                                             <flux:table.column>{{ __('translation-workbench.source.source') }}</flux:table.column>
                                             <flux:table.column class="w-36">{{ __('ui.state.state') }}
                                             </flux:table.column>
@@ -441,7 +441,7 @@
                                                                         size="sm"
                                                                         color="cyan"
                                                                     >
-                                                                        {{ __('Reviewed') }}:
+                                                                        {{ __('admin.translation_list.modal_edit.reviewed') }}:
                                                                         {{ $row['conflict_review']['label'] ?? __('ui.filters.yes') }}
                                                                     </flux:badge>
 

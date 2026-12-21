@@ -149,7 +149,7 @@ final class OverviewStructure
                 'levels' => OverviewLayoutDefaults::levels(),
                 'children' => [
                     'line' => [
-                        'id' => 'literature.overview.primitives.tabs.line', 'text' => __('Line'),
+                        'id' => 'literature.overview.primitives.tabs.line', 'text' => __('admin.translation_list.modal.line'),
                         'children' => [],
                     ],
                     'arc' => [

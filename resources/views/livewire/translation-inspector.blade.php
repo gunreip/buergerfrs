@@ -22,7 +22,7 @@
                 data-inspector-dialog
             >
                 <div class="space-y-4">
-                    <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center justify-start gap-3">
                         <flux:icon.file-search class="size-8" />
                         <flux:heading
                             class="pe-8"
@@ -48,7 +48,7 @@
                         icon="key"
                         color="blue"
                     >
-                        <flux:callout.heading>{{ __('Translation key') }}</flux:callout.heading>
+                        <flux:callout.heading>{{ __('translation-workbench.translation.translation_key') }}</flux:callout.heading>
                         <flux:callout.text>
                             <span
                                 class="select-all break-all font-mono"
@@ -61,22 +61,47 @@
                                 <flux:badge
                                     size="sm"
                                     color="amber"
-                                >{{ __('Unassigned') }}</flux:badge>
+                                >{{ __('ui.states.unassigned') }}</flux:badge>
                             </span>
-                            <div data-inspector-details hidden>
+                            <div
+                                data-inspector-details
+                                hidden
+                            >
                                 <div class="mt-2 flex flex-wrap items-center gap-2">
-                                    <span>{{ __('Finding ID') }} #<span data-inspector-finding-id></span></span>
-                                    <span data-inspector-key-id hidden>{{ __('Key ID') }} #<span></span></span>
-                                    <span data-inspector-single hidden>
-                                        <flux:badge size="sm" color="green" icon="key">{{ __('Single key') }}</flux:badge>
+                                    <span>{{ __('translation-workbench.finding.finding_id') }} #<span data-inspector-finding-id></span></span>
+                                    <span
+                                        data-inspector-key-id
+                                        hidden
+                                    >{{ __('Key ID') }} #<span></span></span>
+                                    <span
+                                        data-inspector-single
+                                        hidden
+                                    >
+                                        <flux:badge
+                                            size="sm"
+                                            color="green"
+                                            icon="key"
+                                        >{{ __('Single key') }}</flux:badge>
                                     </span>
-                                    <span data-inspector-shared hidden>
-                                        <flux:badge size="sm" color="amber" icon="link">
-                                            {{ __('Shared key') }} · <span data-inspector-count></span>
+                                    <span
+                                        data-inspector-shared
+                                        hidden
+                                    >
+                                        <flux:badge
+                                            size="sm"
+                                            color="amber"
+                                            icon="link"
+                                        >
+                                            {{ __('translation-workbench.key.shared_key') }} · <span
+                                                data-inspector-count
+                                            ></span>
                                         </flux:badge>
                                     </span>
                                 </div>
-                                <div data-inspector-assigned hidden>
+                                <div
+                                    data-inspector-assigned
+                                    hidden
+                                >
                                     {{ __('Assigned key') }}
                                     <span class="select-all break-all font-mono"></span>
                                 </div>
@@ -89,14 +114,14 @@
                         hidden
                     >
                         <flux:callout icon="code-bracket">
-                            <flux:callout.heading>{{ __('Source file') }}</flux:callout.heading>
+                            <flux:callout.heading>{{ __('translation-workbench.literal.source_file') }}</flux:callout.heading>
                             <flux:callout.text
                                 class="select-all break-all font-mono"
                                 data-inspector-source-label
                             />
-                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
                                 <x-ui.tooltip.trigger
-                                    :title="__('Open in VS Code')"
+                                    :title="__('translation-workbench.open.open_in_vs_code')"
                                     :text="__('Jump to the translation call in the source file.')"
                                 >
                                     <flux:button.group>
@@ -106,7 +131,7 @@
                                             size="sm"
                                             square
                                             variant="outline"
-                                            :aria-label="__('Open in VS Code')"
+                                            :aria-label="__('translation-workbench.open.open_in_vs_code')"
                                             color="sky"
                                         >
                                             <flux:icon.external-link class="size-5" />
@@ -118,7 +143,7 @@
                                             variant="outline"
                                             color="sky"
                                         >
-                                            {{ __('Open in VS Code') }}
+                                            {{ __('translation-workbench.open.open_in_vs_code') }}
                                         </flux:button>
                                     </flux:button.group>
                                 </x-ui.tooltip.trigger>
@@ -172,7 +197,7 @@
                                     size="sm"
                                     square
                                     variant="outline"
-                                    :aria-label="__('Close')"
+                                    :aria-label="__('ui.button.close.close')"
                                     color="red"
                                 >
                                     <flux:icon.x class="size-5" />
@@ -182,7 +207,7 @@
                                     variant="outline"
                                     color="red"
                                 >
-                                    {{ __('Close') }}
+                                    {{ __('ui.button.close.close') }}
                                 </flux:button>
                             </flux:button.group>
                         </flux:modal.close>

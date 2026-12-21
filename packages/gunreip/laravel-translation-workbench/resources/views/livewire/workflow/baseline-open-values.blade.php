@@ -15,7 +15,7 @@
                         <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                         <flux:table.column>{{ __('translation-workbench.locales.locales') }}</flux:table.column>
                         <flux:table.column>{{ __('Open question') }}</flux:table.column>
-                        <flux:table.column>{{ __('Preview') }}</flux:table.column>
+                        <flux:table.column>{{ __('ui.labels.preview') }}</flux:table.column>
                     </flux:table.columns>
                     <flux:table.rows>
                         @foreach ($openValues['rows'] as $row)

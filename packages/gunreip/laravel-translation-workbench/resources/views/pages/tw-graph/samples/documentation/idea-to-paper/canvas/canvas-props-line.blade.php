@@ -176,7 +176,7 @@
         color="emerald"
     >
         <flux:callout.heading icon="square-dashed-text">
-            {{ __('Preview') }}
+            {{ __('ui.labels.preview') }}
         </flux:callout.heading>
         <x-translation-workbench::ui.tw-graph.preview-tools
             :dev="$dev ?? true"
@@ -209,7 +209,7 @@
                     <flux:heading
                         class="m-3"
                         size="sm"
-                    >{{ __('Custom') }}</flux:heading>
+                    >{{ __('ui.states.custom') }}</flux:heading>
                     <div
                         class="mt-4 overflow-x-auto overflow-y-clip rounded-lg border border-zinc-200 bg-white/70 dark:border-zinc-700 dark:bg-zinc-900/40">
                         {{-- canvas-props-line-2:start --}}

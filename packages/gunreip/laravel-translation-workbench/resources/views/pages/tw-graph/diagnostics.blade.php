@@ -127,7 +127,7 @@
                                     class="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
                                 >
                                     <tr>
-                                        <th class="px-3 py-2">{{ __('Group') }}</th>
+                                        <th class="px-3 py-2">{{ __('admin.translation_list.modal.group') }}</th>
                                         <th class="px-3 py-2">{{ __('ui.state.status') }}</th>
                                         <th class="px-3 py-2">{{ __('Checks') }}</th>
                                         <th class="px-3 py-2">{{ __('Tests') }}</th>

@@ -105,7 +105,7 @@
         color="emerald"
     >
         <flux:callout.heading icon="square-dashed-text">
-            {{ __('Preview') }}
+            {{ __('ui.labels.preview') }}
         </flux:callout.heading>
         <div
             class="mt-4"

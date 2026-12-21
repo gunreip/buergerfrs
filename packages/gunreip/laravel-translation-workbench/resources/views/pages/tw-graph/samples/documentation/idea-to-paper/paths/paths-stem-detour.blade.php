@@ -236,7 +236,7 @@
 
         {{-- Preview --}}
         <flux:callout class="min-w-0" color="emerald">
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <x-translation-workbench::ui.tw-graph.preview-tools :dev="$dev ?? true" :coordinates="$coordinates ?? false">
                 <div class="mt-4 grid min-w-0 gap-4 xl:grid-cols-2">
                     <div class="min-w-0">

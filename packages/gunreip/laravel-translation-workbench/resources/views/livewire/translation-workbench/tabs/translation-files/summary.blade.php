@@ -81,7 +81,7 @@
                         </flux:table.row>
                         <flux:table.row>
                             <flux:table.cell class="py-1">
-                                <flux:callout.heading class="ml-2">{{ __('Not allowed') }}</flux:callout.heading>
+                                <flux:callout.heading class="ml-2">{{ __('admin.roles.messages.not_allowed.heading') }}</flux:callout.heading>
                             </flux:table.cell>
                             @foreach ($translationFileData['languageSummary'] as $language)
                                 <flux:table.cell

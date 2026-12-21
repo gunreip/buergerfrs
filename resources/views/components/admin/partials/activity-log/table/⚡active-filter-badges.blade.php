@@ -24,7 +24,7 @@
             color="emerald"
             variant="subtle"
         >
-            {{ __('Timespan') }}: {{ $activeDateRangeCard['label'] ?? $dateRangeFilter }}
+            {{ __('ui.badge.timespan') }}: {{ $activeDateRangeCard['label'] ?? $dateRangeFilter }}
         </flux:badge>
     @endif
 

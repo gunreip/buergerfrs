@@ -31,7 +31,7 @@
                             color="{{ $editFinding->translation_key ? 'green' : 'red' }}"
                             size="sm"
                         >
-                            {{ $editFinding->translation_key ? __('translation-workbench.translation.translation_key') : __('Missing key') }}
+                            {{ $editFinding->translation_key ? __('translation-workbench.translation.translation_key') : __('admin.translation_list.modal.missing_key') }}
                         </flux:badge>
 
                         <flux:badge

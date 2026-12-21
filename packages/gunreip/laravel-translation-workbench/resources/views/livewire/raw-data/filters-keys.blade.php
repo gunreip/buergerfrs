@@ -123,7 +123,7 @@
     <flux:field class="col-span-2 md:justify-self-end">
         <div class="flex h-full items-end justify-end pt-6">
             <x-ui.button.reset
-                label="{{ __('Reset') }}"
+                label="{{ __('ui.button.reset.reset') }}"
                 wire:click="resetKeysFilters"
             />
         </div>

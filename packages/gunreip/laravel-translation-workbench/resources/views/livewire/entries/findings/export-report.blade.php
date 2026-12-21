@@ -109,7 +109,7 @@
                             <flux:table.column>{{ __('translation-workbench.translation.translation_key') }}</flux:table.column>
                             <flux:table.column>{{ __('translation-workbench.key.lang_key') }}</flux:table.column>
                             <flux:table.column>{{ __('Blocking key') }}</flux:table.column>
-                            <flux:table.column>{{ __('Usage') }}</flux:table.column>
+                            <flux:table.column>{{ __('admin.translation_list.modal.usage') }}</flux:table.column>
                             <flux:table.column>{{ __('ui.table.header.reason') }}</flux:table.column>
                             <flux:table.column align="end">{{ __('translation-workbench.action.actions') }}</flux:table.column>
                         </flux:table.columns>
@@ -284,7 +284,7 @@
                             </flux:table.column>
                             {{-- Table Header Row Column Old Value --}}
                             <flux:table.column>
-                                {{ __('Old value') }}
+                                {{ __('admin.translation_list.modal_history.old_value') }}
                             </flux:table.column>
                             {{-- Table Header Row Column Reason --}}
                             <flux:table.column>
@@ -628,7 +628,7 @@
                         {{ __('translation-workbench.namespace.namespace') }}
                     </flux:table.column>
                     <flux:table.column>
-                        {{ __('Group') }}
+                        {{ __('admin.translation_list.modal.group') }}
                     </flux:table.column>
                     <flux:table.column>
                         {{ __('translation-workbench.source.source') }}
@@ -640,7 +640,7 @@
                         {{ __('Edited') }}
                     </flux:table.column>
                     <flux:table.column>
-                        {{ __('Context') }}
+                        {{ __('admin.translation_list.modal_history.context') }}
                     </flux:table.column>
                     <flux:table.column align="center">
                         {{ __('translation-workbench.action.actions') }}

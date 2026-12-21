@@ -17,7 +17,7 @@
             </flux:tooltip.content>
         </flux:tooltip>
         <flux:tooltip toggleable>
-            <flux:button size="sm" variant="outline" icon="information-circle">{{ __('Usage') }}</flux:button>
+            <flux:button size="sm" variant="outline" icon="information-circle">{{ __('admin.translation_list.modal.usage') }}</flux:button>
             <flux:tooltip.content class="max-w-xl whitespace-normal">
                 <p class="font-mono text-xs break-all">app/Livewire/Admin/TranslationUsageAudit.php::createTranslationKeyFromUsageAudit / saveUsageAuditDecision</p>
                 <p class="mt-2">{{ __('Creates keys and stores decisions used by preview/apply commands.') }}</p>
@@ -51,7 +51,7 @@
 <x-translation-workbench::ui.tw-graph.strang.flow-step
     id="workflow.legacy.manual.usage" direction="top-bottom" color="violet"
     :anchor-start="['x' => '0rem', 'y' => '22rem']"
-    :step-label="['text' => [__('Usage'), __('Create key / save usage decision')], 'width' => 'long']"
+    :step-label="['text' => [__('admin.translation_list.modal.usage'), __('Create key / save usage decision')], 'width' => 'long']"
     :node-labels="['right' => ['text' => [__('translation_keys / usage audit decisions')], 'width' => 'long']]"
 />
 <x-translation-workbench::ui.tw-graph.strang.flow-step

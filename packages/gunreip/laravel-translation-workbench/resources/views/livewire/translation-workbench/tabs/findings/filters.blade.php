@@ -56,13 +56,13 @@
                         'Open shows active findings with work remaining for the active target language. Active also includes completed findings.',
                     ),
                     __(
-                        'Shared candidates shows each active finding whose literal also occurs in another active finding and whose key is not already shared.',
+                        'Shared candidates shows each active finding whose source text, translation function and arguments match another active finding and whose key is not already shared.',
                     ),
                     __(
                         'Archived shows retired findings. All shows individual findings and includes retired findings when the Archived toggle is on.',
                     ),
                     __(
-                        'Active compact and All compact group active findings with the same literal into one row. Archived findings remain separate.',
+                        'Active compact and All compact group active findings with the same source text, translation function and arguments into one row. Archived findings remain separate.',
                     ),
                 ]"
             />

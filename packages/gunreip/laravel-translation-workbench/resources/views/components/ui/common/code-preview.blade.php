@@ -29,8 +29,8 @@
             size="sm"
             variant="outline"
             icon="clipboard-document"
-            :aria-label="__('Copy to clipboard')"
-            :tooltip="__('Copy to clipboard')"
+            :aria-label="__('ui.text.copyable_field.copy_to_clipboard')"
+            :tooltip="__('ui.text.copyable_field.copy_to_clipboard')"
             x-on:click="copyContent()"
         />
     </div>

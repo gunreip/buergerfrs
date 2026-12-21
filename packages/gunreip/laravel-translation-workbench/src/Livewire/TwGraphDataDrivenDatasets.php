@@ -239,7 +239,7 @@ class TwGraphDataDrivenDatasets extends Component
                         'role' => 'root_key',
                         'branch' => __('Root key'),
                         'translation_key' => $translationKey,
-                        'event' => __('Key reviewed'),
+                        'event' => __('translation-workbench.key.key_reviewed'),
                         'dataset_source' => ['type' => 'key', 'id' => $key->id],
                         'state' => (string) $key->review_status,
                         'color' => $this->timelineGraphColor('key_reviewed_event', 'green'),

@@ -18,13 +18,13 @@
         <div data-tw-graph-dev-caption class="pointer-events-auto absolute rounded bg-white px-2 py-1 font-mono text-xs text-pink-700 shadow-sm dark:bg-zinc-900" style="width:max-content;max-width:100%;overflow-wrap:anywhere">
             <flux:tooltip toggleable>
                 <button type="button" class="cursor-pointer text-left" aria-label="{{ __('File details') }}">
-                    <span class="block">{{ __('View') }}: {{ $fileShort($fileViewPath) }}</span>
+                    <span class="block">{{ __('ui.nouns.view') }}: {{ $fileShort($fileViewPath) }}</span>
                     @if ($fileLayoutPath)
                         <span class="block">{{ __('Layout') }}: {{ $fileShort($fileLayoutPath) }}</span>
                     @endif
                 </button>
                 <flux:tooltip.content style="max-width:min(42rem, calc(100vw - 2rem));white-space:normal">
-                    @foreach ([__('View') => $fileViewPath, __('Layout') => $fileLayoutPath] as $fileKind => $filePath)
+                    @foreach ([__('ui.nouns.view') => $fileViewPath, __('translation-workbench.tw-graph.layout.layout') => $fileLayoutPath] as $fileKind => $filePath)
                         @if ($filePath)
                             <div class="mb-2">
                                 <strong>{{ $fileKind }}</strong>

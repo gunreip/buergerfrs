@@ -14,7 +14,7 @@
 
 <flux:tab.group class="mt-4 min-w-0 max-w-full">
     <flux:tabs wire:model.live="tabs.primitives_index" scrollable scrollable:fade scrollable:scrollbar="hide">
-        <flux:tab name="idea-to-paper-primitives-line">{{ __('Line') }}</flux:tab>
+        <flux:tab name="idea-to-paper-primitives-line">{{ __('admin.translation_list.modal.line') }}</flux:tab>
         <flux:tab name="idea-to-paper-primitives-arc">{{ __('Arc') }}</flux:tab>
         <flux:tab name="idea-to-paper-primitives-line-jump">{{ __('Line jump') }}</flux:tab>
         <flux:tab name="idea-to-paper-primitives-text-label">{{ __('Text Label') }}</flux:tab>

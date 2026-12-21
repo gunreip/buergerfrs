@@ -2009,10 +2009,10 @@ class TranslationWorkbenchRawData extends Component
     {
         return collect([
             __('translation-workbench.namespace.namespace') => $this->keysNamespace,
-            __('Group') => $this->keysGroup,
+            __('admin.translation_list.modal.group') => $this->keysGroup,
             __('Domain') => $this->keysSegmentDomain,
             __('Section') => $this->keysSegmentSection,
-            __('Context') => $this->keysSegmentContext,
+            __('admin.translation_list.modal_history.context') => $this->keysSegmentContext,
             __('Extra') => $this->keysSegmentExtra,
             __('translation-workbench.name.name') => $this->keysSegmentName,
         ])

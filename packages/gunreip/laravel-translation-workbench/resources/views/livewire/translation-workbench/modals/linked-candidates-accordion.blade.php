@@ -1,19 +1,19 @@
 <flux:callout
     color="cyan"
     icon="table"
-    :heading="__('Automatic workflow shared candidates')"
+    :heading="__('translation-workbench.candidates.automatic_workflow_shared_candidates')"
 >
     <div
         class="max-h-120 app-table-scrollbar overflow-auto pe-3"
         data-candidate-accordion
     >
-        <div class="min-w-[56rem]">
+        <div class="min-w-4xl">
             <div
                 class="tw-candidate-grid sticky top-0 z-10 rounded-t-lg border-b border-zinc-200 bg-white py-3 text-sm font-medium dark:border-white/10 dark:bg-zinc-800">
                 <span>
                     <flux:callout.heading class="mx-2 inline">
                         <x-translation-workbench::ui.common.tooltip-label
-                            :label="__('Key ID')"
+                            :label="__('translation-workbench.key.original.key_id')"
                             :text="__('ID of the existing translation key shared by this group.')"
                         />
                     </flux:callout.heading>
@@ -47,7 +47,7 @@
                         $keyName = $group->first()['full_name'];
                     @endphp
                     <flux:callout
-                        class="mt-1 p-0"
+                        class="p-0! mt-1"
                         color="cyan"
                     >
                         <flux:accordion.item
@@ -56,19 +56,22 @@
                         >
                             <div class="tw-candidate-grid">
                                 <flux:accordion.heading>
-                                    <flux:callout.text class="inline">
+                                    <flux:callout.heading class="inline">
                                         #{{ $keyId }}
-                                    </flux:callout.text>
+                                    </flux:callout.heading>
                                     <span class="block">
                                         @foreach ($group->pluck('raw_expression')->uniqueStrict() as $expression)
-                                            <flux:callout.text>{{ $expression }}</flux:callout.text>
+                                            <flux:callout.heading>{{ $expression }}</flux:callout.heading>
                                         @endforeach
                                     </span>
-                                    <flux:callout.text class="inline">
+                                    <flux:callout.heading class="mx-2 inline">
                                         {{ $keyName }}
-                                    </flux:callout.text>
+                                    </flux:callout.heading>
                                 </flux:accordion.heading>
-                                <div class="tw-candidate-selection">
+                                <div
+                                    class="tw-candidate-selection"
+                                    class="mx-2"
+                                >
                                     <x-translation-workbench::ui.common.candidate-selection
                                         :ids="$group->pluck('id')->all()"
                                         :label="__('Select all findings for :key', ['key' => $keyName])"
@@ -93,6 +96,7 @@
                                     x-init="$watch('open', expanded => { if (expanded) load() })"
                                 >
                                     <flux:callout.text x-show="loading">{{ __('Loading findings …') }}
+                                        <flux:icon.loader class="inline size-5" />
                                     </flux:callout.text>
                                     <flux:button.group>
                                         <flux:button

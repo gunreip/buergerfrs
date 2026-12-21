@@ -340,7 +340,7 @@
             class="min-w-0"
             color="emerald"
         >
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
                 {{ __('Left: four entries merge between review and revision. Right: five entries include reopened, with revision continuing straight through the center. Each outer stem joins the next inner arc end without another dot or joint arrow. All entry arcs use a shared radius; short positive compensators are replaced by direct arc pairs. The helper descriptions, labels and actions remain individually editable.') }}
             </flux:callout.text>

@@ -381,7 +381,7 @@
                 variant="subtle"
                 wire:click="closeExportConflictResolve"
             >
-                {{ __('Close') }}
+                {{ __('ui.button.close.close') }}
             </flux:button>
         </div>
     </div>

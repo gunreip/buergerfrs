@@ -326,7 +326,7 @@
 
         <div class="flex justify-end gap-3">
             <x-ui.button.cancel
-                :label="__('ui.actions.close')"
+                :label="__('ui.button.close.close')"
                 wire:click="closeFindingDetailsModal"
             />
         </div>

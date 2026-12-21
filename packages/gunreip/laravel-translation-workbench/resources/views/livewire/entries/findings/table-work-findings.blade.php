@@ -67,7 +67,7 @@
                     ($finding->kind ?? null) === 'dynamic_numeric' ||
                     ($finding->entry_type ?? null) === 'dynamic_numeric';
                 $kindLabel = match ((string) ($finding->kind ?? '')) {
-                    'dynamic_multi' => __('Dynamic values'),
+                    'dynamic_multi' => __('translation-workbench.values.dynamic_values'),
                     'dynamic_numeric' => __('Numeric dynamic'),
                     default => str((string) ($finding->kind ?? ''))->headline()->toString(),
                 };

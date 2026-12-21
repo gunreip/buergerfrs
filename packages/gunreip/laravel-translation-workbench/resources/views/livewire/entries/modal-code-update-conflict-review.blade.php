@@ -32,7 +32,7 @@
                         size="sm"
                         color="cyan"
                     >
-                        {{ __('Reviewed') }}:
+                        {{ __('admin.translation_list.modal_edit.reviewed') }}:
                         {{ str($latestReview->decision)->replace('_', ' ')->title()->toString() }}
                     </flux:badge>
                 @else

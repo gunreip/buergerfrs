@@ -25,8 +25,8 @@
                     {{-- min="1" --}}
                     {{-- step="1" --}}
                     clearable
-                    :aria-label="__('ID')"
-                    :placeholder="__('ID')"
+                    :aria-label="__('admin.user_list.table.id')"
+                    :placeholder="__('admin.user_list.table.id')"
                 />
 
                 <flux:button

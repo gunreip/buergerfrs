@@ -81,7 +81,7 @@
                 {{-- Table Header Column Namespace --}}
                 <flux:table.column>
                     <flux:callout.heading class="ml-2">
-                        {{ __('Namespace') }}
+                        {{ __('translation-workbench.namespace.namespace') }}
                     </flux:callout.heading>
                 </flux:table.column>
                 {{-- Table Header Column Language --}}
@@ -179,7 +179,7 @@
                                     size="sm"
                                     wire:click="openDetails('{{ $item['id'] }}')"
                                 >
-                                    {{ __('Details') }}
+                                    {{ __('translation-workbench.details.details') }}
                                 </flux:button>
                             </flux:button.group>
                         </flux:table.cell>

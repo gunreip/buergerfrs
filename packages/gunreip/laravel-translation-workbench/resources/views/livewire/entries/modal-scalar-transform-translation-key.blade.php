@@ -131,11 +131,11 @@
                     sticky
                 >
                     <flux:table.column class="w-20 rounded-tl-lg">{{ __('Include') }}</flux:table.column>
-                    <flux:table.column class="w-24">{{ __('ID') }}</flux:table.column>
+                    <flux:table.column class="w-24">{{ __('admin.user_list.table.id') }}</flux:table.column>
                     <flux:table.column>{{ __('Current key') }}</flux:table.column>
                     <flux:table.column>{{ __('Target key') }}</flux:table.column>
                     <flux:table.column>{{ __('Values') }}</flux:table.column>
-                    <flux:table.column class="w-44 rounded-tr-lg">{{ __('State') }}</flux:table.column>
+                    <flux:table.column class="w-44 rounded-tr-lg">{{ __('ui.state.state') }}</flux:table.column>
                 </flux:table.columns>
 
                 <flux:table.rows>

@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/keys/segment-context.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Context') }}</flux:label>
+    <flux:label>{{ __('admin.translation_list.modal_history.context') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.component />

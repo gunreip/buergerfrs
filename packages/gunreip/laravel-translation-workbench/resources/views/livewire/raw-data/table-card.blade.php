@@ -520,7 +520,7 @@
                                                             :search="$rawDataSearch"
                                                         />
                                                     </div>
-                                                    <div class="font-semibold text-zinc-400">{{ __('Group') }}</div>
+                                                    <div class="font-semibold text-zinc-400">{{ __('admin.translation_list.modal.group') }}</div>
                                                     <div class="col-span-2 break-all font-mono text-zinc-100">
                                                         <x-translation-workbench::text.highlight
                                                             :value="$keyFindingKeyContext['group'] ?: 'NULL'"

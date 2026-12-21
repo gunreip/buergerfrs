@@ -26,7 +26,7 @@
         ': ' .
         $status .
         "\n" .
-        __('ID') .
+        __('admin.user_list.table.id') .
         ': ' .
         $details['owner'] .
         "\n" .
@@ -84,7 +84,7 @@
                         :aria-label="__('Copy ID')"
                         x-on:click.stop="navigator.clipboard?.writeText($el.dataset.copyId)"
                     >
-                        {{ __('ID') }}
+                        {{ __('admin.user_list.table.id') }}
                     </flux:button>
                 </dt>
                 <dd

@@ -158,6 +158,7 @@ return [
         'archive_selected_findings' => 'Archive selected findings',
         'findings_to_link' => 'Findings to link',
         'reason_for_additional_findings' => 'Reason for additional findings',
+        'no_findings_match_these_filters' => 'No findings match these filters.',
     ],
     'header' => [],
     'information' => [
@@ -175,6 +176,9 @@ return [
         'shared_key' => 'Shared key',
         'key_created_and_assigned' => 'Key created and assigned',
         'key_assigned' => 'Key assigned',
+        'original' => [
+            'key_id' => 'Key ID',
+        ],
     ],
     'language' => [
         'language_file' => 'Language file',
@@ -355,6 +359,7 @@ return [
         'automatic_follow_up_completed' => 'Automatic follow-up scan completed',
         'scan_results' => 'Scan results',
         'last_saved_regular_scan' => 'Last saved regular scan',
+        'open_last_scan' => 'Open last scan',
     ],
     'segment' => [
         'copy_last_segment' => 'Copy last segment',
@@ -400,6 +405,7 @@ return [
         'source_unavailable' => 'Source unavailable',
         'selected_source_replacements_completed' => 'Selected source replacements completed',
         'selected_source_replacements_prepared' => 'Selected source replacements prepared',
+        'source_code_replacement' => 'Source code replacement',
     ],
     'summary' => [
         'summary' => 'Summary',
@@ -496,6 +502,9 @@ return [
         'strang_trunk' => 'Strang Trunk',
         'the_draft_tab_preserves_the_original_thought_sketch_the_result_tab_uses_a_separate_co' => 'The draft tab preserves the original thought sketch. The result tab uses a separate copy that can be adjusted into the final graph without changing the draft. The flow diagram tab assembles the flow components as they are introduced above.',
         'thought_draft' => 'Thought draft',
+        'layout' => [
+            'layout' => 'Layout',
+        ],
     ],
     'tw-graph-diagnostics' => [
         'summary' => [
@@ -713,5 +722,23 @@ return [
     ],
     'revoked' => [
         'revoked' => 'Revoked',
+    ],
+    'values' => [
+        'dynamic_values' => 'Dynamic values',
+    ],
+    'system' => [
+        'system_locales' => 'System locales',
+    ],
+    'open' => [
+        'open_in_vs_code' => 'Open in VS Code',
+    ],
+    'working' => [
+        'working_revision' => 'Working revision',
+    ],
+    'candidates' => [
+        'automatic_workflow_shared_candidates' => 'Automatic workflow shared candidates',
+    ],
+    'since' => [
+        'since' => 'Since',
     ],
 ];

@@ -8,7 +8,7 @@
         sticky
     >
         <span class="inline-flex items-center gap-1">
-            <span>{{ __('ID') }}</span>
+            <span>{{ __('admin.user_list.table.id') }}</span>
             <x-ui.tooltip.simple
                 :header="__('translation-workbench.finding.finding_id')"
                 :text="__('Primary key of the translation_workbench_findings row.')"

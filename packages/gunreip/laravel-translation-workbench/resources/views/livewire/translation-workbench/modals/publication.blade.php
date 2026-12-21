@@ -114,7 +114,7 @@
                     <x-translation-workbench::ui.common.tooltip-content-tabular
                         :heading="__('Current user information')"
                         :rows="[
-                            ['label' => __('User ID'), 'value' => '#' . $publication['actor']],
+                            ['label' => __('ui.user.user-id'), 'value' => '#' . $publication['actor']],
                             ['label' => __('translation-workbench.name.name'), 'value' => $publicationActor['name'] ?? __('translation-workbench.unavailable.unavailable')],
                             ['label' => __('Email'), 'value' => $publicationActor['email'] ?? __('translation-workbench.unavailable.unavailable')],
                             [

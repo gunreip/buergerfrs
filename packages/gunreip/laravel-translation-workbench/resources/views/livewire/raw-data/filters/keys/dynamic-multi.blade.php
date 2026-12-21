@@ -29,7 +29,7 @@
                 icon="x"
                 icon-class="text-red-400"
             >
-                {{ __('No') }}
+                {{ __('ui.states.no') }}
             </x-ui.input.select-option>
         </flux:select>
     </flux:input.group>

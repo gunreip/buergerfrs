@@ -3,9 +3,15 @@
     x-data="{ preview: '', caption: '' }"
     x-on:click="const shot = $event.target.closest('[data-shot]'); if (shot) { preview = shot.dataset.shot; caption = shot.dataset.caption; $flux.modal('playwright-preview').show() }"
 >
-    <x-ui.headers.page :title="__('Playwright gallery')" :description="$description" />
+    <x-ui.headers.page
+        :title="__('Playwright gallery')"
+        :description="$description"
+    />
 
-    <flux:callout icon="image" color="cyan">
+    <flux:callout
+        icon="image"
+        color="cyan"
+    >
         <flux:callout.heading>
             {{ __('Showing :visible of :total screenshots', ['visible' => $count, 'total' => count($images)]) }}
         </flux:callout.heading>
@@ -17,17 +23,46 @@
     </flux:callout>
 
     <div class="grid gap-4 sm:grid-cols-2">
-        <flux:input wire:model.live.debounce.300ms="search" icon="search" clearable :label="__('Search screenshots')" />
-        <flux:select wire:model.live="group" :label="__('Workflow area')">
-            <flux:select.option value="">{{ __('All areas') }}</flux:select.option>
-            @foreach ($options as $id => $title)
-                <flux:select.option :value="$id">{{ $title }}</flux:select.option>
-            @endforeach
-        </flux:select>
+        <flux:field>
+            <flux:label>
+                {{ __('Search screenshots') }}
+            </flux:label>
+            <flux:input.group>
+                <flux:input.group.prefix>
+                    <flux:icon.search class="size-4" />
+                </flux:input.group.prefix>
+                <flux:input
+                    wire:model.live.debounce.300ms="search"
+                    icon="search"
+                    clearable
+                    copyable
+                />
+            </flux:input.group>
+        </flux:field>
+        <flux:field>
+            <flux:label>{{ __('Workflow area') }}</flux:label>
+            <flux:input.group>
+                <flux:input.group.prefix>
+                    <flux:icon.folder class="size-4" />
+                </flux:input.group.prefix>
+                <flux:select
+                    wire:model.live="group"
+                    variant="listbox"
+                >
+                    <flux:select.option value="">{{ __('All areas') }}</flux:select.option>
+                    @foreach ($options as $id => $title)
+                        <flux:select.option :value="$id">{{ $title }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </flux:input.group>
+        </flux:field>
     </div>
 
     @forelse ($sections as $id => $section)
-        <section wire:key="area-{{ $id }}" class="space-y-3">
+        <section
+            class="space-y-3"
+            wire:key="area-{{ $id }}"
+        >
             <div class="flex flex-wrap items-center gap-2">
                 <flux:heading size="lg">{{ $section['title'] }}</flux:heading>
                 <flux:badge size="sm">{{ count($section['shots']) }}</flux:badge>
@@ -35,13 +70,20 @@
             <div class="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                 @foreach ($section['shots'] as $name => $label)
                     <button
-                        type="button"
-                        wire:key="shot-{{ $name }}"
+                        class="group overflow-hidden rounded-xl border border-zinc-200 text-left hover:border-cyan-500 focus-visible:ring-2 dark:border-white/15 dark:hover:border-cyan-400"
                         data-shot="{{ $images[$name] }}"
                         data-caption="{{ $label }}"
-                        class="group overflow-hidden rounded-xl border border-zinc-200 text-left hover:border-cyan-500 focus-visible:ring-2 dark:border-white/15 dark:hover:border-cyan-400"
+                        type="button"
+                        wire:key="shot-{{ $name }}"
                     >
-                        <img src="{{ $images[$name] }}" alt="" loading="lazy" width="1440" height="1000" class="w-full" />
+                        <img
+                            class="w-full"
+                            src="{{ $images[$name] }}"
+                            alt=""
+                            loading="lazy"
+                            width="1440"
+                            height="1000"
+                        />
                         <span class="flex items-center justify-between gap-2 p-3 text-sm font-medium">
                             {{ $label }}
                             <flux:icon.magnifying-glass-plus class="size-4 shrink-0" />
@@ -53,7 +95,11 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <flux:text>{{ __('Related views') }}</flux:text>
                     @foreach ($section['related'] as $related)
-                        <flux:button size="xs" data-shot="{{ $images[$related] }}" data-caption="{{ $labels[$related] }}">
+                        <flux:button
+                            data-shot="{{ $images[$related] }}"
+                            data-caption="{{ $labels[$related] }}"
+                            size="xs"
+                        >
                             {{ $labels[$related] }}
                         </flux:button>
                     @endforeach
@@ -65,7 +111,10 @@
     @endforelse
 
     @if ($unavailable)
-        <flux:callout color="amber" icon="information-circle">
+        <flux:callout
+            color="amber"
+            icon="information-circle"
+        >
             <flux:callout.heading>{{ __('Views without screenshots') }}</flux:callout.heading>
             <flux:callout.text>
                 @foreach ($unavailable as $name => $reason)
@@ -75,10 +124,21 @@
         </flux:callout>
     @endif
 
-    <flux:modal name="playwright-preview" class="w-full md:max-w-7xl">
-        <flux:heading size="lg" class="mb-4 pe-10" x-text="caption" />
+    <flux:modal
+        class="w-full md:max-w-7xl"
+        name="playwright-preview"
+    >
+        <flux:heading
+            class="mb-4 pe-10"
+            size="lg"
+            x-text="caption"
+        />
         <template x-if="preview">
-            <img x-bind:src="preview" x-bind:alt="caption" class="max-h-[75vh] w-full object-contain" />
+            <img
+                class="max-h-[75vh] w-full object-contain"
+                x-bind:src="preview"
+                x-bind:alt="caption"
+            />
         </template>
     </flux:modal>
 </flux:card>

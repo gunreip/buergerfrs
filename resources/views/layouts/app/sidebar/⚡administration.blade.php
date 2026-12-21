@@ -72,7 +72,7 @@
     {{-- Admin -> translation workbench (group) --}}
     <flux:sidebar.group
         class="grid"
-        :heading="__('Translation Workbench')"
+        :heading="__('ui.translation.translation-workbench')"
         icon="flask-conical"
         expandable
         :expanded="request()->routeIs(

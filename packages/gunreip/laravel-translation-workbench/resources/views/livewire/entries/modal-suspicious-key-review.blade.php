@@ -31,7 +31,7 @@
                         size="sm"
                         color="green"
                     >
-                        {{ __('Reviewed') }}:
+                        {{ __('admin.translation_list.modal_edit.reviewed') }}:
                         {{ str((string) $latestReview->decision)->replace('_', ' ')->headline() }}
                     </flux:badge>
                 @else

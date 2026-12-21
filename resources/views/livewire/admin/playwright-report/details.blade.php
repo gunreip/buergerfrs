@@ -1,22 +1,40 @@
-<flux:modal name="playwright-details" wire:model.self="showDetails" class="w-full md:max-w-7xl">
-    <flux:heading size="xl" class="pe-8">{{ __('Test details') }}</flux:heading>
+<flux:modal
+    class="w-full md:max-w-7xl"
+    name="playwright-details"
+    wire:model.self="showDetails"
+>
+    <flux:heading
+        class="inline-flex items-center gap-2 pe-8"
+        size="xl"
+    >
+        <flux:icon.receipt-text class="size-8" />
+        {{ __('Test details') }}
+    </flux:heading>
     @if ($detail && $result)
         <div class="my-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <flux:heading>{{ $detail['title'] }}</flux:heading>
-                @include('livewire.admin.playwright-report.location', ['location' => $detail['location']])
+                {{-- @include('livewire.admin.playwright-report.location', [
+                    'location' => $detail['location'],
+                ]) --}}
             </div>
             @if (count($detail['results']) > 1)
-                <flux:select wire:model.live.number="attempt" class="max-w-xs" :label="__('Attempt')">
+                <flux:select
+                    class="max-w-xs"
+                    wire:model.live.number="attempt"
+                    :label="__('Attempt')"
+                >
                     @foreach ($detail['results'] as $index => $run)
-                        <flux:select.option :value="$index">{{ $index + 1 }} · {{ match ($run['status']) {
-                            'passed' => __('Passed'),
-                            'failed' => __('Failed'),
-                            'timedOut' => __('Timed out'),
-                            'interrupted' => __('Interrupted'),
-                            'skipped' => __('Skipped'),
-                            default => $run['status'],
-                        } }}</flux:select.option>
+                        <flux:select.option :value="$index">{{ $index + 1 }} ·
+                            {{ match ($run['status']) {
+                                'passed' => __('Passed'),
+                                'failed' => __('Failed'),
+                                'timedOut' => __('Timed out'),
+                                'interrupted' => __('Interrupted'),
+                                'skipped' => __('Skipped'),
+                                default => $run['status'],
+                            } }}
+                        </flux:select.option>
                     @endforeach
                 </flux:select>
             @endif
@@ -24,22 +42,35 @@
         <div wire:key="details-{{ $detail['testId'] }}-{{ $attempt }}">
             <flux:tab.group>
                 <flux:tabs>
-                    <flux:tab name="steps">{{ __('Steps') }} ({{ count($result['steps']) }})</flux:tab>
-                    <flux:tab name="screenshots">{{ __('Screenshots') }} ({{ count($screenshots) }})</flux:tab>
-                    <flux:tab name="errors">{{ __('Errors') }} ({{ count($result['errors']) }})</flux:tab>
-                    <flux:tab name="attachments">{{ __('Attachments') }} ({{ count($attachments) }})</flux:tab>
+                    <flux:tab name="steps"><flux:icon.person-walking />{{ __('Steps') }}
+                        ({{ count($result['steps']) }})</flux:tab>
+                    <flux:tab name="screenshots">
+                        <flux:icon.wallpaper />{{ __('Screenshots') }} ({{ count($screenshots) }})
+                    </flux:tab>
+                    <flux:tab name="errors">
+                        <flux:icon.bug />{{ __('Errors') }} ({{ count($result['errors']) }})
+                    </flux:tab>
+                    <flux:tab name="attachments">
+                        <flux:icon.paperclip />{{ __('Attachments') }} ({{ count($attachments) }})
+                    </flux:tab>
                 </flux:tabs>
+                {{-- Panel Steps --}}
                 <flux:tab.panel name="steps">
                     <flux:callout
                         class="mb-1 max-h-[60vh] overflow-auto"
                         color="sky"
+                        icon="person-walking"
                     >
+                        <flux:callout.heading>{{ __('Steps') }}</flux:callout.heading>
                         <flux:callout.text class="mb-3">
                             {{ __('Playwright lists the steps for this test attempt in the order they ran. The time on the right shows how long each step took in milliseconds. Expand a step marked with an arrow to see nested steps, source locations, URLs or error messages.') }}
                         </flux:callout.text>
-                        @include('livewire.admin.playwright-report.steps', ['steps' => $result['steps']])
+                        @include('livewire.admin.playwright-report.steps', [
+                            'steps' => $result['steps'],
+                        ])
                     </flux:callout>
                 </flux:tab.panel>
+                {{-- Panel Screenshots --}}
                 <flux:tab.panel name="screenshots">
                     <div x-data="{ preview: '', caption: '' }">
                         <flux:callout
@@ -56,27 +87,49 @@
                             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 @forelse ($screenshots as $shot)
                                     @if ($shot['url'])
-                                        <button type="button" class="overflow-hidden rounded-lg border border-zinc-500/30 text-left hover:border-cyan-500"
-                                            x-on:click="preview = $el.querySelector('img').src; caption = $el.querySelector('img').alt; $flux.modal('report-preview').show()">
-                                            <img src="{{ $shot['url'] }}" alt="{{ $shot['name'] }}" loading="lazy" class="w-full" />
-                                            <span class="block p-2 text-sm">{{ $shot['name'] }}</span>
+                                        <button
+                                            class="overflow-hidden rounded-lg border border-zinc-500/30 text-left hover:cursor-pointer hover:border-cyan-500"
+                                            type="button"
+                                            x-on:click="preview = $el.querySelector('img').src; caption = $el.querySelector('img').alt; $flux.modal('report-preview').show()"
+                                        >
+                                            <img
+                                                class="w-full"
+                                                src="{{ $shot['url'] }}"
+                                                alt="{{ $shot['name'] }}"
+                                                loading="lazy"
+                                            />
+                                            <flux:callout.text class="block p-2 text-sm">{{ $shot['name'] }}
+                                            </flux:callout.text>
                                         </button>
                                     @else
-                                        <flux:text>{{ __('Screenshot unavailable: :name', ['name' => $shot['name']]) }}</flux:text>
+                                        <flux:callout.text>
+                                            {{ __('Screenshot unavailable: :name', ['name' => $shot['name']]) }}
+                                        </flux:callout.text>
                                     @endif
                                 @empty
-                                    <flux:text>{{ __('No screenshots for this attempt.') }}</flux:text>
+                                    <flux:callout.text>{{ __('No screenshots for this attempt.') }}</flux:callout.text>
                                 @endforelse
                             </div>
                         </flux:callout>
-                        <flux:modal name="report-preview" class="w-full md:max-w-7xl">
-                            <flux:heading class="mb-3 pe-8" x-text="caption" />
+                        <flux:modal
+                            class="w-full md:max-w-7xl"
+                            name="report-preview"
+                        >
+                            <flux:heading
+                                class="mb-3 pe-8"
+                                x-text="caption"
+                            />
                             <template x-if="preview">
-                                <img x-bind:src="preview" x-bind:alt="caption" class="max-h-[75vh] w-full object-contain" />
+                                <img
+                                    class="max-h-[75vh] w-full object-contain"
+                                    x-bind:src="preview"
+                                    x-bind:alt="caption"
+                                />
                             </template>
                         </flux:modal>
                     </div>
                 </flux:tab.panel>
+                {{-- Panel Errors --}}
                 <flux:tab.panel name="errors">
                     <flux:callout
                         class="mb-1 max-h-[60vh] overflow-auto"
@@ -101,6 +154,7 @@
                         @endforelse
                     </flux:callout>
                 </flux:tab.panel>
+                {{-- Panel Attachments --}}
                 <flux:tab.panel name="attachments">
                     <flux:callout
                         class="mb-1 max-h-[60vh] overflow-auto"
@@ -115,9 +169,28 @@
                         @endif
                         @forelse ($attachments as $attachment)
                             <div @class(['border-t border-current/20 mt-4 pt-4' => !$loop->first])>
-                                <flux:heading class="break-all">{{ $attachment['name'] }} · {{ $attachment['contentType'] }}</flux:heading>
+                                <x-translation-workbench::ui.common.details
+                                    class="mb-3"
+                                    row-gap=".2rem"
+                                >
+                                    <x-translation-workbench::ui.common.details.item
+                                        :label="__('Name')"
+                                        :item="$attachment['name']"
+                                    />
+                                    <x-translation-workbench::ui.common.details.item
+                                        :label="__('Content Type')"
+                                        :item="$attachment['contentType']"
+                                    />
+                                </x-translation-workbench::ui.common.details>
                                 @if ($attachment['rows'])
-                                    <x-translation-workbench::ui.common.details row-gap=".2rem">
+                                    <flux:callout.heading
+                                        class="mb-3"
+                                        icon="square-text"
+                                    >{{ __('Content') }}</flux:callout.heading>
+                                    <x-translation-workbench::ui.common.details
+                                        class="mb-3"
+                                        row-gap=".2rem"
+                                    >
                                         @foreach ($attachment['rows'] as $row)
                                             @if (isset($row['label']))
                                                 <x-translation-workbench::ui.common.details.item
@@ -127,7 +200,8 @@
                                                 />
                                             @else
                                                 <dt class="sr-only">{{ __('Output') }}</dt>
-                                                <dd class="col-span-2 min-h-5 font-mono whitespace-pre-wrap break-all">{{ $row['value'] }}</dd>
+                                                <dd class="col-span-2 min-h-5 whitespace-pre-wrap break-all font-mono">
+                                                    {{ $row['value'] }}</dd>
                                             @endif
                                         @endforeach
                                     </x-translation-workbench::ui.common.details>

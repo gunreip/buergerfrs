@@ -122,7 +122,7 @@
                             size="sm"
                             color="sky"
                         >
-                            {{ __('Events') }}:
+                            {{ __('admin.translation_list.modal_history.events') }}:
                             {{ number_format((int) $twGraphDataDrivenTrunk->get('event_count', 0)) }}
                         </flux:badge>
                     </div>
@@ -142,7 +142,7 @@
                             size="sm"
                             color="zinc"
                         >
-                            {{ __('Events') }}:
+                            {{ __('admin.translation_list.modal_history.events') }}:
                             {{ number_format((int) $twGraphDataDrivenPreviewLimits->get('available_events', 0)) }}
                         </flux:badge>
                         <flux:badge
@@ -1330,7 +1330,7 @@
                         <table class="min-w-full text-left text-xs">
                             <thead class="bg-zinc-50 text-zinc-600 dark:bg-zinc-950/60 dark:text-zinc-300">
                                 <tr>
-                                    <th class="px-3 py-2 font-medium">{{ __('#') }}</th>
+                                    <th class="px-3 py-2 font-medium">{{ __('ui.labels.number_short') }}</th>
                                     <th class="px-3 py-2 font-medium">{{ __('Scope') }}</th>
                                     <th class="px-3 py-2 font-medium">{{ __('Side') }}</th>
                                     <th class="px-3 py-2 font-medium">{{ __('ui.type') }}</th>

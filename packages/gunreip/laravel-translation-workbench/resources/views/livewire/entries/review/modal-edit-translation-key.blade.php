@@ -103,7 +103,7 @@
                                 size="sm"
                                 color="{{ $isDynamicConfirmed ? 'green' : ($isDynamicCandidate ? 'violet' : 'zinc') }}"
                             >
-                                {{ $isDynamicConfirmed ? __('Dynamic values') : ($isDynamicCandidate ? __('Dynamic values candidate') : __('No dynamic values')) }}
+                                {{ $isDynamicConfirmed ? __('translation-workbench.values.dynamic_values') : ($isDynamicCandidate ? __('Dynamic values candidate') : __('No dynamic values')) }}
                             </flux:badge>
 
                             @if ($isDynamicConfirmed || $isDynamicCandidate)
@@ -111,7 +111,7 @@
                                     size="sm"
                                     color="{{ $isDynamicMulti ? 'green' : 'zinc' }}"
                                 >
-                                    {{ $isDynamicMulti ? __('Dynamic values') : __('Dynamic values pending') }}
+                                    {{ $isDynamicMulti ? __('translation-workbench.values.dynamic_values') : __('Dynamic values pending') }}
                                 </flux:badge>
                             @endif
 
@@ -330,7 +330,7 @@
                                 :aria-label="__('Delete first segment')"
                                 wire:click="deleteFirstTranslationKeySegmentModal"
                             >
-                                {{ __('Delete') }}
+                                {{ __('ui.button.delete.delete') }}
                                 {{ $translationKeySegmentControls['next_delete_segment'] ?: __('segment') }}
                             </flux:button>
                             <flux:button

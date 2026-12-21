@@ -90,7 +90,7 @@
                         wire:click="{{ $group['reset_action'] }}"
                         wire:confirm="{{ __('translation-workbench.literal.reset_these_settings_for_the_current_user') }}"
                     >
-                        {{ __('Reset') }}
+                        {{ __('ui.button.reset.reset') }}
                     </flux:button>
                 </x-ui.headers.card>
 

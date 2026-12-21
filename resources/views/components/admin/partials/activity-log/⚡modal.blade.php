@@ -249,7 +249,7 @@
 
                         <flux:card>
                             <x-ui.headers.card
-                                :title="__('Updated')"
+                                :title="__('ui.badge.updated')"
                                 :description="__('Last update timestamp of this activity_log entry.')"
                             />
 

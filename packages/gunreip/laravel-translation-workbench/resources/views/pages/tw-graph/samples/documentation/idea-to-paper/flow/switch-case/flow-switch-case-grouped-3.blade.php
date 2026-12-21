@@ -341,7 +341,7 @@
             class="min-w-0"
             color="emerald"
         >
-            <flux:callout.heading icon="eye">{{ __('Preview') }}</flux:callout.heading>
+            <flux:callout.heading icon="eye">{{ __('ui.labels.preview') }}</flux:callout.heading>
             <flux:callout.text class="mb-3">
                 {{ __('CASE draft, CASE review and CASE revision share one action. The group uses the same entryStemLength for both intervals: the middle review lane continues straight, while the outer lanes bend toward the shared output. Change entryStemLength to adjust the entire group uniformly. Fusion arcs start at half the case arc radius. A positive stem below 1rem enlarges the arcs until the stem disappears; the output lies halfway between the outermost lanes. Case labels explain selection; actions remain inside their bridges. break marks an exit, not an additional action.') }}
             </flux:callout.text>

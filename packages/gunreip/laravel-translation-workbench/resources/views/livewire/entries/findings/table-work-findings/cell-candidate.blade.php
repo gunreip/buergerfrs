@@ -72,7 +72,7 @@
                                     size="sm"
                                     color="green"
                                 >
-                                    {{ __('Dynamic values') }}
+                                    {{ __('translation-workbench.values.dynamic_values') }}
                                 </flux:badge>
                             </x-ui.tooltip.simple>
                         @elseif ($isDynamicState)
@@ -87,7 +87,7 @@
                                     size="sm"
                                     color="green"
                                 >
-                                    {{ __('Dynamic values') }}
+                                    {{ __('translation-workbench.values.dynamic_values') }}
                                 </flux:badge>
                             </x-ui.tooltip.simple>
                         @endif

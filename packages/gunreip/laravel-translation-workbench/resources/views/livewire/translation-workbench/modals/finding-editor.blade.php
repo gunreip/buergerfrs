@@ -101,6 +101,7 @@
                     <flux:button
                         size="sm"
                         variant="outline"
+                        color="sky"
                         square
                         wire:click="openWorkflowStatus({{ $selected }})"
                     >
@@ -110,6 +111,7 @@
                         class="mr-8"
                         size="sm"
                         variant="outline"
+                        color="sky"
                         wire:click="openWorkflowStatus({{ $selected }})"
                     >
                         {{ __('translation-workbench.workflow.workflow_status') }}
@@ -183,7 +185,7 @@
                                         :heading="__('translation-workbench.literal.source_file')"
                                     />
                                 </x-translation-workbench::ui.common.details.item>
-                                <x-translation-workbench::ui.common.details.item :label="__('Usage')">
+                                <x-translation-workbench::ui.common.details.item :label="__('admin.translation_list.modal.usage')">
                                     @if (!empty($context['uiUsage']))
                                         <flux:callout.text>{{ __($context['uiUsage']) }}</flux:callout.text>
                                     @else
@@ -211,7 +213,7 @@
                                         <flux:button
                                             size="sm"
                                             color="fuchsia"
-                                            variant="filled"
+                                            variant="outline"
                                             square
                                             wire:click="open({{ $finding['predecessor_id'] }})"
                                         >
@@ -219,7 +221,7 @@
                                         </flux:button>
                                         <flux:button
                                             size="sm"
-                                            variant="filled"
+                                            variant="outline"
                                             color="fuchsia"
                                             wire:click="open({{ $finding['predecessor_id'] }})"
                                         >
@@ -227,7 +229,7 @@
                                         </flux:button>
                                         <flux:button
                                             size="sm"
-                                            variant="filled"
+                                            variant="outline"
                                             color="fuchsia"
                                             wire:click="open({{ $finding['predecessor_id'] }})"
                                         >
@@ -241,7 +243,7 @@
                                         <flux:button
                                             size="sm"
                                             color="sky"
-                                            variant="filled"
+                                            variant="outline"
                                             square
                                             wire:click="open({{ $context['successor'] }})"
                                         >
@@ -250,7 +252,7 @@
                                         <flux:button
                                             size="sm"
                                             color="sky"
-                                            variant="filled"
+                                            variant="outline"
                                             wire:click="open({{ $context['successor'] }})"
                                         >
                                             {{ __('Successor') }}
@@ -258,7 +260,7 @@
                                         <flux:button
                                             size="sm"
                                             color="sky"
-                                            variant="filled"
+                                            variant="outline"
                                             wire:click="open({{ $context['successor'] }})"
                                         >
                                             #{{ $context['successor'] }}
@@ -272,7 +274,7 @@
                                             data-editor-error-target="sourcePreview"
                                             size="sm"
                                             color="orange"
-                                            variant="filled"
+                                            variant="outline"
                                             square
                                             wire:click="previewSource"
                                             disabled
@@ -282,7 +284,7 @@
                                         <flux:button
                                             size="sm"
                                             color="orange"
-                                            variant="filled"
+                                            variant="outline"
                                             wire:click="previewSource"
                                             disabled
                                         >
@@ -529,7 +531,7 @@
                                     <flux:button.group>
                                         <flux:button
                                             size="sm"
-                                            variant="filled"
+                                            variant="outline"
                                             color="emerald"
                                             icon="check"
                                             wire:click="confirmAssignment"
@@ -537,7 +539,7 @@
                                         />
                                         <flux:button
                                             size="sm"
-                                            variant="filled"
+                                            variant="outline"
                                             color="emerald"
                                             wire:click="confirmAssignment"
                                             :disabled="$assignmentUnchanged"
@@ -554,14 +556,14 @@
                                         <flux:button.group>
                                             <flux:button
                                                 size="sm"
-                                                variant="filled"
+                                                variant="outline"
                                                 :color="$hasSharedKey ? 'green' : 'sky'"
                                                 icon="square-text"
                                                 wire:click="openShared({{ $selected }})"
                                             />
                                             <flux:button
                                                 size="sm"
-                                                variant="filled"
+                                                variant="outline"
                                                 :color="$hasSharedKey ? 'green' : 'sky'"
                                                 wire:click="openShared({{ $selected }})"
                                             >
@@ -670,14 +672,7 @@
                                                 ['field' => 'sourceLanguageValue']
                                             )
                                             @if (($context['sourceText'] ?? ($finding['raw_literal'] ?? ($finding['suggested_literal'] ?? null))) !== null)
-                                                <flux:tooltip
-                                                    :content="($context['sourceText'] ?? null) !== null ? __(
-                                                            'Current English source text.') :
-                                                        (($finding['raw_literal'] ?? null) !== null ? __(
-                                                            'Original captured literal.') : __(
-                                                            'Source text derived from the captured translation evidence.'
-                                                        ))"
-                                                >
+                                                <flux:tooltip>
                                                     <flux:badge
                                                         tabindex="0"
                                                         size="sm"
@@ -690,19 +685,34 @@
                                                     >
                                                         {{ __('Captured text') }}
                                                     </flux:badge>
+                                                    <x-translation-workbench::ui.common.tooltip-content
+                                                        :heading="__('Captured text')"
+                                                        :text="($context['sourceText'] ?? null) !== null
+                                                            ? __('Current English source text.')
+                                                            : (($finding['raw_literal'] ?? null) !== null
+                                                                ? __('Original captured literal.')
+                                                                : __(
+                                                                    'Source text derived from the captured translation evidence.',
+                                                                ))"
+                                                    />
                                                 </flux:tooltip>
                                             @endif
-                                            <flux:button
-                                                type="button"
-                                                size="xs"
-                                                variant="ghost"
-                                                color="green"
-                                                icon="clipboard-document"
-                                                wire:click="copySourceToTarget"
-                                                :disabled="$finding['status'] !== 'active'"
-                                                :tooltip="__('Copy the current source text into this translation draft, replacing its contents. This does not save changes.')"
-                                                :aria-label="__('Copy source text to translation draft')"
-                                            />
+                                            <flux:tooltip>
+                                                <flux:button
+                                                    type="button"
+                                                    size="xs"
+                                                    variant="outline"
+                                                    color="green"
+                                                    icon="clipboard-document"
+                                                    wire:click="copySourceToTarget"
+                                                    :disabled="$finding['status'] !== 'active'"
+                                                    :aria-label="__('Copy source text to translation draft')"
+                                                />
+                                                <x-translation-workbench::ui.common.tooltip-content
+                                                    heading="{{ __('Copy source text to translation draft') }}"
+                                                    text="{{ __('Copy the current source text into this translation draft, replacing its contents. This does not save changes.') }}"
+                                                />
+                                            </flux:tooltip>
                                         </div>
                                     </div>
                                     <flux:textarea
@@ -715,7 +725,6 @@
                                         wire:model="sourceLanguageValue"
                                         :placeholder="__('No English source text captured.')"
                                     />
-                                    {{-- @include('translation-workbench::livewire.translation-workbench.shared.translation-character-count', ['field' => 'sourceLanguageValue']) --}}
                                 </flux:field>
 
                                 <flux:field>
@@ -772,12 +781,20 @@
                                                 x-cloak
                                                 x-show="($wire.$get('value') ?? '') === '' ? @js(($context['revision']['value'] ?? ($context['fileValue']['value'] ?? null)) === '') : $wire.$get('sourceLanguageValue') !== $wire.$get('value')"
                                             >
-                                                <flux:badge
-                                                    size="sm"
-                                                    color="green"
-                                                    icon="languages"
-                                                    icon-variant="outline"
-                                                >{{ __('Already translated') }}</flux:badge>
+                                                <flux:tooltip>
+                                                    <flux:badge
+                                                        size="sm"
+                                                        color="green"
+                                                        icon="languages"
+                                                        icon-variant="outline"
+                                                    >{{ __('Already translated') }}</flux:badge>
+                                                    <x-translation-workbench::ui.common.tooltip-content
+                                                        :heading="__('Already translated')"
+                                                        :text="__(
+                                                            'This translation has already been completed and does not require further edits.',
+                                                        )"
+                                                    />
+                                                </flux:tooltip>
                                             </span>
                                             <span
                                                 class="flex items-center"
@@ -796,9 +813,7 @@
                                                 x-cloak
                                                 x-show="bladeVariableOnly"
                                             >
-                                                <flux:tooltip
-                                                    :content="__('The source contains only a placeholder. Keep it unchanged in the translation.')"
-                                                >
+                                                <flux:tooltip>
                                                     <flux:badge
                                                         tabindex="0"
                                                         color="green"
@@ -807,15 +822,19 @@
                                                     >
                                                         {{ __('Blade variable only') }}
                                                     </flux:badge>
+                                                    <x-translation-workbench::ui.common.tooltip-content
+                                                        :heading="__('Blade variable only')"
+                                                        :text="__(
+                                                            'The source contains only a placeholder. Keep it unchanged in the translation.',
+                                                        )"
+                                                    />
                                                 </flux:tooltip>
                                             </span>
                                             <span
                                                 x-cloak
                                                 x-show="equalLiteral && !bladeVariableOnly"
                                             >
-                                                <flux:tooltip
-                                                    :content="__('Source and target text are identical. The target text may not have been translated yet; identical wording can also be intentional.')"
-                                                >
+                                                <flux:tooltip>
                                                     <flux:badge
                                                         tabindex="0"
                                                         color="amber"
@@ -825,22 +844,36 @@
                                                     >
                                                         {{ __('Equal literal') }}
                                                     </flux:badge>
+                                                    <x-translation-workbench::ui.common.tooltip-content
+                                                        :heading="__('Equal literal')"
+                                                        :text="__('The source and translation are identical.')"
+                                                    />
+                                                    />
                                                 </flux:tooltip>
                                             </span>
-                                            <flux:button
-                                                type="button"
-                                                size="xs"
-                                                variant="ghost"
-                                                color="sky"
-                                                icon="clipboard-document"
-                                                wire:click="copyTargetLanguageToAllSelectedSubLanguages"
-                                                :disabled="$finding['status'] !== 'active' || count($selectedSubLanguages) === 0"
-                                                x-bind:disabled="{{ \Illuminate\Support\Js::from($finding['status'] !== 'active') }} ||
-                                                    $wire.selectedSubLanguages.length === 0 || $wire.value
-                                                    .trim() === ''"
-                                                :tooltip="__('Copy the current main-language text into all selected language variants, replacing their contents. This does not save changes.')"
-                                                :aria-label="__('Copy main-language text to all selected language variants')"
-                                            />
+                                            <flux:tooltip>
+                                                <flux:button
+                                                    type="button"
+                                                    size="xs"
+                                                    variant="outline"
+                                                    color="sky"
+                                                    icon="clipboard-document"
+                                                    wire:click="copyTargetLanguageToAllSelectedSubLanguages"
+                                                    :disabled="$finding['status'] !== 'active' || count(
+                                                        $selectedSubLanguages) === 0"
+                                                    x-bind:disabled="{{ \Illuminate\Support\Js::from($finding['status'] !== 'active') }}
+                                                        ||
+                                                        $wire.selectedSubLanguages.length === 0 || $wire.value
+                                                        .trim() === ''"
+                                                    :aria-label="__('Copy main-language text to all selected language variants')"
+                                                />
+                                                <x-translation-workbench::ui.common.tooltip-content
+                                                    :heading="__('Copy to all selected sub-languages')"
+                                                    :text="__(
+                                                        'Copy the current main-language text into all selected language variants, replacing their contents. This does not save changes.',
+                                                    )"
+                                                />
+                                            </flux:tooltip>
                                         </div>
                                     </div>
                                     <flux:textarea
@@ -852,10 +885,6 @@
                                         rows="3"
                                         :disabled="$finding['status'] !== 'active'"
                                     />
-                                    {{-- @include(
-                                        'translation-workbench::livewire.translation-workbench.shared.translation-character-count',
-                                        ['field' => 'value']
-                                    ) --}}
                                 </flux:field>
                             </flux:callout>
 
@@ -1124,7 +1153,9 @@
                                                         {{ __('translation-workbench.translation.reason_for_translation_change') }}
                                                     </flux:callout.heading>
                                                     <x-translation-workbench::ui.common.tooltip-content
-                                                        :heading="__('translation-workbench.translation.reason_for_translation_change')"
+                                                        :heading="__(
+                                                            'translation-workbench.translation.reason_for_translation_change',
+                                                        )"
                                                         :text="__(
                                                             'Please provide a reason for the translation change.',
                                                         )"
@@ -1140,12 +1171,20 @@
                                                         && $wire.sourceLanguageValue === @js($context['sourceText'] ?? ($finding['raw_literal'] ?? ($finding['suggested_literal'] ?? '')))
                                                         && $wire.selectedSubLanguages.every(code => $wire.subLanguageSavedValues[code] !== null && $wire.subLanguageValues[code] === $wire.subLanguageSavedValues[code])"
                                                     >
-                                                        <flux:badge
-                                                            size="sm"
-                                                            color="green"
-                                                            icon="handshake"
-                                                            icon-variant="outline"
-                                                        >{{ __('Already established') }}</flux:badge>
+                                                        <flux:tooltip>
+                                                            <flux:badge
+                                                                size="sm"
+                                                                color="green"
+                                                                icon="handshake"
+                                                                icon-variant="outline"
+                                                            >{{ __('Already established') }}</flux:badge>
+                                                            <x-translation-workbench::ui.common.tooltip-content
+                                                                :heading="__('Already established')"
+                                                                :text="__(
+                                                                    'This translation has already been established.',
+                                                                )"
+                                                            />
+                                                        </flux:tooltip>
                                                     </span>
                                                 @endif
                                                 <flux:tooltip>
@@ -1191,7 +1230,7 @@
                                                 <flux:select.option.create
                                                     x-on:click="$wire.openChangeReason(changeReasonSearch)"
                                                 >
-                                                    {{ __('Create a translation reason') }}
+                                                    {{ __('translation-workbench.translation.create_a_translation_reason') }}
                                                 </flux:select.option.create>
                                                 @foreach ($changeReasonOptions as $changeReasonOption)
                                                     <flux:select.option
@@ -1218,7 +1257,7 @@
                                             <flux:button
                                                 size="sm"
                                                 color="green"
-                                                variant="filled"
+                                                variant="outline"
                                                 square
                                                 wire:click="openPublication('{{ $context['publication']['id'] }}')"
                                             >
@@ -1227,7 +1266,7 @@
                                             <flux:button
                                                 size="sm"
                                                 color="green"
-                                                variant="filled"
+                                                variant="outline"
                                                 wire:click="openPublication('{{ $context['publication']['id'] }}')"
                                             >
                                                 {{ __('Latest publication for this key and locale') }} ·
@@ -1251,7 +1290,7 @@
                                                 <flux:button
                                                     size="sm"
                                                     color="teal"
-                                                    variant="filled"
+                                                    variant="outline"
                                                     square
                                                     wire:click="saveDraft"
                                                 >
@@ -1260,7 +1299,7 @@
                                                 <flux:button
                                                     size="sm"
                                                     color="teal"
-                                                    variant="filled"
+                                                    variant="outline"
                                                     wire:click="saveDraft"
                                                 >
                                                     {{ __('Save draft') }}
@@ -1336,7 +1375,7 @@
                                                 <flux:button
                                                     size="sm"
                                                     color="sky"
-                                                    variant="filled"
+                                                    variant="outline"
                                                     square
                                                     wire:click="confirmReview(true)"
                                                 >
@@ -1349,7 +1388,7 @@
                                                     class="flex-1"
                                                     size="sm"
                                                     color="sky"
-                                                    variant="filled"
+                                                    variant="outline"
                                                     wire:click="confirmReview(true)"
                                                 >
                                                     {{ __('Review and approve languages') }}
@@ -1370,7 +1409,7 @@
                                                     <flux:button
                                                         size="sm"
                                                         color="red"
-                                                        variant="filled"
+                                                        variant="outline"
                                                         square
                                                         wire:click="confirmReview(false)"
                                                     >
@@ -1379,7 +1418,7 @@
                                                     <flux:button
                                                         size="sm"
                                                         color="red"
-                                                        variant="filled"
+                                                        variant="outline"
                                                         wire:click="confirmReview(false)"
                                                     >
                                                         {{ __('Revoke approval') }}
@@ -1403,7 +1442,7 @@
                                                     <flux:button
                                                         size="sm"
                                                         color="fuchsia"
-                                                        variant="filled"
+                                                        variant="outline"
                                                         square
                                                         wire:click="openPublicationSelection"
                                                     >
@@ -1413,7 +1452,7 @@
                                                         class="flex-1"
                                                         size="sm"
                                                         color="fuchsia"
-                                                        variant="filled"
+                                                        variant="outline"
                                                         wire:click="openPublicationSelection"
                                                     >
                                                         {{ __('Select languages for publication') }}
@@ -1437,7 +1476,7 @@
 
             <flux:callout
                 icon="timeline"
-                heading="{{ __('Timeline') }}"
+                heading="{{ __('ui.time.timeline') }}"
                 :text="__('A chronological view of the translation key\'s history and related activities.')"
             >
                 <flux:callout

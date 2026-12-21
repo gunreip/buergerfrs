@@ -354,7 +354,7 @@
                         <flux:button.group>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 square
                                 color="emerald"
                                 wire:click="showWorkflowScanResult"
@@ -363,7 +363,7 @@
                             </flux:button>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="emerald"
                                 wire:click="showWorkflowScanResult"
                             >
@@ -387,7 +387,7 @@
                 <div class="flex justify-end gap-2">
                     <flux:button.group>
                         <flux:button
-                            variant="filled"
+                            variant="outline"
                             square
                             color="amber"
                             size="sm"
@@ -397,7 +397,7 @@
                             <flux:icon.arrow-path size="4" />
                         </flux:button>
                         <flux:button
-                            variant="filled"
+                            variant="outline"
                             color="amber"
                             size="sm"
                             wire:click="startScanPreview"
@@ -408,7 +408,7 @@
                     </flux:button.group>
                     <flux:button.group>
                         <flux:button
-                            variant="filled"
+                            variant="outline"
                             square
                             color="green"
                             size="sm"
@@ -418,7 +418,7 @@
                             <flux:icon.database-plus size="4" />
                         </flux:button>
                         <flux:button
-                            variant="filled"
+                            variant="outline"
                             color="green"
                             size="sm"
                             wire:click="{{ $saveAction }}"

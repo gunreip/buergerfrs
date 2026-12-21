@@ -118,8 +118,40 @@ mark.highlight {
     box-shadow: none !important;
 }
 
+/* @import "tailwindcss"; */
+
+@utility truncate-start {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    direction: rtl;
+    text-align: left;
+}
+
 /* --- */
 
+/* Checkbox selbst callout-inherit colored */
+[data-flux-callout] [data-flux-checkbox] {
+    --color-accent: var(--callout-icon);
+    --color-accent-foreground: var(--color-zinc-950);
+}
+
+/* Im Light Mode sollte der Haken auf der dunkleren Icon-Farbe weiß bleiben */
+:root:not(.dark) [data-flux-callout] [data-flux-checkbox] {
+    --color-accent-foreground: var(--color-white);
+}
+
+/* Checkbox-Label in Callouts an die Callout-Farbe anpassen */
+[data-flux-callout] [data-flux-field] [data-flux-label] {
+    color: var(--callout-heading);
+}
+
+/* Optional: Auch den Beschreibungstext unter der Checkbox leicht einfärben */
+[data-flux-callout] [data-flux-field] [data-flux-description] {
+    color: color-mix(in oklab, var(--callout-text) 80%, transparent);
+}
+
+/* --- */
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */

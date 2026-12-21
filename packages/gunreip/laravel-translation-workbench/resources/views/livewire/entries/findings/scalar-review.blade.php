@@ -68,7 +68,7 @@
         <flux:field class="col-span-3">
             <flux:label>
                 <span class="inline-flex items-center gap-1">
-                    <span>{{ __('Search') }}</span>
+                    <span>{{ __('ui.actions.search') }}</span>
                     <x-ui.tooltip.simple
                         :header="__('Scalar review search')"
                         :text="__(
@@ -266,7 +266,7 @@
                 :direction="$scalarReviewSortDirection"
                 wire:click="sortScalarReviewBy('usage')"
             >
-                {{ __('Usage') }}
+                {{ __('admin.translation_list.modal.usage') }}
             </flux:table.column>
             <flux:table.column
                 class="w-48 min-w-48"

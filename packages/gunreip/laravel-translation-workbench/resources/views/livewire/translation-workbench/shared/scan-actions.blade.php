@@ -22,6 +22,7 @@
             <flux:button
                 size="sm"
                 variant="outline"
+                color="amber"
                 square
                 :disabled="$lastScanExpired"
                 x-bind:disabled="expired"
@@ -32,12 +33,13 @@
             <flux:button
                 size="sm"
                 variant="outline"
+                color="amber"
                 :disabled="$lastScanExpired"
                 x-bind:disabled="expired"
                 wire:click="openLastScan"
-            >{{ __('Open last scan') }}</flux:button>
+            >{{ __('translation-workbench.scan.open_last_scan') }}</flux:button>
         </flux:button.group>
-        <x-translation-workbench::ui.common.tooltip-content :heading="__('Open last scan')">
+        <x-translation-workbench::ui.common.tooltip-content :heading="__('translation-workbench.scan.open_last_scan')">
             <span x-show="!expired">{{ __('View the results of the last saved scan.') }}</span>
             <span x-show="expired" x-cloak>{{ __('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit') }}</span>
         </x-translation-workbench::ui.common.tooltip-content>
@@ -48,6 +50,7 @@
     <flux:button
         size="sm"
         variant="outline"
+        color="red"
         square
         wire:click="openNewSourceScan"
         :disabled="$automaticWorkflowFollowUpRunning"
@@ -55,6 +58,7 @@
     <flux:button
         size="sm"
         variant="outline"
+        color="red"
         wire:click="openNewSourceScan"
         :disabled="$automaticWorkflowFollowUpRunning"
     >{{ __('translation-workbench.buttons.run_new_scan') }}</flux:button>

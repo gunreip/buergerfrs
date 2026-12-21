@@ -1,7 +1,7 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/reviews/search.blade.php --}}
 
 <flux:field class="{{ $fieldClass ?? '' }}">
-    <flux:label>{{ __('Search') }}</flux:label>
+    <flux:label>{{ __('ui.actions.search') }}</flux:label>
     <flux:input.group>
         <flux:input.group.prefix>
             <flux:icon.search />
