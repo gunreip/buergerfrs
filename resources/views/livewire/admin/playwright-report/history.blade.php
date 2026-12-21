@@ -17,10 +17,13 @@
             </flux:table.columns>
             <flux:table.rows>
                 @foreach ($history as $id => $entry)
+                    @php
+                        $isSelectedRun = (string) $id === (string) ($summary['startTime'] ?? '');
+                    @endphp
                     <flux:table.row :key="'run-'.$id">
                         <flux:table.cell>
                             #{{ $id }}
-                            @if ((string) $id === (string) ($summary['startTime'] ?? ''))
+                            @if ($isSelectedRun)
                                 <flux:badge size="sm" color="cyan">{{ __('Selected') }}</flux:badge>
                             @endif
                         </flux:table.cell>
@@ -34,9 +37,23 @@
                             </flux:badge>
                         </flux:table.cell>
                         <flux:table.cell align="end">
-                            <flux:button size="xs" icon="file-chart-column" :href="route('admin.playwright.run.report', ['run' => $id])">
-                                {{ __('Open report') }}
-                            </flux:button>
+                            @if ($isSelectedRun)
+                                <flux:tooltip>
+                                    <span class="inline-flex cursor-not-allowed" tabindex="0">
+                                        <flux:button class="pointer-events-none" size="sm" variant="outline" icon="file-chart-column" disabled>
+                                            {{ __('Open report') }}
+                                        </flux:button>
+                                    </span>
+                                    <x-translation-workbench::ui.common.tooltip-content
+                                        :heading="__('Open report')"
+                                        :text="__('This report is already open.')"
+                                    />
+                                </flux:tooltip>
+                            @else
+                                <flux:button size="xs" icon="file-chart-column" :href="route('admin.playwright.run.report', ['run' => $id]).'#test-results'">
+                                    {{ __('Open report') }}
+                                </flux:button>
+                            @endif
                             @if ($entry['shots'])
                                 <flux:button size="xs" icon="image" :href="route('admin.playwright.run.gallery', ['run' => $id])">
                                     {{ __('Open gallery') }}

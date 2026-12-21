@@ -3,6 +3,7 @@
 use App\Livewire\Admin\PlaywrightReport;
 use App\Models\User;
 use App\Support\PlaywrightRunArchive;
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
@@ -43,6 +44,24 @@ function storePlaywrightFixture(int $id, array $shots, bool $passed = true): voi
     $disk->put('playwright-outputs/report/index.html', '<template id="playwrightReportBase64">data:application/zip;base64,'.base64_encode($disk->get('test.zip')).'</template>');
     (new PlaywrightRunArchive)->store($disk->path('playwright-outputs'), (string) $id);
 }
+
+it('disables the open report action only for the selected run and links other runs to their results', function () {
+    storePlaywrightFixture(1700000000001, ['findings']);
+    storePlaywrightFixture(1700000000002, ['findings']);
+
+    $latest = '/admin/playwright/report/index.html';
+    $first = '/admin/playwright/runs/1700000000001/report/index.html';
+    $second = '/admin/playwright/runs/1700000000002/report/index.html';
+    foreach ([[$latest, $second, $first], [$first, $first, $second]] as [$page, $selected, $other]) {
+        $response = $this->get($page)->assertOk()->assertSee('This report is already open.');
+        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        expect($document->querySelector('table button[disabled]')?->textContent)->toContain('Open report')
+            ->and($document->querySelector('a[href$="'.$selected.'"]'))->toBeNull()
+            ->and($document->querySelector('a[href$="'.$selected.'#test-results"]'))->toBeNull()
+            ->and($document->querySelector('a[href$="'.$other.'#test-results"]'))->not->toBeNull()
+            ->and($document->querySelector('#test-results')?->textContent)->toContain('Test results');
+    }
+});
 
 it('keeps reports and images tied to their own run and compares only common screenshots', function () {
     storePlaywrightFixture(1700000000001, ['findings', 'review']);
