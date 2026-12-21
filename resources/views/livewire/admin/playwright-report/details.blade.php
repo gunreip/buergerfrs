@@ -116,7 +116,24 @@
                         @forelse ($attachments as $attachment)
                             <div @class(['border-t border-current/20 mt-4 pt-4' => !$loop->first])>
                                 <flux:heading class="break-all">{{ $attachment['name'] }} · {{ $attachment['contentType'] }}</flux:heading>
-                                <pre class="mt-2 whitespace-pre-wrap break-all text-sm">{{ $attachment['body'] ?? __('No inline preview available.') }}</pre>
+                                @if ($attachment['rows'])
+                                    <x-translation-workbench::ui.common.details row-gap=".2rem">
+                                        @foreach ($attachment['rows'] as $row)
+                                            @if (isset($row['label']))
+                                                <x-translation-workbench::ui.common.details.item
+                                                    class="font-mono"
+                                                    :label="$row['label']"
+                                                    :item="$row['value']"
+                                                />
+                                            @else
+                                                <dt class="sr-only">{{ __('Output') }}</dt>
+                                                <dd class="col-span-2 min-h-5 font-mono whitespace-pre-wrap break-all">{{ $row['value'] }}</dd>
+                                            @endif
+                                        @endforeach
+                                    </x-translation-workbench::ui.common.details>
+                                @else
+                                    <pre class="mt-2 whitespace-pre-wrap break-all text-sm">{{ $attachment['body'] ?? __('No inline preview available.') }}</pre>
+                                @endif
                             </div>
                         @empty
                             <flux:callout.text>{{ __('No other attachments for this attempt.') }}</flux:callout.text>

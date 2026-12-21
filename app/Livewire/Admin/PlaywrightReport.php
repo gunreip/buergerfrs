@@ -69,6 +69,7 @@ class PlaywrightReport extends Component
                     ? PlaywrightRunArchive::url('report-file', $this->run, $file) : null;
                 $screenshots[] = $attachment;
             } else {
+                $attachment['rows'] = $this->outputRows($attachment);
                 $attachments[] = $attachment;
             }
         }
@@ -91,5 +92,32 @@ class PlaywrightReport extends Component
             'summary', 'tests', 'outcomes', 'detail', 'result', 'screenshots', 'attachments',
             'history', 'galleryUrl', 'originalUrl', 'common', 'image'
         ));
+    }
+
+    private function outputRows(array $attachment): array
+    {
+        if ($attachment['name'] !== 'stdout' || ! is_string($attachment['body'] ?? null)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach (preg_split('/\r\n?|\n/', rtrim($attachment['body'], "\r\n")) as $line) {
+            if (! preg_match('/^(Open view|Capture|Hardcopys): (.*)$/', $line, $match)) {
+                $rows[] = ['value' => $line];
+
+                continue;
+            }
+
+            $rows[] = [
+                'label' => match ($match[1]) {
+                    'Open view' => __('Open view'),
+                    'Capture' => __('Capture'),
+                    'Hardcopys' => __('Screenshots directory'),
+                },
+                'value' => $match[2],
+            ];
+        }
+
+        return array_column($rows, 'label') ? $rows : [];
     }
 }

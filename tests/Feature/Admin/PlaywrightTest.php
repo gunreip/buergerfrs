@@ -127,7 +127,7 @@ it('filters the embedded report and separates retries, errors and attachments', 
         ]],
         'attachments' => [
             ['name' => 'missing', 'contentType' => 'image/png', 'path' => 'data/'.str_repeat('b', 40).'.png'],
-            ['name' => 'stdout', 'contentType' => 'text/plain', 'body' => 'Test output'],
+            ['name' => 'stdout', 'contentType' => 'text/plain', 'body' => "Open view: openScanWorkflow\r\nTest output\nCapture: run-scan: first\nOpen view: openScanWorkflow"],
             ['name' => 'context', 'contentType' => 'text/markdown', 'path' => 'data/'.str_repeat('a', 40).'.md'],
         ],
     ];
@@ -175,6 +175,10 @@ it('filters the embedded report and separates retries, errors and attachments', 
         ->and($errors->item(0)->textContent)->toContain('Errors', 'example.spec.ts', 'Failure')
         ->and($attachments)->toHaveCount(1)
         ->and($attachments->item(0)->textContent)->toContain('Attachments', 'Test output', 'Error context');
+
+    $output = $attachments->item(0)->querySelector('dl:last-child');
+    expect(array_map(fn ($node) => trim($node->textContent), iterator_to_array($output->querySelectorAll('dt, dd'))))
+        ->toBe(['Open view:', 'openScanWorkflow', 'Output', 'Test output', 'Capture:', 'run-scan: first', 'Open view:', 'openScanWorkflow']);
 
     $steps = $document->querySelector('[data-flux-tab-panel][name="steps"]');
     expect($steps->querySelectorAll('[data-flux-callout]'))->toHaveCount(1)
