@@ -26,7 +26,9 @@ it('forwards per-stem colors through the trunk chain including compressed pieces
         $bounds = json_decode($element->getAttribute('data-tw-graph-bounds'), true);
         $id = $bounds['id'];
         if ($bounds['kind'] !== 'geometry' || ! preg_match('/color\.trunk\.paths\.trunk\.path\.([123])(?:\.|$)/', $id, $match)
-            || str_contains($id, 'label')) continue;
+            || str_contains($id, 'label')) {
+            continue;
+        }
         $rgb = ['1' => '217 70 239', '2' => '139 92 246', '3' => '44 144 103'][$match[1]];
         expect($element->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: '.$rgb);
         $found[] = $id;

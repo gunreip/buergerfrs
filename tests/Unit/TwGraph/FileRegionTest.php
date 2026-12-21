@@ -1,5 +1,6 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\FileRegion;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
@@ -26,9 +27,9 @@ it('renders file provenance without changing anchors or adding geometry', functi
         </x-translation-workbench::ui.tw-graph>
     BLADE, ['wrapped' => $wrapped, 'view' => $view]);
     $plain = $render(false);
-    $anchor = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('file-regions', 'sample.anchorNode-end');
+    $anchor = AnchorRegistry::get('file-regions', 'sample.anchorNode-end');
     $marked = $render(true);
-    expect(\Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('file-regions', 'sample.anchorNode-end'))->toBe($anchor);
+    expect(AnchorRegistry::get('file-regions', 'sample.anchorNode-end'))->toBe($anchor);
     expect($marked)->toContain('data-tw-graph-file-region=', realpath(view($view)->getPath()), 'data-copy-text=');
     preg_match('/data-tw-graph-file-tokens="([^"]+)"/', $marked, $match);
     expect(json_decode(html_entity_decode($match[1]), true))->toHaveCount(1);

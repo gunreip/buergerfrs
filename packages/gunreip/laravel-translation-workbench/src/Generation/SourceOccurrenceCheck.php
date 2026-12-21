@@ -37,7 +37,7 @@ final class SourceOccurrenceCheck
             $check = isset($file['error'])
                 ? ['state' => 'source_unavailable', 'detail' => $file['error'], 'positions' => []]
                 : $this->compare($finding, $file['bytes']);
-            if ($includeChangedCalls && !isset($file['error'])) {
+            if ($includeChangedCalls && ! isset($file['error'])) {
                 $check = $this->includeChangedCalls($finding, $files[$finding['path']], $check);
             }
             $results[] = ['id' => (int) $finding['id'], 'path' => $finding['path'], 'sha256' => $file['sha256'] ?? null, ...$check];
@@ -63,6 +63,7 @@ final class SourceOccurrenceCheck
                 unset($result);
             }
         }
+
         return $results;
     }
 
@@ -97,6 +98,7 @@ final class SourceOccurrenceCheck
         if (@hash_file('sha256', $path) !== $result['sha256']) {
             return ['state' => 'source_changed', 'detail' => 'The source file changed during inspection. Check it again.', 'positions' => []];
         }
+
         return $result;
     }
 
@@ -127,7 +129,7 @@ final class SourceOccurrenceCheck
 
     private function includeChangedCalls(array $finding, array &$file, array $result): array
     {
-        if ($result['state'] === 'position_confirmed' || !isset($finding['raw_source_code_literal'])) {
+        if ($result['state'] === 'position_confirmed' || ! isset($finding['raw_source_code_literal'])) {
             return $result;
         }
 
@@ -155,6 +157,7 @@ final class SourceOccurrenceCheck
             $result['state'] = 'changed_matches';
             $result['detail'] = 'Candidates use the same translation function and first argument. Compare their positions and calls below.';
         }
+
         return $result;
     }
 
@@ -163,6 +166,7 @@ final class SourceOccurrenceCheck
         try {
             $php = preg_replace('/^@(lang|js)\s*\(/', '__(', $expression);
             $nodes = (new ParserFactory)->createForHostVersion()->parse('<?php '.$php.';');
+
             return (new NodeDumper)->dump($nodes);
         } catch (Error) {
             return null;
@@ -191,7 +195,10 @@ final class SourceOccurrenceCheck
                 $offset = $at + strlen($expression);
             }
         }
-        return ['state' => match (count($positions)) { 0 => 'expression_missing', 1 => 'possible_move', default => 'ambiguous_matches' },
+
+        return ['state' => match (count($positions)) {
+            0 => 'expression_missing', 1 => 'possible_move', default => 'ambiguous_matches'
+        },
             'detail' => match (count($positions)) {
                 0 => 'The captured expression was not found verbatim in this file. It may have changed, been removed or moved elsewhere.',
                 1 => 'One exact text match exists at another position. This is a possible move, not a verified successor. Context and active-call checks are still required.',

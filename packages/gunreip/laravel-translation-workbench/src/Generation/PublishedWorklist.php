@@ -53,6 +53,7 @@ final class PublishedWorklist
         $total = (int) $this->query('SELECT count(*)'.$from, $params)->fetchColumn();
         $page = max(1, min($page, max(1, (int) ceil($total / $perPage))));
         $rows = $this->query('SELECT *'.$from.' ORDER BY '.$order.' LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $params)->fetchAll(PDO::FETCH_ASSOC);
+
         return new LengthAwarePaginator($rows, $total, $perPage, $page, ['pageName' => 'publishedPage']);
     }
 
@@ -60,6 +61,7 @@ final class PublishedWorklist
     {
         $statement = $this->db->prepare($sql);
         $statement->execute($params);
+
         return $statement;
     }
 }

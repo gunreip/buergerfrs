@@ -1,7 +1,7 @@
 <?php
 
-use App\Models\Person;
 use App\Models\AddressLocality;
+use App\Models\Person;
 use Database\Seeders\CountrySeeder;
 use Database\Seeders\PersonTestDataSeeder;
 use Illuminate\Support\Facades\DB;

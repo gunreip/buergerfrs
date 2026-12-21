@@ -44,13 +44,13 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
 
         $this->components->info('Foundation and option-observation excluded-path cleanup report.');
         $this->line('Configured exclude paths:');
-        $excludedPaths->each(fn(string $path) => $this->line('  - ' . $path));
+        $excludedPaths->each(fn (string $path) => $this->line('  - '.$path));
         $this->newLine();
 
         $this->table(
             ['Table', 'Active rows', 'Cleanup status'],
             collect($summary)
-                ->map(fn(array $row): array => [
+                ->map(fn (array $row): array => [
                     $row['table'],
                     number_format($row['active_rows']),
                     $row['cleanup_status'],
@@ -64,8 +64,8 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
             }
 
             $this->newLine();
-            $this->line($row['table'] . ' samples:');
-            $row['samples']->each(fn(string $path) => $this->line('  - ' . $path));
+            $this->line($row['table'].' samples:');
+            $row['samples']->each(fn (string $path) => $this->line('  - '.$path));
         }
 
         if (! $apply) {
@@ -89,14 +89,14 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
             return self::FAILURE;
         }
 
-        $updated = DB::transaction(fn(): array => $this->applyCleanup($excludedPaths));
+        $updated = DB::transaction(fn (): array => $this->applyCleanup($excludedPaths));
 
         $this->newLine();
         $this->components->info('Excluded-path cleanup finished.');
         $this->table(
             ['Table', 'Updated rows'],
             collect($updated)
-                ->map(fn(int $count, string $table): array => [$table, number_format($count)])
+                ->map(fn (int $count, string $table): array => [$table, number_format($count)])
                 ->all(),
         );
 
@@ -115,8 +115,8 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
     private function excludedPaths(): Collection
     {
         return collect((array) config('translation-workbench.exclude_paths', []))
-            ->filter(static fn(mixed $path): bool => is_string($path) && trim($path) !== '')
-            ->map(static fn(string $path): string => trim(str_replace('\\', '/', $path), '/'))
+            ->filter(static fn (mixed $path): bool => is_string($path) && trim($path) !== '')
+            ->map(static fn (string $path): string => trim(str_replace('\\', '/', $path), '/'))
             ->unique()
             ->values();
     }
@@ -263,7 +263,7 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
             'active_rows' => $query->count(),
             'cleanup_status' => $cleanupStatus,
             'samples' => $samples
-                ->filter(static fn(mixed $path): bool => is_string($path) && trim($path) !== '')
+                ->filter(static fn (mixed $path): bool => is_string($path) && trim($path) !== '')
                 ->unique()
                 ->values(),
         ];
@@ -344,7 +344,7 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
                 $prefix = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $path);
                 $wrappedColumn = $query->getGrammar()->wrap($column);
                 $query->orWhere($column, $path)
-                    ->orWhereRaw($wrappedColumn . " LIKE ? ESCAPE '!'", [$prefix . '/%']);
+                    ->orWhereRaw($wrappedColumn." LIKE ? ESCAPE '!'", [$prefix.'/%']);
             }
         });
     }
@@ -455,7 +455,7 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
             number_format($affectedRows),
         ));
 
-        $excludedPaths->each(fn(string $path) => $this->line('  - ' . $path));
+        $excludedPaths->each(fn (string $path) => $this->line('  - '.$path));
 
         return $this->confirm('Apply excluded-path cleanup?', false);
     }
@@ -467,7 +467,7 @@ class CleanupExcludedTranslationWorkbenchPaths extends Command
     private function activitySummary(array $summary): array
     {
         return collect($summary)
-            ->map(fn(array $row): array => [
+            ->map(fn (array $row): array => [
                 'table' => $row['table'],
                 'active_rows' => $row['active_rows'],
                 'cleanup_status' => $row['cleanup_status'],

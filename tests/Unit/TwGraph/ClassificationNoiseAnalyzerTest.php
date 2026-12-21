@@ -23,15 +23,8 @@ it('skips the classification noise report when the row has no valid timeline eve
 });
 
 it('builds a classification noise report from the timeline event summary', function (): void {
-    $summaryQuery = new class((object) [
-        'total' => 1423,
-        'first_seen' => '2026-07-22 20:26:00',
-        'last_seen' => '2026-07-24 09:17:00',
-        'key_count' => 4,
-        'finding_count' => 7,
-        'context_count' => 11,
-        'state_variant_count' => 3,
-    ]) {
+    $summaryQuery = new class((object) ['total' => 1423, 'first_seen' => '2026-07-22 20:26:00', 'last_seen' => '2026-07-24 09:17:00', 'key_count' => 4, 'finding_count' => 7, 'context_count' => 11, 'state_variant_count' => 3])
+    {
         public function __construct(private readonly object $row) {}
 
         public function whereIn(string $column, array $values): self
@@ -61,24 +54,8 @@ it('builds a classification noise report from the timeline event summary', funct
         }
     };
 
-    $sourceQuery = new class([
-        (object) [
-            'source_path' => 'resources/views/example.blade.php',
-            'source_line' => '42',
-            'total' => 900,
-            'state_variant_count' => 2,
-            'first_seen' => '2026-07-22 20:26:00',
-            'last_seen' => '2026-07-23 08:10:00',
-        ],
-        (object) [
-            'source_path' => null,
-            'source_line' => null,
-            'total' => 523,
-            'state_variant_count' => 1,
-            'first_seen' => null,
-            'last_seen' => null,
-        ],
-    ]) {
+    $sourceQuery = new class([(object) ['source_path' => 'resources/views/example.blade.php', 'source_line' => '42', 'total' => 900, 'state_variant_count' => 2, 'first_seen' => '2026-07-22 20:26:00', 'last_seen' => '2026-07-23 08:10:00'], (object) ['source_path' => null, 'source_line' => null, 'total' => 523, 'state_variant_count' => 1, 'first_seen' => null, 'last_seen' => null]])
+    {
         public function __construct(private readonly array $rows) {}
 
         public function whereIn(string $column, array $values): self
@@ -180,7 +157,8 @@ it('builds a classification noise report from the timeline event summary', funct
 });
 
 it('does not query top sources when the classification noise summary is unavailable', function (): void {
-    $summaryQuery = new class {
+    $summaryQuery = new class
+    {
         public function whereIn(string $column, array $values): self
         {
             expect($column)->toBe('id');

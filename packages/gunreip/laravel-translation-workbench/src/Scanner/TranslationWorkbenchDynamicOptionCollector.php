@@ -30,6 +30,7 @@ class TranslationWorkbenchDynamicOptionCollector
     {
         return $options->groupBy('name')->map(static function (Collection $candidates): array {
             $rows = $candidates->values()->all();
+
             return [
                 'source_file' => $candidates->pluck('source_file')->implode(', '),
                 'options' => count($rows) === 1 ? $rows[0]['options'] : [],
@@ -174,7 +175,6 @@ class TranslationWorkbenchDynamicOptionCollector
                 return 'workbench_option_label';
             }
         }
-
 
         if (preg_match('/dynamic_label\s*\(/u', $body) === 1) {
             return 'dynamic_label';

@@ -16,6 +16,7 @@ it('keeps the early RETURN independent of the normal processing route', function
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-return-guard-left', 'literature.return.guard.left.'.$suffix);
         expect($anchor)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     [$x, $y] = $point('guard.false.anchorNode-end');
@@ -86,6 +87,7 @@ it('connects the second guard only to the first FALSE route and leaves both earl
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-return-multiple-guards-left', 'literature.return.multiple-guards.left.'.$suffix);
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     [$x, $y] = $point('guard.false.anchorNode-end');
@@ -140,6 +142,7 @@ it('returns only unmatched iterations to WHILE and keeps the successful RETURN s
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-return-loop-left', 'literature.return.loop.left.'.$suffix);
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('body-return.anchorNode-start'))->toBe($point('decision.false.anchorNode-end'));
@@ -191,6 +194,7 @@ it('keeps nested search returns on their own level while the match terminates th
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-return-nested-left', 'literature.return.nested.left.'.$suffix);
         expect($anchor)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('inner-return.anchorNode-start'))->toBe($point('decision.false.anchorNode-end'));
@@ -246,6 +250,7 @@ it('routes pending RETURN through shared FINALLY before the function ends', func
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-return-finally-left', 'literature.return.finally.left.'.$suffix);
         expect($anchor)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     $selection = $point('selection.anchorNode-end');
@@ -311,6 +316,7 @@ it('keeps the bare early RETURN separate from the notification route', function 
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-return-test-left', 'literature.return.test.'.$suffix);
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     $early = $point('guard.true.anchorNode-end');

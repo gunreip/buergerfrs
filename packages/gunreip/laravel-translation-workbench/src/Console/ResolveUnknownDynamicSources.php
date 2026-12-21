@@ -8,6 +8,8 @@
 namespace Gunreip\TranslationWorkbench\Console;
 
 use Gunreip\TranslationWorkbench\Console\Concerns\WritesTranslationWorkbenchReports;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
@@ -17,6 +19,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 #[Signature('translation-workbench:resolve-unknown-dynamic-sources
     {--dry-run : Report resolvable unknown dynamic sources without writing database rows.}')]
@@ -65,7 +68,7 @@ class ResolveUnknownDynamicSources extends Command
 
         $sources = $this->unknownSources();
         $summary['unknown_sources'] = $sources->count();
-        $conflicts = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)
+        $conflicts = app(TranslationWorkbenchDynamicKeyAssignment::class)
             ->conflicts($sources->pluck('finding_id')->all());
         if ($conflicts->isNotEmpty()) {
             $this->error('Ambiguous active key assignments; no dynamic sources were changed.');
@@ -76,6 +79,7 @@ class ResolveUnknownDynamicSources extends Command
                 summary: [...$summary, 'exit_code' => self::FAILURE, 'error' => 'ambiguous_active_key_assignments', 'conflicting_findings' => $conflicts->count()],
                 planSummary: ['key_assignment_conflicts' => $conflicts->values()->all()],
             );
+
             return self::FAILURE;
         }
 
@@ -108,14 +112,14 @@ class ResolveUnknownDynamicSources extends Command
         }
 
         $this->components->info('Translation Workbench unknown dynamic source resolver finished.');
-        $this->line('Unknown sources: ' . number_format($summary['unknown_sources']));
-        $this->line('Sources resolved: ' . number_format($summary['sources_resolved']));
-        $this->line('Sources still unknown: ' . number_format($summary['sources_still_unknown']));
-        $this->line('Source values created: ' . number_format($summary['source_values_created']));
-        $this->line('Source values updated: ' . number_format($summary['source_values_updated']));
-        $this->line('Runtime sources matched: ' . number_format($summary['runtime_sources_matched']));
-        $this->line('Runtime source links created: ' . number_format($summary['runtime_source_links_created']));
-        $this->line('Runtime source links updated: ' . number_format($summary['runtime_source_links_updated']));
+        $this->line('Unknown sources: '.number_format($summary['unknown_sources']));
+        $this->line('Sources resolved: '.number_format($summary['sources_resolved']));
+        $this->line('Sources still unknown: '.number_format($summary['sources_still_unknown']));
+        $this->line('Source values created: '.number_format($summary['source_values_created']));
+        $this->line('Source values updated: '.number_format($summary['source_values_updated']));
+        $this->line('Runtime sources matched: '.number_format($summary['runtime_sources_matched']));
+        $this->line('Runtime source links created: '.number_format($summary['runtime_source_links_created']));
+        $this->line('Runtime source links updated: '.number_format($summary['runtime_source_links_updated']));
 
         if ($dryRun) {
             $this->warn('Dry run only: no unknown dynamic sources were updated.');
@@ -133,20 +137,20 @@ class ResolveUnknownDynamicSources extends Command
             foreach ([['translation_workbench_dynamic_sources', $source], ['translation_workbench_option_discoveries', $discovery]] as [$table, $selected]) {
                 $current = DB::table($table)->where('id', $selected->id)->lockForUpdate()->first();
                 if (! $current || $current->status === 'obsolete') {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'dynamic_source' => __('The source or discovery changed during resolution. Run the resolver again with the current context.'),
                     ]);
                 }
                 // Query-added aliases are not stored fields; compare all actual stored fields.
                 foreach ((array) $current as $field => $value) {
                     if (! property_exists($selected, $field) || $selected->{$field} !== $value) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
+                        throw ValidationException::withMessages([
                             'dynamic_source' => __('The source or discovery changed during resolution. Run the resolver again with the current context.'),
                         ]);
                     }
                 }
             }
-            app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)->lockCurrentSourceOwner($source);
+            app(TranslationWorkbenchDynamicKeyAssignment::class)->lockCurrentSourceOwner($source);
             $options = $this->optionsFromDiscovery($discovery);
             if ($options === []) {
                 throw new \LogicException('A discovery without options cannot resolve a dynamic source.');
@@ -159,10 +163,10 @@ class ResolveUnknownDynamicSources extends Command
             ];
             $oldValues = collect($attributes)
                 ->keys()
-                ->mapWithKeys(static fn(string $key): array => [$key => $source->{$key} ?? null])
+                ->mapWithKeys(static fn (string $key): array => [$key => $source->{$key} ?? null])
                 ->all();
             $changedValues = collect($attributes)
-                ->filter(static fn(mixed $value, string $key): bool => ($oldValues[$key] ?? null) != $value)
+                ->filter(static fn (mixed $value, string $key): bool => ($oldValues[$key] ?? null) != $value)
                 ->all();
 
             if ($changedValues !== []) {
@@ -252,8 +256,8 @@ class ResolveUnknownDynamicSources extends Command
             $source->found_translation_key,
             $source->existing_key,
         ])
-            ->filter(static fn(mixed $value): bool => filled($value))
-            ->map(static fn(mixed $value): string => (string) $value)
+            ->filter(static fn (mixed $value): bool => filled($value))
+            ->map(static fn (mixed $value): string => (string) $value)
             ->unique()
             ->values();
 
@@ -277,16 +281,17 @@ class ResolveUnknownDynamicSources extends Command
 
         $matches = $query
             ->get()
-            ->filter(fn ($discovery) => \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::appliesTo(
+            ->filter(fn ($discovery) => TranslationWorkbenchDynamicOptionSynchronizer::appliesTo(
                 $discovery, (int) $source->finding_id, $source->key_id === null ? null : (int) $source->key_id,
             ));
         $assigned = $matches->filter(function ($discovery): bool {
             $meta = is_string($discovery->meta) ? json_decode($discovery->meta, true) : $discovery->meta;
+
             return ($meta['foundation_assignment']['status'] ?? null) === 'matched';
         });
 
         return ($assigned->isNotEmpty() ? $assigned : $matches)
-            ->sortByDesc(fn(object $discovery): int => $this->discoveryScore($source, $discovery, $keys))
+            ->sortByDesc(fn (object $discovery): int => $this->discoveryScore($source, $discovery, $keys))
             ->first();
     }
 
@@ -356,19 +361,19 @@ class ResolveUnknownDynamicSources extends Command
             foreach ([$consumerSource, $runtimeSource] as $source) {
                 $current = DB::table('translation_workbench_dynamic_sources')->where('id', $source->id)->lockForUpdate()->first();
                 if (! $current || $current->status === 'obsolete') {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'dynamic_source' => __('The source changed during resolution. Run the resolver again with the current source context.'),
                     ]);
                 }
                 foreach (['key_id', 'finding_id', 'source_type', 'dynamic_scope', 'source_expression', 'status'] as $field) {
                     if ($current->{$field} !== $source->{$field}) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
+                        throw ValidationException::withMessages([
                             'dynamic_source' => __('The source changed during resolution. Run the resolver again with the current source context.'),
                         ]);
                     }
                 }
                 if ($source->id === $consumerSource->id) {
-                    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)->lockCurrentSourceOwner($consumerSource);
+                    app(TranslationWorkbenchDynamicKeyAssignment::class)->lockCurrentSourceOwner($consumerSource);
                 }
             }
 
@@ -386,13 +391,13 @@ class ResolveUnknownDynamicSources extends Command
             'runtime_sources_reactivated' => 0,
             'timeline_events_created' => 0,
         ];
-        $candidateReference = 'dynamic_source:' . $consumerSource->id;
+        $candidateReference = 'dynamic_source:'.$consumerSource->id;
         $candidateValues = DB::table('translation_workbench_dynamic_source_values')
             ->where('dynamic_source_id', $runtimeSource->id)
             ->whereIn('status', ['active', 'stale'])
             ->orderBy('value_key')
             ->pluck('native_label', 'value_key')
-            ->mapWithKeys(static fn(mixed $label, mixed $key): array => [(string) $key => (string) $label])
+            ->mapWithKeys(static fn (mixed $label, mixed $key): array => [(string) $key => (string) $label])
             ->all();
 
         $attributes = [
@@ -427,6 +432,7 @@ class ResolveUnknownDynamicSources extends Command
         // Only the review workflow may change a decision or reactivate a retired link.
         if ($existing && ($existing->review_status !== 'pending' || $existing->status !== 'active')) {
             $summary['runtime_source_links_unchanged']++;
+
             return $summary;
         }
 
@@ -444,7 +450,7 @@ class ResolveUnknownDynamicSources extends Command
         }
 
         $changedValues = collect($attributes)
-            ->filter(static fn(mixed $value, string $key): bool => ($existing->{$key} ?? null) != $value)
+            ->filter(static fn (mixed $value, string $key): bool => ($existing->{$key} ?? null) != $value)
             ->all();
 
         if ($changedValues === []) {
@@ -553,8 +559,8 @@ class ResolveUnknownDynamicSources extends Command
         }
 
         return collect($options)
-            ->mapWithKeys(static fn(mixed $label, mixed $key): array => [(string) $key => (string) $label])
-            ->filter(static fn(string $label, string $key): bool => $key !== '')
+            ->mapWithKeys(static fn (mixed $label, mixed $key): array => [(string) $key => (string) $label])
+            ->filter(static fn (string $label, string $key): bool => $key !== '')
             ->all();
     }
 
@@ -567,7 +573,7 @@ class ResolveUnknownDynamicSources extends Command
         $valuesCount = count($options);
         $cardinality = $valuesCount > 1 ? 'multi' : 'single';
         $origin = $this->originFromSourceType((string) $discovery->source_type);
-        $classification = $origin !== 'unknown' ? $cardinality . '_' . $origin : 'unknown';
+        $classification = $origin !== 'unknown' ? $cardinality.'_'.$origin : 'unknown';
 
         return [
             'option_discovery_id' => $discovery->id,
@@ -655,7 +661,7 @@ class ResolveUnknownDynamicSources extends Command
             }
 
             $changedValues = collect($attributes)
-                ->filter(static fn(mixed $value, string $key): bool => ($existing->{$key} ?? null) != $value)
+                ->filter(static fn (mixed $value, string $key): bool => ($existing->{$key} ?? null) != $value)
                 ->all();
 
             if ($changedValues === []) {

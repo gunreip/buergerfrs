@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Gunreip\TranslationWorkbench\Support\TwGraph\RootIdentifier;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -23,10 +24,10 @@ it('preserves the verbatim authoring ID across composed strangs without changing
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
     foreach (['outer', 'inner'] as $name) {
-        $nodes = $xpath->query('//*[@data-tw-graph-path and @title and starts-with(@data-tw-graph-path, "example.flow\\.1.' . $name . '.")]');
+        $nodes = $xpath->query('//*[@data-tw-graph-path and @title and starts-with(@data-tw-graph-path, "example.flow\\.1.'.$name.'.")]');
         expect($nodes->length)->toBeGreaterThan(10);
         foreach ($nodes as $node) {
-            expect($node->getAttribute('title'))->toBe($node->getAttribute('data-tw-graph-path') . "\nRoot-ID: example.flow\\.1." . $name);
+            expect($node->getAttribute('title'))->toBe($node->getAttribute('data-tw-graph-path')."\nRoot-ID: example.flow\\.1.".$name);
             if ($node->hasAttribute('x-on:click.stop')) {
                 expect($node->getAttribute('x-on:click.stop'))->toContain('$el.dataset.twGraphPath');
             }
@@ -42,7 +43,7 @@ it('restores provenance after a strang throws while rendering', function (): voi
             <x-translation-workbench::ui.tw-graph.strang.flow-if-elseif-multi id="broken" :elseifs="[]" />
         BLADE);
         $this->fail('Expected invalid ELSEIF configuration to throw.');
-    } catch (\Illuminate\View\ViewException $exception) {
+    } catch (ViewException $exception) {
         expect($exception->getMessage())->toContain('elseif');
     }
     expect(RootIdentifier::tooltipSuffix())->toBe('');
@@ -54,11 +55,11 @@ it('uses separate roots for independently authored nested IF examples', function
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
     foreach (['outer', 'inner'] as $name) {
-        $prefix = 'literature.flow.1.if-nested-test.' . $name;
-        $nodes = $xpath->query('//*[@title and @data-tw-graph-path and starts-with(@data-tw-graph-path, "' . $prefix . '.")]');
+        $prefix = 'literature.flow.1.if-nested-test.'.$name;
+        $nodes = $xpath->query('//*[@title and @data-tw-graph-path and starts-with(@data-tw-graph-path, "'.$prefix.'.")]');
         expect($nodes->length)->toBeGreaterThan(10);
         foreach ($nodes as $node) {
-            expect($node->getAttribute('title'))->toEndWith("\nRoot-ID: literature.flow.1.if-nested-test." . $name);
+            expect($node->getAttribute('title'))->toEndWith("\nRoot-ID: literature.flow.1.if-nested-test.".$name);
         }
     }
     expect(RootIdentifier::tooltipSuffix())->toBe('');

@@ -93,9 +93,9 @@ it('builds a rekey source preview when the current key is the relation target', 
     expect($preview['start_label']['text'])->toBe(['rekey source from ID #?', '2026-08-04 09:22'])
         ->and($preview['start_label']['badgeColor'])->toBe('sky')
         ->and($preview['node_labels'][6]['left']['text'])->toBe([
-        'rekeyed into this key ID #4507',
-        'ui.save -> ui.button.save.save',
-    ])
+            'rekeyed into this key ID #4507',
+            'ui.save -> ui.button.save.save',
+        ])
         ->and($preview['node_labels'][6]['long'])->toBeTrue()
         ->and($preview['node_labels'][6]['connectorLength'])->toBe('5rem');
 });

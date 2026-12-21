@@ -9,8 +9,12 @@ beforeEach(function () {
     $this->row = ['full_name' => 'ui.states.all', 'value' => 'All', 'path' => 'lang/en/ui.php', 'sha256' => 'historical-hash'];
 });
 afterEach(function () {
-    if (is_file($this->path)) unlink($this->path);
-    rmdir($this->root.'/lang/en'); rmdir($this->root.'/lang'); rmdir($this->root);
+    if (is_file($this->path)) {
+        unlink($this->path);
+    }
+    rmdir($this->root.'/lang/en');
+    rmdir($this->root.'/lang');
+    rmdir($this->root);
 });
 it('accepts an unchanged entry in a changed file and records the current bytes hash', function () {
     $bytes = "<?php return ['states' => ['all' => 'All'], 'other' => 'New'];";
@@ -27,7 +31,7 @@ it('rejects missing changed dynamic and ambiguous values', function () {
         "<?php return ['states' => []];",
         "<?php return ['states' => ['all' => strtoupper('all')]];",
         "<?php return ['states' => ['all' => 'All', 'all' => 'All']];",
-        "<?php return [",
+        '<?php return [',
     ] as $bytes) {
         file_put_contents($this->path, $bytes);
         expect($reader->resolve([$this->row], $this->root))->toBe([]);

@@ -25,7 +25,9 @@ it('returns from the function body to the original caller lane', function () {
     expect($points['receive'][0])->toEqual($points['return'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect($html)->not->toContain('data-tw-graph-layout-issues');
@@ -106,7 +108,9 @@ it('shows the parameter reassignment and local calculation before returning to t
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-function-arguments-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-function-arguments-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 7));
     Livewire::test(TwGraphDocumentation::class)
@@ -159,7 +163,9 @@ it('returns control from a void function to the caller without a result assignme
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-function-void-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-function-void-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 6));
 });
@@ -210,7 +216,9 @@ it('returns each nested call to its own caller before continuing', function () {
     expect($points['receive'][0])->toEqual($points['prepare'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('function-nested-left-example'))
@@ -219,7 +227,9 @@ it('returns each nested call to its own caller before continuing', function () {
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-function-nested-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-function-nested-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 10));
 });
@@ -271,10 +281,14 @@ it('returns repeated calls to their distinct continuations on the caller lane', 
     }
     expect($points['first-body'][0])->toEqual($points['second-body'][0]);
     expect($points['first-body'][0])->toBeLessThan($points['prepare'][0]);
-    foreach (['first-return', 'first-resume', 'second-return', 'second-resume'] as $part) expect($points[$part][0])->toEqual($points['prepare'][0]);
+    foreach (['first-return', 'first-resume', 'second-return', 'second-resume'] as $part) {
+        expect($points[$part][0])->toEqual($points['prepare'][0]);
+    }
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('function-multiple-left-example'))
@@ -283,7 +297,9 @@ it('returns repeated calls to their distinct continuations on the caller lane', 
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-function-multiple-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-function-multiple-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 10));
 });
@@ -337,12 +353,20 @@ it('unwinds recursive frames to their immediate callers in reverse order', funct
     }
     expect($points['call-1'][0])->toBeLessThan($points['call-2'][0]);
     expect($points['call-0'][0])->toBeLessThan($points['call-1'][0]);
-    foreach (['return-0', 'resume-1'] as $part) expect($points[$part][0])->toEqual($points['frame-1'][0]);
-    foreach (['return-1', 'resume-2'] as $part) expect($points[$part][0])->toEqual($points['frame-2'][0]);
-    foreach (['return-2', 'receive'] as $part) expect($points[$part][0])->toEqual($points['prepare'][0]);
+    foreach (['return-0', 'resume-1'] as $part) {
+        expect($points[$part][0])->toEqual($points['frame-1'][0]);
+    }
+    foreach (['return-1', 'resume-2'] as $part) {
+        expect($points[$part][0])->toEqual($points['frame-2'][0]);
+    }
+    foreach (['return-2', 'receive'] as $part) {
+        expect($points[$part][0])->toEqual($points['prepare'][0]);
+    }
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('function-test-left-example'))
@@ -351,7 +375,9 @@ it('unwinds recursive frames to their immediate callers in reverse order', funct
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-function-test-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-function-test-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 14));
 });

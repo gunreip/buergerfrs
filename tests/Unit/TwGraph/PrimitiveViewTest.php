@@ -338,7 +338,7 @@ it('omits disabled or empty dev counters while preserving zero', function (mixed
 
     if ($visible) {
         expect($html)->toContain('data-flux-badge', 'counter.visibility');
-        $document = new DOMDocument();
+        $document = new DOMDocument;
         @$document->loadHTML($html);
         $badge = (new DOMXPath($document))->query('//*[@data-flux-badge]')->item(0);
         expect(trim($badge->textContent))->toBe((string) $counter);

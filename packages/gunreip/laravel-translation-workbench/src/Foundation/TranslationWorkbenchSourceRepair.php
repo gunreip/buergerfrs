@@ -86,6 +86,7 @@ class TranslationWorkbenchSourceRepair
         if (($plan['version'] ?? null) !== 1 || ! isset($plan['actions'])) {
             throw new \InvalidArgumentException('Unsupported repair plan.');
         }
+
         return DB::transaction(function () use ($plan): array {
             if (DB::getDriverName() === 'pgsql') {
                 DB::statement('LOCK TABLE translation_workbench_source_files, translation_workbench_findings, translation_workbench_keys, translation_workbench_key_findings, translation_workbench_key_values, translation_workbench_dynamic_key_values, translation_workbench_reviews, translation_workbench_timeline_events IN SHARE ROW EXCLUSIVE MODE');
@@ -97,6 +98,7 @@ class TranslationWorkbenchSourceRepair
                 $identity = $action['type'].':'.$action['id'];
                 if ($available->get($identity) !== $action) {
                     $results[] = ['action' => $identity, 'state' => 'skipped', 'reason' => 'Changed, ambiguous or already applied; create a fresh plan.'];
+
                     continue;
                 }
                 foreach ($action['files'] as $path => $hash) {
@@ -142,6 +144,7 @@ class TranslationWorkbenchSourceRepair
                     }
                 }
             }
+
             return $results;
         });
     }

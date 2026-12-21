@@ -72,7 +72,7 @@ it('loads DO WHILE examples lazily and restores the reference destination', func
 
 it('executes the documented PHP body at least once and respects the retry bound', function (string $variant, array $outcomes, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/do-while/code-examples/do-while-'.$variant.'.php');
-    $harness = '$outcomes = '.var_export($outcomes, true).';' . <<<'PHP_CODE'
+    $harness = '$outcomes = '.var_export($outcomes, true).';'.<<<'PHP_CODE'
 $events = [];
 function prepareOperation() { $GLOBALS['events'][] = 'prepare'; }
 function performAction() { $GLOBALS['events'][] = 'action'; return 'result'; }

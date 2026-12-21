@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use PhpParser\Comment;
 use PhpParser\Node;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
@@ -29,19 +30,19 @@ final class TranslationFileEditor
         $tree = (new BaselineValueReader)->treeFromBytes($original, true);
         $entries = [];
         foreach ($keys as $key) {
-            if (!str_starts_with($key, $group.'.')) {
+            if (! str_starts_with($key, $group.'.')) {
                 throw new RuntimeException(__('A selected translation key is no longer in this file.'));
             }
             $parts = explode('.', substr($key, strlen($group) + 1));
             $leaf = array_pop($parts);
             $branch = &$tree;
             foreach ($parts as $part) {
-                if (!is_array($branch[$part] ?? null)) {
+                if (! is_array($branch[$part] ?? null)) {
                     throw new RuntimeException(__('A selected translation key is no longer in this file.'));
                 }
                 $branch = &$branch[$part];
             }
-            if (!is_string($branch[$leaf] ?? null)) {
+            if (! is_string($branch[$leaf] ?? null)) {
                 throw new RuntimeException(__('A selected translation key is no longer in this file.'));
             }
             $entries[] = ['key' => $key, 'value' => $branch[$leaf]];
@@ -124,7 +125,7 @@ final class TranslationFileEditor
             }
             // Preserve an otherwise unattached comment above its preceding entry.
             $target = $previous ?? $statements[0];
-            $target->setAttribute('comments', [...$target->getComments(), new \PhpParser\Comment($token->text)]);
+            $target->setAttribute('comments', [...$target->getComments(), new Comment($token->text)]);
         }
     }
 
@@ -137,6 +138,7 @@ final class TranslationFileEditor
             if (! array_key_exists($key, $tree)) {
                 if ($remove) {
                     unset($node->items[$index]);
+
                     continue;
                 }
                 throw new RuntimeException('Publication cannot remove unrelated entries');

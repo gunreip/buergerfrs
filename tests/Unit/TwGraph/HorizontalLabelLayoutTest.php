@@ -1,7 +1,9 @@
 <?php
 
-use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\HorizontalLabelLayout;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
+use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\HorizontalLabelLayout;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -35,14 +37,14 @@ it('inherits shared stem defaults and reserves three rem horizontal clearance', 
     config()->set('tw-graph-data-driven-defaults', $defaults);
     config()->set('tw-graph-defaults.stem_length', '4rem');
     expect($defaults)->not->toHaveKey('stem_length');
-    expect(\Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString('stem_length', '4rem'))->toBe('4rem')
+    expect(Defaults::dataDrivenString('stem_length', '4rem'))->toBe('4rem')
         ->and($defaults['merge_layout']['vertical_stagger_enabled'])->toBeFalse()
         ->and($defaults['horizontal_label_gap'])->toBe('3rem')
         ->and($defaults['line_label_gap'])->toBe('1rem')
         ->and($defaults['horizontal_line_label_gap'])->toBe('3rem')
         ->and($defaults['vertical_label_gap'])->toBe('1rem');
     config()->set('tw-graph-defaults.stem_length', '6rem');
-    expect(\Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString('stem_length', '4rem'))->toBe('6rem');
+    expect(Defaults::dataDrivenString('stem_length', '4rem'))->toBe('6rem');
 });
 
 it('registers rekey source and target terminal geometry with their movable owner', function () {
@@ -96,12 +98,10 @@ it('never reduces authored lengths or extension bridges through main bridge comp
     $state = $component->horizontalLabelLayout;
     foreach ([['merges.0.bridge_length' => 3], ['merges.0.bridge_length' => -1], ['merges.0.extension_bridge_continuations.1' => 1]] as $reductions) {
         expect(fn () => $component->reduceMeasuredMergeBridges(10, 0, $reductions, 1))
-            ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+            ->toThrow(HttpException::class);
         expect($component->horizontalLabelLayout)->toBe($state);
     }
 });
-
-
 
 it('applies coupled merge changes atomically and validates both axes before mutation', function () {
     $component = new TwGraphDataDrivenDatasets;
@@ -109,7 +109,7 @@ it('applies coupled merge changes atomically and validates both axes before muta
     $component->extendMeasuredLabelLayout(10, 0, 'merges.0.bridge_length', 10, 0);
     $candidate = ['bridge' => 'merges.0.bridge_length', 'stem' => 'merges.0.stem_continuation.1', 'reduction' => 8, 'addition' => 3, 'extensions' => [['stem' => 'merges.0.extension_stem_continuations.1.1', 'addition' => 3]]];
     $before = $component->horizontalLabelLayout;
-    expect(fn () => $component->compactMeasuredMerge(10, 0, array_replace($candidate, ['stem' => 'merges.1.stem_continuation.1']), 1))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => $component->compactMeasuredMerge(10, 0, array_replace($candidate, ['stem' => 'merges.1.stem_continuation.1']), 1))->toThrow(HttpException::class);
     expect($component->horizontalLabelLayout)->toBe($before);
     $component->compactMeasuredMerge(10, 0, $candidate, 0);
     expect($component->horizontalLabelLayout)->toBe($before);
@@ -140,7 +140,7 @@ it('applies one extension optimization batch without touching earlier lanes or r
     $candidate = ['bridge' => 'merges.0.extension_bridge_continuations.3', 'reduction' => 13.9,
         'stem' => 'merges.0.extension_stem_continuations.3.11', 'addition' => 14.6];
     expect(fn () => $component->compactMeasuredExtensions(10, 0, [$candidate, $candidate], 40))
-        ->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        ->toThrow(HttpException::class);
     expect($component->horizontalLabelLayout)->toBe($before);
     $component->compactMeasuredExtensions(10, 0, [$candidate], 39);
     expect($component->horizontalLabelLayout)->toBe($before);
@@ -223,7 +223,9 @@ it('finishes a verified main merge compaction at the collision pass limit only o
 it('bounds correction work by distinct affected props rather than repeated attempts', function () {
     expect(TwGraphDataDrivenDatasets::measuredLayoutPassLimit([]))->toBe(40);
     $increments = [];
-    for ($i = 1; $i <= 15; $i++) $increments["trunk.path_lengths.$i"] = 1;
+    for ($i = 1; $i <= 15; $i++) {
+        $increments["trunk.path_lengths.$i"] = 1;
+    }
     expect(TwGraphDataDrivenDatasets::measuredLayoutPassLimit(['increments' => $increments]))->toBe(60);
     $increments['trunk.path_lengths.1'] += 100;
     expect(TwGraphDataDrivenDatasets::measuredLayoutPassLimit(['increments' => $increments]))->toBe(60);

@@ -20,7 +20,7 @@ use RuntimeException;
 
 class PackageTranslations extends Component
 {
-    use WithPagination, WithoutUrlPagination;
+    use WithoutUrlPagination, WithPagination;
 
     private const FILES_PAGE = 'packageTranslationFilesPage';
 
@@ -49,7 +49,7 @@ class PackageTranslations extends Component
 
     public function openDetails(string $id): void
     {
-        if (!isset($this->files[$id])) {
+        if (! isset($this->files[$id])) {
             return;
         }
 
@@ -80,7 +80,7 @@ class PackageTranslations extends Component
 
     public function updatedKeysPerPage(): void
     {
-        if (!in_array($this->keysPerPage, self::PAGE_SIZES, true)) {
+        if (! in_array($this->keysPerPage, self::PAGE_SIZES, true)) {
             $this->reset('keysPerPage');
         }
 
@@ -97,7 +97,7 @@ class PackageTranslations extends Component
     public function files(): array
     {
         $loader = app('translator')->getLoader();
-        if (!$loader instanceof FileLoader) {
+        if (! $loader instanceof FileLoader) {
             return [];
         }
 
@@ -106,7 +106,7 @@ class PackageTranslations extends Component
         foreach ($this->source['namespaces'] ?? [] as $namespace => $root) {
             foreach ($filesystem->allFiles($root) as $file) {
                 $relative = $file->getRelativePathname();
-                if ($file->isLink() || !str_contains($relative, '/') || $file->getExtension() !== 'php') {
+                if ($file->isLink() || ! str_contains($relative, '/') || $file->getExtension() !== 'php') {
                     continue;
                 }
 

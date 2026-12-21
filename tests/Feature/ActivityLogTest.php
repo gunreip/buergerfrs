@@ -3,6 +3,7 @@
 use App\Models\TranslationKey;
 use App\Models\User;
 use App\Support\Audit\TranslationActivity;
+use App\Support\VersionManifest;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -125,7 +126,7 @@ it('logs component version changes with their previous value and terminal actor'
         'translation-workbench' => '1.0.0',
         'tw-graph' => '1.0.0',
     ]));
-    $this->app->instance(\App\Support\VersionManifest::class, new \App\Support\VersionManifest($path));
+    $this->app->instance(VersionManifest::class, new VersionManifest($path));
 
     try {
         $this->artisan('app:version buergerfrs')->assertSuccessful();

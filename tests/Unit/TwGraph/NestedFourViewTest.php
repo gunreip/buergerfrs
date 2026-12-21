@@ -15,9 +15,9 @@ it('connects both saved last ELSEIF nested examples and places their jumps on di
     $xpath = new DOMXPath($dom);
     $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     foreach (['', '-right'] as $suffix) {
-        $prefix = 'literature.flow.1.if-nested-4' . $suffix;
-        $graph = 'idea-to-paper-step-08-flow-if-nested-4' . $suffix;
-        $get = fn ($id) => AnchorRegistry::get($graph, $prefix . '.' . $id);
+        $prefix = 'literature.flow.1.if-nested-4'.$suffix;
+        $graph = 'idea-to-paper-step-08-flow-if-nested-4'.$suffix;
+        $get = fn ($id) => AnchorRegistry::get($graph, $prefix.'.'.$id);
         foreach (['x', 'y'] as $axis) {
             expect($evaluate->invoke(null, $get('inner.anchorNode-start')[$axis]))
                 ->toBe($evaluate->invoke(null, $get('outer.elseif.deferred.true.anchorNode-end')[$axis]));
@@ -26,8 +26,8 @@ it('connects both saved last ELSEIF nested examples and places their jumps on di
         }
         $owner = $suffix === '' ? 'outer.elseif.deferred.true.bridge1.bridge-out' : 'outer.elseif.sources.true.stem';
         $target = $suffix === '' ? 'outer.elseif.sources.true.stem' : 'outer.elseif.deferred.true.bridge1.bridge-out';
-        $jump = $xpath->query('//*[@data-tw-graph-path="' . $prefix . '.' . $owner . '"]')->item(0);
+        $jump = $xpath->query('//*[@data-tw-graph-path="'.$prefix.'.'.$owner.'"]')->item(0);
         expect($jump)->not->toBeNull();
-        expect($jump->getAttribute('data-tw-graph-line-jumps'))->toContain($prefix . '.' . $target);
+        expect($jump->getAttribute('data-tw-graph-line-jumps'))->toContain($prefix.'.'.$target);
     }
 });

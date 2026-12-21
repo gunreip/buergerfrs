@@ -1,4 +1,5 @@
 <?php
+
 $items = loadItems();
 try {
     foreach ($items as $item) {

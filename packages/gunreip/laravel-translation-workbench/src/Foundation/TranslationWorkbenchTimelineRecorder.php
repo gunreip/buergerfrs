@@ -2,8 +2,8 @@
 
 namespace Gunreip\TranslationWorkbench\Foundation;
 
-use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchEventType;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchReview;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchTimelineEvent;

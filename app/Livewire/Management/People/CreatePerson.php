@@ -26,10 +26,13 @@ use App\Support\Auth\GeneratedPasswordLogger;
 use App\Support\Avatar\AvatarPath;
 use App\Support\Documents\PersonDocumentPath;
 use App\Support\Forms\FormFieldRegistry;
+use Faker\Generator;
 use Flux\Flux;
 use Gunreip\TranslationWorkbench\Foundation\RuntimeDynamicTranslationCollector;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -229,7 +232,7 @@ class CreatePerson extends Component
             key: 'management.people.create_person.sections.person_core.salutation_options',
             scope: 'salutation_options',
             values: $this->salutationOptions,
-            source: self::class . '::salutationOptions',
+            source: self::class.'::salutationOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -238,7 +241,7 @@ class CreatePerson extends Component
             key: 'management.people.create_person.sections.person_core.gender_options',
             scope: 'gender_options',
             values: $this->genderOptions,
-            source: self::class . '::genderOptions',
+            source: self::class.'::genderOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -247,7 +250,7 @@ class CreatePerson extends Component
             key: 'management.people.create_person.sections.person_core.marital_status_options',
             scope: 'marital_status_options',
             values: $this->maritalStatusOptions,
-            source: self::class . '::maritalStatusOptions',
+            source: self::class.'::maritalStatusOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -256,7 +259,7 @@ class CreatePerson extends Component
             key: 'management.people.create_person.sections.documents.document_type_options',
             scope: 'document_type_options',
             values: $this->documentTypeOptions,
-            source: self::class . '::documentTypeOptions',
+            source: self::class.'::documentTypeOptions',
             origin: 'db',
             sourceType: 'runtime_db_options',
         );
@@ -265,7 +268,7 @@ class CreatePerson extends Component
             key: 'management.people.create_person.sections.emergency_contact.emergency_contact_relationship_options',
             scope: 'emergency_contact_relationship_options',
             values: $this->emergencyContactRelationshipOptions,
-            source: self::class . '::emergencyContactRelationshipOptions',
+            source: self::class.'::emergencyContactRelationshipOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -999,7 +1002,7 @@ class CreatePerson extends Component
     /**
      * Render create-person form with select options.
      *
-     * @return \Illuminate\Contracts\View\View
+     * @return View
      */
     public function render()
     {
@@ -1158,7 +1161,7 @@ class CreatePerson extends Component
         $this->documentExpiresAt = $issuedAt->copy()->addYears(fake('de_DE')->numberBetween(2, 10))->toDateString();
     }
 
-    private function fillOptionalEmergencyContactTestData(\Faker\Generator $faker): void
+    private function fillOptionalEmergencyContactTestData(Generator $faker): void
     {
         if (! $faker->boolean(45)) {
             $this->emergencyContactName = '';
@@ -1299,9 +1302,9 @@ class CreatePerson extends Component
     private function normalizeSelectedIds(mixed $value): array
     {
         return collect(is_array($value) ? $value : [$value])
-            ->filter(fn(mixed $id): bool => filled($id))
-            ->map(fn(mixed $id): int => (int) $id)
-            ->filter(fn(int $id): bool => $id > 0)
+            ->filter(fn (mixed $id): bool => filled($id))
+            ->map(fn (mixed $id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
             ->unique()
             ->values()
             ->all();
@@ -1337,7 +1340,7 @@ class CreatePerson extends Component
         return Country::query()
             ->whereIn('id', $selectedIds)
             ->get(['id', 'iso2', 'name', 'native_name'])
-            ->sortBy(fn(Country $country): int => array_search($country->id, $selectedIds, true))
+            ->sortBy(fn (Country $country): int => array_search($country->id, $selectedIds, true))
             ->values();
     }
 
@@ -1352,7 +1355,7 @@ class CreatePerson extends Component
         return Language::query()
             ->whereIn('id', $selectedIds)
             ->get(['id', 'iso639_1', 'iso639_3', 'name', 'native_name'])
-            ->sortBy(fn(Language $language): int => array_search($language->id, $selectedIds, true))
+            ->sortBy(fn (Language $language): int => array_search($language->id, $selectedIds, true))
             ->values();
     }
 
@@ -1489,7 +1492,7 @@ class CreatePerson extends Component
 
     /**
      * @param  array<int, string>  $fields
-     * @return \Illuminate\Support\Collection<int, string>
+     * @return Collection<int, string>
      */
     private function orderedValidationErrorFields(array $fields)
     {
@@ -1862,7 +1865,7 @@ class CreatePerson extends Component
         }
 
         $uploads = collect($validated['documentUpload'] ?? [])
-            ->filter(fn(mixed $upload): bool => $upload instanceof TemporaryUploadedFile)
+            ->filter(fn (mixed $upload): bool => $upload instanceof TemporaryUploadedFile)
             ->values();
 
         $baseAttributes = [
@@ -1909,7 +1912,7 @@ class CreatePerson extends Component
     private function documentTitleForAdditionalUpload(?string $baseTitle, TemporaryUploadedFile $upload, int $index): ?string
     {
         if (filled($baseTitle)) {
-            return "{$baseTitle} #" . ($index + 1);
+            return "{$baseTitle} #".($index + 1);
         }
 
         return $upload->getClientOriginalName();
@@ -2041,7 +2044,7 @@ class CreatePerson extends Component
 
     private function buildUserName(string $firstName, string $lastName): string
     {
-        return trim($firstName . ' ' . $lastName);
+        return trim($firstName.' '.$lastName);
     }
 
     private function buildUniquePersonNumber(): string

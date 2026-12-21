@@ -1,7 +1,9 @@
 <?php
 
 use App\Settings\AppGeneralSettings;
+use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -54,7 +56,7 @@ it('builds a trunk-only render preview without side strangs', function (): void 
             'event' => 'key_obsoleted',
             'state' => 'inactive',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 0,
             'source_inactive' => 1,
@@ -84,9 +86,9 @@ it('builds a trunk-only render preview without side strangs', function (): void 
         ->and($preview['rekeys'])->toBe([])
         ->and($preview['branches'])->toBe([])
         ->and($preview['trunk']['start_node_labels']['left']['text'])->toBe([
-        'Key created',
-        '2026-07-17 16:39 · obsolete',
-    ])
+            'Key created',
+            '2026-07-17 16:39 · obsolete',
+        ])
         ->and($preview['trunk']['node_labels'][1][0]['text'])->toBe([
             'key_obsoleted',
             '2026-07-18 09:15 · inactive',
@@ -124,7 +126,7 @@ it('adds chunk event labels for high volume timeline event types', function (): 
             'event' => 'Key created',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -135,8 +137,8 @@ it('adds chunk event labels for high volume timeline event types', function (): 
     ]);
 
     $chunkLabels = collect(array_values($preview['trunk']['node_labels']))
-        ->flatMap(static fn(array $labels): array => $labels)
-        ->filter(static fn(mixed $label): bool => is_array($label) && ($label['color'] ?? null) === 'amber')
+        ->flatMap(static fn (array $labels): array => $labels)
+        ->filter(static fn (mixed $label): bool => is_array($label) && ($label['color'] ?? null) === 'amber')
         ->values();
 
     expect($preview['limits'])->toMatchArray([
@@ -186,7 +188,8 @@ it('keeps compacted chunk event labels chronologically merged with normal trunk 
     DB::shouldReceive('table')
         ->with('translation_workbench_timeline_events')
         ->once()
-        ->andReturn(new class {
+        ->andReturn(new class
+        {
             public function whereIn(string $column, array $values): self
             {
                 if ($column === 'id') {
@@ -246,7 +249,7 @@ it('keeps compacted chunk event labels chronologically merged with normal trunk 
             'event' => 'key_reviewed',
             'state' => 'accepted',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -271,8 +274,8 @@ it('keeps compacted chunk event labels chronologically merged with normal trunk 
         ])
         ->and($preview['trunk']['path_lengths'][1]['component'])->toBe('stem-compressed')
         ->and($preview['trunk']['path_lengths'][2]['component'])->toBe('stem-compressed')
-        ->and($preview['trunk']['path_lengths'][1]['toColor'])->toBe(\Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString('colors.chunk_event', 'amber'))
-        ->and($preview['trunk']['path_lengths'][2]['toColor'])->toBe(\Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString('colors.trunk', 'green'));
+        ->and($preview['trunk']['path_lengths'][1]['toColor'])->toBe(Defaults::dataDrivenString('colors.chunk_event', 'amber'))
+        ->and($preview['trunk']['path_lengths'][2]['toColor'])->toBe(Defaults::dataDrivenString('colors.trunk', 'green'));
 });
 
 it('keeps trunk only start promotion at the start node instead of leaving an empty first stem', function (): void {
@@ -298,7 +301,7 @@ it('keeps trunk only start promotion at the start node instead of leaving an emp
             'event' => 'key_reviewed',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -348,7 +351,7 @@ it('applies data driven trunk layout corrections to rendered preview path length
             'event' => 'key_obsoleted',
             'state' => 'inactive',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 0,
             'source_inactive' => 1,
@@ -389,7 +392,7 @@ it('uses data driven graph defaults ahead of central graph defaults in render pr
             'event' => 'key_reviewed',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -489,7 +492,7 @@ it('keeps trunk path counts tied to rendered events instead of prebuilt empty st
             'event' => 'Key created',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -534,7 +537,7 @@ it('keeps trunk event ordering stable when some event timestamps are missing', f
             'event' => 'Key created',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -576,7 +579,7 @@ it('treats non array timeline event summaries as empty instead of creating chunk
             'event' => 'Key created',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -585,7 +588,7 @@ it('treats non array timeline event summaries as empty instead of creating chunk
     ]);
 
     $allLabels = collect($preview['trunk']['node_labels'])
-        ->flatMap(static fn(array $labels): array => $labels)
+        ->flatMap(static fn (array $labels): array => $labels)
         ->pluck('text')
         ->flatten()
         ->all();
@@ -636,7 +639,7 @@ it('compensates rekey target bridges against trunk label collisions in the full 
             'event' => 'Key created',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -714,7 +717,7 @@ it('keeps configured rekey target bridge corrections visible when they prevent a
             'event' => 'Key created',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 1,
             'source_inactive' => 0,
@@ -775,7 +778,7 @@ it('side switches rekey source end labels when concrete trunk labels collide', f
             'event' => 'key_reviewed',
             'state' => 'active',
         ],
-    ]), new Collection(), [
+    ]), new Collection, [
         'summary' => [
             'source_active' => 0,
             'source_inactive' => 1,
@@ -864,7 +867,7 @@ it('keeps branches on their chronological event and final height with multiple m
     foreach ([1, 2] as $path) {
         $entry = $preview['trunk']['path_lengths'][$path];
         $length = is_array($entry) ? ($entry['length'] ?? $preview['graph']['stem_length']) : ($entry ?? $preview['graph']['stem_length']);
-        $height += \Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::evaluateRemExpression($length);
+        $height += BoundsRegistry::evaluateRemExpression($length);
     }
     expect($branch['anchor_y_rem'])->toEqualWithDelta($height, 0.0001);
 })->with(['left', 'right']);
@@ -888,7 +891,6 @@ it('positions all merge extension bounds identically for calculated and literal 
     expect($calculated)->not->toBeEmpty()->toBe($literal);
 })->with(['left', 'right']);
 
-
 it('keeps authored values intact while automatic compensation is disabled', function () {
     expect(config('tw-graph-data-driven-defaults.collision_compensation_enabled'))->toBeFalse();
     $lengths = [1 => '4rem', 2 => '7rem'];
@@ -902,7 +904,6 @@ it('keeps authored values intact while automatic compensation is disabled', func
         expect($result[$key])->toBe($authored)->and($result['applied'])->toBe([]);
     }
 });
-
 
 it('never shortens compressed stems during compensation but still permits extensions', function () {
     $method = new ReflectionMethod(RenderPreviewBuilder::class, 'pathEntryWithLength');
@@ -938,8 +939,11 @@ it('attaches dataset references to trunk terminals and the trunk rekey target wi
     $stripMenus = function (array $value) use (&$stripMenus): array {
         unset($value['contextMenu']);
         foreach ($value as $key => $item) {
-            if (is_array($item)) $value[$key] = $stripMenus($item);
+            if (is_array($item)) {
+                $value[$key] = $stripMenus($item);
+            }
         }
+
         return $value;
     };
     expect($stripMenus($linked))->toBe($plain);

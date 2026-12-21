@@ -20,7 +20,9 @@ class TranslationWorkbenchRuntimeSuggestionRetirement
             $seen = [];
             foreach ($requests as $request) {
                 $require = static function (bool $ok, string $reason): void {
-                    if (! $ok) { throw new LogicException('Runtime suggestion retirement: '.$reason); }
+                    if (! $ok) {
+                        throw new LogicException('Runtime suggestion retirement: '.$reason);
+                    }
                 };
                 $id = $request['candidate_id'];
                 $require(! isset($seen[$id]), 'duplicate request');
@@ -52,6 +54,7 @@ class TranslationWorkbenchRuntimeSuggestionRetirement
                 }
                 $result[] = ['candidate_id' => $id, 'status' => $already ? 'already_retired' : ($apply ? 'retired' : 'ready_to_retire')];
             }
+
             return $result;
         });
     }

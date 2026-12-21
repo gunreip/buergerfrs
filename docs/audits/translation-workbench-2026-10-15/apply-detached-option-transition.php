@@ -2,17 +2,18 @@
 
 // Explicit four-source migration; no full scan/provider run and no global classification cleanup.
 use Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceTransition;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 umask(0077);
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $apply = in_array('--apply', $argv, true);
 $preflightPath = __DIR__.'/option-observation-transition-preflight.json';
 $reviewPath = __DIR__.'/option-detached-source-review.json';
@@ -21,8 +22,14 @@ $review = json_decode(file_get_contents($reviewPath), true, flags: JSON_THROW_ON
 if ($preflight['review_sha256'] !== hash_file('sha256', $reviewPath) || count($preflight['requests']) !== 4) {
     throw new RuntimeException('Refresh preparation preflight.');
 }
-if (DB::connection()->getDriverName() !== 'pgsql') { throw new RuntimeException('PostgreSQL required.'); }
-$require = static function (bool $condition, string $message): void { if (! $condition) { throw new RuntimeException($message); } };
+if (DB::connection()->getDriverName() !== 'pgsql') {
+    throw new RuntimeException('PostgreSQL required.');
+}
+$require = static function (bool $condition, string $message): void {
+    if (! $condition) {
+        throw new RuntimeException($message);
+    }
+};
 foreach ($review['sources'] as $source) {
     $target = $source['targets'][0];
     $path = explode(':', $target['selected_source'])[0];
@@ -42,6 +49,7 @@ $snapshot = static function () use ($tables): array {
     foreach ($tables as $table) {
         $result[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->mapWithKeys(fn ($row) => [$row->id => (array) $row])->all();
     }
+
     return $result;
 };
 try {
@@ -55,7 +63,9 @@ try {
             $uiBefore[$source['source_id']] = $resolver->rows($source['key_id'], $source['targets'][0]['finding_ids'][0], ['source' => 'en', 'active' => 'de']);
         }
         $backupPath = storage_path('app/private/option-transition-'.date('Ymd-His').'-'.bin2hex(random_bytes(4)).'.json');
-        if (! is_dir(dirname($backupPath))) { mkdir(dirname($backupPath), 0700, true); }
+        if (! is_dir(dirname($backupPath))) {
+            mkdir(dirname($backupPath), 0700, true);
+        }
         $require(file_put_contents($backupPath, json_encode($before, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) !== false, 'Could not save pre-migration snapshot');
         $prepared = app(TranslationWorkbenchOptionObservationTransition::class)->process($preflight['requests'], true);
         $byFinding = collect($prepared)->keyBy('target_finding_id');
@@ -103,7 +113,9 @@ try {
             $permitted = $allowed[$table] ?? [[], []];
             $require(array_diff(array_keys($rows), array_keys($after[$table])) === [], 'Deleted rows in '.$table);
             foreach ($after[$table] as $id => $row) {
-                if (($rows[$id] ?? null) === $row) { continue; }
+                if (($rows[$id] ?? null) === $row) {
+                    continue;
+                }
                 $require(in_array($id, $permitted[0], true), 'Unexpected changed row '.$table.':'.$id);
                 if ($permitted[1] !== null) {
                     $require(isset($rows[$id]), 'Unexpected insertion '.$table.':'.$id);
@@ -122,7 +134,10 @@ try {
             'prepared' => $prepared, 'transitions' => $result, 'repeat' => $repeat, 'changed_rows' => $changed,
             'unchanged' => ['all_source_value_rows', 'all_translation_rows', 'all_reviews', 'all_key_relations', 'other_observations_and_sources', 'UI_resolver_en_de'],
             'classification_scope' => 'four_targets_only_no_global_cleanup'];
-        if (! $apply) { DB::rollBack(); }
+        if (! $apply) {
+            DB::rollBack();
+        }
+
         return $report;
     });
     $outputPath = __DIR__.'/option-detached-transition-'.($apply ? 'applied' : 'rehearsal').'.json';

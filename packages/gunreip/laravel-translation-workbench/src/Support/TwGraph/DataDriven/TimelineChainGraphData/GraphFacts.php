@@ -24,7 +24,7 @@ final class GraphFacts
             'root_finding_id' => $mainRow['root_finding_id'] ?? null,
             'event_count' => $rootRows->count(),
             'events' => $rootRows
-                ->map(static fn(array $row): array => [
+                ->map(static fn (array $row): array => [
                     'timestamp' => $row['timestamp'] ?? null,
                     'role' => (string) ($row['role'] ?? 'branch'),
                     'branch' => (string) ($row['branch'] ?? ''),
@@ -52,7 +52,7 @@ final class GraphFacts
                     $side = $index % 2 === 0 ? 'left' : 'right';
 
                     return [
-                        'component' => 'tw-graph.strang.merge-' . $side,
+                        'component' => 'tw-graph.strang.merge-'.$side,
                         'side' => $side,
                         'source_root' => (string) ($row['first_root'] ?? ''),
                         'target_trunk' => (string) ($row['trunk'] ?? ''),
@@ -82,7 +82,7 @@ final class GraphFacts
     public static function branch(Collection $rootRows): array
     {
         $nonTrunkRows = $rootRows
-            ->filter(static fn(array $row): bool => ! in_array((string) ($row['role'] ?? ''), ['root', 'root_key'], true))
+            ->filter(static fn (array $row): bool => ! in_array((string) ($row['role'] ?? ''), ['root', 'root_key'], true))
             ->values();
 
         return [
@@ -94,7 +94,7 @@ final class GraphFacts
                     $side = $index % 2 === 0 ? 'left' : 'right';
 
                     return [
-                        'component' => 'tw-graph.strang.branch-' . $side,
+                        'component' => 'tw-graph.strang.branch-'.$side,
                         'side' => $side,
                         'role' => (string) ($row['role'] ?? 'branch'),
                         'branch' => (string) ($row['branch'] ?? ''),
@@ -119,7 +119,7 @@ final class GraphFacts
     public static function componentIntent(array $mainRow, Collection $rootRows, Collection $originRows): array
     {
         $branchRowCount = $rootRows
-            ->filter(static fn(array $row): bool => ! in_array((string) ($row['role'] ?? ''), ['root', 'root_key'], true))
+            ->filter(static fn (array $row): bool => ! in_array((string) ($row['role'] ?? ''), ['root', 'root_key'], true))
             ->count();
 
         return [
@@ -128,9 +128,9 @@ final class GraphFacts
                 'from' => 'timelineChainMainRow + timelineChainRootRows',
                 'required' => true,
                 'suggested_props' => [
-                    'graph-id' => 'timeline-chain-' . (int) ($mainRow['id'] ?? 0),
+                    'graph-id' => 'timeline-chain-'.(int) ($mainRow['id'] ?? 0),
                     'path-count' => max(3, $rootRows->count()),
-                    'start-label' => 'key #' . (string) ($mainRow['root_key_id'] ?? '?'),
+                    'start-label' => 'key #'.(string) ($mainRow['root_key_id'] ?? '?'),
                     'end-label' => (string) ($mainRow['translation_key'] ?? ''),
                 ],
             ],
@@ -157,6 +157,6 @@ final class GraphFacts
 
     private static function color(string $key, string $fallback): string
     {
-        return Defaults::dataDrivenString('colors.' . $key, Defaults::graphString('colors.' . $key, $fallback));
+        return Defaults::dataDrivenString('colors.'.$key, Defaults::graphString('colors.'.$key, $fallback));
     }
 }

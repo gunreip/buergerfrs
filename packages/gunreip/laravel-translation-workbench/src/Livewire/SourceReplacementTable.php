@@ -3,11 +3,11 @@
 namespace Gunreip\TranslationWorkbench\Livewire;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Reactive;
 use Livewire\Component;
@@ -122,7 +122,7 @@ class SourceReplacementTable extends Component
         }
         $tasks->getCollection()->transform(function (array $task) use ($planned, $sourceHashes): array {
             $position = $planned[$task['path']][$task['id']] ?? null;
-            if ($task['check_state'] !== 'scan_required' || !$position
+            if ($task['check_state'] !== 'scan_required' || ! $position
                 || ($task['source_check_sha256'] ?? null) !== $sourceHashes[$task['path']]
                 || $position['from'] !== $task['source_line'].':'.$task['source_column']) {
                 return $task;

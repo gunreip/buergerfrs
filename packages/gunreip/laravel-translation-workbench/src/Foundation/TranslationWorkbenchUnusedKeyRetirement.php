@@ -21,6 +21,7 @@ class TranslationWorkbenchUnusedKeyRetirement
         foreach (['reviews', 'key_values', 'dynamic_key_values'] as $table) {
             $result[$table] = DB::table('translation_workbench_'.$table)->whereIn('key_id', $keys->pluck('id'))->orderBy('id')->get();
         }
+
         return json_decode(json_encode($result, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
     }
 
@@ -31,11 +32,17 @@ class TranslationWorkbenchUnusedKeyRetirement
         $findings = collect($snapshot['findings'])->keyBy('id');
         $result = [];
         foreach ($keys as $key) {
-            if ($key['status'] === 'obsolete' || $key['is_dynamic_key']) { continue; }
+            if ($key['status'] === 'obsolete' || $key['is_dynamic_key']) {
+                continue;
+            }
             if (collect($snapshot['key_values'])->contains('key_id', $key['id'])
-                || collect($snapshot['dynamic_key_values'])->contains('key_id', $key['id'])) { continue; }
+                || collect($snapshot['dynamic_key_values'])->contains('key_id', $key['id'])) {
+                continue;
+            }
             $links = collect($snapshot['links'])->where('key_id', $key['id']);
-            if ($links->isEmpty()) { continue; }
+            if ($links->isEmpty()) {
+                continue;
+            }
             $targets = [];
             foreach ($links as $link) {
                 $meta = json_decode($link['meta'] ?? '{}', true) ?? [];
@@ -57,29 +64,38 @@ class TranslationWorkbenchUnusedKeyRetirement
                 $result[] = ['key_id' => $key['id'], 'target_id' => $targets[0], 'finding_ids' => $links->pluck('finding_id')->unique()->values()->all()];
             }
         }
+
         return $result;
     }
 
     public function preview(string $text): array
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        if (trim($text) === '') { return []; }
+        if (trim($text) === '') {
+            return [];
+        }
         $snapshot = $this->snapshot($text);
+
         return array_map(fn ($candidate) => [...$candidate, 'proof' => Crypt::encryptString(json_encode($snapshot, JSON_THROW_ON_ERROR))], $this->candidates($snapshot));
     }
 
     public function retire(int $keyId, string $proof): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        try { $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR); }
-        catch (\Throwable) { $this->fail(); }
+        try {
+            $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            $this->fail();
+        }
         DB::transaction(function () use ($keyId, $expected) {
             if (DB::getDriverName() === 'pgsql') {
                 DB::statement('LOCK TABLE translation_workbench_keys, translation_workbench_key_findings, translation_workbench_findings, translation_workbench_reviews, translation_workbench_key_values, translation_workbench_dynamic_key_values IN SHARE ROW EXCLUSIVE MODE');
             }
             $current = $this->snapshot($expected['text']);
             $candidate = collect($this->candidates($current))->firstWhere('key_id', $keyId);
-            if ($current !== $expected || ! $candidate) { $this->fail(); }
+            if ($current !== $expected || ! $candidate) {
+                $this->fail();
+            }
             $key = TranslationWorkbenchKey::findOrFail($keyId);
             $old = $key->getAttributes();
             $review = TranslationWorkbenchReview::create(['key_id' => $keyId, 'review_type' => 'key_retirement',

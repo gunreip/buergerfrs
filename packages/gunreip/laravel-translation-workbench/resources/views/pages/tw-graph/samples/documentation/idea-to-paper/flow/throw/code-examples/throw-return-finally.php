@@ -1,4 +1,5 @@
 <?php
+
 // PHP 8.5: illustrates suppression, not a recommended cleanup pattern.
 function failAndReturn(array &$events): int
 {
@@ -7,6 +8,7 @@ function failAndReturn(array &$events): int
         throw new InvalidArgumentException('Original failure');
     } finally {
         $events[] = 'cleanup';
+
         return 7; // Suppresses the pending exception (or replaces a pending return).
     }
 }
@@ -22,5 +24,6 @@ function demonstrateFinallyReturn(array &$events): ?int
         $events[] = 'unreachable-catch';
     }
     $events[] = 'after';
+
     return $result;
 }

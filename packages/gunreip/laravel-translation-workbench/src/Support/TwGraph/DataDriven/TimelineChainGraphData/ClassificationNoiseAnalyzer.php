@@ -62,7 +62,7 @@ final class ClassificationNoiseAnalyzer
             ->orderByDesc('total')
             ->limit(3)
             ->get()
-            ->map(static fn(object $row): array => [
+            ->map(static fn (object $row): array => [
                 'source_path' => (string) ($row->source_path ?? ''),
                 'source_line' => (string) ($row->source_line ?? ''),
                 'total' => (int) $row->total,

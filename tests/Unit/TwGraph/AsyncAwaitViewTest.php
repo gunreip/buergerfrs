@@ -26,7 +26,9 @@ it('resumes the awaiting function on its original lane after completion', functi
     expect($points['receive'][0])->toEqual($points['start'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('async-await-basic-left-example'))
@@ -95,7 +97,9 @@ it('resumes each sequential await before the following operation starts', functi
     expect($points['second-start'][0])->toEqual($points['start'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('async-await-sequential-left-example'))
@@ -104,7 +108,9 @@ it('resumes each sequential await before the following operation starts', functi
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-async-await-sequential-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-async-await-sequential-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 10));
 });
@@ -166,6 +172,7 @@ it('joins both independent success lanes at the same continuation anchor', funct
     $point = function ($part, $end = 'anchorNode-end') {
         $a = AnchorRegistry::get('idea-to-paper-async-await-concurrent-left', 'literature.async-await.concurrent.left.'.$part.'.'.$end);
         expect($a)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('a-ready'))->toEqual($point('b-ready'));
@@ -241,10 +248,14 @@ it('routes an awaited rejection through catch and finally before continuation', 
     }
     expect($points['reject'][0])->toEqual($points['await'][0]);
     expect($points['reject'][0])->toBeLessThan($points['try'][0]);
-    foreach (['throw', 'catch', 'finally', 'continue'] as $part) expect($points[$part][0])->toEqual($points['try'][0]);
+    foreach (['throw', 'catch', 'finally', 'continue'] as $part) {
+        expect($points[$part][0])->toEqual($points['try'][0]);
+    }
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('async-await-finally-left-example'))
@@ -253,7 +264,9 @@ it('routes an awaited rejection through catch and finally before continuation', 
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-async-await-finally-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-async-await-finally-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 8));
 });
@@ -318,6 +331,7 @@ it('resumes inside the awaited iteration before returning to the next item', fun
     $point = function ($part) {
         $a = AnchorRegistry::get('idea-to-paper-async-await-loop-left', 'literature.async-await.loop.left.'.$part.'.anchorNode-end');
         expect($a)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('await')[0])->toBeLessThan($point('loop.body')[0]);
@@ -400,7 +414,9 @@ it('routes acknowledged cancellation into catch and cleanup without a success re
     expect($points['cancelled'][0])->toEqual($points['try'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('async-await-cancellation-left-example'))
@@ -507,7 +523,9 @@ it('routes timeout expiry through cancellation acknowledgement and cleanup', fun
     expect($points['cancelled'][0])->toEqual($points['try'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('async-await-timeout-left-example'))
@@ -581,6 +599,7 @@ it('collects success and failure lanes at one all-settled continuation', functio
     $point = function ($part) {
         $a = AnchorRegistry::get('idea-to-paper-async-await-partial-left', 'literature.async-await.partial.left.'.$part.'.anchorNode-end');
         expect($a)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('a-ready'))->toEqual($point('b-ready'));
@@ -656,6 +675,7 @@ it('renders separate first-completion and first-success traces with different co
         $point = function ($part) use ($trace) {
             $a = AnchorRegistry::get('idea-to-paper-async-await-first-'.$trace.'-left', 'literature.async-await.first.'.$trace.'.left.'.$part.'.anchorNode-end');
             expect($a)->not->toBeNull();
+
             return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
         };
         expect($point('failure')[1])->toBeGreaterThan($point('await')[1]);

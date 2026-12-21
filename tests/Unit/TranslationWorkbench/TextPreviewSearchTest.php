@@ -1,18 +1,21 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Generation\FindingSearch;
+use Gunreip\TranslationWorkbench\Generation\TranslationTaskFilter;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 it('renders shared search controls inside the input and preserves its binding', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('<x-translation-workbench::ui.common.search-input wire:model.live="reviewSearch" :case-sensitive="true" case-action="toggleCase" word-action="toggleWord" />');
     expect($html)->toContain('wire:model.live="reviewSearch"', 'wire:click="toggleCase"', 'wire:click="toggleWord"', 'aria-pressed="true"', 'data-flux-clear-button');
 });
 
 it('applies matching modes without changing exact ID or language filters', function () {
-    [$sql, $params] = \Gunreip\TranslationWorkbench\Generation\TranslationTaskFilter::build('Finding', '42', 'de', 'p.', true, true);
+    [$sql, $params] = TranslationTaskFilter::build('Finding', '42', 'de', 'p.', true, true);
     expect($sql)->toBe('p.key_id=? AND p.full_name ~ ? AND p.locale=?');
     expect($params)->toBe(['42', '(?<![[:alnum:]])Finding(?![[:alnum:]])', 'de']);
 });
@@ -37,7 +40,7 @@ it('treats punctuation as literal search text and does not search escaped HTML e
 });
 
 it('builds bound PostgreSQL search patterns for each search mode', function () {
-    $search = \Gunreip\TranslationWorkbench\Generation\FindingSearch::class;
+    $search = FindingSearch::class;
     expect($search::condition('Finding'))->toBe(['ILIKE', '%Finding%']);
     expect($search::condition('Finding', true))->toBe(['LIKE', '%Finding%']);
     expect($search::condition('Finding', false, true))->toBe(['~*', '(?<![[:alnum:]])Finding(?![[:alnum:]])']);

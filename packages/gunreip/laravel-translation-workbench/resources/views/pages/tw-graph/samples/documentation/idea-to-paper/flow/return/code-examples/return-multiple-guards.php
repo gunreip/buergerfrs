@@ -1,4 +1,5 @@
 <?php
+
 function boundedDouble(int $value): int
 {
     if ($value <= 0) {
@@ -8,5 +9,6 @@ function boundedDouble(int $value): int
         return 200;
     }
     $result = $value * 2;
+
     return $result;
 }

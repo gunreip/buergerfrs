@@ -6,6 +6,7 @@ use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchBulkKeyWriter;
 use Gunreip\TranslationWorkbench\Generation\TranslationKeyInput;
 use Gunreip\TranslationWorkbench\Generation\TranslationKeySegments;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 trait NotifiesWorkbenchFormErrors
@@ -101,14 +102,14 @@ trait NotifiesWorkbenchFormErrors
 
         $rules = match ($field) {
             'newAssignmentReason', 'newChangeReason', 'newWorkflowReason', 'sharedReason', 'scanUsageReason', 'sourcePositionReason',
-                'reviewReason', 'reviewBatchReason', 'publicationReason', 'closureReason', 'sourceReason', 'sourceCloseReason',
-                'sourceIssueArchiveReason' => 'required|string|min:3|max:2000',
+            'reviewReason', 'reviewBatchReason', 'publicationReason', 'closureReason', 'sourceReason', 'sourceCloseReason',
+            'sourceIssueArchiveReason' => 'required|string|min:3|max:2000',
             'newTranslationKey' => ['required', 'string', 'max:255', 'regex:'.TranslationKeyInput::PATTERN],
             'sharedSelection' => 'required|array|min:1',
             'automaticWorkflowKeys', 'selectedPublicationRevisions' => 'required|array|min:1',
             'scanUsageChoice' => 'required|in:translate,database_value',
             'sourcePositionChoice' => 'required|in:moved,removed,duplicate',
-            'newWorkflowReasonCategory' => ['required', \Illuminate\Validation\Rule::in(array_keys($this->workflowReasonCategoryOptions()))],
+            'newWorkflowReasonCategory' => ['required', Rule::in(array_keys($this->workflowReasonCategoryOptions()))],
             'sourcePositionConfirmed', 'sourceIssueArchiveConfirmed' => 'accepted',
             'datasetIdInput' => 'required|integer|min:1',
             'datasetIdType' => 'required|in:dataset,finding,key',

@@ -24,12 +24,13 @@ use App\Support\Forms\FormFieldRegistry;
 use Flux\Flux;
 use Gunreip\TranslationWorkbench\Foundation\RuntimeDynamicTranslationCollector;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class EditPerson extends Component
@@ -421,7 +422,7 @@ class EditPerson extends Component
 
         $validated = $this->validate($this->addDocumentRules());
         $uploads = $this->newDocumentUploads($validated['newDocumentUpload'] ?? null)
-            ->filter(fn(mixed $upload): bool => $upload instanceof TemporaryUploadedFile)
+            ->filter(fn (mixed $upload): bool => $upload instanceof TemporaryUploadedFile)
             ->values();
 
         if ($uploads->count() > 1) {
@@ -885,7 +886,7 @@ class EditPerson extends Component
     private function refreshDocumentCategoryOptions(): void
     {
         $defaultOptions = collect(PersonDocument::CATEGORIES)
-            ->mapWithKeys(fn(string $category): array => [$category => Str::of($category)->replace('_', ' ')->headline()->toString()]);
+            ->mapWithKeys(fn (string $category): array => [$category => Str::of($category)->replace('_', ' ')->headline()->toString()]);
 
         $existingOptions = PersonDocument::query()
             ->whereNotNull('category')
@@ -893,7 +894,7 @@ class EditPerson extends Component
             ->distinct()
             ->orderBy('category')
             ->pluck('category')
-            ->mapWithKeys(fn(string $category): array => [$category => Str::of($category)->replace('_', ' ')->headline()->toString()]);
+            ->mapWithKeys(fn (string $category): array => [$category => Str::of($category)->replace('_', ' ')->headline()->toString()]);
 
         $this->documentCategoryOptions = $defaultOptions
             ->merge($existingOptions)
@@ -912,7 +913,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.person_core.salutation_options',
             scope: 'salutation_options',
             values: $this->salutationOptions,
-            source: self::class . '::salutationOptions',
+            source: self::class.'::salutationOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -921,7 +922,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.person_core.gender_options',
             scope: 'gender_options',
             values: $this->genderOptions,
-            source: self::class . '::genderOptions',
+            source: self::class.'::genderOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -930,7 +931,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.person_core.marital_status_options',
             scope: 'marital_status_options',
             values: $this->maritalStatusOptions,
-            source: self::class . '::maritalStatusOptions',
+            source: self::class.'::maritalStatusOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -939,7 +940,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.documents.document_type_options',
             scope: 'document_type_options',
             values: $this->documentTypeOptions,
-            source: self::class . '::documentTypeOptions',
+            source: self::class.'::documentTypeOptions',
             origin: 'db',
             sourceType: 'runtime_db_options',
         );
@@ -948,7 +949,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.documents.document_category_options',
             scope: 'document_category_options',
             values: $this->documentCategoryOptions,
-            source: self::class . '::documentCategoryOptions',
+            source: self::class.'::documentCategoryOptions',
             origin: 'db',
             sourceType: 'runtime_db_options',
         );
@@ -957,7 +958,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.documents.archive.status_options',
             scope: 'document_archive_status_options',
             values: $this->documentArchiveValueOptions('status', PersonDocument::STATUSES),
-            source: self::class . '::documentArchiveStatusOptions',
+            source: self::class.'::documentArchiveStatusOptions',
             origin: 'db',
             sourceType: 'runtime_db_options',
         );
@@ -966,7 +967,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.documents.archive.category_options',
             scope: 'document_archive_category_options',
             values: $this->documentArchiveValueOptions('category', PersonDocument::CATEGORIES),
-            source: self::class . '::documentArchiveCategoryOptions',
+            source: self::class.'::documentArchiveCategoryOptions',
             origin: 'db',
             sourceType: 'runtime_db_options',
         );
@@ -975,7 +976,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.documents.archive.source_options',
             scope: 'document_archive_source_options',
             values: $this->documentArchiveValueOptions('source', PersonDocument::SOURCES),
-            source: self::class . '::documentArchiveSourceOptions',
+            source: self::class.'::documentArchiveSourceOptions',
             origin: 'db',
             sourceType: 'runtime_db_options',
         );
@@ -984,7 +985,7 @@ class EditPerson extends Component
             key: 'management.people.edit_person.sections.emergency_contact.emergency_contact_relationship_options',
             scope: 'emergency_contact_relationship_options',
             values: $this->emergencyContactRelationshipOptions,
-            source: self::class . '::emergencyContactRelationshipOptions',
+            source: self::class.'::emergencyContactRelationshipOptions',
             origin: 'runtime',
             sourceType: 'runtime_options',
         );
@@ -997,7 +998,7 @@ class EditPerson extends Component
     private function documentArchiveValueOptions(string $column, array $defaults): array
     {
         $defaultOptions = collect($defaults)
-            ->mapWithKeys(static fn(string $value): array => [
+            ->mapWithKeys(static fn (string $value): array => [
                 $value => Str::of($value)->replace('_', ' ')->headline()->toString(),
             ]);
 
@@ -1008,7 +1009,7 @@ class EditPerson extends Component
             ->distinct()
             ->orderBy($column)
             ->pluck($column)
-            ->mapWithKeys(static fn(string $value): array => [
+            ->mapWithKeys(static fn (string $value): array => [
                 $value => Str::of($value)->replace('_', ' ')->headline()->toString(),
             ]);
 
@@ -1164,7 +1165,7 @@ class EditPerson extends Component
         ksort($value);
 
         return array_map(
-            fn(mixed $item): mixed => is_array($item) ? $this->normalizeComparableArray($item) : $item,
+            fn (mixed $item): mixed => is_array($item) ? $this->normalizeComparableArray($item) : $item,
             $value,
         );
     }
@@ -1356,9 +1357,9 @@ class EditPerson extends Component
     private function normalizeSelectedIds(mixed $value): array
     {
         return collect(is_array($value) ? $value : [$value])
-            ->filter(fn(mixed $id): bool => filled($id))
-            ->map(fn(mixed $id): int => (int) $id)
-            ->filter(fn(int $id): bool => $id > 0)
+            ->filter(fn (mixed $id): bool => filled($id))
+            ->map(fn (mixed $id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
             ->unique()
             ->values()
             ->all();
@@ -1394,7 +1395,7 @@ class EditPerson extends Component
         return Country::query()
             ->whereIn('id', $selectedIds)
             ->get(['id', 'iso2', 'name', 'native_name'])
-            ->sortBy(fn(Country $country): int => array_search($country->id, $selectedIds, true))
+            ->sortBy(fn (Country $country): int => array_search($country->id, $selectedIds, true))
             ->values();
     }
 
@@ -1409,7 +1410,7 @@ class EditPerson extends Component
         return Language::query()
             ->whereIn('id', $selectedIds)
             ->get(['id', 'iso639_1', 'iso639_3', 'name', 'native_name'])
-            ->sortBy(fn(Language $language): int => array_search($language->id, $selectedIds, true))
+            ->sortBy(fn (Language $language): int => array_search($language->id, $selectedIds, true))
             ->values();
     }
 
@@ -1608,7 +1609,7 @@ class EditPerson extends Component
             ->orderByDesc('is_primary')
             ->oldest('id')
             ->pluck('country_id')
-            ->map(fn(mixed $id): int => (int) $id)
+            ->map(fn (mixed $id): int => (int) $id)
             ->values()
             ->all();
 
@@ -1620,12 +1621,12 @@ class EditPerson extends Component
 
         $this->primaryLanguageId = $languageRows
             ->pluck('language_id')
-            ->map(fn(mixed $id): int => (int) $id)
+            ->map(fn (mixed $id): int => (int) $id)
             ->values()
             ->all();
 
         $this->languageAbilities = $languageRows
-            ->mapWithKeys(fn(PersonLanguage $row): array => [
+            ->mapWithKeys(fn (PersonLanguage $row): array => [
                 $row->language_id => [
                     'speaking' => (bool) $row->can_speak,
                     'reading' => (bool) $row->can_read,
@@ -1645,7 +1646,7 @@ class EditPerson extends Component
                 ->orderByDesc('is_primary')
                 ->oldest('id')
                 ->get(['country_id', 'is_primary'])
-                ->map(fn(PersonNationality $row): array => [
+                ->map(fn (PersonNationality $row): array => [
                     'country_id' => $row->country_id,
                     'is_primary' => $row->is_primary,
                 ])
@@ -1656,7 +1657,7 @@ class EditPerson extends Component
                 ->orderByDesc('is_primary')
                 ->oldest('id')
                 ->get(['language_id', 'is_primary', 'preferred_for_communication', 'can_speak', 'can_read', 'can_write'])
-                ->map(fn(PersonLanguage $row): array => [
+                ->map(fn (PersonLanguage $row): array => [
                     'language_id' => $row->language_id,
                     'is_primary' => $row->is_primary,
                     'preferred_for_communication' => $row->preferred_for_communication,
@@ -1706,7 +1707,7 @@ class EditPerson extends Component
                 ->orderByDesc('is_primary')
                 ->oldest('id')
                 ->get(['country_id', 'is_primary'])
-                ->map(fn(PersonNationality $row): array => [
+                ->map(fn (PersonNationality $row): array => [
                     'country_id' => $row->country_id,
                     'is_primary' => $row->is_primary,
                 ])
@@ -1717,7 +1718,7 @@ class EditPerson extends Component
                 ->orderByDesc('is_primary')
                 ->oldest('id')
                 ->get(['language_id', 'is_primary', 'preferred_for_communication', 'can_speak', 'can_read', 'can_write'])
-                ->map(fn(PersonLanguage $row): array => [
+                ->map(fn (PersonLanguage $row): array => [
                     'language_id' => $row->language_id,
                     'is_primary' => $row->is_primary,
                     'preferred_for_communication' => $row->preferred_for_communication,
@@ -1862,7 +1863,7 @@ class EditPerson extends Component
             ])
             ->orderBy('type')
             ->get(['type', 'value', 'issuing_authority', 'is_primary'])
-            ->map(fn(PersonIdentifier $identifier): array => [
+            ->map(fn (PersonIdentifier $identifier): array => [
                 'type' => $identifier->type,
                 'value' => $identifier->value,
                 'issuing_authority' => $identifier->issuing_authority,
@@ -2036,7 +2037,7 @@ class EditPerson extends Component
     private function documentArchiveCounts(): array
     {
         return collect(['current', 'all', 'expired', 'replaced', 'correspondence', 'archived'])
-            ->mapWithKeys(fn(string $filter): array => [$filter => $this->documentArchiveQuery($filter)->count()])
+            ->mapWithKeys(fn (string $filter): array => [$filter => $this->documentArchiveQuery($filter)->count()])
             ->all();
     }
 
@@ -2093,25 +2094,25 @@ class EditPerson extends Component
     {
         return $this->person
             ->documentRows()
-            ->when($filter === 'current', fn($query) => $query
+            ->when($filter === 'current', fn ($query) => $query
                 ->where('is_current', true)
                 ->where('status', '!=', PersonDocument::STATUS_ARCHIVED))
-            ->when($filter === 'expired', fn($query) => $query
+            ->when($filter === 'expired', fn ($query) => $query
                 ->where(function ($query): void {
                     $query
                         ->where('status', PersonDocument::STATUS_EXPIRED)
                         ->orWhereDate('valid_until', '<', now()->toDateString())
                         ->orWhereDate('expires_at', '<', now()->toDateString());
                 }))
-            ->when($filter === 'replaced', fn($query) => $query
+            ->when($filter === 'replaced', fn ($query) => $query
                 ->where('status', PersonDocument::STATUS_REPLACED))
-            ->when($filter === 'correspondence', fn($query) => $query
+            ->when($filter === 'correspondence', fn ($query) => $query
                 ->where(function ($query): void {
                     $query
                         ->where('category', PersonDocument::CATEGORY_CORRESPONDENCE)
                         ->orWhereNotNull('person_correspondence_id');
                 }))
-            ->when($filter === 'archived', fn($query) => $query
+            ->when($filter === 'archived', fn ($query) => $query
                 ->where('status', PersonDocument::STATUS_ARCHIVED));
     }
 
@@ -2138,7 +2139,7 @@ class EditPerson extends Component
         ]);
     }
 
-    private function newDocumentUploads(mixed $uploads): \Illuminate\Support\Collection
+    private function newDocumentUploads(mixed $uploads): Collection
     {
         if ($uploads instanceof TemporaryUploadedFile) {
             return collect([$uploads]);
@@ -2199,7 +2200,7 @@ class EditPerson extends Component
         }
 
         if ($title !== null) {
-            return "{$title} #" . ($index + 1);
+            return "{$title} #".($index + 1);
         }
 
         return $upload->getClientOriginalName();

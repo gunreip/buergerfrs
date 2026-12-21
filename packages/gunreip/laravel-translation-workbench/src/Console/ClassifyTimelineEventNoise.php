@@ -50,7 +50,7 @@ class ClassifyTimelineEventNoise extends Command
         $chainIds = $this->chainIds();
         $rows = $this->candidateRows($threshold, $chainIds);
         $candidateEventIds = $rows
-            ->flatMap(static fn(array $row): array => $row['candidate_event_ids'])
+            ->flatMap(static fn (array $row): array => $row['candidate_event_ids'])
             ->unique()
             ->values();
         $marked = 0;
@@ -79,22 +79,22 @@ class ClassifyTimelineEventNoise extends Command
         ];
 
         $this->components->info('Translation Workbench timeline event noise classification finished.');
-        $this->line('Mode: ' . $summary['mode']);
-        $this->line('Noisy chains: ' . number_format((int) $summary['noisy_chains']));
-        $this->line('Candidate events: ' . number_format((int) $summary['candidate_events']));
-        $this->line('Unique candidate events: ' . number_format((int) $summary['unique_candidate_events']));
+        $this->line('Mode: '.$summary['mode']);
+        $this->line('Noisy chains: '.number_format((int) $summary['noisy_chains']));
+        $this->line('Candidate events: '.number_format((int) $summary['candidate_events']));
+        $this->line('Unique candidate events: '.number_format((int) $summary['unique_candidate_events']));
 
         if (! $write) {
             $this->warn('Dry run/report only: no timeline events were marked. Use --write after reviewing the JSON report.');
         } else {
-            $this->line('Marked events: ' . number_format($marked));
+            $this->line('Marked events: '.number_format($marked));
         }
 
         $this->writeTranslationWorkbenchReport(
             summary: $summary,
             planSummary: [
                 'rows' => $rows
-                    ->map(static fn(array $row): array => collect($row)->except('candidate_event_ids')->all())
+                    ->map(static fn (array $row): array => collect($row)->except('candidate_event_ids')->all())
                     ->values()
                     ->all(),
             ],
@@ -108,7 +108,7 @@ class ClassifyTimelineEventNoise extends Command
         return collect([
             'translation_workbench_timeline_chains',
             'translation_workbench_timeline_events',
-        ])->every(static fn(string $table): bool => Schema::hasTable($table));
+        ])->every(static fn (string $table): bool => Schema::hasTable($table));
     }
 
     /**
@@ -117,8 +117,8 @@ class ClassifyTimelineEventNoise extends Command
     private function chainIds(): array
     {
         return collect((array) $this->option('chain-id'))
-            ->map(static fn(mixed $chainId): int => (int) $chainId)
-            ->filter(static fn(int $chainId): bool => $chainId > 0)
+            ->map(static fn (mixed $chainId): int => (int) $chainId)
+            ->filter(static fn (int $chainId): bool => $chainId > 0)
             ->unique()
             ->values()
             ->all();
@@ -131,10 +131,10 @@ class ClassifyTimelineEventNoise extends Command
     private function candidateRows(int $threshold, array $chainIds): Collection
     {
         return TranslationWorkbenchTimelineChain::query()
-            ->when($chainIds !== [], static fn($query) => $query->whereIn('id', $chainIds))
+            ->when($chainIds !== [], static fn ($query) => $query->whereIn('id', $chainIds))
             ->orderBy('id')
             ->get()
-            ->map(fn(TranslationWorkbenchTimelineChain $chain): ?array => $this->candidateRow($chain, $threshold))
+            ->map(fn (TranslationWorkbenchTimelineChain $chain): ?array => $this->candidateRow($chain, $threshold))
             ->filter()
             ->values();
     }
@@ -145,7 +145,7 @@ class ClassifyTimelineEventNoise extends Command
     private function candidateRow(TranslationWorkbenchTimelineChain $chain, int $threshold): ?array
     {
         $eventSummary = collect($chain->timeline_event_summary ?? [])
-            ->mapWithKeys(static fn(mixed $count, string|int $eventType): array => [(string) $eventType => (int) $count]);
+            ->mapWithKeys(static fn (mixed $count, string|int $eventType): array => [(string) $eventType => (int) $count]);
         $classificationChangedCount = (int) $eventSummary->get('dynamic_source_classification_changed', 0);
 
         if ($classificationChangedCount < $threshold) {
@@ -158,8 +158,8 @@ class ClassifyTimelineEventNoise extends Command
         );
         $retainedCount = max(1, $referenceCount);
         $eventIds = collect($chain->timeline_event_ids ?? [])
-            ->map(static fn(mixed $eventId): int => (int) $eventId)
-            ->filter(static fn(int $eventId): bool => $eventId > 0)
+            ->map(static fn (mixed $eventId): int => (int) $eventId)
+            ->filter(static fn (int $eventId): bool => $eventId > 0)
             ->values();
 
         if ($eventIds->isEmpty()) {
@@ -172,7 +172,7 @@ class ClassifyTimelineEventNoise extends Command
             ->orderBy('created_at')
             ->orderBy('id')
             ->pluck('id')
-            ->map(static fn(mixed $eventId): int => (int) $eventId)
+            ->map(static fn (mixed $eventId): int => (int) $eventId)
             ->values();
 
         if ($classificationEventIds->count() < $threshold) {

@@ -1,5 +1,6 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -58,7 +59,7 @@ it('renders the selected timeline using the shared canvas and preview diagnostic
 ]);
 
 it('renders shared trunk attachments as dots and ordinary unlabeled nodes as arrows', function () {
-    $classify = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder::class, 'classifyAndEliminateEmptyTrunkStems');
+    $classify = new ReflectionMethod(RenderPreviewBuilder::class, 'classifyAndEliminateEmptyTrunkStems');
     $result = $classify->invoke(null, [1 => '4rem', 2 => '4rem'], [], [1], [], true);
     expect($result['path_lengths'][1])->toBe(['length' => '4rem', 'nodeEndDot' => true]);
 

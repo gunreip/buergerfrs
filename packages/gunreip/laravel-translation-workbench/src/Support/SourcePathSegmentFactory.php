@@ -27,8 +27,8 @@ class SourcePathSegmentFactory
     public function fromPath(?string $path): array
     {
         $segments = collect(explode('/', str_replace('\\', '/', trim((string) $path, '/'))))
-            ->map(fn(string $segment): string => $this->normalizeSegment($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(fn (string $segment): string => $this->normalizeSegment($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
 
         $sourceRoot = $segments->get(0);

@@ -15,6 +15,7 @@ final class SourcePositionDecision
     {
         $query = $this->db->prepare($sql);
         $query->execute($params);
+
         return $query;
     }
 
@@ -24,7 +25,10 @@ final class SourcePositionDecision
             JOIN translation_workbench_source_files s ON s.id=f.source_file_id
             LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
             WHERE f.id=? AND l.key_id IS NOT DISTINCT FROM CAST(? AS bigint) AND f.status='active'", [$finding, $key])->fetch(PDO::FETCH_ASSOC);
-        if (! $row) throw new RuntimeException('The finding or assignment changed. Reopen the source comparison.');
+        if (! $row) {
+            throw new RuntimeException('The finding or assignment changed. Reopen the source comparison.');
+        }
+
         return $row;
     }
 
@@ -40,24 +44,36 @@ final class SourcePositionDecision
                 $path = realpath($this->root);
                 if ($path !== false) {
                     foreach (explode('/', $relative) as $part) {
-                        if (! is_dir($path) || ! is_readable($path) || ! is_executable($path)) break;
+                        if (! is_dir($path) || ! is_readable($path) || ! is_executable($path)) {
+                            break;
+                        }
                         $entries = @scandir($path);
-                        if ($entries === false) break;
-                        if (! in_array($part, $entries, true)) { $missing = true; break; }
+                        if ($entries === false) {
+                            break;
+                        }
+                        if (! in_array($part, $entries, true)) {
+                            $missing = true;
+                            break;
+                        }
                         $path .= '/'.$part;
-                        if (is_link($path)) break;
+                        if (is_link($path)) {
+                            break;
+                        }
                     }
                 }
             }
         }
         $evidence = ['state' => $check['state'], 'sha256' => $check['sha256'] ?? null,
             'positions' => $check['positions'], 'missing_file' => $missing];
+
         return $evidence;
     }
 
     private function occupiedPositions(array $row, array $positions): array
     {
-        if (!$positions) return [];
+        if (! $positions) {
+            return [];
+        }
         $wanted = [];
         foreach ($positions as $position) {
             $wanted[$position['line'].':'.$position['column']] = true;
@@ -73,6 +89,7 @@ final class SourcePositionDecision
                 $occupied[$target][] = ['id' => (int) $record['id'], 'expression' => $record['raw_expression'], 'key_id' => $record['key_id'], 'captured_at' => $record['captured_at']];
             }
         }
+
         return $occupied;
     }
 
@@ -86,6 +103,7 @@ final class SourcePositionDecision
             || ($finding['key_id'] !== null && $finding['key_id'] !== $other['key_id'])) {
             return null;
         }
+
         return (int) $other['id'];
     }
 
@@ -112,6 +130,7 @@ final class SourcePositionDecision
         $group = (new SourcePositionGroup($this->db, $this->root))->inspect($row, $evidence, $occupied);
         $allCallsCovered = $evidence['state'] === 'ambiguous_matches' && ($group['fully_covered'] ?? false);
         $coverage = $allCallsCovered ? [array_column($group['current'], 'confirmed')] : [];
+
         return ['fingerprint' => hash('sha256', json_encode([$row, $evidence, $retained, ...$coverage], JSON_THROW_ON_ERROR)),
             'retained' => $retained,
             'evidence' => $evidence,
@@ -127,7 +146,10 @@ final class SourcePositionDecision
             throw new RuntimeException('A valid decision, user and reason are required.');
         }
         $payload = [$finding, $key, $expected, $decision, $actor, $reason];
-        if ($target !== '') $payload[] = $target;
+        if ($target !== '') {
+            $payload[] = $target;
+        }
+
         return (new BaselineOperation($this->db))->run($operation, 'source_position_decision',
             $payload, function () use ($operation, $finding, $key, $expected, $decision, $actor, $reason, $target) {
                 $this->db->exec('LOCK TABLE translation_workbench_source_files, translation_workbench_findings, translation_workbench_key_findings, translation_workbench_key_names IN SHARE ROW EXCLUSIVE MODE');
@@ -139,22 +161,28 @@ final class SourcePositionDecision
                     'duplicate' => $current['retained'] !== null,
                     'removed' => $current['can_remove'],
                 };
-                if (!hash_equals($expected, $current['fingerprint']) || !$allowed) {
+                if (! hash_equals($expected, $current['fingerprint']) || ! $allowed) {
                     throw new RuntimeException('Source or assignment changed, or this decision is not supported. Reopen the comparison.');
                 }
                 if ($decision !== 'removed') {
                     $path = (new SourceReplacementPreview)->path($this->root, $row['path']);
                     $bytes = file_get_contents($path);
-                    if (hash('sha256', $bytes) !== $evidence['sha256']) throw new RuntimeException('Source changed during decision.');
+                    if (hash('sha256', $bytes) !== $evidence['sha256']) {
+                        throw new RuntimeException('Source changed during decision.');
+                    }
                     $positions = $evidence['positions'];
                     if ($target !== '') {
-                        $positions = array_values(array_filter($positions, static fn ($p) => $p['line'].':'.$p['column'] === $target));
+                        $positions = array_values(array_filter($positions, static fn ($p) => $target === $p['line'].':'.$p['column']));
                     }
-                    if (count($positions) !== 1) throw new RuntimeException('Select one matching source position.');
+                    if (count($positions) !== 1) {
+                        throw new RuntimeException('Select one matching source position.');
+                    }
                     $position = $positions[0];
                     $items = app(TranslationWorkbenchScanner::class)->scanSource($row['path'], $bytes)
                         ->filter(fn ($item) => $item->sourceLine === $position['line'] && $item->sourceColumn === $position['column']);
-                    if ($items->count() !== 1) throw new RuntimeException('The possible match is not a unique active translation call.');
+                    if ($items->count() !== 1) {
+                        throw new RuntimeException('The possible match is not a unique active translation call.');
+                    }
                     $capture = (new CopiedSourceCapture)->capture($items->first(), $bytes, $evidence['sha256'], []);
                     if ($capture['source_context']['state'] !== 'confirmed_call') {
                         throw new RuntimeException('The possible match is not a unique active translation call.');
@@ -180,7 +208,10 @@ final class SourcePositionDecision
                     $this->q('INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES (?,?,?,?,?::jsonb)',
                         [$operation, $decision === 'duplicate' ? 'duplicate_source_capture_archived' : 'source_removal_confirmed', $actor, $reason, json_encode(['finding' => $finding, ...$result, 'evidence' => $evidence], JSON_THROW_ON_ERROR)]);
                 }
-                if ($this->evidence($row) !== $evidence) throw new RuntimeException('Source changed during decision. Nothing was saved.');
+                if ($this->evidence($row) !== $evidence) {
+                    throw new RuntimeException('Source changed during decision. Nothing was saved.');
+                }
+
                 return $result;
             });
     }

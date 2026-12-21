@@ -1,4 +1,5 @@
 <?php
+
 function validateAndLog(array &$events): void
 {
     try {

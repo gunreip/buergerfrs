@@ -3,8 +3,8 @@
 namespace Gunreip\TranslationWorkbench\Jobs;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
-use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Generation\ScanProgressSteps;
+use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -22,15 +22,21 @@ class RunWorkbenchScan implements ShouldQueue
     {
         $key = $coordinator->key($this->run);
         $lock = Cache::lock($key.':worker', 3600);
-        if (!$lock->get()) return;
+        if (! $lock->get()) {
+            return;
+        }
         try {
             $record = Cache::get($key);
-            if (!$record || $record['state'] !== ($this->apply ? 'queued_apply' : 'queued_preview')) return;
+            if (! $record || $record['state'] !== ($this->apply ? 'queued_apply' : 'queued_preview')) {
+                return;
+            }
             $steps = new ScanProgressSteps;
             try {
                 Auth::onceUsingId($record['actor']);
                 app(TranslationWorkbenchEditorAccess::class)->authorize();
-                if ($record['target'] !== $service->target()) throw new \RuntimeException('The scan target changed. Start a new preview.');
+                if ($record['target'] !== $service->target()) {
+                    throw new \RuntimeException('The scan target changed. Start a new preview.');
+                }
                 $record['state'] = $this->apply ? 'applying' : 'scanning';
                 $record['updated'] = time();
                 $coordinator->store($this->run, $record);
@@ -47,11 +53,13 @@ class RunWorkbenchScan implements ShouldQueue
                 };
                 Cache::forget($key.':progress');
                 if ($this->apply) {
-                    $result = !empty($record['direct_save'])
+                    $result = ! empty($record['direct_save'])
                         ? $service->scanAndSave($record['target'], $record['actor'], $progress, $this->run)
                         : $service->apply($coordinator->previewForWorker($this->run, $record), $record['actor'], $progress);
                     $record['state'] = $result['state'];
-                    if (isset($result['preview'])) $record['preview'] = $result['preview'];
+                    if (isset($result['preview'])) {
+                        $record['preview'] = $result['preview'];
+                    }
                     if (isset($result['result'])) {
                         $record['result'] = $result['result'];
                         $record['counts'] = $result['counts'];
@@ -68,6 +76,8 @@ class RunWorkbenchScan implements ShouldQueue
             Cache::put($key.':progress', ['steps' => $steps->finish($record['state'] !== 'failed'), 'updated' => time()], 7200);
             $record['updated'] = time();
             $coordinator->store($this->run, $record);
-        } finally { $lock->release(); }
+        } finally {
+            $lock->release();
+        }
     }
 }

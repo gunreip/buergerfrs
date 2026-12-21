@@ -46,7 +46,7 @@ it('returns unknown outcomes when origin rows have no finding ids', function ():
 it('returns an empty unknown summary for empty origin rows without touching schema', function (): void {
     Schema::shouldReceive('hasTable')->never();
 
-    expect(MergeOutcomes::from([], new Collection()))->toBe([
+    expect(MergeOutcomes::from([], new Collection))->toBe([
         'summary' => [
             'total' => 0,
             'source_active' => 0,
@@ -95,7 +95,8 @@ it('deduplicates finding lookups while preserving repeated origin rows in outcom
     DB::shouldReceive('table')
         ->with('translation_workbench_findings as findings')
         ->once()
-        ->andReturn(new class {
+        ->andReturn(new class
+        {
             public function leftJoin(string $table, string $first, string $operator, string $second): self
             {
                 expect([$table, $first, $operator, $second])->toBe([
@@ -140,7 +141,8 @@ it('deduplicates finding lookups while preserving repeated origin rows in outcom
     DB::shouldReceive('table')
         ->with('translation_workbench_shared_key_candidates')
         ->once()
-        ->andReturn(new class {
+        ->andReturn(new class
+        {
             public function whereIn(string $column, array $values): self
             {
                 expect($column)->toBe('finding_id')
@@ -180,7 +182,8 @@ it('deduplicates finding lookups while preserving repeated origin rows in outcom
     DB::shouldReceive('table')
         ->with('translation_workbench_keys')
         ->once()
-        ->andReturn(new class {
+        ->andReturn(new class
+        {
             public function whereIn(string $column, array $values): self
             {
                 expect($column)->toBe('translation_key')

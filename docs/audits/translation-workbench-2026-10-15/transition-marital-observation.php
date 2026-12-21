@@ -1,23 +1,32 @@
 <?php
+
 // Explicit observation-only transition. Default rolls back; --verify is read-only.
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 umask(0077);
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $apply = in_array('--apply', $argv, true);
 $verify = in_array('--verify', $argv, true);
-$require = static function (bool $ok, string $why): void { if (! $ok) { throw new RuntimeException($why); } };
+$require = static function (bool $ok, string $why): void {
+    if (! $ok) {
+        throw new RuntimeException($why);
+    }
+};
 $tables = ['source_files', 'findings', 'keys', 'key_findings', 'option_discoveries', 'dynamic_sources', 'dynamic_source_values',
     'dynamic_source_candidates', 'dynamic_key_values', 'key_values', 'lang_values', 'reviews', 'timeline_events'];
 $snapshot = static function () use ($tables): array {
     $data = [];
-    foreach ($tables as $table) { $data[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->mapWithKeys(fn ($r) => [$r->id => (array) $r])->all(); }
+    foreach ($tables as $table) {
+        $data[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->mapWithKeys(fn ($r) => [$r->id => (array) $r])->all();
+    }
+
     return $data;
 };
 $validate = static function (array $before, array $after) use ($require): array {
@@ -32,17 +41,25 @@ $validate = static function (array $before, array $after) use ($require): array 
             $require(isset($after[$table][$id]), 'Deleted row '.$table.':'.$id);
             $fields = array_keys(array_filter($after[$table][$id], fn ($v, $k) => $v !== $row[$k], ARRAY_FILTER_USE_BOTH));
             $require(array_diff($fields, $allowed[$table][$id] ?? []) === [], 'Unexpected change '.$table.':'.$id.' '.implode(',', $fields));
-            if ($fields !== []) { $changes[$table][$id] = $fields; }
+            if ($fields !== []) {
+                $changes[$table][$id] = $fields;
+            }
         }
         foreach (array_diff_key($after[$table], $rows) as $id => $row) {
             $require($table === 'timeline_events' && $row['finding_id'] === 9254 && $row['key_id'] === 3452, 'Unexpected new row '.$table.':'.$id);
         }
     }
-    $normalize = static function ($json): array { $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR); ksort($data); return $data; };
+    $normalize = static function ($json): array {
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        ksort($data);
+
+        return $data;
+    };
     $require($normalize($before['option_discoveries'][17]['options']) === $normalize($after['option_discoveries'][17]['options']), 'Options changed');
     $a = json_decode($after['option_discoveries'][17]['meta'], true)['foundation_assignment'] ?? [];
     $require(($a['status'] ?? null) === 'matched' && ($a['finding_id'] ?? null) === 9254 && ($a['key_id'] ?? null) === 3452, 'Assignment not exact');
     $require($before['option_discoveries'][27] === $after['option_discoveries'][27], 'Indexed observation changed');
+
     return $changes;
 };
 try {
@@ -62,6 +79,7 @@ try {
                     $id = $row['id'];
                     if (! isset($rows[$id])) {
                         $require($table === 'timeline_events' && $row['finding_id'] === 9254 && $row['key_id'] === 3452, 'Unexpected new row '.$table.':'.$id);
+
                         continue;
                     }
                     $seen++;
@@ -76,7 +94,9 @@ try {
         $afterSubset = ['findings' => [9254 => (array) DB::table('translation_workbench_findings')->find(9254)],
             'option_discoveries' => DB::table('translation_workbench_option_discoveries')->whereIn('id', [17, 27])->get()->mapWithKeys(fn ($r) => [$r->id => (array) $r])->all()];
         $changes = $validate($beforeSubset, $afterSubset);
-        foreach ($report['file_hashes'] as $path => $hash) { $require(hash_file('sha256', base_path($path)) === $hash, 'Source changed: '.$path); }
+        foreach ($report['file_hashes'] as $path => $hash) {
+            $require(hash_file('sha256', base_path($path)) === $hash, 'Source changed: '.$path);
+        }
         $ui = app(TranslationWorkbenchDynamicOptions::class)->rows(3452, 9254, ['source' => 'en', 'active' => 'de']);
         $require($ui === $saved['ui'], 'UI resolver result changed');
         DB::rollBack();
@@ -111,10 +131,21 @@ try {
     $require(DB::table('translation_workbench_timeline_events')->count() === $events, 'Repeat produced extra timeline entries');
     $changes = $validate($before, $snapshot());
     $require(app(TranslationWorkbenchDynamicOptions::class)->rows(3452, 9254, ['source' => 'en', 'active' => 'de']) === $ui, 'UI resolver result changed');
-    foreach ($hashes as $file => $hash) { $require(hash_file('sha256', base_path($file)) === $hash, 'Source changed during transition'); }
+    foreach ($hashes as $file => $hash) {
+        $require(hash_file('sha256', base_path($file)) === $hash, 'Source changed during transition');
+    }
     $report = ['mode' => $apply ? 'applied' : 'rollback_rehearsal', 'backup' => $backup, 'file_hashes' => $hashes,
         'observation_id' => 17, 'finding_id' => 9254, 'key_id' => 3452, 'changes' => $changes, 'ui_unchanged' => true, 'repeat_without_new_events' => true];
-    if ($apply) { DB::commit(); } else { DB::rollBack(); }
+    if ($apply) {
+        DB::commit();
+    } else {
+        DB::rollBack();
+    }
     file_put_contents(__DIR__.'/marital-observation-'.($apply ? 'applied' : 'rehearsal').'.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode(['mode' => $report['mode'], 'observation_id' => 17, 'finding_id' => 9254, 'key_id' => 3452, 'ui_unchanged' => true]).PHP_EOL;
-} catch (Throwable $e) { if (DB::transactionLevel()) { DB::rollBack(); } fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    if (DB::transactionLevel()) {
+        DB::rollBack();
+    } fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

@@ -5,12 +5,13 @@ namespace Gunreip\TranslationWorkbench\Foundation;
 use App\Models\Locale;
 use App\Settings\AppGeneralSettings;
 use App\Support\Locale\LocaleCode;
-use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchLangValue;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchLangValue;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Validation\ValidationException;
 
 class TranslationWorkbenchLangFileExporter
 {
@@ -21,7 +22,7 @@ class TranslationWorkbenchLangFileExporter
     /**
      * @param  array<int, string>  $locales
      * @param  array<int, string>  $namespaces
-     * @param  array<int, string>  $keys Exact translation keys; empty means unrestricted.
+     * @param  array<int, string>  $keys  Exact translation keys; empty means unrestricted.
      * @return array<string, mixed>
      */
     public function export(array $locales = [], array $namespaces = [], bool $write = false, array $keys = [], bool $dynamicOptions = false): array
@@ -55,12 +56,12 @@ class TranslationWorkbenchLangFileExporter
             ? $this->exportableOptionRows($locales, $namespaces, $keys)
             : $this->exportableRows($locales, $namespaces, $keys);
         $activeScope = $this->activeScopeSummary($rows);
-        $rowGroups = $rows->groupBy(fn(TranslationWorkbenchLangValue $row): string => $row->locale . "\n" . $row->namespace);
+        $rowGroups = $rows->groupBy(fn (TranslationWorkbenchLangValue $row): string => $row->locale."\n".$row->namespace);
         $fileScopes = $dynamicOptions
             ? $rows->map(fn ($row) => ['key' => $row->locale."\n".$row->namespace, 'locale' => $row->locale, 'namespace' => $row->namespace])->unique('key')->values()
             : $this->exportFileScopes($rows, $locales, $namespaces, $keys);
         $plans = $fileScopes
-            ->map(fn(array $scope): array => $this->planFile(
+            ->map(fn (array $scope): array => $this->planFile(
                 rows: $rowGroups->get($scope['key'], collect()),
                 locale: $scope['locale'],
                 namespace: $scope['namespace'],
@@ -114,7 +115,7 @@ class TranslationWorkbenchLangFileExporter
             ->where('status', 'active')
             ->whereNotNull('translation_key')
             ->whereNotNull('value')
-            ->when($keys !== [], fn($query) => $query->whereIn('translation_key', $keys))
+            ->when($keys !== [], fn ($query) => $query->whereIn('translation_key', $keys))
             ->whereExists(function ($query): void {
                 $query
                     ->selectRaw('1')
@@ -122,8 +123,8 @@ class TranslationWorkbenchLangFileExporter
                     ->whereColumn('translation_workbench_keys.translation_key', 'translation_workbench_lang_values.translation_key')
                     ->where('translation_workbench_keys.status', '<>', 'obsolete');
             })
-            ->when($locales !== [], fn($query) => $query->whereIn('locale', $locales))
-            ->when($namespaces !== [], fn($query) => $query->whereIn('namespace', $namespaces))
+            ->when($locales !== [], fn ($query) => $query->whereIn('locale', $locales))
+            ->when($namespaces !== [], fn ($query) => $query->whereIn('namespace', $namespaces))
             ->orderBy('locale')
             ->orderBy('namespace')
             ->orderBy('lang_key')
@@ -174,13 +175,13 @@ class TranslationWorkbenchLangFileExporter
         $locales = $this->normalizedFilters($locales);
         $namespaces = $this->normalizedFilters($namespaces);
         $activeScopes = $rows->toBase()
-            ->map(static fn(TranslationWorkbenchLangValue $row): array => [
+            ->map(static fn (TranslationWorkbenchLangValue $row): array => [
                 'locale' => (string) $row->locale,
                 'namespace' => (string) $row->namespace,
             ]);
 
         $prunableScopes = DB::table('translation_workbench_lang_values')
-            ->when($keys !== [], fn($query) => $query->whereIn('translation_workbench_lang_values.translation_key', $keys))
+            ->when($keys !== [], fn ($query) => $query->whereIn('translation_workbench_lang_values.translation_key', $keys))
             ->select([
                 'translation_workbench_lang_values.locale',
                 'translation_workbench_lang_values.namespace',
@@ -196,19 +197,19 @@ class TranslationWorkbenchLangFileExporter
                             ->where('translation_workbench_keys.status', '<>', 'obsolete');
                     });
             })
-            ->when($locales !== [], fn($query) => $query->whereIn('translation_workbench_lang_values.locale', $locales))
-            ->when($namespaces !== [], fn($query) => $query->whereIn('translation_workbench_lang_values.namespace', $namespaces))
+            ->when($locales !== [], fn ($query) => $query->whereIn('translation_workbench_lang_values.locale', $locales))
+            ->when($namespaces !== [], fn ($query) => $query->whereIn('translation_workbench_lang_values.namespace', $namespaces))
             ->distinct()
             ->get()
-            ->map(static fn(object $row): array => [
+            ->map(static fn (object $row): array => [
                 'locale' => (string) $row->locale,
                 'namespace' => (string) $row->namespace,
             ]);
 
         return $activeScopes
             ->merge($prunableScopes)
-            ->map(static fn(array $scope): array => [
-                'key' => $scope['locale'] . "\n" . $scope['namespace'],
+            ->map(static fn (array $scope): array => [
+                'key' => $scope['locale']."\n".$scope['namespace'],
                 'locale' => $scope['locale'],
                 'namespace' => $scope['namespace'],
             ])
@@ -227,14 +228,14 @@ class TranslationWorkbenchLangFileExporter
         $first = $rows->first();
         $locale = (string) ($locale ?? $first?->locale);
         $namespace = (string) ($namespace ?? $first?->namespace);
-        $path = lang_path($locale . '/' . $namespace . '.php');
+        $path = lang_path($locale.'/'.$namespace.'.php');
         $sourceHash = $this->fileHash($path);
         if ($sourceHash !== null && function_exists('opcache_invalidate')) {
             opcache_invalidate($path, true);
         }
         $existing = $this->readExistingFile($path);
         if ($sourceHash !== $this->fileHash($path)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('A language file changed while planning. Create a new publication preview.')]);
+            throw ValidationException::withMessages(['valueApproval' => __('A language file changed while planning. Create a new publication preview.')]);
         }
         $merged = $existing;
         $changes = [];
@@ -286,7 +287,7 @@ class TranslationWorkbenchLangFileExporter
                     'blocking_value' => $this->reportableValue($container),
                     'blocking_value_type' => 'array',
                     'blocking_path' => $this->relativePath($path),
-                    'blocking_child_keys' => array_keys(Arr::dot($container, $langKey . '.')),
+                    'blocking_child_keys' => array_keys(Arr::dot($container, $langKey.'.')),
                 ];
 
                 continue;
@@ -317,6 +318,7 @@ class TranslationWorkbenchLangFileExporter
         }
 
         $changes = collect($changes);
+
         return [
             'locale' => $locale,
             'namespace' => $namespace,
@@ -335,7 +337,7 @@ class TranslationWorkbenchLangFileExporter
             'conflicts' => $conflicts,
             'pruned' => $pruned,
             'changes' => $changes
-                ->reject(static fn(array $change): bool => $change['state'] === 'unchanged')
+                ->reject(static fn (array $change): bool => $change['state'] === 'unchanged')
                 ->values()
                 ->all(),
         ];
@@ -347,7 +349,7 @@ class TranslationWorkbenchLangFileExporter
     private function prunableRows(string $locale, string $namespace, array $keys): Collection
     {
         return DB::table('translation_workbench_lang_values')
-            ->when($keys !== [], fn($query) => $query->whereIn('translation_workbench_lang_values.translation_key', $keys))
+            ->when($keys !== [], fn ($query) => $query->whereIn('translation_workbench_lang_values.translation_key', $keys))
             ->select([
                 'translation_workbench_lang_values.lang_key',
                 'translation_workbench_lang_values.translation_key',
@@ -389,7 +391,7 @@ class TranslationWorkbenchLangFileExporter
     private function recordLangFileTimelineEvents(array $plans, ?string $runId = null): int
     {
         $eventRows = collect($plans)
-            ->filter(static fn(array $plan): bool => (bool) ($plan['written'] ?? false))
+            ->filter(static fn (array $plan): bool => (bool) ($plan['written'] ?? false))
             ->flatMap(function (array $plan) use ($runId): Collection {
                 $baseContext = [
                     'source' => 'translation-workbench:export-lang-files',
@@ -403,7 +405,7 @@ class TranslationWorkbenchLangFileExporter
                 }
 
                 $changes = collect($plan['changes'] ?? [])
-                    ->map(static fn(array $change): array => [
+                    ->map(static fn (array $change): array => [
                         ...$change,
                         'event_type' => 'lang_file_value_exported',
                         'context' => [
@@ -414,7 +416,7 @@ class TranslationWorkbenchLangFileExporter
                     ]);
 
                 $pruned = collect($plan['pruned'] ?? [])
-                    ->map(static fn(array $pruned): array => [
+                    ->map(static fn (array $pruned): array => [
                         ...$pruned,
                         'event_type' => 'lang_file_value_pruned',
                         'state' => 'pruned',
@@ -502,14 +504,14 @@ class TranslationWorkbenchLangFileExporter
     }
 
     /**
-     * @param array<int, array<string, mixed>> $plans
+     * @param  array<int, array<string, mixed>>  $plans
      */
     public function assertSourceFilesUnchanged(array $plans): void
     {
         foreach ($plans as $plan) {
             $path = lang_path($plan['locale'].'/'.$plan['namespace'].'.php');
             if (! array_key_exists('source_hash', $plan) || $plan['source_hash'] !== $this->fileHash($path)) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['valueApproval' => __('A language file changed. Create a new publication preview before continuing.')]);
+                throw ValidationException::withMessages(['valueApproval' => __('A language file changed. Create a new publication preview before continuing.')]);
             }
         }
     }
@@ -547,7 +549,7 @@ class TranslationWorkbenchLangFileExporter
         $path = '';
 
         foreach ($segments as $segment) {
-            $path = $path === '' ? $segment : $path . '.' . $segment;
+            $path = $path === '' ? $segment : $path.'.'.$segment;
 
             if (! Arr::has($current, $segment)) {
                 return true;
@@ -618,7 +620,7 @@ class TranslationWorkbenchLangFileExporter
         $path = '';
 
         foreach ($segments as $segment) {
-            $path = $path === '' ? $segment : $path . '.' . $segment;
+            $path = $path === '' ? $segment : $path.'.'.$segment;
 
             if (! Arr::has($current, $segment)) {
                 return null;
@@ -657,7 +659,7 @@ class TranslationWorkbenchLangFileExporter
             return null;
         }
 
-        return $namespace . '.' . $langKey;
+        return $namespace.'.'.$langKey;
     }
 
     private function translationWorkbenchKey(string $translationKey): ?object
@@ -692,7 +694,7 @@ class TranslationWorkbenchLangFileExporter
                 'translation_workbench_findings.source_line',
                 'translation_workbench_source_files.path as source_path',
             ])
-            ->map(static fn(object $row): array => [
+            ->map(static fn (object $row): array => [
                 'id' => (int) $row->id,
                 'status' => (string) $row->status,
                 'kind' => (string) $row->kind,
@@ -769,15 +771,15 @@ class TranslationWorkbenchLangFileExporter
         $sourceKeys = $scopeRows
             ->where('locale', $locales['source'])
             ->pluck('translation_key')
-            ->map(static fn(mixed $key): string => (string) $key)
-            ->filter(static fn(string $key): bool => $key !== '')
+            ->map(static fn (mixed $key): string => (string) $key)
+            ->filter(static fn (string $key): bool => $key !== '')
             ->unique()
             ->values();
         $targetMainKeys = $scopeRows
             ->where('locale', $locales['target_main'])
             ->pluck('translation_key')
-            ->map(static fn(mixed $key): string => (string) $key)
-            ->filter(static fn(string $key): bool => $key !== '')
+            ->map(static fn (mixed $key): string => (string) $key)
+            ->filter(static fn (string $key): bool => $key !== '')
             ->unique()
             ->values();
         $targetMainMissingKeys = $sourceKeys
@@ -803,11 +805,11 @@ class TranslationWorkbenchLangFileExporter
             'target_main_missing_keys' => $targetMainMissingKeys->all(),
             'target_main_extra_keys' => $targetMainExtraKeys->all(),
             'target_sub_values' => $scopeRows
-                ->filter(fn(TranslationWorkbenchLangValue $row): bool => in_array((string) $row->locale, $locales['target_sub'], true))
+                ->filter(fn (TranslationWorkbenchLangValue $row): bool => in_array((string) $row->locale, $locales['target_sub'], true))
                 ->count(),
             'values_by_locale' => $scopeRows
                 ->groupBy('locale')
-                ->map(static fn(Collection $localeRows): int => $localeRows->count())
+                ->map(static fn (Collection $localeRows): int => $localeRows->count())
                 ->sortKeys()
                 ->all(),
         ];
@@ -827,8 +829,8 @@ class TranslationWorkbenchLangFileExporter
             ->where('is_active', true)
             ->ordered()
             ->get(['code', 'normalized_code'])
-            ->map(fn(Locale $locale): string => $this->normalizedLangLocale((string) ($locale->normalized_code ?: $locale->code)))
-            ->filter(static fn(string $locale): bool => $locale !== '')
+            ->map(fn (Locale $locale): string => $this->normalizedLangLocale((string) ($locale->normalized_code ?: $locale->code)))
+            ->filter(static fn (string $locale): bool => $locale !== '')
             ->filter(static function (string $locale) use ($activeLanguage): bool {
                 return (string) (LocaleCode::parts($locale)['language'] ?? '') === $activeLanguage
                     && $locale !== $activeLanguage;
@@ -861,7 +863,7 @@ class TranslationWorkbenchLangFileExporter
     {
         ksort($values);
 
-        return "<?php\n\nreturn " . $this->formatArray($values) . ";\n";
+        return "<?php\n\nreturn ".$this->formatArray($values).";\n";
     }
 
     /**
@@ -934,8 +936,8 @@ class TranslationWorkbenchLangFileExporter
     private function normalizedFilters(array $values): array
     {
         return collect($values)
-            ->map(static fn(string $value): string => trim($value))
-            ->filter(static fn(string $value): bool => $value !== '' && $value !== 'all')
+            ->map(static fn (string $value): string => trim($value))
+            ->filter(static fn (string $value): bool => $value !== '' && $value !== 'all')
             ->unique()
             ->values()
             ->all();
@@ -946,7 +948,7 @@ class TranslationWorkbenchLangFileExporter
         $path = str_replace('\\', '/', $path);
         $basePath = str_replace('\\', '/', base_path());
 
-        return str_starts_with($path, $basePath . '/')
+        return str_starts_with($path, $basePath.'/')
             ? substr($path, strlen($basePath) + 1)
             : $path;
     }

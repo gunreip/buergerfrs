@@ -1,14 +1,21 @@
 <?php
+
 // Reviewed suggestions only. Default rollback; --verify performs no writes.
-use Illuminate\Support\Facades\DB;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchRuntimeSuggestionRetirement;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
 umask(0077);
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $apply = in_array('--apply', $argv, true);
 $verify = in_array('--verify', $argv, true);
-$require = static function ($ok, $why) { if (! $ok) { throw new RuntimeException($why); } };
+$require = static function ($ok, $why) {
+    if (! $ok) {
+        throw new RuntimeException($why);
+    }
+};
 $ids = range(86, 95); // Explicitly reviewed batch, never a runtime special case.
 $tables = ['source_files', 'findings', 'keys', 'key_findings', 'option_discoveries', 'dynamic_sources', 'dynamic_source_values', 'dynamic_source_candidates', 'dynamic_key_values', 'key_values', 'lang_values', 'reviews', 'timeline_events'];
 $digest = static function (int $timelineMax) use ($tables, $ids): array {
@@ -16,11 +23,20 @@ $digest = static function (int $timelineMax) use ($tables, $ids): array {
     foreach ($tables as $table) {
         $ctx = hash_init('sha256');
         $query = DB::table('translation_workbench_'.$table)->orderBy('id');
-        if ($table === 'dynamic_source_candidates') { $query->whereNotIn('id', $ids); }
-        if ($table === 'timeline_events') { $query->where('id', '<=', $timelineMax); }
-        $query->chunkById(200, function ($rows) use ($ctx) { foreach ($rows as $row) { hash_update($ctx, json_encode($row, JSON_THROW_ON_ERROR)."\n"); } });
+        if ($table === 'dynamic_source_candidates') {
+            $query->whereNotIn('id', $ids);
+        }
+        if ($table === 'timeline_events') {
+            $query->where('id', '<=', $timelineMax);
+        }
+        $query->chunkById(200, function ($rows) use ($ctx) {
+            foreach ($rows as $row) {
+                hash_update($ctx, json_encode($row, JSON_THROW_ON_ERROR)."\n");
+            }
+        });
         $hashes[$table] = hash_final($ctx);
     }
+
     return $hashes;
 };
 $validate = static function (array $saved) use ($require, $ids, $digest): void {
@@ -43,7 +59,8 @@ $validate = static function (array $saved) use ($require, $ids, $digest): void {
         $require($event->event_type === 'dynamic_runtime_suggestion_retired' && in_array($new['candidate_id'] ?? null, $ids, true), 'Unexpected event');
         $eventIds[] = $new['candidate_id'];
     }
-    sort($eventIds); $require($eventIds === $ids, 'Missing retirement events');
+    sort($eventIds);
+    $require($eventIds === $ids, 'Missing retirement events');
 };
 try {
     $require(! ($apply && $verify), 'Choose apply or verify');
@@ -56,7 +73,8 @@ try {
         DB::rollBack();
         $result = ['mode' => 'read_only_verified', 'candidate_ids' => $ids, 'snapshots_and_other_rows_unchanged' => true];
         file_put_contents(__DIR__.'/pending-runtime-retirement-verified.json', json_encode($result, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
-        echo json_encode($result).PHP_EOL; exit(0);
+        echo json_encode($result).PHP_EOL;
+        exit(0);
     }
     DB::select('SELECT pg_advisory_xact_lock(?)', [2026101514]);
     $candidates = DB::table('translation_workbench_dynamic_source_candidates')->whereIn('id', $ids)->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
@@ -75,8 +93,17 @@ try {
     $service->process($requests, true);
     $service->process($requests, true);
     $validate($saved);
-    if ($apply) { DB::commit(); } else { DB::rollBack(); }
+    if ($apply) {
+        DB::commit();
+    } else {
+        DB::rollBack();
+    }
     $report = ['mode' => $apply ? 'applied' : 'rollback_rehearsal', 'backup' => $backup, 'candidate_ids' => $ids, 'snapshots_and_other_rows_unchanged' => true, 'repeat_without_new_events' => true];
     file_put_contents(__DIR__.'/pending-runtime-retirement-'.($apply ? 'applied' : 'rehearsal').'.json', json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode($report).PHP_EOL;
-} catch (Throwable $e) { if (DB::transactionLevel()) { DB::rollBack(); } fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    if (DB::transactionLevel()) {
+        DB::rollBack();
+    } fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

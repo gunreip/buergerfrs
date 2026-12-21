@@ -18,7 +18,9 @@ final class TranslationFileOverview
         $result = [];
         foreach (array_unique($locales) as $locale) {
             $identity = $normalize($locale);
-            if (! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $identity)) continue;
+            if (! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $identity)) {
+                continue;
+            }
             $matches = array_values(array_filter($folders, fn ($folder) => $normalize(basename($folder)) === $identity));
             $path = (count($matches) === 1 ? basename($matches[0]) : $identity).'/'.$group.'.php';
             $row = ['locale' => $locale, 'path' => $path, 'actual' => false, 'state' => 'unavailable', 'detail' => ''];
@@ -26,17 +28,23 @@ final class TranslationFileOverview
             $saved = array_values(array_filter($revisions, fn ($entry) => $normalize($entry['locale']) === $identity));
             $hasFileValue = false;
             try {
-                if (count($matches) > 1) throw new RuntimeException('Several directories represent this locale. Resolve the directory ambiguity first.');
+                if (count($matches) > 1) {
+                    throw new RuntimeException('Several directories represent this locale. Resolve the directory ambiguity first.');
+                }
                 $absolute = (new SourceReplacementPreview)->path($root, $path);
                 $row['actual'] = true;
                 $bytes = @file_get_contents($absolute);
-                if ($bytes === false) throw new RuntimeException('The language file cannot be read.');
+                if ($bytes === false) {
+                    throw new RuntimeException('The language file cannot be read.');
+                }
                 $tree = (new BaselineValueReader)->treeFromBytes($bytes, true);
                 $value = $tree;
                 foreach (explode('.', $nested) as $segment) {
                     $value = is_array($value) && array_key_exists($segment, $value) ? $value[$segment] : null;
                 }
-                if (@hash_file('sha256', $absolute) !== hash('sha256', $bytes)) throw new RuntimeException('The language file changed during inspection. Reopen the preview.');
+                if (@hash_file('sha256', $absolute) !== hash('sha256', $bytes)) {
+                    throw new RuntimeException('The language file changed during inspection. Reopen the preview.');
+                }
                 $hasFileValue = is_string($value);
                 if ($hasFileValue) {
                     $row['value'] = $value;
@@ -61,6 +69,7 @@ final class TranslationFileOverview
                 $result[] = $row;
             }
         }
+
         return $result;
     }
 }

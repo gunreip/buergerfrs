@@ -62,6 +62,7 @@ final class SideLabelLayout
                 }
             }
         }
+
         return $targets;
     }
 }

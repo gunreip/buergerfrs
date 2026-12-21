@@ -119,7 +119,7 @@ return [
                     'elseif-multi' => [
                         // 'global' => [],
                         'label' => [
-                            'width' => 'default'
+                            'width' => 'default',
                         ],
                     ],
                     // Flow if-ternary node configuration
@@ -225,21 +225,21 @@ return [
                     'two-nested-1' => [
                         // 'global' => [],
                         'label' => [
-                            'width' => 'halfLong'
+                            'width' => 'halfLong',
                         ],
                     ],
                     // Flow switch-case-two-nested-2 node configuration
                     'two-nested-2' => [
                         // 'global' => [],
                         'label' => [
-                            'width' => 'halfLong'
+                            'width' => 'halfLong',
                         ],
                     ],
                     // Flow switch-case-two-nested-3 node configuration
                     'two-nested-3' => [
                         // 'global' => [],
                         'label' => [
-                            'width' => 'halfLong'
+                            'width' => 'halfLong',
                         ],
                     ],
                     // Flow switch-case-action-sequence node configuration
@@ -473,7 +473,7 @@ return [
                     // 'global' => [],
                     // Flow try-catch-basic node configuration
                     'basic' => [
-                        'global' => []
+                        'global' => [],
                     ],
                     // Flow try-catch-finally node configuration
                     'finally' => [

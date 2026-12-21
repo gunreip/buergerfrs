@@ -1,7 +1,8 @@
 <?php
 
-use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\VerticalLabelLayout;
+use Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
 use Gunreip\TranslationWorkbench\Support\TwGraph\CalculatedLengths;
+use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\VerticalLabelLayout;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -21,9 +22,8 @@ it('extends only the measured trunk stem while preserving labels and compression
     ]);
 });
 
-
 it('accepts a measured trunk correction once and ignores stale passes', function () {
-    $component = new \Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
+    $component = new TwGraphDataDrivenDatasets;
     $component->timelineChainId = 10;
     $component->reloadTick = 2;
     $component->extendMeasuredLabelLayout(10, 2, 'trunk.path_lengths.3', 1.5, 0);
@@ -32,7 +32,6 @@ it('accepts a measured trunk correction once and ignores stale passes', function
     expect($component->horizontalLabelLayout['increments'])->toBe(['trunk.path_lengths.3' => 1.5])
         ->and($component->horizontalLabelLayout['passes'])->toBe(1);
 });
-
 
 it('maps only explicit trunk attachments to the separating stem order', function () {
     $preview = ['graph' => ['graph_id' => 'graph'], 'merges' => [
@@ -81,7 +80,7 @@ it('assigns separate branch ends to their branch attachment on either side', fun
 });
 
 it('rechecks only line clearance once per horizontal placement and preserves label spacing', function () {
-    $component = new \Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
+    $component = new TwGraphDataDrivenDatasets;
     $component->timelineChainId = 10;
     $component->reloadTick = 2;
     $component->extendMeasuredLabelLayout(10, 2, 'trunk.path_lengths.2', 1, 0, 'label');
@@ -110,7 +109,7 @@ it('applies measured entry clearance through the existing branch prop', function
     $preview = ['graph' => ['graph_id' => 'graph', 'stem_length' => '4rem', 'arc_radius' => '2.75rem'],
         'trunk' => ['path_count' => 0],
         'branches' => [['component' => 'tw-graph.strang.branch-left', 'side' => 'left']]];
-    $result = \Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\VerticalLabelLayout::apply(
+    $result = VerticalLabelLayout::apply(
         $preview, ['branches.0.entry_stem_length' => 0.2969]);
     expect($result['branches'][0]['entry_stem_length'])->toBe('0.2969rem')
         ->and($result['trunk'])->toBe($preview['trunk']);

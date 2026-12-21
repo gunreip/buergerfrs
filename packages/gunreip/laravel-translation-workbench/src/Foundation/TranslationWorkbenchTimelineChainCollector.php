@@ -77,7 +77,7 @@ class TranslationWorkbenchTimelineChainCollector
             'translation_workbench_timeline_events',
             'translation_workbench_lang_values',
             'translation_workbench_shared_key_candidates',
-        ])->every(static fn(string $table): bool => Schema::hasTable($table));
+        ])->every(static fn (string $table): bool => Schema::hasTable($table));
     }
 
     /**
@@ -138,7 +138,7 @@ class TranslationWorkbenchTimelineChainCollector
                     ->sort()
                     ->values();
                 $relationStatusCounts = $relationRows
-                    ->unique(static fn(array $row): string => implode(':', [
+                    ->unique(static fn (array $row): string => implode(':', [
                         $row['key_id'] ?? '',
                         $row['finding_id'] ?? '',
                         $row['relation_type'] ?? '',
@@ -147,7 +147,7 @@ class TranslationWorkbenchTimelineChainCollector
                     ->countBy('relation_status')
                     ->all();
                 $findingStatusCounts = $relationRows
-                    ->unique(static fn(array $row): string => implode(':', [
+                    ->unique(static fn (array $row): string => implode(':', [
                         $row['finding_id'] ?? '',
                         $row['finding_status'] ?? '',
                     ]))
@@ -161,7 +161,7 @@ class TranslationWorkbenchTimelineChainCollector
                     ->all();
                 $langValueSummary = $langValueRows
                     ->groupBy('locale')
-                    ->map(static fn(Collection $rows): array => $rows->countBy('status')->all())
+                    ->map(static fn (Collection $rows): array => $rows->countBy('status')->all())
                     ->all();
                 $relatedKeys = $this->relatedTranslationKeys($translationKey, $sharedRows, $movedRows);
                 $bulkReviewCount = (int) ($reviewDecisionCounts['translation_key_bulk_equalized'] ?? 0);
@@ -229,9 +229,9 @@ class TranslationWorkbenchTimelineChainCollector
             ->merge(DB::table('translation_workbench_lang_values')->whereNotNull('translation_key')->pluck('translation_key'))
             ->merge(DB::table('translation_workbench_shared_key_candidates')->whereNotNull('current_translation_key')->pluck('current_translation_key'))
             ->merge(DB::table('translation_workbench_shared_key_candidates')->whereNotNull('suggested_shared_translation_key')->pluck('suggested_shared_translation_key'))
-            ->map(static fn(mixed $key): string => trim((string) $key))
-            ->filter(static fn(string $key): bool => $key !== '')
-            ->unique(static fn(string $key): string => mb_strtolower($key))
+            ->map(static fn (mixed $key): string => trim((string) $key))
+            ->filter(static fn (string $key): bool => $key !== '')
+            ->unique(static fn (string $key): string => mb_strtolower($key))
             ->sort()
             ->values();
     }
@@ -241,8 +241,8 @@ class TranslationWorkbenchTimelineChainCollector
         return DB::table('translation_workbench_keys')
             ->whereNotNull('translation_key')
             ->get(['id', 'translation_key', 'suggested_key', 'namespace', 'group', 'status', 'review_status', 'is_ui_key', 'is_dynamic_key', 'is_dynamic_multi'])
-            ->groupBy(fn(object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
-            ->map(static fn(Collection $rows): array => $rows->map(static fn(object $row): array => (array) $row)->values()->all());
+            ->groupBy(fn (object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
+            ->map(static fn (Collection $rows): array => $rows->map(static fn (object $row): array => (array) $row)->values()->all());
     }
 
     private function relationsByTranslationKey(): Collection
@@ -262,8 +262,8 @@ class TranslationWorkbenchTimelineChainCollector
                 'findings.source_file_id',
                 'findings.source_line',
             ])
-            ->groupBy(fn(object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
-            ->map(static fn(Collection $rows): array => $rows->map(static fn(object $row): array => (array) $row)->values()->all());
+            ->groupBy(fn (object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
+            ->map(static fn (Collection $rows): array => $rows->map(static fn (object $row): array => (array) $row)->values()->all());
     }
 
     private function reviewsByTranslationKey(): Collection
@@ -280,8 +280,8 @@ class TranslationWorkbenchTimelineChainCollector
                 'reviews.reviewed_at',
                 'keys.translation_key',
             ])
-            ->groupBy(fn(object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
-            ->map(static fn(Collection $rows): array => $rows->map(static fn(object $row): array => (array) $row)->values()->all());
+            ->groupBy(fn (object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
+            ->map(static fn (Collection $rows): array => $rows->map(static fn (object $row): array => (array) $row)->values()->all());
     }
 
     private function timelineEventsByTranslationKey(): Collection
@@ -298,8 +298,8 @@ class TranslationWorkbenchTimelineChainCollector
                 'timeline_events.created_at',
                 'keys.translation_key',
             ])
-            ->groupBy(fn(object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
-            ->map(static fn(Collection $rows): array => $rows->map(static fn(object $row): array => (array) $row)->values()->all());
+            ->groupBy(fn (object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
+            ->map(static fn (Collection $rows): array => $rows->map(static fn (object $row): array => (array) $row)->values()->all());
     }
 
     private function langValuesByTranslationKey(): Collection
@@ -307,8 +307,8 @@ class TranslationWorkbenchTimelineChainCollector
         return DB::table('translation_workbench_lang_values')
             ->whereNotNull('translation_key')
             ->get(['id', 'translation_key', 'locale', 'namespace', 'lang_key', 'status'])
-            ->groupBy(fn(object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
-            ->map(static fn(Collection $rows): array => $rows->map(static fn(object $row): array => (array) $row)->values()->all());
+            ->groupBy(fn (object $row): string => $this->normalizeTranslationKey((string) $row->translation_key))
+            ->map(static fn (Collection $rows): array => $rows->map(static fn (object $row): array => (array) $row)->values()->all());
     }
 
     private function sharedCandidatesByTranslationKey(): Collection
@@ -334,12 +334,12 @@ class TranslationWorkbenchTimelineChainCollector
                     $row->key_translation_key,
                     $row->matched_translation_key,
                 ])
-                    ->map(static fn(mixed $key): string => trim((string) $key))
-                    ->filter(static fn(string $key): bool => $key !== '')
+                    ->map(static fn (mixed $key): string => trim((string) $key))
+                    ->filter(static fn (string $key): bool => $key !== '')
                     ->unique()
                     ->values();
 
-                return $keys->map(fn(string $key): array => [
+                return $keys->map(fn (string $key): array => [
                     'map_key' => $this->normalizeTranslationKey($key),
                     'id' => (int) $row->id,
                     'finding_id' => $row->finding_id !== null ? (int) $row->finding_id : null,
@@ -352,7 +352,7 @@ class TranslationWorkbenchTimelineChainCollector
                 ])->all();
             })
             ->groupBy('map_key')
-            ->map(static fn(Collection $rows): array => $rows->map(static function (array $row): array {
+            ->map(static fn (Collection $rows): array => $rows->map(static function (array $row): array {
                 unset($row['map_key']);
 
                 return $row;
@@ -378,12 +378,12 @@ class TranslationWorkbenchTimelineChainCollector
                     $previousTranslationKey,
                     $rekeyedToTranslationKey,
                 ])
-                    ->map(static fn(mixed $key): string => trim((string) $key))
-                    ->filter(static fn(string $key): bool => $key !== '')
+                    ->map(static fn (mixed $key): string => trim((string) $key))
+                    ->filter(static fn (string $key): bool => $key !== '')
                     ->unique()
                     ->values();
 
-                return $keys->map(fn(string $key): array => [
+                return $keys->map(fn (string $key): array => [
                     'map_key' => $this->normalizeTranslationKey($key),
                     'lang_value_id' => (int) $row->id,
                     'locale' => (string) $row->locale,
@@ -393,7 +393,7 @@ class TranslationWorkbenchTimelineChainCollector
                 ])->all();
             })
             ->groupBy('map_key')
-            ->map(static fn(Collection $rows): array => $rows->map(static function (array $row): array {
+            ->map(static fn (Collection $rows): array => $rows->map(static function (array $row): array {
                 unset($row['map_key']);
 
                 return $row;
@@ -412,9 +412,9 @@ class TranslationWorkbenchTimelineChainCollector
             ->merge($movedRows->pluck('translation_key'))
             ->merge($movedRows->pluck('previous_translation_key'))
             ->merge($movedRows->pluck('rekeyed_to_translation_key'))
-            ->map(static fn(mixed $key): string => trim((string) $key))
-            ->filter(static fn(string $key): bool => $key !== '')
-            ->unique(static fn(string $key): string => mb_strtolower($key))
+            ->map(static fn (mixed $key): string => trim((string) $key))
+            ->filter(static fn (string $key): bool => $key !== '')
+            ->unique(static fn (string $key): string => mb_strtolower($key))
             ->values()
             ->all();
     }

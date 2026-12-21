@@ -111,7 +111,7 @@ class TranslationFindingNormalizer
     {
         $scope = preg_replace('/Options$/', '', $optionsVariable) ?: $optionsVariable;
 
-        return Str::snake($scope) . '_options';
+        return Str::snake($scope).'_options';
     }
 
     public function literalTextSuggestedFromDynamicKeyName(string $keyName): ?string
@@ -159,7 +159,7 @@ class TranslationFindingNormalizer
 
         $segments = array_values(array_filter(
             explode('.', $translationKey),
-            static fn(string $segment): bool => $segment !== '',
+            static fn (string $segment): bool => $segment !== '',
         ));
 
         $suggestion = (string) (end($segments) ?: $translationKey);

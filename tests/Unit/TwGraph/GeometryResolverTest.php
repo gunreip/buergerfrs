@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Gunreip\TranslationWorkbench\Support\TwGraphProtocol\GeometryResolver;
 
 it('resolves sequential trunk segment anchors from directions and lengths', function (): void {
-    $protocol = (new GeometryResolver())->resolve([
+    $protocol = (new GeometryResolver)->resolve([
         'twGraph' => [
             'strang' => [
                 'trunk' => [
@@ -76,7 +76,7 @@ it('reuses cached trunk path coordinates when fingerprints still match', functio
         ],
     ];
 
-    $resolver = new GeometryResolver();
+    $resolver = new GeometryResolver;
     $firstProtocol = $resolver->resolve($plan);
     $cachedProtocol = $firstProtocol;
     data_set($cachedProtocol, 'twGraph.strang.trunk.trunk.paths.0.segments.paths.0.anchorStart', ['x' => '2rem', 'y' => '3rem']);
@@ -116,7 +116,7 @@ it('recalculates cached trunk path coordinates when fingerprints changed', funct
         ],
     ];
 
-    $resolver = new GeometryResolver();
+    $resolver = new GeometryResolver;
     $cachedProtocol = $resolver->resolve($plan);
     data_set($cachedProtocol, 'twGraph.strang.trunk.trunk.paths.0.segments.paths.0.anchorStart', ['x' => '2rem', 'y' => '3rem']);
     data_set($cachedProtocol, 'twGraph.strang.trunk.trunk.paths.0.segments.paths.0.anchorEnd', ['x' => '2rem', 'y' => '9rem']);
@@ -161,7 +161,7 @@ it('recalculates later segment coordinates when an earlier sibling changes the c
         ],
     ];
 
-    $resolver = new GeometryResolver();
+    $resolver = new GeometryResolver;
     $cachedProtocol = $resolver->resolve($plan);
     data_set($cachedProtocol, 'twGraph.strang.trunk.trunk.paths.0.segments.paths.1.anchorStart', ['x' => '3rem', 'y' => '11rem']);
     data_set($cachedProtocol, 'twGraph.strang.trunk.trunk.paths.0.segments.paths.1.anchorEnd', ['x' => '3rem', 'y' => '15rem']);
@@ -178,7 +178,7 @@ it('recalculates later segment coordinates when an earlier sibling changes the c
 });
 
 it('resolves semantic arc anchors from start and end anchor names', function (): void {
-    $protocol = (new GeometryResolver())->resolve([
+    $protocol = (new GeometryResolver)->resolve([
         'twGraph' => [
             'strang' => [
                 'trunk' => [
@@ -209,7 +209,7 @@ it('resolves semantic arc anchors from start and end anchor names', function ():
 });
 
 it('resolves merge chains from a previously resolved trunk anchor', function (): void {
-    $protocol = (new GeometryResolver())->resolve([
+    $protocol = (new GeometryResolver)->resolve([
         'twGraph' => [
             'strang' => [
                 'trunk' => [
@@ -261,7 +261,7 @@ it('resolves merge chains from a previously resolved trunk anchor', function ():
 });
 
 it('resolves branch chains from an explicit chain anchor when no source segment exists', function (): void {
-    $protocol = (new GeometryResolver())->resolve([
+    $protocol = (new GeometryResolver)->resolve([
         'twGraph' => [
             'strang' => [
                 'branch' => [
@@ -296,7 +296,7 @@ it('resolves branch chains from an explicit chain anchor when no source segment 
 });
 
 it('falls back to zero anchors when anchor from references a missing segment', function (): void {
-    $protocol = (new GeometryResolver())->resolve([
+    $protocol = (new GeometryResolver)->resolve([
         'twGraph' => [
             'strang' => [
                 'merge' => [
@@ -331,7 +331,7 @@ it('falls back to zero anchors when anchor from references a missing segment', f
 });
 
 it('resolves top bottom and right left path chains from the current cursor', function (): void {
-    $protocol = (new GeometryResolver())->resolve([
+    $protocol = (new GeometryResolver)->resolve([
         'twGraph' => [
             'strang' => [
                 'branch' => [
@@ -368,7 +368,7 @@ it('resolves top bottom and right left path chains from the current cursor', fun
 });
 
 it('continues merge end segments from the last resolved merge segment', function (): void {
-    $protocol = (new GeometryResolver())->resolve([
+    $protocol = (new GeometryResolver)->resolve([
         'twGraph' => [
             'strang' => [
                 'trunk' => [

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Dom\HTMLDocument;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Livewire\SourceCaseReview;
 use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
@@ -66,8 +67,7 @@ it('shows separate source decision validation toasts and a save failure toast', 
     $user->id = 7;
     $this->actingAs($user);
 
-    $toast = fn (string $field, string $message) => fn ($event, $params) =>
-        $params['dataset']['variant'] === 'danger'
+    $toast = fn (string $field, string $message) => fn ($event, $params) => $params['dataset']['variant'] === 'danger'
         && str_ends_with($params['dataset']['noticeId'], ':'.$field)
         && $params['slots']['text'] === $message;
 
@@ -76,11 +76,10 @@ it('shows separate source decision validation toasts and a save failure toast', 
         ->assertDispatched('toast-show', $toast('decision', __('Choose a decision')))
         ->assertDispatched('toast-show', $toast('reason', __('Choose a reason')))
         ->assertSet('modalOpen', true);
-    $dom = \Dom\HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
     expect($dom->querySelector('dialog[data-modal="source-usage-decision"] [data-flux-error]'))->toBeNull();
 
-    $successToast = fn (string $field, string $heading) => fn ($event, $params) =>
-        $params['dataset']['variant'] === 'success'
+    $successToast = fn (string $field, string $heading) => fn ($event, $params) => $params['dataset']['variant'] === 'success'
         && str_ends_with($params['dataset']['replaceNoticeId'], ':'.$field)
         && $params['dataset']['replaceNoticeId'] === $params['dataset']['noticeId']
         && $params['slots']['heading'] === $heading
@@ -162,7 +161,9 @@ it('shows source usage workflow states without inventing translation progress', 
     $service = Mockery::mock(GenerationCaseDecisions::class);
     $service->shouldReceive('snapshot')->andReturn(['cases' => ['case-a' => $case]]);
     $service->shouldReceive('connection')->andReturn($db);
-    $service->shouldReceive('decisions')->andReturnUsing(function () use (&$decisions) { return $decisions; });
+    $service->shouldReceive('decisions')->andReturnUsing(function () use (&$decisions) {
+        return $decisions;
+    });
     app()->instance(GenerationCaseDecisions::class, $service);
     $access = Mockery::mock(TranslationWorkbenchEditorAccess::class);
     $access->shouldReceive('authorize')->times(2);

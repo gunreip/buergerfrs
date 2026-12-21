@@ -20,8 +20,11 @@ class TranslationWorkbenchLangNodeClassifier
     }
 
     public const UNKNOWN = 'unknown';
+
     public const LEAF = 'leaf';
+
     public const CONTAINER = 'container';
+
     public const CONFLICT = 'conflict';
 
     public function __construct(
@@ -54,7 +57,7 @@ class TranslationWorkbenchLangNodeClassifier
             ->get();
         $activeTranslationKeys = $activeKeys
             ->pluck('translation_key')
-            ->map(static fn(mixed $key): string => trim((string) $key, '.'))
+            ->map(static fn (mixed $key): string => trim((string) $key, '.'))
             ->filter()
             ->unique()
             ->values();
@@ -62,7 +65,7 @@ class TranslationWorkbenchLangNodeClassifier
             ->where('status', 'active')
             ->whereNotNull('translation_key')
             ->pluck('translation_key')
-            ->map(static fn(mixed $key): string => trim((string) $key, '.'))
+            ->map(static fn (mixed $key): string => trim((string) $key, '.'))
             ->filter()
             ->unique()
             ->values();
@@ -74,7 +77,7 @@ class TranslationWorkbenchLangNodeClassifier
         /** @var Collection<string, true> $leafLookup */
         $leafLookup = $activeLangValueKeys
             ->flip()
-            ->map(static fn(): bool => true);
+            ->map(static fn (): bool => true);
 
         foreach ($activeKeys as $key) {
             $summary['keys_checked']++;
@@ -174,7 +177,7 @@ class TranslationWorkbenchLangNodeClassifier
                     ->where('translation_key', 'like', $translationKey.'.%')
                     ->pluck('translation_key'),
             )
-            ->map(static fn(mixed $key): string => trim((string) $key, '.'))
+            ->map(static fn (mixed $key): string => trim((string) $key, '.'))
             ->filter()
             ->unique()
             ->sort()
@@ -187,8 +190,8 @@ class TranslationWorkbenchLangNodeClassifier
             default => self::UNKNOWN,
         };
         $segments = collect(explode('.', $translationKey))
-            ->map(static fn(string $segment): string => trim($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(static fn (string $segment): string => trim($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
         $lastSegment = $segments->last();
         $limitedChildKeys = $childKeys->take(8)->values();
@@ -199,7 +202,7 @@ class TranslationWorkbenchLangNodeClassifier
                 ->orderBy('translation_key')
                 ->orderBy('locale')
                 ->get(['translation_key', 'locale', 'value'])
-                ->groupBy(static fn(object $row): string => trim((string) $row->translation_key, '.'))
+                ->groupBy(static fn (object $row): string => trim((string) $row->translation_key, '.'))
             : collect();
 
         return [
@@ -214,10 +217,10 @@ class TranslationWorkbenchLangNodeClassifier
                 : null,
             'child_keys' => $limitedChildKeys->all(),
             'child_key_rows' => $limitedChildKeys
-                ->map(static fn(string $childKey): array => [
+                ->map(static fn (string $childKey): array => [
                     'translation_key' => $childKey,
                     'values' => collect($childValues->get($childKey, []))
-                        ->map(static fn(object $row): array => [
+                        ->map(static fn (object $row): array => [
                             'locale' => trim((string) $row->locale),
                             'value' => (string) $row->value,
                         ])
@@ -240,7 +243,7 @@ class TranslationWorkbenchLangNodeClassifier
 
         $isLeaf = $leafLookup->has($translationKey);
         $isContainer = $nodeKeys->contains(
-            static fn(string $candidate): bool => str_starts_with($candidate, $translationKey . '.'),
+            static fn (string $candidate): bool => str_starts_with($candidate, $translationKey.'.'),
         );
 
         return match (true) {

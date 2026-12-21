@@ -25,6 +25,7 @@ final class SuggestedKeyAllocator
             $candidate = $base.'_'.$ordinal;
         }
         $this->used[$candidate] = true;
+
         return $candidate;
     }
 }

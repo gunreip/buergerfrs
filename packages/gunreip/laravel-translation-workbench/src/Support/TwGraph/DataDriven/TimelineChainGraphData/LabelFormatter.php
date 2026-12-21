@@ -41,7 +41,7 @@ final class LabelFormatter
             default => 'th',
         };
 
-        return $number . $suffix . ' sample:';
+        return $number.$suffix.' sample:';
     }
 
     /**
@@ -63,7 +63,7 @@ final class LabelFormatter
     public static function langValueTimestampLine(object $row): string
     {
         $timestamp = self::graphTimestampLabel($row->last_seen_at ?? $row->updated_at ?? $row->created_at ?? null);
-        $localeValue = trim((string) $row->locale . ' · ' . self::graphLabelText((string) $row->value, 30));
+        $localeValue = trim((string) $row->locale.' · '.self::graphLabelText((string) $row->value, 30));
 
         return trim(implode(' · ', array_filter([$timestamp, $localeValue])));
     }
@@ -74,7 +74,7 @@ final class LabelFormatter
      */
     public static function trunkEndLabelLines(array $mainRow, string $defaultStateLine): array
     {
-        $keyIdLine = 'key ID #' . (string) ($mainRow['root_key_id'] ?? '?');
+        $keyIdLine = 'key ID #'.(string) ($mainRow['root_key_id'] ?? '?');
         $chainEndLine = '- TIMELINE CHAIN END -';
 
         if ((string) ($mainRow['chain_type'] ?? '') !== 'moved') {
@@ -87,17 +87,17 @@ final class LabelFormatter
 
         $currentKey = trim((string) ($mainRow['translation_key'] ?? ''));
         $movedRelations = collect(data_get($mainRow, 'meta.moved_relations', []))
-            ->filter(static fn(mixed $relation): bool => is_array($relation))
+            ->filter(static fn (mixed $relation): bool => is_array($relation))
             ->values();
         $sourceKeys = $movedRelations
             ->pluck('translation_key')
-            ->map(static fn(mixed $key): string => trim((string) $key))
+            ->map(static fn (mixed $key): string => trim((string) $key))
             ->filter()
             ->unique()
             ->values();
         $targetKeys = $movedRelations
             ->pluck('rekeyed_to_translation_key')
-            ->map(static fn(mixed $key): string => trim((string) $key))
+            ->map(static fn (mixed $key): string => trim((string) $key))
             ->filter()
             ->unique()
             ->values();
@@ -107,18 +107,18 @@ final class LabelFormatter
         if ($currentKey !== '' && $targetKeys->contains($currentKey) && $sourceKeys->isNotEmpty()) {
             $stateText = 'moved / merged into this key';
             $relationText = self::graphKeyLabelText($sourceKeys->implode(', '), 54)
-                . ' -> '
-                . self::graphKeyLabelText($currentKey, 54);
+                .' -> '
+                .self::graphKeyLabelText($currentKey, 54);
         } elseif ($currentKey !== '' && $sourceKeys->contains($currentKey) && $targetKeys->isNotEmpty()) {
             $stateText = 'moved / merged to target key';
             $relationText = self::graphKeyLabelText($currentKey, 54)
-                . ' -> '
-                . self::graphKeyLabelText($targetKeys->implode(', '), 54);
+                .' -> '
+                .self::graphKeyLabelText($targetKeys->implode(', '), 54);
         } elseif ($sourceKeys->isNotEmpty() || $targetKeys->isNotEmpty()) {
             $relationText = trim(
                 self::graphKeyLabelText($sourceKeys->implode(', '), 54)
-                    . ' -> '
-                    . self::graphKeyLabelText($targetKeys->implode(', '), 54),
+                    .' -> '
+                    .self::graphKeyLabelText($targetKeys->implode(', '), 54),
                 ' ->',
             );
         }
@@ -136,7 +136,7 @@ final class LabelFormatter
         $value = trim($value);
 
         if (preg_match('/#\d+/', $value, $matches) === 1) {
-            return 'finding ID ' . $matches[0];
+            return 'finding ID '.$matches[0];
         }
 
         return $value !== '' ? $value : 'finding ID ?';
@@ -182,7 +182,7 @@ final class LabelFormatter
             return $value;
         }
 
-        return '...' . mb_substr($value, - ($limit - 3));
+        return '...'.mb_substr($value, -($limit - 3));
     }
 
     public static function graphSourceLabelText(string $value, int $limit = 52): string
@@ -197,7 +197,7 @@ final class LabelFormatter
     {
         $total = (int) $summary->get('total', 0);
 
-        return $total > 0 ? $total . ' origins' : '';
+        return $total > 0 ? $total.' origins' : '';
     }
 
     /**
@@ -215,12 +215,12 @@ final class LabelFormatter
         $ended = (int) $summary->get('source_inactive', 0);
         $unknown = (int) $summary->get('unknown', 0);
         $parts = [
-            $active . ' active',
-            $ended . ' ended',
+            $active.' active',
+            $ended.' ended',
         ];
 
         if ($unknown > 0) {
-            $parts[] = $unknown . ' unknown';
+            $parts[] = $unknown.' unknown';
         }
 
         return implode(' · ', $parts);

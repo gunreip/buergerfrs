@@ -3,13 +3,19 @@
 declare(strict_types=1);
 
 use App\Console\Commands\ClearProject;
+use App\Support\Console\ProcessProgress;
+use Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails;
 use Illuminate\Support\Facades\File;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 it('parses json pest output from the last json line', function (): void {
-    $command = new ClearProject();
+    $command = new ClearProject;
     $method = new ReflectionMethod(ClearProject::class, 'parseProcessOutput');
     $method->setAccessible(true);
 
@@ -27,7 +33,7 @@ it('parses json pest output from the last json line', function (): void {
 });
 
 it('summarizes parsed pest output without forcing console readers through raw output', function (): void {
-    $command = new ClearProject();
+    $command = new ClearProject;
     $method = new ReflectionMethod(ClearProject::class, 'processSummary');
     $method->setAccessible(true);
 
@@ -42,13 +48,13 @@ it('summarizes parsed pest output without forcing console readers through raw ou
 
 it('writes tw graph test reports as json and html files', function (): void {
     $originalStoragePath = app()->storagePath();
-    $temporaryStorage = sys_get_temp_dir() . '/tw-graph-report-test-' . bin2hex(random_bytes(8));
+    $temporaryStorage = sys_get_temp_dir().'/tw-graph-report-test-'.bin2hex(random_bytes(8));
     app()->useStoragePath($temporaryStorage);
     try {
         $directory = storage_path('translation-workbench/reports/tw-graph-tests');
         File::deleteDirectory($directory);
 
-        $command = new ClearProject();
+        $command = new ClearProject;
         $method = new ReflectionMethod(ClearProject::class, 'writeTwGraphTestsReport');
         $method->setAccessible(true);
 
@@ -89,8 +95,8 @@ it('writes tw graph test reports as json and html files', function (): void {
         ]);
 
         expect($paths)->toMatchArray([
-            'json' => $directory . '/latest.json',
-            'html' => $directory . '/latest.html',
+            'json' => $directory.'/latest.json',
+            'html' => $directory.'/latest.html',
         ])
             ->and(File::exists($paths['json']))->toBeTrue()
             ->and(File::exists($paths['html']))->toBeTrue()
@@ -121,7 +127,7 @@ it('writes tw graph test reports as json and html files', function (): void {
 });
 
 it('keeps clear project tw graph checks opt in through the command signature', function (): void {
-    $command = new ClearProject();
+    $command = new ClearProject;
 
     expect($command->getDefinition()->hasOption('tw-graph-tests'))->toBeTrue()
         ->and($command->getDefinition()->getOption('tw-graph-tests')->getDescription())
@@ -137,7 +143,7 @@ it('exposes multiple pest failures with their locations and safely escaped messa
             ['test' => 'renders arcs', 'message' => 'Arc mismatch'],
         ]],
     ];
-    $command = new ClearProject();
+    $command = new ClearProject;
     $details = (new ReflectionMethod(ClearProject::class, 'processFailureDetails'))->invoke($command, $check);
     expect($details)->toBe([
         "renders nodes\ntests/PrimitiveViewTest.php:183\nExpected <script>alert(1)</script>",
@@ -150,7 +156,7 @@ it('exposes multiple pest failures with their locations and safely escaped messa
 
 it('retains raw output for failed processes without structured pest failures', function (): void {
     $check = ['status' => 'failed', 'output' => 'PHP Fatal error: Allowed memory size exhausted'];
-    $command = new ClearProject();
+    $command = new ClearProject;
     expect((new ReflectionMethod(ClearProject::class, 'processFailureDetails'))->invoke($command, $check))
         ->toBe([$check['output']]);
     $html = (new ReflectionMethod(ClearProject::class, 'twGraphTestsReportHtml'))->invoke($command, ['checks' => [$check]]);
@@ -184,9 +190,9 @@ it('includes structured Pest error details as well as assertion failures', funct
 });
 
 it('shows activity for silent checks and preserves captured process output', function (bool $decorated): void {
-    $output = new \Symfony\Component\Console\Output\BufferedOutput(decorated: $decorated);
-    $progress = new \App\Support\Console\ProcessProgress($output, heartbeatSeconds: 0.05);
-    $process = new \Symfony\Component\Process\Process([
+    $output = new BufferedOutput(decorated: $decorated);
+    $progress = new ProcessProgress($output, heartbeatSeconds: 0.05);
+    $process = new Process([
         PHP_BINARY, '-r', 'usleep(250000); echo "{\"tests\":3}"; fwrite(STDERR, "diagnostic");',
     ]);
 
@@ -206,10 +212,10 @@ it('shows activity for silent checks and preserves captured process output', fun
 })->with([false, true]);
 
 it('reports a failed check and allows subsequent checks to complete', function (): void {
-    $output = new \Symfony\Component\Console\Output\BufferedOutput;
-    $progress = new \App\Support\Console\ProcessProgress($output);
-    $failed = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', 'fwrite(STDERR, "failure details"); exit(2);']);
-    $next = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', 'echo "next check";']);
+    $output = new BufferedOutput;
+    $progress = new ProcessProgress($output);
+    $failed = new Process([PHP_BINARY, '-r', 'fwrite(STDERR, "failure details"); exit(2);']);
+    $next = new Process([PHP_BINARY, '-r', 'echo "next check";']);
 
     $progress->run($failed, 'First group', 0, 2);
     $progress->run($next, 'Second group', 1, 2);
@@ -222,23 +228,23 @@ it('reports a failed check and allows subsequent checks to complete', function (
 });
 
 it('retains process timeouts and finishes the indicator with a failure', function (): void {
-    $output = new \Symfony\Component\Console\Output\BufferedOutput(decorated: true);
-    $progress = new \App\Support\Console\ProcessProgress($output);
-    $process = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', 'sleep(5);']);
+    $output = new BufferedOutput(decorated: true);
+    $progress = new ProcessProgress($output);
+    $process = new Process([PHP_BINARY, '-r', 'sleep(5);']);
     $process->setTimeout(0.15);
 
     expect(fn () => $progress->run($process, 'Timeout group', 0, 1))
-        ->toThrow(\Symfony\Component\Process\Exception\ProcessTimedOutException::class);
+        ->toThrow(ProcessTimedOutException::class);
     expect($output->fetch())->toContain('[1/1 checks completed] failed: Timeout group');
     expect($process->isRunning())->toBeFalse();
 });
 
 it('respects quiet console output', function (): void {
-    $output = new \Symfony\Component\Console\Output\BufferedOutput(
-        verbosity: \Symfony\Component\Console\Output\OutputInterface::VERBOSITY_QUIET,
+    $output = new BufferedOutput(
+        verbosity: OutputInterface::VERBOSITY_QUIET,
     );
-    $process = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', 'echo "result";']);
-    (new \App\Support\Console\ProcessProgress($output))->run($process, 'Quiet group', 0, 1);
+    $process = new Process([PHP_BINARY, '-r', 'echo "result";']);
+    (new ProcessProgress($output))->run($process, 'Quiet group', 0, 1);
 
     expect($output->fetch())->toBe('');
     expect($process->getOutput())->toBe('result');
@@ -250,7 +256,7 @@ it('puts the error first and separates trace and expected actual in both reports
         'test' => 'optional global overrides', 'file' => 'OverviewFlowTest.php', 'line' => 48,
         'message' => $message, 'expected' => false, 'actual' => null,
     ]]]];
-    $detail = \Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::fromCheck($check)[0];
+    $detail = TestFailureDetails::fromCheck($check)[0];
     expect($detail['message'])->toBe('Undefined array key "global"')
         ->and($detail['details'])->toBe($message)
         ->and($detail['expected'])->toBe('false')
@@ -270,25 +276,24 @@ it('puts the error first and separates trace and expected actual in both reports
 
 it('preserves multiline assertions and raw process diagnostics without inventing expected actual values', function (): void {
     $message = "Failed asserting that two strings are equal.\n-Expected\n+Actual\n-abc\n+def";
-    $detail = \Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::fromCheck([
+    $detail = TestFailureDetails::fromCheck([
         'parsed_output' => ['failures' => [['message' => $message]]],
     ])[0];
     expect($detail['message'])->toBe($message)->and($detail['details'])->toBe('')
         ->and($detail['expected'])->toBeNull()->and($detail['actual'])->toBeNull();
     $output = "Fatal error: memory exhausted\n#0 /path/to/file.php";
-    $fallback = \Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::fromCheck(['output' => $output])[0];
+    $fallback = TestFailureDetails::fromCheck(['output' => $output])[0];
     expect($fallback['message'])->toBe('Fatal error: memory exhausted')->and($fallback['details'])->toBe($output);
 });
 
 it('removes terminal color controls from displayed failure details without changing literal brackets', function (): void {
     $check = ['output' => "\033[31mUndefined array key \"global\"\033[0m\n at example.php:48"];
-    $detail = \Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::fromCheck($check)[0];
+    $detail = TestFailureDetails::fromCheck($check)[0];
     expect($detail['message'])->toBe('Undefined array key "global"')
         ->and($detail['details'])->not->toContain("\033", '[31m');
-    expect(\Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::plainText('array[0] and literal [39m'))
+    expect(TestFailureDetails::plainText('array[0] and literal [39m'))
         ->toBe('array[0] and literal [39m');
 });
-
 
 it('parses console totals and aggregates multiple checks without counting assertions as tests', function (string $output, int $tests, int $assertions): void {
     $command = new ClearProject;

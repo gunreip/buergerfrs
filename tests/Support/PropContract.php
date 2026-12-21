@@ -25,6 +25,6 @@ final class PropContract
 
     public function verify(): void
     {
-        Assert::assertSame([], $this->mismatches, "Unexpected prop override(s):\n" . implode("\n", $this->mismatches));
+        Assert::assertSame([], $this->mismatches, "Unexpected prop override(s):\n".implode("\n", $this->mismatches));
     }
 }

@@ -47,7 +47,7 @@ final class LabelBridge
             $clampedValue = min($minimumRenderLength, $maximum);
         }
 
-        return rtrim(rtrim(number_format($clampedValue, 2, '.', ''), '0'), '.') . 'rem';
+        return rtrim(rtrim(number_format($clampedValue, 2, '.', ''), '0'), '.').'rem';
     }
 
     /**
@@ -66,15 +66,15 @@ final class LabelBridge
         $x = (string) data_get($anchorStart, 'x', '0rem');
         $y = (string) data_get($anchorStart, 'y', '0rem');
         $spanLength = $bridgeOutLength === null
-            ? 'calc(' . $labelWidth . ' + (' . $bridgeLength . ' * 2))'
-            : 'calc(' . $labelWidth . ' + ' . $bridgeLength . ' + ' . $bridgeOutLength . ')';
-        $spanHalfLength = 'calc(' . $spanLength . ' / 2)';
-        $add = static fn (string $value, string $delta): string => $delta === '0rem' ? $value : 'calc(' . $value . ' + ' . $delta . ')';
-        $neg = static fn (string $value): string => 'calc(' . $value . ' * -1)';
+            ? 'calc('.$labelWidth.' + ('.$bridgeLength.' * 2))'
+            : 'calc('.$labelWidth.' + '.$bridgeLength.' + '.$bridgeOutLength.')';
+        $spanHalfLength = 'calc('.$spanLength.' / 2)';
+        $add = static fn (string $value, string $delta): string => $delta === '0rem' ? $value : 'calc('.$value.' + '.$delta.')';
+        $neg = static fn (string $value): string => 'calc('.$value.' * -1)';
         $isRightLeft = $direction === 'right-left';
         $signedBridgeLength = $isRightLeft ? $neg($bridgeLength) : $bridgeLength;
         $signedSpanLength = $isRightLeft ? $neg($spanLength) : $spanLength;
-        $labelCenter = $bridgeOutLength === null ? $spanHalfLength : 'calc(' . $bridgeLength . ' + (' . $labelWidth . ' / 2))';
+        $labelCenter = $bridgeOutLength === null ? $spanHalfLength : 'calc('.$bridgeLength.' + ('.$labelWidth.' / 2))';
         $signedSpanHalfLength = $isRightLeft ? $neg($labelCenter) : $labelCenter;
         $bridgeOutLength ??= $bridgeLength;
         $anchorEnd = [

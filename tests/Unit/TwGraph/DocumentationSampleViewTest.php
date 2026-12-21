@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
+use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 it('renders the idea to paper documentation index with top level tabs and result tabs', function (): void {
-    $component = \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class);
+    $component = Livewire::test(TwGraphDocumentation::class);
     $html = $component->html();
 
     expect($html)
@@ -75,20 +80,20 @@ it('renders the idea to paper trunk documentation with the expected subtabs and 
 
 it('keeps trunk examples in independent files with matching source code boxes', function (): void {
     $prefix = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.strang.trunk.';
-    $index = file_get_contents(View::getFinder()->find($prefix . 'index'));
+    $index = file_get_contents(View::getFinder()->find($prefix.'index'));
     expect($index)->not->toContain('trunkVariant')->not->toContain('<x-translation-workbench::ui.tw-graph.strang.trunk');
-    $files = glob(dirname(View::getFinder()->find($prefix . 'index')) . '/trunk-*.blade.php');
+    $files = glob(dirname(View::getFinder()->find($prefix.'index')).'/trunk-*.blade.php');
     $examples = 0;
     foreach ($files as $file) {
         $source = file_get_contents($file);
-        if (!str_contains($source, 'example-1:start')) {
+        if (! str_contains($source, 'example-1:start')) {
             continue;
         }
         expect($source)->not->toContain('@foreach')->not->toContain('trunkVariant');
-        $view = $prefix . basename($file, '.blade.php');
+        $view = $prefix.basename($file, '.blade.php');
         $html = view($view, ['dev' => true, 'coordinates' => false])->render();
         $dom = new DOMDocument;
-        @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new DOMXPath($dom);
         preg_match_all('/^[ \t]*\{\{-- [a-z0-9-]+:start --\}\}\R(.*?)^[ \t]*\{\{-- [a-z0-9-]+:end --\}\}/ms', $source, $matches);
         expect($xpath->query('//pre/code')->length)->toBe(count($matches[1]));
@@ -102,7 +107,7 @@ it('keeps trunk examples in independent files with matching source code boxes', 
         expect($html)->toContain('x-model="previewDev"')->toContain('x-model="previewCoordinates"')->toContain('x-model="previewBoxes"');
     }
     expect($examples)->toBe(22);
-    $default = file_get_contents(View::getFinder()->find($prefix . 'trunk-default'));
+    $default = file_get_contents(View::getFinder()->find($prefix.'trunk-default'));
     preg_match('/<x-translation-workbench::ui.tw-graph.strang.trunk\b.*?\/>/s', $default, $component);
     expect($component[0])->toBe('<x-translation-workbench::ui.tw-graph.strang.trunk id="literature.center.1.paper" />');
 });
@@ -142,7 +147,7 @@ it('renders the idea to paper canvas documentation with default and prop compari
 it('keeps each canvas subtab handmade in its own file', function (): void {
     $directory = dirname(View::getFinder()->find('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.canvas.index'));
     foreach (['canvas-default', 'canvas-default-trunk', 'canvas-coordinates', 'canvas-height', 'canvas-props-line', 'canvas-props-stem-length', 'canvas-props-node-size', 'canvas-props-cap-length', 'canvas-props-min-width'] as $name) {
-        $source = file_get_contents($directory . '/' . $name . '.blade.php');
+        $source = file_get_contents($directory.'/'.$name.'.blade.php');
         expect($source)
             ->toContain('<x-translation-workbench::ui.tw-graph.code-box')
             ->toContain('<x-translation-workbench::ui.tw-graph')
@@ -152,7 +157,7 @@ it('keeps each canvas subtab handmade in its own file', function (): void {
             ->not->toContain('@foreach')
             ->not->toContain('@include');
         expect($source)->toContain("{{ __('Prop') }}")->toContain("{{ __('Default') }}")->toContain("{{ __('Purpose') }}");
-        $html = view('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.canvas.' . $name, ['dev' => false, 'coordinates' => false])->render();
+        $html = view('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.canvas.'.$name, ['dev' => false, 'coordinates' => false])->render();
         expect($html)->toContain('data-tw-graph-preview-tools')->toContain('tw-graph-protocol');
         $dom = new DOMDocument;
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
@@ -170,7 +175,7 @@ it('keeps each canvas subtab handmade in its own file', function (): void {
 
 it('keeps idea to paper canvas default examples free of hidden visual overrides', function (): void {
     foreach (['canvas-default', 'canvas-default-trunk'] as $name) {
-        $code = \Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource::fromView(
+        $code = ExampleSource::fromView(
             'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.canvas.'.$name,
         )->example($name.'-1');
         expect($code)->not->toContain('stem-length=')->not->toContain('color=')
@@ -181,7 +186,7 @@ it('keeps idea to paper canvas default examples free of hidden visual overrides'
 
 it('keeps idea to paper canvas prop examples visually scoped and explicitly colored', function (): void {
     $directory = dirname(View::getFinder()->find('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.canvas.index'));
-    $source = implode("\n", array_map('file_get_contents', glob($directory . '/canvas-props*.blade.php')));
+    $source = implode("\n", array_map('file_get_contents', glob($directory.'/canvas-props*.blade.php')));
 
     // Toolbar initial visibility is independent of the explicit canvas examples.
     $source = preg_replace('/<x-translation-workbench::ui\.tw-graph\.preview-tools\b[^>]*>/s', '', $source);
@@ -274,12 +279,12 @@ it('keeps project roadmap documentation sections included in their authored orde
     ));
 
     expect($source)
-        ->toContain("project-roadmap.01-overview")
-        ->toContain("project-roadmap.02-graph-wrapper")
-        ->toContain("project-roadmap.02-trunk")
-        ->toContain("project-roadmap.03-branches")
-        ->toContain("project-roadmap.04-release-and-end")
-        ->not->toContain("project-roadmap.05-hardcopys");
+        ->toContain('project-roadmap.01-overview')
+        ->toContain('project-roadmap.02-graph-wrapper')
+        ->toContain('project-roadmap.02-trunk')
+        ->toContain('project-roadmap.03-branches')
+        ->toContain('project-roadmap.04-release-and-end')
+        ->not->toContain('project-roadmap.05-hardcopys');
 });
 
 it('keeps idea to paper draft and current result as separate graph includes', function (): void {
@@ -288,12 +293,12 @@ it('keeps idea to paper draft and current result as separate graph includes', fu
     ));
 
     expect($source)
-        ->toContain("name=\"idea-to-paper-draft\"")
-        ->toContain("name=\"idea-to-paper-result\"")
-        ->toContain("name=\"idea-to-paper-flow-result\"")
-        ->toContain("idea-to-paper.00-graph-final")
-        ->toContain("idea-to-paper._graph-current-result")
-        ->toContain("idea-to-paper._graph-flow-diagram")
+        ->toContain('name="idea-to-paper-draft"')
+        ->toContain('name="idea-to-paper-result"')
+        ->toContain('name="idea-to-paper-flow-result"')
+        ->toContain('idea-to-paper.00-graph-final')
+        ->toContain('idea-to-paper._graph-current-result')
+        ->toContain('idea-to-paper._graph-flow-diagram')
         ->toContain("'tw-graph-sample-idea-to-paper-thought-draft'")
         ->toContain("'tw-graph-sample-idea-to-paper-current-result'")
         ->toContain("'tw-graph-sample-idea-to-paper-flow-diagram'");
@@ -341,8 +346,8 @@ it('keeps the idea to paper master graph assembled from documentation sections o
         ->toContain('strang.merge.merge-final')
         ->toContain('strang.branch.branch-final')
         ->toContain('strang.rekey.rekey-final')
-        ->not->toContain("idea-to-paper.00-graph-final")
-        ->not->toContain("idea-to-paper._graph-current-result");
+        ->not->toContain('idea-to-paper.00-graph-final')
+        ->not->toContain('idea-to-paper._graph-current-result');
 });
 
 it('keeps idea to paper top level tabs delegated to one documentation section each', function (): void {
@@ -430,9 +435,9 @@ it('renders the hand authored process sample pages with their graph ids and dev 
         }
 
         expect($source)
-        ->toContain('tw-graph-protocol-dev-disabled')
-        ->toContain('x-bind:checked')
-        ->toContain('DEV');
+            ->toContain('tw-graph-protocol-dev-disabled')
+            ->toContain('x-bind:checked')
+            ->toContain('DEV');
     }
 });
 
@@ -579,7 +584,7 @@ it('keeps hand authored order lifecycle branch returns explicitly solid', functi
     ));
 
     expect($source)
-        ->toContain(":branch-return=\"[")
+        ->toContain(':branch-return="[')
         ->toContain("'attachTo' => 'stem.1'")
         ->toContain("'fallback' => false")
         ->toContain("'text' => ['Payment failed', 'issuer declined']")
@@ -685,7 +690,7 @@ it('renders the resume and idea to paper sample pages with their final graph can
 
 it('keeps idea to paper canvas prop examples paired as default and custom previews', function (): void {
     $directory = dirname(View::getFinder()->find('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.canvas.index'));
-    $source = implode("\n", array_map('file_get_contents', glob($directory . '/canvas-props*.blade.php')));
+    $source = implode("\n", array_map('file_get_contents', glob($directory.'/canvas-props*.blade.php')));
 
     $propExamples = [
         'line' => [
@@ -719,7 +724,7 @@ it('keeps idea to paper canvas prop examples paired as default and custom previe
         expect($source)
             ->toContain($example['defaultId'])
             ->toContain($example['customId'])
-            ->toContain('' . $example['prop'] . '');
+            ->toContain(''.$example['prop'].'');
     }
 
     expect($source)
@@ -801,11 +806,11 @@ it('keeps hand authored sample dev switches scoped to their own graph wrapper', 
 
         expect($source)
             ->toContain($expected['graphId'])
-            ->toContain('x-data="{ ' . $expected['devVariable'] . ': @js($' . $expected['devVariable'] . ') }"')
-            ->toContain("x-bind:class=\"{ 'tw-graph-protocol-dev-disabled': !" . $expected['devVariable'] . ' }"')
-            ->toContain('x-bind:checked="' . $expected['devVariable'] . '"')
-            ->toContain('x-on:click="' . $expected['devVariable'] . ' = !' . $expected['devVariable'] . '"')
-            ->toContain(':dev="$' . $expected['devVariable'] . '"')
+            ->toContain('x-data="{ '.$expected['devVariable'].': @js($'.$expected['devVariable'].') }"')
+            ->toContain("x-bind:class=\"{ 'tw-graph-protocol-dev-disabled': !".$expected['devVariable'].' }"')
+            ->toContain('x-bind:checked="'.$expected['devVariable'].'"')
+            ->toContain('x-on:click="'.$expected['devVariable'].' = !'.$expected['devVariable'].'"')
+            ->toContain(':dev="$'.$expected['devVariable'].'"')
             ->not->toContain('halfLong right')
             ->not->toContain('long center')
             ->not->toContain('default right');
@@ -839,16 +844,16 @@ it('renders nested IF code examples with intact PHP array arrows', function (): 
 });
 
 it('joins opposite-facing nested IFs without overlapping their parent return rails', function (string $sample): void {
-    $view = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.flow.if.' . $sample;
+    $view = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.flow.if.'.$sample;
     $html = view($view)->render();
     $source = file_get_contents(View::getFinder()->find($view));
     expect($source)->not->toContain('@foreach')->not->toContain('@include');
     expect(substr_count($source, '<x-translation-workbench::ui.tw-graph.strang.flow-if-elseif-multi'))->toBe(4);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn ($value) => $evaluate->invoke(null, $value);
     foreach (['' => 1, '-right' => -1] as $suffix => $sign) {
-        $get = fn ($id) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get(
-            'idea-to-paper-step-08-' . $sample . $suffix, 'literature.flow.1.' . substr($sample, 5) . $suffix . '.' . $id,
+        $get = fn ($id) => AnchorRegistry::get(
+            'idea-to-paper-step-08-'.$sample.$suffix, 'literature.flow.1.'.substr($sample, 5).$suffix.'.'.$id,
         );
         foreach (['x', 'y'] as $axis) {
             expect($number($get('inner.anchorNode-start')[$axis]))->toBe($number($get('outer.elseif.deferred.true.anchorNode-end')[$axis]));
@@ -869,7 +874,7 @@ it('renders eight handmade primitive arcs with connected lines and reversed join
     expect($source)->not->toContain('&lt;x-translation-workbench::ui.tw-graph.primitives.arc');
     $html = view($view, ['dev' => false, 'coordinates' => false])->render();
     $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     $cells = $xpath->query('//*[@data-arc-example]');
     expect($cells->length)->toBe(8);
@@ -884,28 +889,29 @@ it('renders eight handmade primitive arcs with connected lines and reversed join
         'east-south' => ['se', 'bottom', 'left'],
     ];
     $property = static function (DOMElement $element, string $name): string {
-        preg_match('/--tw-graph-protocol-' . preg_quote($name, '/') . ':\s*([^;]+)/', $element->getAttribute('style'), $matches);
+        preg_match('/--tw-graph-protocol-'.preg_quote($name, '/').':\s*([^;]+)/', $element->getAttribute('style'), $matches);
+
         return trim($matches[1] ?? '');
     };
     foreach (array_keys($expected) as $index => $name) {
         $cell = $cells->item($index);
         expect($cell->getAttribute('data-arc-example'))->toBe($name);
-        $prefix = 'literature.primitives.arc.' . $name;
-        $arc = $xpath->query('.//*[@data-tw-graph-path="' . $prefix . '"]', $cell)->item(0);
-        expect($arc->getAttribute('class'))->toContain('primitive-arc-' . $expected[$name][0]);
-        $stem = $xpath->query('.//*[@data-tw-graph-path="' . $prefix . '.stem"]', $cell)->item(0);
-        $bridge = $xpath->query('.//*[@data-tw-graph-path="' . $prefix . '.bridge"]', $cell)->item(0);
+        $prefix = 'literature.primitives.arc.'.$name;
+        $arc = $xpath->query('.//*[@data-tw-graph-path="'.$prefix.'"]', $cell)->item(0);
+        expect($arc->getAttribute('class'))->toContain('primitive-arc-'.$expected[$name][0]);
+        $stem = $xpath->query('.//*[@data-tw-graph-path="'.$prefix.'.stem"]', $cell)->item(0);
+        $bridge = $xpath->query('.//*[@data-tw-graph-path="'.$prefix.'.bridge"]', $cell)->item(0);
         expect($stem)->not->toBeNull();
         expect($bridge)->not->toBeNull();
         $lineEndpoints = [];
         foreach ([$stem, $bridge] as $line) {
             foreach (['start', 'end'] as $endpoint) {
-                $lineEndpoints[] = [$property($line, $endpoint . '-x'), $property($line, $endpoint . '-y')];
+                $lineEndpoints[] = [$property($line, $endpoint.'-x'), $property($line, $endpoint.'-y')];
             }
         }
         foreach (['start' => 1, 'end' => 2] as $endpoint => $directionIndex) {
-            $arrow = $xpath->query('.//*[@data-tw-graph-path="' . $prefix . '.' . $endpoint . '.joint-arrow"]', $cell)->item(0);
-            expect($arrow->getAttribute('class'))->toContain('primitive-joint-arrow-' . $expected[$name][$directionIndex]);
+            $arrow = $xpath->query('.//*[@data-tw-graph-path="'.$prefix.'.'.$endpoint.'.joint-arrow"]', $cell)->item(0);
+            expect($arrow->getAttribute('class'))->toContain('primitive-joint-arrow-'.$expected[$name][$directionIndex]);
             expect($lineEndpoints)->toContain([$property($arrow, 'anchor-x'), $property($arrow, 'anchor-y')]);
         }
     }
@@ -918,26 +924,27 @@ it('renders handmade line examples with matching lengths endpoints and direction
     expect($source)->toContain("\$lineSource->example('line-complete-example')");
     $html = view($view, ['dev' => false, 'coordinates' => false])->render();
     $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     $cells = $xpath->query('//*[@data-line-example]');
     expect($cells->length)->toBe(8);
     $property = static function (DOMElement $element, string $name): float {
-        preg_match('/--tw-graph-protocol-' . preg_quote($name, '/') . ':\s*(-?[\d.]+)rem/', $element->getAttribute('style'), $matches);
+        preg_match('/--tw-graph-protocol-'.preg_quote($name, '/').':\s*(-?[\d.]+)rem/', $element->getAttribute('style'), $matches);
         expect($matches)->toHaveCount(2);
+
         return (float) $matches[1];
     };
     $index = 0;
     foreach ([4, 8] as $length) {
         foreach (['bottom-top' => [0, 1, 'top'], 'top-bottom' => [0, -1, 'bottom'], 'left-right' => [1, 0, 'right'], 'right-left' => [-1, 0, 'left']] as $direction => [$dx, $dy, $arrowDirection]) {
-            $name = $direction . '-' . $length;
+            $name = $direction.'-'.$length;
             $cell = $cells->item($index++);
             expect($cell->getAttribute('data-line-example'))->toBe($name);
-            $prefix = 'literature.primitives.line.' . $name;
-            $line = $xpath->query('.//*[@data-tw-graph-path="' . $prefix . '"]', $cell)->item(0);
-            $arrow = $xpath->query('.//*[@data-tw-graph-path="' . $prefix . '.end.joint-arrow"]', $cell)->item(0);
-            expect($line->getAttribute('class'))->toContain('primitive-line-' . $direction);
-            expect($arrow->getAttribute('class'))->toContain('primitive-joint-arrow-' . $arrowDirection);
+            $prefix = 'literature.primitives.line.'.$name;
+            $line = $xpath->query('.//*[@data-tw-graph-path="'.$prefix.'"]', $cell)->item(0);
+            $arrow = $xpath->query('.//*[@data-tw-graph-path="'.$prefix.'.end.joint-arrow"]', $cell)->item(0);
+            expect($line->getAttribute('class'))->toContain('primitive-line-'.$direction);
+            expect($arrow->getAttribute('class'))->toContain('primitive-joint-arrow-'.$arrowDirection);
             expect($property($line, 'local-length'))->toBe((float) $length);
             expect($property($line, 'end-x') - $property($line, 'start-x'))->toBe((float) ($dx * $length));
             expect($property($line, 'end-y') - $property($line, 'start-y'))->toBe((float) ($dy * $length));
@@ -954,67 +961,67 @@ it('renders all four text primitive widths with the same content and optional di
     expect($source)->not->toContain('&lt;x-translation-workbench::ui.tw-graph.primitives.text');
     $html = view($view, ['dev' => false, 'coordinates' => false])->render();
     $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     $comparison = $dom->getElementById('idea-to-paper-primitives-text-preview');
     expect($comparison)->not->toBeNull();
     expect($xpath->query('.//*[@data-tw-graph-path and contains(@class, "tw-graph-protocol-primitive-text-label")]', $comparison)->length)->toBe(7);
     expect($xpath->query('//*[@data-text-example]')->length)->toBe(7);
     foreach (['default', 'half', 'default-one-line', 'default-four-lines', 'half-long', 'long', 'long-three-lines'] as $example) {
-        $canvas = $dom->getElementById('idea-to-paper-primitives-text-single-' . $example);
+        $canvas = $dom->getElementById('idea-to-paper-primitives-text-single-'.$example);
         expect($canvas)->not->toBeNull();
         $labels = $xpath->query('.//*[@data-tw-graph-path and contains(@class, "tw-graph-protocol-primitive-text-label")]', $canvas);
         expect($labels->length)->toBe(1);
-        expect($labels->item(0)->getAttribute('data-tw-graph-path'))->toBe('literature.primitives.text.single.' . $example);
+        expect($labels->item(0)->getAttribute('data-tw-graph-path'))->toBe('literature.primitives.text.single.'.$example);
     }
     foreach (['half' => 'w-24', 'default' => 'w-48', 'half-long' => 'w-72', 'long' => 'w-96'] as $name => $widthClass) {
-        $id = 'literature.primitives.text.' . $name;
-        $label = $xpath->query('//*[@data-tw-graph-path="' . $id . '"]')->item(0);
+        $id = 'literature.primitives.text.'.$name;
+        $label = $xpath->query('//*[@data-tw-graph-path="'.$id.'"]')->item(0);
         expect($label)->not->toBeNull();
         expect($label->getAttribute('style'))->toContain('--tw-graph-protocol-anchor-x: 0rem');
         expect($label->textContent)->toContain('Text label')->toContain('Two lines of information');
-        expect($xpath->query('.//*[contains(concat(" ", normalize-space(@class), " "), " ' . $widthClass . ' ")]', $label)->length)->toBe(1);
-        expect($xpath->query('.//*[@data-tw-graph-dev-box="' . $id . '.dev-box"]', $label)->length)->toBe(1);
+        expect($xpath->query('.//*[contains(concat(" ", normalize-space(@class), " "), " '.$widthClass.' ")]', $label)->length)->toBe(1);
+        expect($xpath->query('.//*[@data-tw-graph-dev-box="'.$id.'.dev-box"]', $label)->length)->toBe(1);
     }
     expect($html)->toContain('x-model="previewDev"')->toContain('x-model="previewBoxes"')->toContain('x-model="previewCoordinates"');
 });
 
 it('renders handmade marker and connector primitive examples', function (string $kind, int $count): void {
-    $view = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.primitives.primitives-' . $kind;
+    $view = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.primitives.primitives-'.$kind;
     $source = file_get_contents(View::getFinder()->find($view));
     expect($source)->not->toContain('@foreach')->not->toContain('@include');
     $html = view($view, ['dev' => false, 'coordinates' => false])->render();
     $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     expect($xpath->query('//*[@data-primitive-example]')->length)->toBe($count);
     $code = $xpath->query('//pre/code')->item(0)->textContent;
-    expect($code)->toStartWith('<x-translation-workbench::ui.tw-graph' . "\n    graph-id=")
-        ->toContain("\n    <x-translation-workbench::ui.tw-graph.primitives." . $kind)
+    expect($code)->toStartWith('<x-translation-workbench::ui.tw-graph'."\n    graph-id=")
+        ->toContain("\n    <x-translation-workbench::ui.tw-graph.primitives.".$kind)
         ->toContain("\n        id=");
     expect($html)->toContain('x-model="previewDev"')->toContain('x-model="previewBoxes"')->toContain('x-model="previewCoordinates"');
     if ($kind === 'node') {
         foreach (['small' => '0.5rem', 'medium' => '1.5rem', 'large' => '2rem'] as $name => $size) {
-            $node = $xpath->query('//*[@data-tw-graph-path="literature.primitives.node.' . $name . '"]')->item(0);
-            expect($node->getAttribute('style'))->toContain('--tw-graph-protocol-local-node-size: ' . $size);
+            $node = $xpath->query('//*[@data-tw-graph-path="literature.primitives.node.'.$name.'"]')->item(0);
+            expect($node->getAttribute('style'))->toContain('--tw-graph-protocol-local-node-size: '.$size);
         }
     } elseif ($kind === 'joint-arrow') {
         foreach (['right', 'left', 'top', 'bottom'] as $direction) {
             foreach (['default', 'large'] as $size) {
-                $arrow = $xpath->query('//*[@data-tw-graph-path="literature.primitives.joint-arrow.' . $direction . '-' . $size . '"]')->item(0);
-                expect($arrow->getAttribute('class'))->toContain('primitive-joint-arrow-' . $direction);
+                $arrow = $xpath->query('//*[@data-tw-graph-path="literature.primitives.joint-arrow.'.$direction.'-'.$size.'"]')->item(0);
+                expect($arrow->getAttribute('class'))->toContain('primitive-joint-arrow-'.$direction);
             }
-            $canvas = $dom->getElementById('idea-to-paper-primitives-joint-arrow-' . $direction . '-large');
+            $canvas = $dom->getElementById('idea-to-paper-primitives-joint-arrow-'.$direction.'-large');
             expect($canvas->getAttribute('style'))->toContain('--tw-graph-protocol-node-size: 1.75rem');
         }
     } else {
         foreach (['right', 'left', 'top', 'bottom'] as $placement) {
             foreach ([2 => '0.25rem', 4 => '0.75rem'] as $length => $gap) {
-                $prefix = 'literature.primitives.connector.' . $placement . '-' . $length;
-                $connector = $xpath->query('//*[@data-tw-graph-path="' . $prefix . '"]')->item(0);
-                expect($connector->getAttribute('class'))->toContain('primitive-connector-' . $placement);
-                expect($connector->getAttribute('style'))->toContain('--tw-graph-protocol-connector-length: ' . $length . 'rem')->toContain('--tw-graph-protocol-connector-anchor-gap: ' . $gap);
-                expect($xpath->query('//*[@data-tw-graph-path="' . $prefix . '.anchor"]')->length)->toBe(1);
+                $prefix = 'literature.primitives.connector.'.$placement.'-'.$length;
+                $connector = $xpath->query('//*[@data-tw-graph-path="'.$prefix.'"]')->item(0);
+                expect($connector->getAttribute('class'))->toContain('primitive-connector-'.$placement);
+                expect($connector->getAttribute('style'))->toContain('--tw-graph-protocol-connector-length: '.$length.'rem')->toContain('--tw-graph-protocol-connector-anchor-gap: '.$gap);
+                expect($xpath->query('//*[@data-tw-graph-path="'.$prefix.'.anchor"]')->length)->toBe(1);
             }
         }
     }
@@ -1031,7 +1038,7 @@ it('renders the handmade trunk path example through its segment chain', function
         ->toContain('data-tw-graph-dev-box="literature.paths.trunk.dev-box"')
         ->toContain('x-model="previewDev"')->toContain('x-model="previewBoxes"')->toContain('x-model="previewCoordinates"');
     $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     $code = $xpath->query('//pre/code')->item(0)->textContent;
     expect($code)->toContain("['x' => '0rem', 'y' => '5rem']")
@@ -1045,9 +1052,9 @@ it('renders the handmade trunk path example through its segment chain', function
     expect($xpath->query('//pre/code/*[not(self::span[@class="tw-graph-code-comment" or @class="tw-graph-code-component" or @class="tw-graph-code-source-comment" or @class="tw-graph-code-php"])]')->length)->toBe(0);
 
     foreach ([1 => '3rem', 2 => '4rem', 3 => '5rem'] as $index => $length) {
-        $line = $xpath->query('//*[@data-tw-graph-path="literature.paths.trunk.stem' . $index . '"]')->item(0);
+        $line = $xpath->query('//*[@data-tw-graph-path="literature.paths.trunk.stem'.$index.'"]')->item(0);
         expect($line)->not->toBeNull();
-        expect($line->getAttribute('style'))->toContain('--tw-graph-protocol-local-length: ' . $length);
+        expect($line->getAttribute('style'))->toContain('--tw-graph-protocol-local-length: '.$length);
     }
     expect($xpath->query('//*[@data-tw-graph-path="literature.paths.trunk.stem4"]')->length)->toBe(0);
     $downCode = $xpath->query('//pre/code')->item(1)->textContent;
@@ -1056,10 +1063,10 @@ it('renders the handmade trunk path example through its segment chain', function
     preg_match('/^ */', $downExample[1], $downIndent);
     expect($downCode)->toBe(preg_replace('/^'.preg_quote($downIndent[0], '/').'/m', '', rtrim($downExample[1])));
     foreach ([1 => '3rem', 2 => '4rem', 3 => '5rem'] as $index => $length) {
-        $line = $xpath->query('//*[@data-tw-graph-path="literature.paths.trunk-top-bottom.stem' . $index . '"]')->item(0);
+        $line = $xpath->query('//*[@data-tw-graph-path="literature.paths.trunk-top-bottom.stem'.$index.'"]')->item(0);
         expect($line)->not->toBeNull();
         expect($line->getAttribute('class'))->toContain('primitive-line-top-bottom');
-        expect($line->getAttribute('style'))->toContain('--tw-graph-protocol-local-length: ' . $length);
+        expect($line->getAttribute('style'))->toContain('--tw-graph-protocol-local-length: '.$length);
     }
 
 });
@@ -1067,48 +1074,48 @@ it('renders the handmade trunk path example through its segment chain', function
 it('renders relocated merge examples from their own source and retains the graph-only final', function (): void {
     $prefix = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.strang.merge.';
     foreach (['merge-default', 'merge-start', 'merge-mismatch', 'merge-extension', 'merge-aggregated'] as $name) {
-        $source = file_get_contents(View::getFinder()->find($prefix . $name));
+        $source = file_get_contents(View::getFinder()->find($prefix.$name));
         expect($source)->not->toContain('@foreach')->not->toContain('@include');
-        preg_match('/^[ \t]*\{\{-- ' . $name . '-example-1:start --\}\}\R(.*?)^[ \t]*\{\{-- ' . $name . '-example-1:end --\}\}/ms', $source, $match);
+        preg_match('/^[ \t]*\{\{-- '.$name.'-example-1:start --\}\}\R(.*?)^[ \t]*\{\{-- '.$name.'-example-1:end --\}\}/ms', $source, $match);
         $lines = explode("\n", rtrim($match[1]));
         $indent = min(array_map(fn ($line) => strlen($line) - strlen(ltrim($line)), array_filter($lines, fn ($line) => trim($line) !== '')));
         $expected = implode("\n", array_map(fn ($line) => substr($line, $indent), $lines));
-        $html = view($prefix . $name, ['dev' => true, 'coordinates' => false])->render();
+        $html = view($prefix.$name, ['dev' => true, 'coordinates' => false])->render();
         $dom = new DOMDocument;
-        @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new DOMXPath($dom);
         expect($xpath->query('//pre/code')->length)->toBe(1);
         expect($xpath->query('//pre/code')->item(0)->textContent)->toBe($expected);
         expect($html)->toContain('x-model="previewDev"')->toContain('x-model="previewBoxes"')->toContain('x-model="previewCoordinates"');
     }
-    $final = view($prefix . 'merge-final', ['ideaToPaperGraphId' => 'relocated-merge-final', 'dev' => false, 'coordinates' => false])->render();
+    $final = view($prefix.'merge-final', ['ideaToPaperGraphId' => 'relocated-merge-final', 'dev' => false, 'coordinates' => false])->render();
     expect($final)->toContain('id="relocated-merge-final"')->not->toContain('<pre')->not->toContain('previewDev');
 });
 
 it('keeps reorganized branch rekey and flow examples self contained with matching source code', function (string $section, array $names): void {
-    $prefix = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.' . $section . '.';
-    $navigation = file_get_contents(View::getFinder()->find($prefix . 'index'));
+    $prefix = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.'.$section.'.';
+    $navigation = file_get_contents(View::getFinder()->find($prefix.'index'));
     expect($navigation)->not->toContain('x-show')->not->toContain('x-on:click');
     foreach ($names as $name) {
-        $source = file_get_contents(View::getFinder()->find($prefix . $name));
+        $source = file_get_contents(View::getFinder()->find($prefix.$name));
         expect($source)->not->toContain('@foreach')->not->toContain('@include')->not->toContain('sectionContent');
-        preg_match('/^[ \t]*\{\{-- ' . $name . '-example-1:start --\}\}\R(.*?)^[ \t]*\{\{-- ' . $name . '-example-1:end --\}\}/ms', $source, $match);
+        preg_match('/^[ \t]*\{\{-- '.$name.'-example-1:start --\}\}\R(.*?)^[ \t]*\{\{-- '.$name.'-example-1:end --\}\}/ms', $source, $match);
         $lines = explode("\n", rtrim($match[1]));
         $indent = min(array_map(fn ($line) => strlen($line) - strlen(ltrim($line)), array_filter($lines, fn ($line) => trim($line) !== '')));
         $expected = implode("\n", array_map(fn ($line) => substr($line, $indent), $lines));
-        $html = view($prefix . $name, ['dev' => true, 'coordinates' => false])->render();
+        $html = view($prefix.$name, ['dev' => true, 'coordinates' => false])->render();
         $dom = new DOMDocument;
-        @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         $xpath = new DOMXPath($dom);
         expect($xpath->query('//pre/code')->length)->toBe(in_array($name, ['flow-if-else', 'flow-if-nested-1', 'flow-if-nested-2', 'flow-if-nested-3', 'flow-if-nested-test'], true) ? 2 : 1);
         expect($xpath->query('//pre/code')->item(0)->textContent)->toBe($expected);
         if (in_array($name, ['flow-if-else', 'flow-if-nested-1', 'flow-if-nested-2', 'flow-if-nested-3', 'flow-if-nested-test'], true)) {
-            preg_match('/^[ \t]*\{\{-- ' . $name . '-example-2:start --\}\}\R(.*?)^[ \t]*\{\{-- ' . $name . '-example-2:end --\}\}/ms', $source, $secondMatch);
+            preg_match('/^[ \t]*\{\{-- '.$name.'-example-2:start --\}\}\R(.*?)^[ \t]*\{\{-- '.$name.'-example-2:end --\}\}/ms', $source, $secondMatch);
             $secondLines = explode("\n", rtrim($secondMatch[1]));
             $secondIndent = min(array_map(fn ($line) => strlen($line) - strlen(ltrim($line)), array_filter($secondLines, fn ($line) => trim($line) !== '')));
             $secondExpected = implode("\n", array_map(fn ($line) => substr($line, $secondIndent), $secondLines));
             expect($xpath->query('//pre/code')->item(1)->textContent)->toBe($secondExpected);
-            expect($html)->toContain('id="idea-to-paper-step-08-' . $name . '-right"');
+            expect($html)->toContain('id="idea-to-paper-step-08-'.$name.'-right"');
         }
         expect($html)->toContain('x-model="previewDev"')->toContain('x-model="previewBoxes"')->toContain('x-model="previewCoordinates"');
         foreach ($xpath->query('//pre') as $pre) {
@@ -1124,10 +1131,10 @@ it('keeps reorganized branch rekey and flow examples self contained with matchin
 ]);
 
 it('preserves graph-only branch and rekey finals for the master', function (string $kind): void {
-    $html = view('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.strang.' . $kind . '.' . $kind . '-final', [
-        'ideaToPaperGraphId' => 'relocated-' . $kind . '-final', 'dev' => false, 'coordinates' => false,
+    $html = view('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.strang.'.$kind.'.'.$kind.'-final', [
+        'ideaToPaperGraphId' => 'relocated-'.$kind.'-final', 'dev' => false, 'coordinates' => false,
     ])->render();
-    expect($html)->toContain('id="relocated-' . $kind . '-final"')->not->toContain('<pre')->not->toContain('previewDev');
+    expect($html)->toContain('id="relocated-'.$kind.'-final"')->not->toContain('<pre')->not->toContain('previewDev');
 })->with(['branch', 'rekey']);
 
 it('renders both ternary previews as graphs rather than literal component source', function (): void {
@@ -1135,14 +1142,14 @@ it('renders both ternary previews as graphs rather than literal component source
         'dev' => true, 'coordinates' => false,
     ])->render();
     $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     foreach (['', '-right'] as $suffix) {
-        $preview = $xpath->query('//*[@id="idea-to-paper-step-08-flow-if-ternary' . $suffix . '"]')->item(0);
+        $preview = $xpath->query('//*[@id="idea-to-paper-step-08-flow-if-ternary'.$suffix.'"]')->item(0);
         expect($preview)->not->toBeNull();
-        $prefix = 'literature.flow.1.ternary-process' . $suffix . '.decision-1';
+        $prefix = 'literature.flow.1.ternary-process'.$suffix.'.decision-1';
         foreach (['.question.label', '.true.bridge1.label.center.1', '.false.bridge1.label.center.1'] as $label) {
-            expect($xpath->query('.//*[@data-tw-graph-path="' . $prefix . $label . '"]', $preview)->length)->toBe(1);
+            expect($xpath->query('.//*[@data-tw-graph-path="'.$prefix.$label.'"]', $preview)->length)->toBe(1);
         }
         expect($preview->textContent)->toContain("'Unknown'", '$name')
             ->not->toContain('badgeColor', ':if-end', '=>');
@@ -1159,12 +1166,12 @@ it('connects both independently authored nested examples to their own outer retu
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
     foreach (['' => -1, '-right' => 1] as $suffix => $sign) {
-        $graph = 'idea-to-paper-step-08-flow-if-nested-1' . $suffix;
-        $prefix = 'literature.flow.1.if-nested-1' . $suffix;
-        $get = fn (string $id) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get($graph, $prefix . '.' . $id);
+        $graph = 'idea-to-paper-step-08-flow-if-nested-1'.$suffix;
+        $prefix = 'literature.flow.1.if-nested-1'.$suffix;
+        $get = fn (string $id) => AnchorRegistry::get($graph, $prefix.'.'.$id);
         foreach (['x', 'y'] as $axis) {
             expect($number($get('inner.anchorNode-start')[$axis]))->toBe($number($get('outer.if.true.anchorNode-end')[$axis]));
             expect($number($get('inner-return.stem.anchorNode-end')[$axis]))->toBe($number($get('outer.if.true.anchorNode-return')[$axis]));
@@ -1173,7 +1180,7 @@ it('connects both independently authored nested examples to their own outer retu
         expect(($number($get('inner.anchorNode-end')['x']) - $number($get('inner-return.anchorNode-end')['x'])) * $sign)->toBeGreaterThan(0.0);
         expect($number($get('outer.if.true.anchorNode-return')['y']) - $number($get('inner-return.anchorNode-end')['y']))->toBeGreaterThanOrEqual(0.0);
         expect($get('outer.anchorNode-end')['returnColor'])->toBe($get('inner.anchorNode-end')['returnColor']);
-        expect($xpath->query('//*[@data-tw-graph-path="' . $prefix . '.outer.if.true.stem"]')->length)->toBe(0);
+        expect($xpath->query('//*[@data-tw-graph-path="'.$prefix.'.outer.if.true.stem"]')->length)->toBe(0);
     }
 });
 
@@ -1186,12 +1193,12 @@ it('connects both saved ELSEIF nested examples to their own outer return rails',
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
     foreach (['' => -1, '-right' => 1] as $suffix => $sign) {
-        $graph = 'idea-to-paper-step-08-flow-if-nested-2' . $suffix;
-        $prefix = 'literature.flow.1.if-nested-2' . $suffix;
-        $get = fn (string $id) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get($graph, $prefix . '.' . $id);
+        $graph = 'idea-to-paper-step-08-flow-if-nested-2'.$suffix;
+        $prefix = 'literature.flow.1.if-nested-2'.$suffix;
+        $get = fn (string $id) => AnchorRegistry::get($graph, $prefix.'.'.$id);
         foreach (['x', 'y'] as $axis) {
             expect($number($get('inner.anchorNode-start')[$axis]))->toBe($number($get('outer.elseif.sources.true.anchorNode-end')[$axis]));
             expect($number($get('inner-return.stem.anchorNode-end')[$axis]))->toBe($number($get('outer.elseif.sources.true.anchorNode-return')[$axis]));
@@ -1202,11 +1209,11 @@ it('connects both saved ELSEIF nested examples to their own outer return rails',
         expect($get('outer.anchorNode-end')['returnColor'])->toBe($get('inner.anchorNode-end')['returnColor']);
         $owner = $suffix === '' ? '.outer.elseif.sources.true.bridge1.bridge-out' : '.outer.elseif.automatic.true.stem';
         $target = $suffix === '' ? '.outer.elseif.automatic.true.stem' : '.outer.elseif.sources.true.bridge1.bridge-out';
-        $jump = $xpath->query('//*[@data-tw-graph-path="' . $prefix . $owner . '"]')->item(0);
+        $jump = $xpath->query('//*[@data-tw-graph-path="'.$prefix.$owner.'"]')->item(0);
         $config = json_decode($jump->getAttribute('data-tw-graph-line-jumps'), true, flags: JSON_THROW_ON_ERROR);
-        expect($config[0]['over'])->toBe($prefix . $target);
+        expect($config[0]['over'])->toBe($prefix.$target);
         expect($config[0]['side'])->toBe($suffix === '' ? 'top' : 'right');
-        expect($xpath->query('//*[@data-tw-graph-path="' . $prefix . '.outer.elseif.sources.true.stem"]')->length)->toBe(0);
+        expect($xpath->query('//*[@data-tw-graph-path="'.$prefix.'.outer.elseif.sources.true.stem"]')->length)->toBe(0);
     }
 });
 
@@ -1248,7 +1255,7 @@ it('shows the actual authored Canvas preview source in every code box', function
     $view = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.canvas.'.$name;
     $source = file_get_contents(View::getFinder()->find($view));
     preg_match_all("/\\\$canvasSource->example\\('([^']+)'\\)/", $source, $markers);
-    $examples = \Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource::fromView($view);
+    $examples = ExampleSource::fromView($view);
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.view($view)->render());
     $boxes = (new DOMXPath($dom))->query('//pre/code');

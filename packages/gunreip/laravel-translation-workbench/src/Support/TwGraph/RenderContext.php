@@ -40,7 +40,7 @@ final class RenderContext
         $geometry = (array) data_get($protocol, 'geometry', []);
         $resolvedDirection = (string) data_get($geometry, 'direction', 'bottom-top');
         $resolvedColor = (string) ($color ?: data_get($geometry, 'color', 'zinc'));
-        $resolvedGraphId = filled($graphId) ? (string) $graphId : 'tw-graph-' . Str::uuid()->toString();
+        $resolvedGraphId = filled($graphId) ? (string) $graphId : 'tw-graph-'.Str::uuid()->toString();
         $segments = self::collectSegments($protocol);
         $canvasWidth = self::canvasWidth($segments);
         $canvasHeight = self::canvasHeight($segments);
@@ -110,7 +110,7 @@ final class RenderContext
         $minX = self::coordinate($segments, 'x', 'min');
         $maxX = self::coordinate($segments, 'x', 'max');
 
-        return max(40, abs($minX) + abs($maxX) + 12) . 'rem';
+        return max(40, abs($minX) + abs($maxX) + 12).'rem';
     }
 
     /**
@@ -121,7 +121,7 @@ final class RenderContext
         $minY = self::coordinate($segments, 'y', 'min');
         $maxY = self::coordinate($segments, 'y', 'max');
 
-        return max(18, abs($minY) + $maxY + 6) . 'rem';
+        return max(18, abs($minY) + $maxY + 6).'rem';
     }
 
     /**

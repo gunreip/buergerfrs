@@ -162,7 +162,7 @@ class ProfileTranslationWorkbenchFindings extends Command
         $this->table(
             ['Case', 'Rows', 'Page', 'Queries', 'Query ms', 'Elapsed ms', 'Slowest ms'],
             collect($results)
-                ->map(static fn(array $row): array => [
+                ->map(static fn (array $row): array => [
                     $row['case'],
                     $row['total_rows'],
                     $row['page_rows'],

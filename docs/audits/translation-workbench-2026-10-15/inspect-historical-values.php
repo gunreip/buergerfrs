@@ -1,11 +1,14 @@
 <?php
 
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
 // Read-only evidence gathering. No scan, provider invocation, migration or publication.
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-$pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
+$app->make(Kernel::class)->bootstrap();
+$pdo = DB::connection()->getPdo();
 if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
     throw new RuntimeException('This audit requires PostgreSQL READ ONLY transactions.');
 }
@@ -14,6 +17,7 @@ try {
     $query = function (string $sql, array $args = []) use ($pdo): array {
         $statement = $pdo->prepare($sql);
         $statement->execute($args);
+
         return $statement->fetchAll(PDO::FETCH_ASSOC);
     };
     $entries = $query('SELECT * FROM translation_workbench_entries ORDER BY id');
@@ -39,6 +43,7 @@ try {
                 // Text matches are search hints, never identity evidence.
                 'same_text_english_values' => $query("SELECT id, translation_key, locale, value, status FROM translation_workbench_lang_values WHERE locale='en' AND value=? ORDER BY id", [$value['native_label']]),
             ];
+
             continue;
         }
         $decoded = json_decode($value['native_label'] ?? '', true);

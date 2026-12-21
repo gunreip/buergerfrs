@@ -11,10 +11,16 @@
 
 namespace Gunreip\TranslationWorkbench\Console;
 
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
@@ -56,28 +62,28 @@ class ExportTranslationWorkbenchLangFiles extends Command
                 ? 'Translation Workbench lang file export finished.'
                 : 'Translation Workbench lang file export dry-run finished.');
         }
-        $this->line('Locales: ' . implode(', ', $summary['locales'] ?: ['-']));
-        $this->line('Namespaces: ' . implode(', ', $summary['namespaces'] ?: ['-']));
-        $this->line('Mode: ' . ($summary['dynamic_options'] ? 'dynamic options' : 'scalar values'));
-        $this->line('Keys: ' . implode(', ', $summary['keys'] ?: ['all']));
-        $this->line('Files: ' . number_format((int) $summary['files']));
-        $this->line('Exportable values: ' . number_format((int) $summary['values_exportable']));
-        $this->line('New values: ' . number_format((int) $summary['values_new']));
-        $this->line('Changed values: ' . number_format((int) $summary['values_changed']));
-        $this->line('Unchanged values: ' . number_format((int) $summary['values_unchanged']));
-        $this->line('Pruned values: ' . number_format((int) $summary['values_pruned']));
-        $this->line('Conflicts: ' . number_format((int) $summary['values_conflicted']));
-        $this->line('Active scope locales: ' . implode(', ', $summary['active_scope']['locales'] ?: ['-']));
-        $this->line('Active scope exportable values: ' . number_format((int) $summary['active_scope']['values_exportable']));
-        $this->line('Active scope source values: ' . number_format((int) $summary['active_scope']['source_values']));
-        $this->line('Active scope target main values: ' . number_format((int) $summary['active_scope']['target_main_values']));
-        $this->line('Active scope target main missing: ' . number_format((int) $summary['active_scope']['target_main_missing']));
-        $this->line('Active scope target main extras: ' . number_format((int) $summary['active_scope']['target_main_extra']));
-        $this->line('Active scope source/target balanced: ' . ($summary['active_scope']['target_main_balanced'] ? 'yes' : 'no'));
-        $this->line('Active scope target sub values: ' . number_format((int) $summary['active_scope']['target_sub_values']));
-        $this->line('Files written: ' . number_format((int) $summary['files_written']));
-        $this->line('Timeline events created: ' . number_format((int) $summary['timeline_events_created']));
-        $this->line('JSON report: ' . $reportPath);
+        $this->line('Locales: '.implode(', ', $summary['locales'] ?: ['-']));
+        $this->line('Namespaces: '.implode(', ', $summary['namespaces'] ?: ['-']));
+        $this->line('Mode: '.($summary['dynamic_options'] ? 'dynamic options' : 'scalar values'));
+        $this->line('Keys: '.implode(', ', $summary['keys'] ?: ['all']));
+        $this->line('Files: '.number_format((int) $summary['files']));
+        $this->line('Exportable values: '.number_format((int) $summary['values_exportable']));
+        $this->line('New values: '.number_format((int) $summary['values_new']));
+        $this->line('Changed values: '.number_format((int) $summary['values_changed']));
+        $this->line('Unchanged values: '.number_format((int) $summary['values_unchanged']));
+        $this->line('Pruned values: '.number_format((int) $summary['values_pruned']));
+        $this->line('Conflicts: '.number_format((int) $summary['values_conflicted']));
+        $this->line('Active scope locales: '.implode(', ', $summary['active_scope']['locales'] ?: ['-']));
+        $this->line('Active scope exportable values: '.number_format((int) $summary['active_scope']['values_exportable']));
+        $this->line('Active scope source values: '.number_format((int) $summary['active_scope']['source_values']));
+        $this->line('Active scope target main values: '.number_format((int) $summary['active_scope']['target_main_values']));
+        $this->line('Active scope target main missing: '.number_format((int) $summary['active_scope']['target_main_missing']));
+        $this->line('Active scope target main extras: '.number_format((int) $summary['active_scope']['target_main_extra']));
+        $this->line('Active scope source/target balanced: '.($summary['active_scope']['target_main_balanced'] ? 'yes' : 'no'));
+        $this->line('Active scope target sub values: '.number_format((int) $summary['active_scope']['target_sub_values']));
+        $this->line('Files written: '.number_format((int) $summary['files_written']));
+        $this->line('Timeline events created: '.number_format((int) $summary['timeline_events_created']));
+        $this->line('JSON report: '.$reportPath);
 
         if (! $hasConflicts && ! $write && ! (bool) $this->option('suppress-dry-run-warning')) {
             $this->warn('Dry run only: no lang files were written. Publication requires a guarded preview with --actor, --finding, one --key and explicit --locale; then --write with its --fingerprint.');
@@ -99,7 +105,7 @@ class ExportTranslationWorkbenchLangFiles extends Command
 
     private function guardedPublication(): int
     {
-        $guard = \Illuminate\Support\Facades\Auth::guard();
+        $guard = Auth::guard();
         $previous = $guard->user();
         try {
             $actor = (string) $this->option('actor');
@@ -111,8 +117,8 @@ class ExportTranslationWorkbenchLangFiles extends Command
                 throw new \InvalidArgumentException('Publication actor does not exist.');
             }
             $guard->setUser($user);
-            app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess::class)->authorize();
-            $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+            app(TranslationWorkbenchEditorAccess::class)->authorize();
+            $runner = app(TranslationWorkbenchPublicationRunner::class);
             if ($this->option('resume') !== null) {
                 if ($this->option('write') || $this->option('finding') !== null || $this->option('fingerprint') !== null ||
                     $this->option('key') || $this->option('locale') || $this->option('namespace') || $this->option('dynamic-options')) {
@@ -131,7 +137,7 @@ class ExportTranslationWorkbenchLangFiles extends Command
                 ! ctype_digit($finding) || (int) $finding < 1 || $this->option('namespace')) {
                 throw new \InvalidArgumentException('Guarded publication requires one --key, --finding and explicit --locale; --namespace is not supported.');
             }
-            $key = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey::where('translation_key', $keys[0])->sole();
+            $key = TranslationWorkbenchKey::where('translation_key', $keys[0])->sole();
             $kind = $this->option('dynamic-options') ? 'option' : 'scalar';
             if ($this->option('write')) {
                 $fingerprint = (string) $this->option('fingerprint');
@@ -144,7 +150,7 @@ class ExportTranslationWorkbenchLangFiles extends Command
                 if ($this->option('fingerprint') !== null) {
                     throw new \InvalidArgumentException('--fingerprint is only used with --write.');
                 }
-                $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)
+                $report = app(TranslationWorkbenchPublicationPreview::class)
                     ->preview($kind, (int) $key->id, (int) $finding, $locales);
                 $path = $this->writeReport($report);
                 $this->line('Preview fingerprint: '.$report['fingerprint']);
@@ -157,7 +163,7 @@ class ExportTranslationWorkbenchLangFiles extends Command
             }
 
             return self::SUCCESS;
-        } catch (\Illuminate\Auth\Access\AuthorizationException $exception) {
+        } catch (AuthorizationException $exception) {
             $this->components->error('The publication actor requires Admin or Super-Admin permission.');
 
             return self::FAILURE;
@@ -175,7 +181,7 @@ class ExportTranslationWorkbenchLangFiles extends Command
      */
     private function writeReport(array $summary): string
     {
-        $path = storage_path('translation-workbench/' . Str::of((string) $this->getName())->replace(':', '-') . '.json');
+        $path = storage_path('translation-workbench/'.Str::of((string) $this->getName())->replace(':', '-').'.json');
         $directory = dirname($path);
 
         File::ensureDirectoryExists($directory);

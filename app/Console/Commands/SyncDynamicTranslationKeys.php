@@ -11,6 +11,7 @@ namespace App\Console\Commands;
 use App\Models\TranslationKey;
 use App\Models\TranslationUsage;
 use App\Support\ActivityLog\ConsoleActivityContext;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use SplFileInfo;
 use SplFileObject;
-use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Throwable;
 
 #[Signature('translations:sync-dynamic-keys
@@ -49,7 +49,7 @@ class SyncDynamicTranslationKeys extends Command
         }
 
         $items = $items
-            ->sortBy(fn(array $item): array => [$item['file'], $item['line'], $item['kind'], $item['raw']])
+            ->sortBy(fn (array $item): array => [$item['file'], $item['line'], $item['kind'], $item['raw']])
             ->values();
 
         $syncSummary = $dryRun
@@ -86,7 +86,7 @@ class SyncDynamicTranslationKeys extends Command
             ],
         );
 
-        $this->line('Audit directory: ' . $this->relativePath($outputDirectory));
+        $this->line('Audit directory: '.$this->relativePath($outputDirectory));
 
         if ($dryRun) {
             $this->warn('Dry run only: no database rows were written.');
@@ -109,7 +109,7 @@ class SyncDynamicTranslationKeys extends Command
         }
 
         return collect(explode(',', $pathsOption))
-            ->map(static fn(string $path): string => trim($path))
+            ->map(static fn (string $path): string => trim($path))
             ->filter()
             ->unique()
             ->values()
@@ -170,7 +170,7 @@ class SyncDynamicTranslationKeys extends Command
                 'kind' => 'dynamic_label',
                 'function' => 'dynamic_label',
                 'scope' => $scope,
-                'suggested_key' => $scope !== null ? 'dynamic.' . $scope . '.*' : null,
+                'suggested_key' => $scope !== null ? 'dynamic.'.$scope.'.*' : null,
                 'value' => $raw,
                 'raw' => $raw,
                 'file' => $relativePath,
@@ -373,22 +373,22 @@ class SyncDynamicTranslationKeys extends Command
         File::ensureDirectoryExists($outputDirectory);
 
         File::put(
-            $outputDirectory . '/summary.json',
-            json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL,
+            $outputDirectory.'/summary.json',
+            json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL,
         );
 
         File::put(
-            $outputDirectory . '/items.json',
-            json_encode($items->values()->all(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL,
+            $outputDirectory.'/items.json',
+            json_encode($items->values()->all(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL,
         );
 
         File::put(
-            $outputDirectory . '/items.preview.json',
-            json_encode($items->take(self::PREVIEW_LIMIT)->values()->all(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL,
+            $outputDirectory.'/items.preview.json',
+            json_encode($items->take(self::PREVIEW_LIMIT)->values()->all(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL,
         );
 
-        File::put($outputDirectory . '/items.md', $this->renderMarkdownItems($summary, $items));
-        File::put($outputDirectory . '/items.preview.md', $this->renderMarkdownItems($summary, $items->take(self::PREVIEW_LIMIT)));
+        File::put($outputDirectory.'/items.md', $this->renderMarkdownItems($summary, $items));
+        File::put($outputDirectory.'/items.preview.md', $this->renderMarkdownItems($summary, $items->take(self::PREVIEW_LIMIT)));
     }
 
     /**
@@ -400,10 +400,10 @@ class SyncDynamicTranslationKeys extends Command
         $lines = [
             '# Dynamic Translation Audit',
             '',
-            '- Generated at: ' . ($summary['generated_at'] ?? ''),
-            '- Dry run: ' . (($summary['dry_run'] ?? false) ? 'yes' : 'no'),
-            '- Files scanned: ' . ($summary['files_scanned'] ?? 0),
-            '- Items: ' . ($summary['items'] ?? 0),
+            '- Generated at: '.($summary['generated_at'] ?? ''),
+            '- Dry run: '.(($summary['dry_run'] ?? false) ? 'yes' : 'no'),
+            '- Files scanned: '.($summary['files_scanned'] ?? 0),
+            '- Items: '.($summary['items'] ?? 0),
             '',
             '| Kind | Scope | Function | File | Line | Suggested key | Raw |',
             '| --- | --- | --- | --- | ---: | --- | --- |',
@@ -421,7 +421,7 @@ class SyncDynamicTranslationKeys extends Command
             ]);
         }
 
-        return implode(PHP_EOL, $lines) . PHP_EOL;
+        return implode(PHP_EOL, $lines).PHP_EOL;
     }
 
     private function markdownCell(string $value): string
@@ -429,7 +429,7 @@ class SyncDynamicTranslationKeys extends Command
         $value = str_replace(["\r", "\n"], ' ', trim($value));
         $value = str_replace('|', '\\|', $value);
 
-        return $value !== '' ? '`' . $value . '`' : '';
+        return $value !== '' ? '`'.$value.'`' : '';
     }
 
     private function extractCallSnippet(string $contents, int $offset): string
@@ -561,7 +561,7 @@ class SyncDynamicTranslationKeys extends Command
         $namespace = $this->namespaceFromPath($relativePath);
         $context = $this->dynamicContextFromArgument($argument, $contents, $offset);
 
-        return 'dynamic.' . $namespace . '.' . $context;
+        return 'dynamic.'.$namespace.'.'.$context;
     }
 
     private function dynamicContextFromArgument(string $argument, string $contents, int $offset): string
@@ -579,11 +579,11 @@ class SyncDynamicTranslationKeys extends Command
         if (preg_match('/\\$([A-Za-z_][A-Za-z0-9_]*)Options/u', $argument, $match) === 1) {
             $base = (string) $match[1];
 
-            return $this->slugSegment($base . '_options');
+            return $this->slugSegment($base.'_options');
         }
 
         if (preg_match('/\\$([A-Za-z_][A-Za-z0-9_]*)->([A-Za-z_][A-Za-z0-9_]*)/u', $argument, $match) === 1) {
-            return $this->slugSegment((string) $match[1] . '_' . (string) $match[2]);
+            return $this->slugSegment((string) $match[1].'_'.(string) $match[2]);
         }
 
         if (preg_match('/\\$([A-Za-z_][A-Za-z0-9_]*)/u', $argument, $match) === 1) {
@@ -726,12 +726,12 @@ class SyncDynamicTranslationKeys extends Command
                 ]))
                 ->log('Dynamic translation key sync completed');
         } catch (Throwable $exception) {
-            $this->warn('Activity log write failed for command run summary: ' . $exception->getMessage());
+            $this->warn('Activity log write failed for command run summary: '.$exception->getMessage());
         }
     }
 
     private function relativePath(string $path): string
     {
-        return str_replace(base_path() . DIRECTORY_SEPARATOR, '', $path);
+        return str_replace(base_path().DIRECTORY_SEPARATOR, '', $path);
     }
 }

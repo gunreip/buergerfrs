@@ -10,6 +10,7 @@
 
 namespace Gunreip\TranslationWorkbench\Console;
 
+use Carbon\CarbonInterface;
 use Gunreip\TranslationWorkbench\Console\Concerns\WritesTranslationWorkbenchReports;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
@@ -18,7 +19,6 @@ use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchReview;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchTimelineEvent;
 use Gunreip\TranslationWorkbench\Scanner\DiscoveredTranslation;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
-use Carbon\CarbonInterface;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -60,18 +60,18 @@ class DetectSuspiciousKeyedAdditions extends Command
         $since = $cutoff['since_at'];
         $keyedItems = $scanner
             ->scan($paths)
-            ->filter(static fn(DiscoveredTranslation $item): bool => $item->kind === 'key' && filled($item->translationKey))
+            ->filter(static fn (DiscoveredTranslation $item): bool => $item->kind === 'key' && filled($item->translationKey))
             ->values();
 
         $rows = $keyedItems
-            ->map(fn(DiscoveredTranslation $item): ?array => $this->suspiciousRow($item, $since, $all))
+            ->map(fn (DiscoveredTranslation $item): ?array => $this->suspiciousRow($item, $since, $all))
             ->filter()
-            ->filter(static fn(array $row): bool => empty($row['review_decision'])
+            ->filter(static fn (array $row): bool => empty($row['review_decision'])
                 || (string) ($row['review_decision'] ?? '') === 'needs_literal_restore')
             ->values();
 
-        $openRows = $rows->filter(static fn(array $row): bool => empty($row['review_decision']));
-        $reviewedRows = $rows->filter(static fn(array $row): bool => ! empty($row['review_decision']));
+        $openRows = $rows->filter(static fn (array $row): bool => empty($row['review_decision']));
+        $reviewedRows = $rows->filter(static fn (array $row): bool => ! empty($row['review_decision']));
         $summary = [
             'keyed_findings_scanned' => $keyedItems->count(),
             'report_rows' => $rows->count(),
@@ -88,9 +88,9 @@ class DetectSuspiciousKeyedAdditions extends Command
         ];
 
         $this->components->info('Translation Workbench suspicious keyed addition detection finished.');
-        $this->line('Keyed findings scanned: ' . number_format($summary['keyed_findings_scanned']));
-        $this->line('Open suspicious keyed additions: ' . number_format($summary['suspicious']));
-        $this->line('Reviewed suspicious keyed additions: ' . number_format($summary['reviewed']));
+        $this->line('Keyed findings scanned: '.number_format($summary['keyed_findings_scanned']));
+        $this->line('Open suspicious keyed additions: '.number_format($summary['suspicious']));
+        $this->line('Reviewed suspicious keyed additions: '.number_format($summary['reviewed']));
 
         if ($openRows->isNotEmpty()) {
             $this->warn('Review suspicious keyed additions before committing code changes.');
@@ -113,7 +113,7 @@ class DetectSuspiciousKeyedAdditions extends Command
             'translation_workbench_lang_values',
             'translation_workbench_reviews',
             'translation_workbench_timeline_events',
-        ])->every(static fn(string $table): bool => Schema::hasTable($table));
+        ])->every(static fn (string $table): bool => Schema::hasTable($table));
     }
 
     /**
@@ -128,7 +128,7 @@ class DetectSuspiciousKeyedAdditions extends Command
         }
 
         return collect(explode(',', $paths))
-            ->map(static fn(string $path): string => trim($path))
+            ->map(static fn (string $path): string => trim($path))
             ->filter()
             ->values()
             ->all();
@@ -163,8 +163,8 @@ class DetectSuspiciousKeyedAdditions extends Command
             $previousDetectorReportGeneratedAt,
             $pipelineReportGeneratedAt,
         ])
-            ->filter(static fn(mixed $value): bool => $value instanceof CarbonInterface)
-            ->sortBy(static fn(CarbonInterface $value): int => $value->getTimestamp())
+            ->filter(static fn (mixed $value): bool => $value instanceof CarbonInterface)
+            ->sortBy(static fn (CarbonInterface $value): int => $value->getTimestamp())
             ->first();
 
         return [
@@ -178,7 +178,7 @@ class DetectSuspiciousKeyedAdditions extends Command
     private function reportGeneratedAt(string $commandName): ?CarbonInterface
     {
         $path = storage_path(
-            'translation-workbench' . DIRECTORY_SEPARATOR . Str::of($commandName)
+            'translation-workbench'.DIRECTORY_SEPARATOR.Str::of($commandName)
                 ->replace(':', '-')
                 ->replace('\\', '-')
                 ->replace('/', '-')
@@ -504,7 +504,7 @@ class DetectSuspiciousKeyedAdditions extends Command
     private function writeReport(Collection $rows, array $summary): void
     {
         $directory = storage_path('translation-workbench');
-        $path = $directory . DIRECTORY_SEPARATOR . Str::of((string) $this->getName())->replace(':', '-')->append('.json');
+        $path = $directory.DIRECTORY_SEPARATOR.Str::of((string) $this->getName())->replace(':', '-')->append('.json');
 
         File::ensureDirectoryExists($directory);
         @chmod($directory, 0777);
@@ -526,9 +526,9 @@ class DetectSuspiciousKeyedAdditions extends Command
             $payload['raw_data'] = $this->translationWorkbenchReportRawData();
         }
 
-        File::put($path, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL);
+        File::put($path, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL);
         @chmod($path, 0666);
 
-        $this->line('JSON report: ' . $path);
+        $this->line('JSON report: '.$path);
     }
 }

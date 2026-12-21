@@ -60,6 +60,7 @@ class TranslationWorkbenchOccurrenceMatcher
                     $reserved[$finding->id] = true;
                 }
                 $rows[] = $this->row('ambiguous', $item, $possible->all());
+
                 continue;
             }
             // Match remaining occurrences only after unchanged active positions are claimed.
@@ -91,6 +92,7 @@ class TranslationWorkbenchOccurrenceMatcher
                 ];
             }
         }
+
         return $rows;
     }
 

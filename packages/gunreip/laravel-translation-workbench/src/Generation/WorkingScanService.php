@@ -16,6 +16,7 @@ class WorkingScanService
     {
         $db = $this->database->connection();
         $identity = $this->database->verify($db);
+
         return ['database' => $db->query('SELECT current_database()')->fetchColumn(), 'schema' => $identity['schema'],
             'generation' => $identity['generation'], 'schema_version' => $identity['version'],
             'paths' => array_values((array) config('translation-workbench.paths', [])), 'root' => base_path()];
@@ -38,13 +39,23 @@ class WorkingScanService
 
     private function save(array $expectedTarget, int $actor, ?callable $progress, ?string $fingerprint, ?string $scanId = null): array
     {
-        if ($actor < 1) throw new RuntimeException('A user ID is required to save a scan.');
+        if ($actor < 1) {
+            throw new RuntimeException('A user ID is required to save a scan.');
+        }
+
         return $this->locked(function ($db, $target) use ($expectedTarget, $actor, $progress, $fingerprint, $scanId) {
-            if ($target !== $expectedTarget) throw new RuntimeException('The scan target or configuration changed. Start a new preview.');
-            if ($target['schema_version'] < 3) throw new RuntimeException('Upgrade the workbench schema before saving a scan: php artisan translation-workbench:upgrade-scan-schema --apply');
+            if ($target !== $expectedTarget) {
+                throw new RuntimeException('The scan target or configuration changed. Start a new preview.');
+            }
+            if ($target['schema_version'] < 3) {
+                throw new RuntimeException('Upgrade the workbench schema before saving a scan: php artisan translation-workbench:upgrade-scan-schema --apply');
+            }
             $fresh = $this->prepare($db, $target, $progress);
-            if ($fingerprint !== null && !hash_equals($fingerprint, $fresh['fingerprint'])) return ['state' => 'changed', 'preview' => $fresh];
+            if ($fingerprint !== null && ! hash_equals($fingerprint, $fresh['fingerprint'])) {
+                return ['state' => 'changed', 'preview' => $fresh];
+            }
             $result = (new CompleteRescanWriter($db, $this->scanner, $progress))->apply($scanId ?? (string) Str::uuid(), $fresh['request'], actor: $actor);
+
             return ['state' => 'complete', 'result' => $result, 'counts' => $fresh['counts']];
         });
     }
@@ -56,12 +67,15 @@ class WorkingScanService
             'suggested_keys_initialized' => count($request['plan']['suggestion_initializations'])];
         foreach ($request['plan']['files'] as $file) {
             if (in_array($file['state'], ['review', 'ready', 'missing_confirmed', 'relocation_review'], true)) {
-                foreach (['confirmed', 'created', 'moved', 'removed'] as $key) $counts[$key] += count($file[$key] ?? []);
+                foreach (['confirmed', 'created', 'moved', 'removed'] as $key) {
+                    $counts[$key] += count($file[$key] ?? []);
+                }
             }
             $counts['review_files'] += (int) in_array($file['state'], ['review', 'relocation_review'], true);
             $counts['outside_scope_files'] += (int) ($file['state'] === 'outside_scope');
         }
         $counts['usage_decisions'] = count($request['plan']['usage_decisions']);
+
         return ['target' => $target, 'counts' => $counts, 'request' => $request,
             'fingerprint' => hash('sha256', json_encode([$target, $request], JSON_THROW_ON_ERROR))];
     }
@@ -73,8 +87,14 @@ class WorkingScanService
         $name = 'workbench-regular-scan:'.$target['generation'];
         $lock = $db->prepare('SELECT pg_try_advisory_lock(hashtextextended(?,0))');
         $lock->execute([$name]);
-        if (!$lock->fetchColumn()) throw new RuntimeException('Another scan is running for this data set. Wait until it finishes.');
-        try { return $action($db, $target); }
-        finally { $unlock = $db->prepare('SELECT pg_advisory_unlock(hashtextextended(?,0))'); $unlock->execute([$name]); }
+        if (! $lock->fetchColumn()) {
+            throw new RuntimeException('Another scan is running for this data set. Wait until it finishes.');
+        }
+        try {
+            return $action($db, $target);
+        } finally {
+            $unlock = $db->prepare('SELECT pg_advisory_unlock(hashtextextended(?,0))');
+            $unlock->execute([$name]);
+        }
     }
 }

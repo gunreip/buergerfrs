@@ -14,7 +14,7 @@ final class SplitGeometry
         $y = $number($start['y'] ?? '');
         $radius = $number($arcRadius);
         $minimum = $number($minStemLength);
-        if (count($outputs) !== 2 || !in_array($direction, ['left-right', 'right-left'], true)
+        if (count($outputs) !== 2 || ! in_array($direction, ['left-right', 'right-left'], true)
             || in_array(null, [$x, $y, $radius, $minimum], true) || $radius <= 0 || $minimum < 0) {
             throw new InvalidArgumentException('parts.split requires two outputs, horizontal direction, rem coordinates, a positive radius and nonnegative minStemLength.');
         }
@@ -42,6 +42,7 @@ final class SplitGeometry
         foreach ($lanes as &$lane) {
             $lane['anchor'] = ['x' => ($x + ($direction === 'left-right' ? 1 : -1) * 2 * $radius).'rem', 'y' => ($y + $lane['offset']).'rem'];
         }
+
         return ['radius' => $radius.'rem', 'lanes' => array_values($lanes)];
     }
 }

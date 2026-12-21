@@ -86,7 +86,7 @@ it('declares bounds for every visible drawing primitive in existing examples', f
 });
 
 it('renders graph bounding boxes independently of coordinate guides', function (): void {
-    $html = \Illuminate\Support\Facades\Blade::render(<<<'BLADE'
+    $html = Blade::render(<<<'BLADE'
         <x-translation-workbench::ui.tw-graph graph-id="independent-boxes" :dev="true" :coordinates="false">
             <x-translation-workbench::ui.tw-graph.primitives.line length="4rem" />
         </x-translation-workbench::ui.tw-graph>

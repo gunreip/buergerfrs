@@ -221,7 +221,7 @@ class CountryReferenceList extends Component
             ->with('addressFormat')
             ->withCount('subdivisions')
             ->when($this->search !== '', function (Builder $query): void {
-                $search = '%' . $this->search . '%';
+                $search = '%'.$this->search.'%';
 
                 $query->where(function (Builder $query) use ($search): void {
                     $query

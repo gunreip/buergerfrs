@@ -4,6 +4,7 @@
 
 namespace App\View\Components\Ui;
 
+use App\Support\Fallbacks\FallbackReporter;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -80,7 +81,7 @@ class FluxIcon extends Component
             return;
         }
 
-        app(\App\Support\Fallbacks\FallbackReporter::class)->report(
+        app(FallbackReporter::class)->report(
             type: 'missing_flux_icon',
             key: $this->requestedIcon(),
             fallback: $this->fallbackIcon(),
@@ -95,7 +96,7 @@ class FluxIcon extends Component
 
     private function iconViewName(string $icon): string
     {
-        return 'flux.icon.' . $icon;
+        return 'flux.icon.'.$icon;
     }
 
     private function isValidIconName(string $icon): bool

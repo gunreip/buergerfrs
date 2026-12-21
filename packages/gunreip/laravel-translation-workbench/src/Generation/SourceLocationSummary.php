@@ -24,7 +24,7 @@ final class SourceLocationSummary
                 $bytes = $path !== false && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path)
                     ? @file_get_contents($path) : false;
                 $preserved = $scan['reviews'][$relative]['preserved'] ?? [];
-                if ($preserved !== [] && !$this->matchesSavedSource($scan['inventory'] ?? [], $root, $relative, $bytes)) {
+                if ($preserved !== [] && ! $this->matchesSavedSource($scan['inventory'] ?? [], $root, $relative, $bytes)) {
                     $preserved = [];
                 }
                 $preserved = array_fill_keys($preserved, true);
@@ -43,14 +43,19 @@ final class SourceLocationSummary
             $start = ($offsets[$line] ?? 0) + $column - 1;
             $lineEnd = $offsets[$line + 1] ?? ($bytes === false ? 0 : strlen($bytes) + 1);
             if ($bytes !== false && isset($offsets[$line]) && $column > 0 && $start < $lineEnd && $expression !== ''
-                && substr($bytes, $start, strlen($expression)) === $expression) continue;
+                && substr($bytes, $start, strlen($expression)) === $expression) {
+                continue;
+            }
             if (isset($preserved[$finding['id']])) {
                 $reviewFindings++;
+
                 continue;
             }
             $count++;
             $files[$relative] = true;
-            if (count($examples) < 5) $examples[] = ['finding' => (int) $finding['id'], 'path' => $relative, 'line' => $line, 'column' => $column];
+            if (count($examples) < 5) {
+                $examples[] = ['finding' => (int) $finding['id'], 'path' => $relative, 'line' => $line, 'column' => $column];
+            }
         }
 
         return ['required' => $count > 0, 'findings' => $count, 'files' => count($files), 'examples' => $examples,
@@ -62,13 +67,14 @@ final class SourceLocationSummary
         if ($bytes !== false) {
             return ($inventory['hashes'][$relative] ?? null) === hash('sha256', $bytes);
         }
-        if ($root === false || !in_array($relative, $inventory['missing'] ?? [], true)) {
+        if ($root === false || ! in_array($relative, $inventory['missing'] ?? [], true)) {
             return false;
         }
 
         $path = $root.'/'.$relative;
         $parent = realpath(dirname($path));
+
         return $parent !== false && ($parent === $root || str_starts_with($parent, $root.DIRECTORY_SEPARATOR))
-            && is_readable($parent) && is_executable($parent) && !file_exists($path) && !is_link($path);
+            && is_readable($parent) && is_executable($parent) && ! file_exists($path) && ! is_link($path);
     }
 }

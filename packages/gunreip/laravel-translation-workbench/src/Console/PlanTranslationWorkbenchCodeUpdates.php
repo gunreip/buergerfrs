@@ -31,15 +31,15 @@ class PlanTranslationWorkbenchCodeUpdates extends Command
         $summary = $report['summary'];
 
         $this->components->info('Translation Workbench code update plan finished.');
-        $this->line('Reviewed findings: ' . number_format((int) $summary['reviewed_findings']));
-        $this->line('Safe updates: ' . number_format((int) $summary['safe_updates']));
-        $this->line('Already current: ' . number_format((int) $summary['already_current']));
-        $this->line('Manual review: ' . number_format((int) $summary['manual_review']));
-        $this->line('Missing lang values: ' . number_format((int) $summary['missing_lang_values']));
-        $this->line('Stale source: ' . number_format((int) $summary['stale_source']));
-        $this->line('Missing source files: ' . number_format((int) $summary['missing_source_file']));
-        $this->line('Unsupported expressions: ' . number_format((int) $summary['unsupported_expression']));
-        $this->line('JSON report: ' . $reportPath);
+        $this->line('Reviewed findings: '.number_format((int) $summary['reviewed_findings']));
+        $this->line('Safe updates: '.number_format((int) $summary['safe_updates']));
+        $this->line('Already current: '.number_format((int) $summary['already_current']));
+        $this->line('Manual review: '.number_format((int) $summary['manual_review']));
+        $this->line('Missing lang values: '.number_format((int) $summary['missing_lang_values']));
+        $this->line('Stale source: '.number_format((int) $summary['stale_source']));
+        $this->line('Missing source files: '.number_format((int) $summary['missing_source_file']));
+        $this->line('Unsupported expressions: '.number_format((int) $summary['unsupported_expression']));
+        $this->line('JSON report: '.$reportPath);
 
         return self::SUCCESS;
     }
@@ -56,7 +56,7 @@ class PlanTranslationWorkbenchCodeUpdates extends Command
         }
 
         return collect(explode(',', $paths))
-            ->map(static fn(string $path): string => trim(str_replace('\\', '/', $path)))
+            ->map(static fn (string $path): string => trim(str_replace('\\', '/', $path)))
             ->filter()
             ->values()
             ->all();
@@ -78,7 +78,7 @@ class PlanTranslationWorkbenchCodeUpdates extends Command
      */
     private function writeReport(array $report): string
     {
-        $path = storage_path('translation-workbench/' . Str::of((string) $this->getName())->replace(':', '-') . '.json');
+        $path = storage_path('translation-workbench/'.Str::of((string) $this->getName())->replace(':', '-').'.json');
         $directory = dirname($path);
 
         File::ensureDirectoryExists($directory);
@@ -91,7 +91,7 @@ class PlanTranslationWorkbenchCodeUpdates extends Command
         File::put($path, json_encode([
             'command' => $this->getName(),
             ...$report,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL);
         @chmod($path, 0666);
 
         return $path;

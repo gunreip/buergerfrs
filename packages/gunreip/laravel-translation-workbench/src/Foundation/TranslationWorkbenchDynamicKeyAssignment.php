@@ -4,6 +4,7 @@ namespace Gunreip\TranslationWorkbench\Foundation;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Automatic source processing must retain an unambiguous, active owner. */
 class TranslationWorkbenchDynamicKeyAssignment
@@ -15,7 +16,7 @@ class TranslationWorkbenchDynamicKeyAssignment
             throw new \LogicException('Source owner validation requires a write transaction.');
         }
         $invalid = static function (): never {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'dynamic_source' => __('The finding, source file or key assignment changed during resolution. Refresh the source context before retrying.'),
             ]);
         };

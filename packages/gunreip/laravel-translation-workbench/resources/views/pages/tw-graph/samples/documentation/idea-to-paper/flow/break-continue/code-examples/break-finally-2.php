@@ -1,4 +1,5 @@
 <?php
+
 $items = loadItems();
 $index = 0;
 while ($index < count($items)) {

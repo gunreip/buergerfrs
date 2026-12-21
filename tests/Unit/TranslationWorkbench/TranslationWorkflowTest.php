@@ -3,53 +3,104 @@
 use App\Models\User;
 use App\Settings\AppGeneralSettings;
 use Flux\Flux;
+use Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues;
+use Gunreip\TranslationWorkbench\Console\DiscoverDynamicSourceCandidates;
+use Gunreip\TranslationWorkbench\Console\ExportTranslationWorkbenchLangFiles;
 use Gunreip\TranslationWorkbench\Console\ImportTranslationWorkbenchLangValues;
+use Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources;
 use Gunreip\TranslationWorkbench\Console\RunTranslationWorkbench;
+use Gunreip\TranslationWorkbench\Console\SyncTranslationWorkbenchFoundation;
+use Gunreip\TranslationWorkbench\Foundation\RuntimeDynamicTranslationCollector;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchBulkKeyWriter;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchCleanupReviewWriter;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchCodeUpdateApplier;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchCodeUpdatePlanner;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchConflictReviewWriter;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionAssignment;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicSourceLinkWriter;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingErrors;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingLineage;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFoundationSyncer;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyAttributes;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyOwnership;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewEditor;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangImportConflict;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangNodeClassifier;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangValueImporter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOccurrenceMatcher;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOption;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceConsolidation;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceTransition;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineContext;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineProcess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineRunTracker;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchProvenanceReviewWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchRuntimeSuggestionRetirement;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarEditor;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarTransformWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSharedLiteralCandidates;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTranslationWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchUnusedKeyRetirement;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchEntries;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKeyFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKeyInventory;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchLangValue;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOccurrence;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchReview;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSourceFile;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchTimelineEvent;
+use Gunreip\TranslationWorkbench\Scanner\DiscoveredTranslation;
+use Gunreip\TranslationWorkbench\Scanner\StaticOptionArray;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\UserProvider;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Translation\FileLoader;
+use Illuminate\Translation\Translator;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\CommandNotFoundException;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -57,12 +108,12 @@ uses(TestCase::class);
 function publishReviewedFixture(int $keyId, int $findingId, array $locales, bool $dynamic = false): array
 {
     $kind = $dynamic ? 'option' : 'scalar';
-    $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $approval = app(TranslationWorkbenchValueApproval::class);
     foreach ($approval->inspect($kind, $keyId, $findingId, $locales) as $row) {
         $approval->approve($kind, $row['snapshot']['value_id'], $keyId, $findingId, $row['fingerprint']);
     }
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->preview($kind, $keyId, $findingId, $locales);
-    $run = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)->publish($kind, $keyId, $findingId, $locales, $report['fingerprint']);
+    $report = app(TranslationWorkbenchPublicationPreview::class)->preview($kind, $keyId, $findingId, $locales);
+    $run = app(TranslationWorkbenchPublicationRunner::class)->publish($kind, $keyId, $findingId, $locales, $report['fingerprint']);
 
     return ['files_written' => count(array_filter($run['files'], fn ($file) => $file['written']))];
 }
@@ -272,8 +323,8 @@ it('keeps reviewed source unchanged until its source translation is published', 
     expect($result['summary']['applied'])->toBe(1)
         ->and(File::get($file))->toContain($key->translation_key)
         ->and(File::exists(lang_path('de/'.explode('.', $key->translation_key)[0].'.php')))->toBeFalse();
-    $translator = new \Illuminate\Translation\Translator(
-        new \Illuminate\Translation\FileLoader(new \Illuminate\Filesystem\Filesystem, lang_path()), 'de');
+    $translator = new Translator(
+        new FileLoader(new Filesystem, lang_path()), 'de');
     $translator->setFallback('en');
     expect($translator->get($key->translation_key))->toBe('Welcome aboard');
 });
@@ -414,9 +465,9 @@ it('requires an explicit conflict decision before reusing an obsolete target lea
     $before = TranslationWorkbenchLangValue::orderBy('id')->get()->toJson();
     $events = TranslationWorkbenchTimelineEvent::count();
     $reviews = TranslationWorkbenchReview::count();
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewWriter::class)->saveDecision(
+    expect(fn () => app(TranslationWorkbenchKeyReviewWriter::class)->saveDecision(
         $key, $finding, $finding,
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyAttributes::class)->forKey('ui.button.cancel.cancel', $key),
+        app(TranslationWorkbenchKeyAttributes::class)->forKey('ui.button.cancel.cancel', $key),
         'translation_key', 'translation_key_updated',
     ))->toThrow(ValidationException::class, 'target key already has a value');
     expect(TranslationWorkbenchLangValue::orderBy('id')->get()->toJson())->toBe($before)
@@ -439,7 +490,7 @@ it('restores a specific modal title without renaming the shared filter key', fun
     $syncer->sync($scanner->scan(['resources/views/modal.blade.php']));
     $key = TranslationWorkbenchKey::where('translation_key', $title)->sole();
     $finding = TranslationWorkbenchFinding::where('existing_key', $title)->where('status', 'active')->sole();
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewWriter::class)->saveDecision($key, $finding, $finding, [], 'translation_key', 'translation_key_updated');
+    app(TranslationWorkbenchKeyReviewWriter::class)->saveDecision($key, $finding, $finding, [], 'translation_key', 'translation_key_updated');
     TranslationWorkbenchLangValue::create(['locale' => 'en', 'namespace' => 'admin', 'lang_key' => 'permissions.modals.edit.title', 'translation_key' => $title, 'value' => 'Edit Permission', 'value_type' => 'string', 'status' => 'obsolete', 'source_path' => 'lang/en/admin.php']);
     app(TranslationWorkbenchTranslationWriter::class)->save($key->fresh(), $finding, $title, 'en', [['locale' => 'en', 'value' => 'Edit Permission']], 'translation-workbench:reviewed-recovery');
     $report = publishReviewedFixture($key->id, $finding->id, ['en']);
@@ -463,9 +514,9 @@ it('requires an explicit review to restore a historically renamed modal key afte
     $syncer->sync($items);
     expect($key->fresh()->translation_key)->toBe('ui.title.title');
 
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewWriter::class)->saveDecision(
+    app(TranslationWorkbenchKeyReviewWriter::class)->saveDecision(
         $key->fresh(), $finding, $finding,
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyAttributes::class)->forKey($title, $key),
+        app(TranslationWorkbenchKeyAttributes::class)->forKey($title, $key),
         'translation_key', 'translation_key_updated',
     );
     $syncer->sync($items);
@@ -2063,8 +2114,8 @@ it('runs the database value comparison without modifying inventories or publishi
 it('updates a multiline call without touching its commented twin or replacement arguments', function () {
     $file = base_path('resources/views/welcome.blade.php');
     $call = "__(\n    'Welcome aboard',\n    ['name' => \$name],\n)";
-    $comment = "{{-- ".$call." --}}";
-    File::put($file, $comment."\n{{ ".$call." }}");
+    $comment = '{{-- '.$call.' --}}';
+    File::put($file, $comment."\n{{ ".$call.' }}');
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     $finding = TranslationWorkbenchFinding::where('status', 'active')->sole();
     $editor = new TranslationWorkbenchEntries;
@@ -2076,7 +2127,7 @@ it('updates a multiline call without touching its commented twin or replacement 
     $key = $finding->keys()->firstOrFail()->translation_key;
     installPublishedValueFixture($key, ['en']);
     expect(app(TranslationWorkbenchCodeUpdateApplier::class)->apply(keys: ['unrelated.key'])['summary']['planned_safe_updates'])->toBe(0);
-    $expected = $comment."\n{{ ".str_replace("'Welcome aboard'", "'".$key."'", $call)." }}";
+    $expected = $comment."\n{{ ".str_replace("'Welcome aboard'", "'".$key."'", $call).' }}';
     $dry = app(TranslationWorkbenchCodeUpdateApplier::class)->apply();
     expect($dry['summary']['would_apply'])->toBe(1)
         ->and($dry['summary']['duplicate_expression'])->toBe(0)
@@ -2109,17 +2160,21 @@ it('publishes explicit dynamic options and resolves them without database reads 
     $result = publishReviewedFixture($key->id, TranslationWorkbenchFinding::sole()->id, ['de'], true);
     expect($result['files_written'])->toBe(1)
         ->and(TranslationWorkbenchTimelineEvent::where('event_type', 'lang_file_value_exported')->where('key_id', $key->id)->count())->toBe(3);
-    $translator = new Illuminate\Translation\Translator(new Illuminate\Translation\FileLoader(new Illuminate\Filesystem\Filesystem, lang_path()), 'de');
+    $translator = new Translator(new FileLoader(new Filesystem, lang_path()), 'de');
     $previous = app('translator');
     app()->instance('translator', $translator);
     try {
-        DB::enableQueryLog(); DB::flushQueryLog();
-        expect(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOption::label($key->translation_key, 'draft', 'Draft'))->toBe('Entwurf')
-            ->and(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOption::label($key->translation_key, 'a.b', 'Dot'))->toBe('Punkt')
-            ->and(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOption::label($key->translation_key, 'a%2Eb', 'Percent'))->toBe('Prozent')
-            ->and(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOption::label($key->translation_key, 'unknown', 'Unknown'))->toBe('Unknown')
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        expect(TranslationWorkbenchOption::label($key->translation_key, 'draft', 'Draft'))->toBe('Entwurf')
+            ->and(TranslationWorkbenchOption::label($key->translation_key, 'a.b', 'Dot'))->toBe('Punkt')
+            ->and(TranslationWorkbenchOption::label($key->translation_key, 'a%2Eb', 'Percent'))->toBe('Prozent')
+            ->and(TranslationWorkbenchOption::label($key->translation_key, 'unknown', 'Unknown'))->toBe('Unknown')
             ->and($translator->get('Draft'))->toBe('Draft')->and(DB::getQueryLog())->toBe([]);
-    } finally { app()->instance('translator', $previous); DB::disableQueryLog(); }
+    } finally {
+        app()->instance('translator', $previous);
+        DB::disableQueryLog();
+    }
     expect($exporter->export(['de'], keys: [$key->translation_key], dynamicOptions: true)['values_new'])->toBe(0);
 });
 
@@ -2131,9 +2186,11 @@ it('blocks dynamic option publication over a scalar parent and requires explicit
         ['value_key' => 'draft', 'locale' => 'de', 'value' => 'Entwurf', 'native_label' => 'Draft', 'source' => 'translation_workbench_modal'],
     ]);
     [$namespace, $path] = explode('.', $key->translation_key, 2);
-    $content = []; Arr::set($content, $path, 'Keep scalar');
+    $content = [];
+    Arr::set($content, $path, 'Keep scalar');
     File::ensureDirectoryExists(lang_path('de'));
-    $file = lang_path('de/'.$namespace.'.php'); File::put($file, '<?php return '.var_export($content, true).';');
+    $file = lang_path('de/'.$namespace.'.php');
+    File::put($file, '<?php return '.var_export($content, true).';');
     $before = File::get($file);
     $exporter = app(TranslationWorkbenchLangFileExporter::class);
     $result = $exporter->export(['de'], keys: [$key->translation_key], dynamicOptions: true);
@@ -2270,7 +2327,7 @@ it('preserves and blocks indistinguishable same-line occurrences without retirin
         ->and($items->pluck('sourceSignature')->unique())->toHaveCount(2)
         ->and($items->pluck('meta.source_offset')->unique())->toHaveCount(2);
     $stored = (object) [...$before, 'source_path' => 'resources/views/same-line.blade.php'];
-    $rows = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOccurrenceMatcher::class)
+    $rows = app(TranslationWorkbenchOccurrenceMatcher::class)
         ->compare($items, collect([$stored]));
     expect(array_column($rows, 'state'))->toBe(['ambiguous', 'ambiguous'])
         ->and($rows[0]['finding_ids'])->toBe([$finding->id]);
@@ -2339,7 +2396,7 @@ it('links a new same-line call to the reviewed owner without reviving the archiv
 it('preserves a reviewed file relocation through subsequent scans and position changes', function (string $expression, bool $shift) {
     $old = 'resources/views/old-location.blade.php';
     $new = 'resources/views/new-location.blade.php';
-    File::put(base_path($old), "{{ ".$expression." }}\n");
+    File::put(base_path($old), '{{ '.$expression." }}\n");
     $scanner = app(TranslationWorkbenchScanner::class);
     $syncer = app(TranslationWorkbenchFoundationSyncer::class);
     $syncer->sync($scanner->scanFile(base_path($old)));
@@ -2349,17 +2406,19 @@ it('preserves a reviewed file relocation through subsequent scans and position c
     $keyBefore = $key->getAttributes();
     $linkBefore = TranslationWorkbenchKeyFinding::sole()->getAttributes();
     File::put(base_path($old), '');
-    File::put(base_path($new), "{{ ".$expression." }}\n");
+    File::put(base_path($new), '{{ '.$expression." }}\n");
     $item = $scanner->scanFile(base_path($new))->sole();
     expect($item->suggestedKey)->not->toBe($originalSuggestion);
-    $source = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSourceFile::create([
+    $source = TranslationWorkbenchSourceFile::create([
         'path' => $new, 'source_type' => 'blade', 'status' => 'active',
     ]);
     $finding->forceFill(['source_file_id' => $source->id, 'source_line' => $item->sourceLine,
         'source_column' => $item->sourceColumn, 'source_signature' => $item->sourceSignature,
         'source_fingerprint' => $item->sourceFingerprint, 'meta' => [...($finding->meta ?? []),
             'source_relocation' => ['from_path' => $old, 'to_path' => $new, 'expression_fingerprint' => $item->expressionFingerprint]]])->save();
-    if ($shift) { File::put(base_path($new), "\n    {{ ".$expression." }}\n"); }
+    if ($shift) {
+        File::put(base_path($new), "\n    {{ ".$expression." }}\n");
+    }
     $items = $scanner->scanFile(base_path($new));
     $result = $syncer->sync($items);
     $current = TranslationWorkbenchFinding::where('status', 'active')->sole();
@@ -2418,10 +2477,10 @@ it('upgrades a unique historical line position without creating another finding'
     $syncer->sync($scanner->scanFile($file));
     $finding = TranslationWorkbenchFinding::sole();
     $finding->forceFill(['source_column' => null, 'source_signature' => 'historical-line-only'])->save();
-    $reconciliation = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation::class);
+    $reconciliation = app(TranslationWorkbenchSourceReconciliation::class);
     $report = $reconciliation->plan(['resources/views/historical-column.blade.php']);
     expect($report['summary'])->toBe(['position_refined' => 1]);
-    $repair = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair::class);
+    $repair = app(TranslationWorkbenchSourceRepair::class);
     $plan = $repair->plan(['resources/views/historical-column.blade.php']);
     expect($plan['actions'][0]['type'])->toBe('refine_position')
         ->and($repair->apply($plan)[0]['state'])->toBe('applied')
@@ -2524,7 +2583,7 @@ it('stops the pipeline after a real lang import conflict before invoking the nex
     $application->addCommand($import);
     $nextCalled = false;
     $next = new Command('translation-workbench:discover-dynamic-options');
-    $next->addOption('sync', null, \Symfony\Component\Console\Input\InputOption::VALUE_NONE);
+    $next->addOption('sync', null, InputOption::VALUE_NONE);
     $next->setCode(function () use (&$nextCalled) {
         $nextCalled = true;
 
@@ -2605,7 +2664,7 @@ it('stops the pipeline on export conflicts before planning source replacements',
     $scan = new Command('translation-workbench:sync-foundation');
     $scan->setCode(fn () => 0);
     $application->addCommand($scan);
-    $export = new \Gunreip\TranslationWorkbench\Console\ExportTranslationWorkbenchLangFiles;
+    $export = new ExportTranslationWorkbenchLangFiles;
     $export->setLaravel(app());
     $application->addCommand($export);
     $nextCalled = false;
@@ -2717,7 +2776,7 @@ it('preserves deleted findings outside the effective eligible directory scope', 
     }
     Artisan::call($command, ['--paths' => 'resources/views', '--mark-obsolete' => true]);
     expect(TranslationWorkbenchFinding::where('status', 'obsolete')->count())->toBe(0)
-        ->and(\Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOccurrence::where('status', 'stale')->count())->toBe(0);
+        ->and(TranslationWorkbenchOccurrence::where('status', 'stale')->count())->toBe(0);
 })->with(['translation-workbench:sync-foundation'])->with(['excluded', 'pattern', 'parked']);
 
 it('keeps directory boundaries when reconciling deleted sources', function (string $command) {
@@ -2742,7 +2801,7 @@ it('does not reconcile deleted sources after a directory scan read failure', fun
         ->andThrow(new RuntimeException('Read failed'));
     expect(fn () => Artisan::call($command, ['--paths' => 'resources/views', '--mark-obsolete' => true]))->toThrow(RuntimeException::class, 'Read failed');
     expect(TranslationWorkbenchFinding::where('status', 'obsolete')->count())->toBe(0)
-        ->and(\Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOccurrence::where('status', 'stale')->count())->toBe(0);
+        ->and(TranslationWorkbenchOccurrence::where('status', 'stale')->count())->toBe(0);
 })->with(['translation-workbench:sync-foundation']);
 
 it('shares one persisted scan across consumers and creates a fresh state after source writes', function () {
@@ -2750,7 +2809,7 @@ it('shares one persisted scan across consumers and creates a fresh state after s
     $source = "{{ __('Observed literal') }}";
     File::put($file, $source);
     File::put(base_path('resources/views/empty.blade.php'), '<p>Empty</p>');
-    $session = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class);
+    $session = app(TranslationWorkbenchScanSession::class);
     $session->begin(['resources/views'], ['resources/views/deleted.blade.php']);
     try {
         $first = app(TranslationWorkbenchScanner::class)->scanWithManifest();
@@ -2789,7 +2848,7 @@ it('uses the same scan id for pipeline scan foundation and reports without resca
     $runner->setLaravel(app());
     $application = new Application;
     $application->addCommand($runner);
-    foreach ([\Gunreip\TranslationWorkbench\Console\SyncTranslationWorkbenchFoundation::class] as $class) {
+    foreach ([SyncTranslationWorkbenchFoundation::class] as $class) {
         $command = new $class;
         $command->setLaravel(app());
         $application->addCommand($command);
@@ -2814,7 +2873,7 @@ it('uses the same scan id for pipeline scan foundation and reports without resca
     }
     expect(array_unique($ids))->toHaveCount(1)
         ->and(File::files(storage_path('translation-workbench/scan-runs')))->toHaveCount(1)
-        ->and(app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class)->active())->toBeFalse();
+        ->and(app(TranslationWorkbenchScanSession::class)->active())->toBeFalse();
 });
 
 it('records a failed scan once and does not retry it while producing a pipeline failure report', function () {
@@ -2825,7 +2884,7 @@ it('records a failed scan once and does not retry it while producing a pipeline 
     $runner->setLaravel(app());
     $application = new Application;
     $application->addCommand($runner);
-    $command = new \Gunreip\TranslationWorkbench\Console\SyncTranslationWorkbenchFoundation;
+    $command = new SyncTranslationWorkbenchFoundation;
     $command->setLaravel(app());
     $application->addCommand($command);
     $output = new BufferedOutput;
@@ -2836,7 +2895,7 @@ it('records a failed scan once and does not retry it while producing a pipeline 
     expect($report['scan_runs'])->toHaveCount(1)
         ->and($report['scan_runs'][0]['status'])->toBe('failed')
         ->and($report['raw_data']['files'])->toBe(0)
-        ->and(app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class)->active())->toBeFalse();
+        ->and(app(TranslationWorkbenchScanSession::class)->active())->toBeFalse();
 });
 
 it('invalidates the pipeline snapshot after a source writer before the complete refresh', function () {
@@ -2846,21 +2905,22 @@ it('invalidates the pipeline snapshot after a source writer before the complete 
     $runner->setLaravel(app());
     $application = new Application;
     $application->addCommand($runner);
-    $scan = new \Gunreip\TranslationWorkbench\Console\SyncTranslationWorkbenchFoundation;
+    $scan = new SyncTranslationWorkbenchFoundation;
     $scan->setLaravel(app());
     $application->addCommand($scan);
     $plan = new Command('translation-workbench:plan-code-updates');
-    $plan->addOption('paths', null, \Symfony\Component\Console\Input\InputOption::VALUE_REQUIRED);
+    $plan->addOption('paths', null, InputOption::VALUE_REQUIRED);
     $plan->setCode(fn () => 0);
     $application->addCommand($plan);
     $writer = new Command('translation-workbench:apply-code-updates');
-    $writer->addOption('paths', null, \Symfony\Component\Console\Input\InputOption::VALUE_REQUIRED);
+    $writer->addOption('paths', null, InputOption::VALUE_REQUIRED);
     $writer->addOption('write');
     $writer->addOption('suppress-dry-run-warning');
-    $writer->setCode(function (\Symfony\Component\Console\Input\InputInterface $input) use ($file) {
+    $writer->setCode(function (InputInterface $input) use ($file) {
         if ($input->getOption('write')) {
             File::put($file, "{{ __('After writing') }}");
         }
+
         return 0;
     });
     $application->addCommand($writer);
@@ -2887,7 +2947,7 @@ it('invalidates the pipeline snapshot after a source writer before the complete 
 it('blocks database consumers when the common scan snapshot cannot be persisted', function () {
     File::put(base_path('resources/views/source.blade.php'), "{{ __('Must not be synchronized') }}");
     File::partialMock()->shouldReceive('put')->withArgs(fn ($path, $contents) => str_ends_with($path, '.json.tmp'))->twice()->andReturnFalse();
-    $session = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class);
+    $session = app(TranslationWorkbenchScanSession::class);
     $session->begin(['resources/views'], []);
     try {
         expect(fn () => Artisan::call('translation-workbench:sync-foundation', ['--paths' => 'resources/views']))
@@ -2976,7 +3036,7 @@ BLADE);
 
 class WorkbenchDiscoveryProviderFixture
 {
-    public function options(): \Illuminate\Support\Collection
+    public function options(): Collection
     {
         return collect(['ready' => ['label' => 'Ready'], 'waiting' => 'Waiting', 'ignored' => ['other' => 'Ignored']]);
     }
@@ -3005,7 +3065,7 @@ BLADE;
     try {
         DB::enableQueryLog();
         DB::flushQueryLog();
-        $rows = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)
+        $rows = app(TranslationWorkbenchDynamicOptionCollector::class)
             ->collect(['resources/views/provider.blade.php']);
         expect(DB::getQueryLog())->toBe([])
             ->and($rows)->toHaveCount(1)
@@ -3018,7 +3078,6 @@ BLADE;
         app()->useAppPath($oldAppPath);
     }
 });
-
 
 it('preflights dynamic option assignments by source context without changing foundation data', function (string $scenario, string $expected) {
     $source = <<<'BLADE'
@@ -3038,12 +3097,25 @@ BLADE;
         'options_variable' => 'statusOptions', 'key_variable' => 'key', 'label_variable' => 'label',
         'suggested_key' => 'unrelated.proposed.key',
     ];
-    if ($scenario === 'other_file') { $discovery['source_path'] = 'resources/views/other.blade.php'; }
-    if ($scenario === 'other_loop') { $discovery['source_line'] = 8; $discovery['source_end_line'] = 10; }
-    if ($scenario === 'other_variable') { $discovery['options_variable'] = 'unrelatedOptions'; }
-    if ($scenario === 'obsolete') { $finding->update(['status' => 'obsolete']); }
-    if ($scenario === 'inactive_link') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
-    if ($scenario === 'obsolete_key') { $key->update(['status' => 'obsolete']); }
+    if ($scenario === 'other_file') {
+        $discovery['source_path'] = 'resources/views/other.blade.php';
+    }
+    if ($scenario === 'other_loop') {
+        $discovery['source_line'] = 8;
+        $discovery['source_end_line'] = 10;
+    }
+    if ($scenario === 'other_variable') {
+        $discovery['options_variable'] = 'unrelatedOptions';
+    }
+    if ($scenario === 'obsolete') {
+        $finding->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'inactive_link') {
+        DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'obsolete_key') {
+        $key->update(['status' => 'obsolete']);
+    }
     if ($scenario === 'two_keys') {
         $other = TranslationWorkbenchKey::create(['fingerprint' => hash('sha256', 'other-assignment'), 'translation_key' => 'ui.other', 'status' => 'open']);
         $link = (array) DB::table('translation_workbench_key_findings')->first();
@@ -3055,7 +3127,7 @@ BLADE;
     DB::enableQueryLog();
     DB::flushQueryLog();
     try {
-        $plan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionAssignment::class)->plan(collect([$discovery]));
+        $plan = app(TranslationWorkbenchDynamicOptionAssignment::class)->plan(collect([$discovery]));
         expect($plan['summary'][$expected])->toBe(1)
             ->and($plan['assignments'][0]['status'])->toBe($expected)
             ->and($plan['assignments'][0]['finding_id'])->toBe($expected === 'matched' ? $finding->id : null)
@@ -3098,7 +3170,7 @@ BLADE);
         'native_label' => 'Original', 'status' => 'active', 'source' => 'editor',
     ]);
     $before = DB::table('translation_workbench_dynamic_key_values')->get()->map(fn ($row) => (array) $row)->all();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $service = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $result = $service->process(collect([workbenchOptionObservation()]), true);
     expect($result['plan']['summary']['matched'])->toBe(1)
         ->and(DB::table('translation_workbench_entries')->count())->toBe(0)
@@ -3112,7 +3184,7 @@ BLADE);
     expect($again['summary']['observations_unchanged'])->toBe(1)
         ->and(TranslationWorkbenchTimelineEvent::where('event_type', 'dynamic_option_observation_recorded')->count())->toBe(1);
     $row = DB::table('translation_workbench_option_discoveries')->sole();
-    expect(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::appliesTo($row, TranslationWorkbenchFinding::sole()->id, $key->id + 1))->toBeFalse();
+    expect(TranslationWorkbenchDynamicOptionSynchronizer::appliesTo($row, TranslationWorkbenchFinding::sole()->id, $key->id + 1))->toBeFalse();
 });
 
 it('prevents ambiguous observations from becoming structured sources through broad key matches', function () {
@@ -3126,7 +3198,7 @@ BLADE);
     $observation = workbenchOptionObservation();
     $observation['source_end_line'] = 4;
     $observation['suggested_key'] = TranslationWorkbenchKey::firstOrFail()->suggested_key;
-    $result = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)->process(collect([$observation]), true);
+    $result = app(TranslationWorkbenchDynamicOptionSynchronizer::class)->process(collect([$observation]), true);
     expect($result['plan']['summary']['ambiguous_finding'])->toBe(1)
         ->and(DB::table('translation_workbench_option_discoveries')->sole()->status)->toBe('needs_review');
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0)
@@ -3140,8 +3212,8 @@ it('rolls back option observations and their history when a later observation ca
         WHEN NEW.source_path = 'resources/views/second.blade.php' BEGIN SELECT RAISE(ABORT, 'Observation storage failure'); END");
     $first = workbenchOptionObservation();
     $second = [...$first, 'source_path' => 'resources/views/second.blade.php'];
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)->process(collect([$first, $second]), true))
-        ->toThrow(\Illuminate\Database\QueryException::class, 'Observation storage failure');
+    expect(fn () => app(TranslationWorkbenchDynamicOptionSynchronizer::class)->process(collect([$first, $second]), true))
+        ->toThrow(QueryException::class, 'Observation storage failure');
     expect(DB::table('translation_workbench_option_discoveries')->count())->toBe(0)
         ->and(TranslationWorkbenchTimelineEvent::count())->toBe(0);
 });
@@ -3233,7 +3305,7 @@ it('does not register or execute retired legacy writer commands', function (stri
         ->toHaveKeys(['translation-workbench:sync-foundation', 'translation-workbench:import-lang-values', 'translation-workbench:discover-dynamic-options']);
     DB::enableQueryLog();
     DB::flushQueryLog();
-    expect(fn () => Artisan::call($name))->toThrow(\Symfony\Component\Console\Exception\CommandNotFoundException::class);
+    expect(fn () => Artisan::call($name))->toThrow(CommandNotFoundException::class);
     expect(DB::getQueryLog())->toBe([]);
     DB::disableQueryLog();
 })->with(['translation-workbench:scan', 'translation-workbench:import-existing', 'translation-workbench:detect-duplicates']);
@@ -3295,14 +3367,14 @@ it('assigns explicit option calls only to their loop variables and linked owner'
     $observation['source_line'] = 1;
     $observation['source_end_line'] = 5;
     $observation['key_variable'] = 'value';
-    $plan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionAssignment::class)->plan(collect([$observation]));
+    $plan = app(TranslationWorkbenchDynamicOptionAssignment::class)->plan(collect([$observation]));
     expect($plan['assignments'][0]['status'])->toBe($status);
     if ($variant === 'valid') {
         File::ensureDirectoryExists(app_path('Livewire'));
-        $discovered = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/explicit-options.blade.php']);
+        $discovered = app(TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/explicit-options.blade.php']);
         expect($discovered)->toHaveCount(1)
             ->and($discovered->first()['label_usage'])->toBe('workbench_option_label');
-        $actualPlan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionAssignment::class)->plan($discovered);
+        $actualPlan = app(TranslationWorkbenchDynamicOptionAssignment::class)->plan($discovered);
         expect($actualPlan['assignments'][0]['status'])->toBe('matched');
     }
 })->with([
@@ -3315,17 +3387,18 @@ it('captures indexed option calls outside loops without guessing complex express
     $call = '\\Gunreip\\TranslationWorkbench\\Foundation\\TranslationWorkbenchOption::label';
     File::put(base_path('resources/views/indexed.blade.php'), "{{ $call('ui.status', (string) \$selected, $fallback) }}");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    $observations = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/indexed.blade.php']);
+    $observations = app(TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/indexed.blade.php']);
     expect($observations)->toHaveCount($supported ? 1 : 0);
     if (! $supported) {
         expect(TranslationWorkbenchFinding::sole()->meta['dynamic_option_context'])->toBeNull();
+
         return;
     }
-    $plan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionAssignment::class)->plan($observations);
+    $plan = app(TranslationWorkbenchDynamicOptionAssignment::class)->plan($observations);
     expect($plan['assignments'][0]['status'])->toBe('matched')
         ->and($observations->first()['options_variable'])->toBe('statusOptions')
         ->and($observations->first()['key_variable'])->toBe('selected');
-    $result = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)->process($observations, true);
+    $result = app(TranslationWorkbenchDynamicOptionSynchronizer::class)->process($observations, true);
     expect($result['plan']['assignments'][0]['status'])->toBe('matched');
 })->with([
     ['$statusOptions[$selected] ?? $emptyValue', true], ['$statusOptions[$selected]', true],
@@ -3348,8 +3421,8 @@ CODE);
 @endforeach
 BLADE);
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    $collector = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class);
-    $syncer = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $collector = app(TranslationWorkbenchDynamicOptionCollector::class);
+    $syncer = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $first = $collector->collect(['resources/views/source-ambiguity.blade.php']);
     expect($syncer->process($first, true)['plan']['assignments'][0]['status'])->toBe('matched');
     File::put(app_path('Livewire/Second.php'), $secondSource);
@@ -3357,11 +3430,11 @@ BLADE);
     expect($ambiguous->sole()['options'])->toBe([])
         ->and($ambiguous->sole()['source_candidates'])->toHaveCount(2);
     $result = $syncer->process($ambiguous, true);
-    $row = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::sole();
+    $row = TranslationWorkbenchOptionDiscovery::sole();
     expect($result['plan']['assignments'][0]['status'])->toBe('ambiguous_source')
         ->and($row->status)->toBe('needs_review')
         ->and($row->meta['options_before_source_ambiguity']['options'])->toBe(['draft' => 'Draft'])
-        ->and(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::appliesTo(
+        ->and(TranslationWorkbenchDynamicOptionSynchronizer::appliesTo(
             $row, TranslationWorkbenchFinding::sole()->id, TranslationWorkbenchKey::sole()->id,
         ))->toBeFalse();
 })->with([
@@ -3376,7 +3449,7 @@ it('does not use archived option providers as active source candidates', functio
     File::put(app_path('Livewire/Current.php'), $source);
     File::put(app_path('Livewire/'.$archive.'/Historical.php'), $source);
     File::put(base_path('resources/views/archive-options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
-    $rows = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/archive-options.blade.php']);
+    $rows = app(TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/archive-options.blade.php']);
     expect($rows->sole()['source_candidates'])->toHaveCount(1)
         ->and($rows->sole()['source_resolution'])->toBe('single_candidate');
 })->with(['_old', '-old']);
@@ -3386,13 +3459,13 @@ it('reports static option view paths without inferring dynamic or overridden inc
     File::put(app_path('Livewire/Binding.php'), "<?php class Binding { public function render() { return view('root'); } }");
     File::put(base_path('resources/views/root.blade.php'), $include);
     File::put(base_path('resources/views/child.blade.php'), "@include('root')\n<p>Child</p>");
-    $report = (new \Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding)
+    $report = (new TranslationWorkbenchOptionViewBinding)
         ->inspect('app/Livewire/Binding.php:options', 'resources/views/child.blade.php');
     expect($report['status'])->toBe($expected);
     if ($expected === 'static_view_path') {
         expect($report['paths'])->toBe([['app/Livewire/Binding.php', 'resources/views/root.blade.php', 'resources/views/child.blade.php']]);
     }
-    $cycle = (new \Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding)
+    $cycle = (new TranslationWorkbenchOptionViewBinding)
         ->inspect('app/Livewire/Binding.php', 'resources/views/absent.blade.php');
     expect($cycle['status'])->toBe('unverified_view_binding');
 })->with([
@@ -3407,7 +3480,7 @@ it('reports possible option variable overrides without silently selecting a sour
     File::put(app_path('Livewire/Flow.php'), "<?php class Flow { public array \$statusOptions = []; public function render() { return view('flow-root'); } }");
     File::put(base_path('resources/views/flow-root.blade.php'), "@include('flow-child')");
     File::put(base_path('resources/views/flow-child.blade.php'), $body);
-    $report = (new \Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding)
+    $report = (new TranslationWorkbenchOptionViewBinding)
         ->inspect('app/Livewire/Flow.php', 'resources/views/flow-child.blade.php', 'statusOptions');
     expect($report['variable_flow']['status'])->toBe($expected);
     if ($reason !== null) {
@@ -3428,7 +3501,7 @@ it('reports possible option variable overrides without silently selecting a sour
 
 it('preserves runtime candidate reviews while refreshing observed option values', function (string $reviewStatus) {
     config(['translation-workbench.runtime_collector.enabled' => true]);
-    $collector = app(\Gunreip\TranslationWorkbench\Foundation\RuntimeDynamicTranslationCollector::class);
+    $collector = app(RuntimeDynamicTranslationCollector::class);
     $observe = fn (array $values) => $collector->options('ui.status', 'status_options', $values, 'Fixture::statusOptions');
     $original = ['draft' => 'Draft', 'published' => 'Published'];
     $observe($original);
@@ -3455,7 +3528,7 @@ it('retains option observation identity and linked data when its source line mov
     File::put($path, $source);
     $scan = fn () => app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     $scan();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $service = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $observation = workbenchOptionObservation();
     $service->process(collect([$observation]), true);
     Artisan::call('translation-workbench:classify-dynamic-values');
@@ -3508,7 +3581,7 @@ it('retains option observation identity and linked data when its source line mov
 });
 
 it('blocks unresolved historical option identity before creating a duplicate', function (bool $sync) {
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $service = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $observation = workbenchOptionObservation();
     $service->process(collect([$observation]), true);
     DB::table('translation_workbench_option_discoveries')->update(['meta' => json_encode(['source' => 'historical'])]);
@@ -3522,7 +3595,7 @@ it('blocks unresolved historical option identity before creating a duplicate', f
 
 it('rejects duplicate option input before storing observations or history', function () {
     $observation = workbenchOptionObservation();
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    expect(fn () => app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([$observation, $observation]), true))
         ->toThrow(LogicException::class, 'Duplicate option discovery');
     expect(DB::table('translation_workbench_option_discoveries')->count())->toBe(0)
@@ -3532,10 +3605,10 @@ it('rejects duplicate option input before storing observations or history', func
 it('refuses multiple stored observations claiming the same moved Foundation finding', function () {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $service = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $observation = workbenchOptionObservation();
     $service->process(collect([$observation]), true);
-    $copy = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::sole()->replicate();
+    $copy = TranslationWorkbenchOptionDiscovery::sole()->replicate();
     $copy->fingerprint = hash('sha256', 'duplicate historical identity');
     $copy->source_line = 9;
     $copy->save();
@@ -3551,7 +3624,7 @@ it('refuses multiple stored observations claiming the same moved Foundation find
 it('rolls back classification when source identity is ambiguous or a value write fails', function (string $failure) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $service = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $observation = workbenchOptionObservation();
     $service->process(collect([$observation]), true);
     Artisan::call('translation-workbench:classify-dynamic-values');
@@ -3571,7 +3644,7 @@ it('rolls back classification when source identity is ambiguous or a value write
     $snapshot = fn () => collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson()])->all();
     $before = $snapshot();
     expect(fn () => Artisan::call('translation-workbench:classify-dynamic-values'))
-        ->toThrow($failure === 'ambiguous' ? LogicException::class : \Illuminate\Database\QueryException::class);
+        ->toThrow($failure === 'ambiguous' ? LogicException::class : QueryException::class);
     expect($snapshot())->toBe($before);
 })->with(['ambiguous', 'write_failure']);
 
@@ -3581,13 +3654,14 @@ it('explicitly transitions reviewed option sources without losing links on recla
     File::put($path, $source);
     $scan = function () {
         $manifest = app(TranslationWorkbenchScanner::class)->scanWithManifest(['resources/views']);
+
         return app(TranslationWorkbenchFoundationSyncer::class)->sync($manifest['items'], markObsolete: true, reconciliationPaths: $manifest['reconciliation_paths']);
     };
     $scan();
     $old = TranslationWorkbenchFinding::sole();
     $key = TranslationWorkbenchKey::sole();
     $key->update(['translation_key' => 'ui.status']);
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)->process(collect([workbenchOptionObservation()]), true);
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)->process(collect([workbenchOptionObservation()]), true);
     Artisan::call('translation-workbench:classify-dynamic-values');
     $originalSource = DB::table('translation_workbench_dynamic_sources')->sole();
     DB::table('translation_workbench_dynamic_source_candidates')->insert([
@@ -3605,7 +3679,7 @@ it('explicitly transitions reviewed option sources without losing links on recla
     $target->keys()->sync([$key->id => ['status' => 'active', 'relation_type' => 'primary']]);
     $request = ['source_id' => $originalSource->id, 'old_finding_id' => $old->id, 'target_finding_id' => $target->id,
         'key_id' => $key->id, 'options' => workbenchOptionObservation()['options'], 'file_hash' => hash_file('sha256', $path)];
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceTransition::class);
+    $service = app(TranslationWorkbenchOptionSourceTransition::class);
     if ($scenario !== 'valid') {
         $invalid = match ($scenario) {
             'file_changed' => [...$request, 'file_hash' => str_repeat('0', 64)],
@@ -3626,6 +3700,7 @@ it('explicitly transitions reviewed option sources without losing links on recla
         $batch = $scenario === 'batch_rollback' ? [$request, $request] : [$invalid];
         expect(fn () => $service->process($batch, true))->toThrow(LogicException::class);
         expect($snapshot())->toBe($before);
+
         return;
     }
     expect($service->process([$request])[0]['status'])->toBe('ready')
@@ -3656,17 +3731,17 @@ it('resolves same-named arrays only through an unambiguous literal view chain', 
         default => '<div>Independent component</div>',
     });
     File::put(base_path('resources/views/bound-options.blade.php'), ($scenario === 'override' ? '@php($statusOptions = [])' : '')."\n@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
-    $observation = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/bound-options.blade.php'])->sole();
+    $observation = app(TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/bound-options.blade.php'])->sole();
     expect($observation['source_resolution'])->toBe($expected)
         ->and($observation['source_candidates'])->toHaveCount(2)
         ->and($observation['options'])->toBe($expected === 'view_bound_candidate' ? ['draft' => 'First'] : []);
     if ($scenario === 'unique') {
         app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views/bound-options.blade.php']));
-        $synchronizer = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+        $synchronizer = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
         expect($synchronizer->process(collect([$observation]), true)['plan']['summary']['matched'])->toBe(1);
         Artisan::call('translation-workbench:classify-dynamic-values');
         $id = DB::table('translation_workbench_dynamic_sources')->sole()->id;
-        $repeated = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/bound-options.blade.php']);
+        $repeated = app(TranslationWorkbenchDynamicOptionCollector::class)->collect(['resources/views/bound-options.blade.php']);
         expect($synchronizer->process($repeated, true)['summary']['observations_unchanged'])->toBe(1);
         Artisan::call('translation-workbench:classify-dynamic-values');
         expect(DB::table('translation_workbench_dynamic_sources')->sole()->id)->toBe($id)
@@ -3686,7 +3761,7 @@ it('inspects overrides along every include path to a shared option view', functi
     File::put(base_path('resources/views/second.blade.php'), "@php(\$options = [])\n@include('shared')");
     File::put(base_path('resources/views/shared.blade.php'), "@include('leaf')");
     File::put(base_path('resources/views/leaf.blade.php'), '{{ $options }}');
-    $result = (new \Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding)->inspect('app/Livewire/Owner.php', 'resources/views/leaf.blade.php', 'options');
+    $result = (new TranslationWorkbenchOptionViewBinding)->inspect('app/Livewire/Owner.php', 'resources/views/leaf.blade.php', 'options');
     expect($result['paths'])->toHaveCount(2)
         ->and($result['variable_flow']['status'])->toBe('potential_override');
 });
@@ -3706,7 +3781,7 @@ class StaticOwner {
 }
 CODE);
     File::put(base_path('resources/views/static-options.blade.php'), '@foreach ($kindOptions as $key => $label) {{ __($label) }} @endforeach');
-    $collector = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class);
+    $collector = app(TranslationWorkbenchDynamicOptionCollector::class);
     $paths = ['resources/views/static-options.blade.php'];
     $first = $collector->collect($paths);
     expect($first->sole()['options'])->toBe(['first' => 'First', 'second' => 'Second'])
@@ -3728,7 +3803,7 @@ CODE);
     $owner = '<?php namespace App\\Livewire; use App\\Models\\OptionKinds as Kinds;';
     // Imports in the supported declaration form start on their own line.
     $owner = str_replace('; use', ";\nuse", $owner);
-    expect((new \Gunreip\TranslationWorkbench\Scanner\StaticOptionArray)->read($body, $owner))->toBe($expected);
+    expect((new StaticOptionArray)->read($body, $owner))->toBe($expected);
 })->with([
     ["Kinds::PARENT => 'Parent',", ['parent' => 'Parent']],
     ["\\App\\Models\\OptionKinds::PARENT => 'Parent',", ['parent' => 'Parent']],
@@ -3747,7 +3822,7 @@ CODE);
 it('preserves observed values through unresolved discovery and resumes an explicit value reconciliation', function () {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $service = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $known = workbenchOptionObservation();
     $service->process(collect([$known]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
@@ -3803,7 +3878,7 @@ it('rebinds reviewed historical sources to their own observation without changin
     $key = TranslationWorkbenchKey::sole();
     $key->update(['translation_key' => 'ui.status']);
     $observation = workbenchOptionObservation();
-    $previous = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::create([
+    $previous = TranslationWorkbenchOptionDiscovery::create([
         ...collect($observation)->except('source_end_line')->all(), 'fingerprint' => hash('sha256', 'historical-observation'), 'workbench_suggested_key' => 'ui.status',
         'status' => 'open', 'options_count' => 2, 'first_seen_at' => now(), 'last_seen_at' => now(),
     ]);
@@ -3833,10 +3908,10 @@ it('rebinds reviewed historical sources to their own observation without changin
     $target->keys()->sync([$key->id => ['status' => 'active', 'relation_type' => 'primary']]);
     File::ensureDirectoryExists(app_path('Livewire'));
     File::put(app_path('Livewire/Options.php'), "<?php class Options {\n public array \$statusOptions = ['draft' => 'Draft', 'published' => 'Published'];\n public function render() { return view('options'); }\n}");
-    $collector = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class);
-    $sync = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $collector = app(TranslationWorkbenchDynamicOptionCollector::class);
+    $sync = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $current = $collector->collect(['resources/views/options.blade.php']);
-    $existingTarget = $indexed ? null : \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::create([
+    $existingTarget = $indexed ? null : TranslationWorkbenchOptionDiscovery::create([
         ...collect($current->sole())->only(['scope', 'suggested_key', 'suggested_dynamic_key', 'source_path', 'source_line',
             'options_variable', 'key_variable', 'label_variable', 'label_usage', 'source_type', 'source_reference', 'options'])->all(),
         'fingerprint' => hash('sha256', 'old-target-observation'), 'source_line' => 99,
@@ -3845,7 +3920,7 @@ it('rebinds reviewed historical sources to their own observation without changin
     $target->update(['meta' => collect($target->meta)->except('dynamic_option_context')->all()]);
     $preparation = ['observation_id' => $existingTarget?->id, 'target_finding_id' => $target->id, 'key_id' => $key->id,
         'file_hash' => hash_file('sha256', $path), 'discovery' => $current->sole()];
-    $prepare = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition::class);
+    $prepare = app(TranslationWorkbenchOptionObservationTransition::class);
     if (str_starts_with($scenario, 'prepare_')) {
         $invalid = match ($scenario) {
             'prepare_file_changed' => [...$preparation, 'file_hash' => str_repeat('0', 64)],
@@ -3859,6 +3934,7 @@ it('rebinds reviewed historical sources to their own observation without changin
         $before = $snapshot();
         expect(fn () => $prepare->process($scenario === 'prepare_batch_rollback' ? [$preparation, $invalid] : [$invalid], true))->toThrow(LogicException::class);
         expect($snapshot())->toBe($before);
+
         return;
     }
     $beforePreparation = DB::table('translation_workbench_option_discoveries')->orderBy('id')->get()->toJson();
@@ -3868,17 +3944,27 @@ it('rebinds reviewed historical sources to their own observation without changin
     $eventCount = TranslationWorkbenchTimelineEvent::count();
     expect($prepare->process([$preparation], true)[0]['observation_id'])->toBe($prepared['observation_id'])
         ->and(TranslationWorkbenchTimelineEvent::count())->toBe($eventCount);
-    $newObservation = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::where('id', '<>', $previous->id)->sole();
-    if ($existingTarget !== null) { expect($newObservation->id)->toBe($existingTarget->id); }
+    $newObservation = TranslationWorkbenchOptionDiscovery::where('id', '<>', $previous->id)->sole();
+    if ($existingTarget !== null) {
+        expect($newObservation->id)->toBe($existingTarget->id);
+    }
     $request = ['source_id' => $source->id, 'old_finding_id' => $old->id, 'target_finding_id' => $target->id,
         'key_id' => $key->id, 'options' => $observation['options'], 'file_hash' => hash_file('sha256', $path),
         'old_observation_id' => $previous->id, 'target_observation_id' => $newObservation->id];
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceTransition::class);
+    $service = app(TranslationWorkbenchOptionSourceTransition::class);
     if (! in_array($scenario, ['other_view', 'indexed'], true) && ! str_starts_with($scenario, 'consolidate_')) {
-        if ($scenario === 'unassigned_target') { $newObservation->update(['meta' => []]); }
-        if ($scenario === 'wrong_context') { $newObservation->update(['key_variable' => 'other']); }
-        if ($scenario === 'changed_payload') { $newObservation->update(['options' => ['draft' => 'Changed']]); }
-        if ($scenario === 'partial_transition') { DB::table('translation_workbench_dynamic_sources')->where('id', $source->id)->update(['finding_id' => $target->id]); }
+        if ($scenario === 'unassigned_target') {
+            $newObservation->update(['meta' => []]);
+        }
+        if ($scenario === 'wrong_context') {
+            $newObservation->update(['key_variable' => 'other']);
+        }
+        if ($scenario === 'changed_payload') {
+            $newObservation->update(['options' => ['draft' => 'Changed']]);
+        }
+        if ($scenario === 'partial_transition') {
+            DB::table('translation_workbench_dynamic_sources')->where('id', $source->id)->update(['finding_id' => $target->id]);
+        }
         $tables = ['dynamic_sources', 'option_discoveries', 'dynamic_source_candidates', 'dynamic_source_values', 'dynamic_key_values', 'timeline_events'];
         $snapshot = fn () => collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson()])->all();
         $before = $snapshot();
@@ -3891,6 +3977,7 @@ it('rebinds reviewed historical sources to their own observation without changin
             'batch_rollback' => 'duplicate transition request',
         });
         expect($snapshot())->toBe($before);
+
         return;
     }
     expect($service->process([$request])[0]['status'])->toBe('ready')
@@ -3918,27 +4005,37 @@ it('rebinds reviewed historical sources to their own observation without changin
         $duplicate['fingerprint'] = hash('sha256', 'duplicate-history');
         $duplicateId = DB::table('translation_workbench_dynamic_sources')->insertGetId($duplicate);
         foreach (DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $source->id)->get() as $value) {
-            $copy = (array) $value; unset($copy['id']); $copy['dynamic_source_id'] = $duplicateId;
+            $copy = (array) $value;
+            unset($copy['id']);
+            $copy['dynamic_source_id'] = $duplicateId;
             DB::table('translation_workbench_dynamic_source_values')->insert($copy);
         }
         $canonicalCandidate = DB::table('translation_workbench_dynamic_source_candidates')->sole();
-        $candidate = (array) $canonicalCandidate; unset($candidate['id']);
+        $candidate = (array) $canonicalCandidate;
+        unset($candidate['id']);
         $candidate['finding_id'] = $old->id;
         $candidate['candidate_reference'] = 'dynamic_source:'.$duplicateId;
         $candidateId = DB::table('translation_workbench_dynamic_source_candidates')->insertGetId($candidate);
         $retire = ['source_id' => $duplicateId, 'canonical_source_id' => $source->id, 'key_id' => $key->id,
             'options' => $observation['options'], 'file_hash' => hash_file('sha256', $path),
             'candidate_replacements' => [$candidateId => $canonicalCandidate->id]];
-        $consolidate = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceConsolidation::class);
-        if ($scenario === 'consolidate_different_values') { $retire['options'] = ['wrong' => 'Wrong']; }
-        if ($scenario === 'consolidate_unconfirmed') { DB::table('translation_workbench_dynamic_source_candidates')->where('id', $canonicalCandidate->id)->update(['review_status' => 'pending']); }
-        if ($scenario === 'consolidate_missing_link') { $retire['candidate_replacements'] = []; }
+        $consolidate = app(TranslationWorkbenchOptionSourceConsolidation::class);
+        if ($scenario === 'consolidate_different_values') {
+            $retire['options'] = ['wrong' => 'Wrong'];
+        }
+        if ($scenario === 'consolidate_unconfirmed') {
+            DB::table('translation_workbench_dynamic_source_candidates')->where('id', $canonicalCandidate->id)->update(['review_status' => 'pending']);
+        }
+        if ($scenario === 'consolidate_missing_link') {
+            $retire['candidate_replacements'] = [];
+        }
         $tables = ['dynamic_sources', 'dynamic_source_values', 'dynamic_source_candidates', 'dynamic_key_values', 'timeline_events'];
         $snapshot = fn () => collect($tables)->mapWithKeys(fn ($t) => [$t => DB::table('translation_workbench_'.$t)->orderBy('id')->get()->toJson()])->all();
         $baseline = $snapshot();
         if ($scenario !== 'consolidate_valid') {
             expect(fn () => $consolidate->process($scenario === 'consolidate_batch_rollback' ? [$retire, $retire] : [$retire], true))->toThrow(LogicException::class);
             expect($snapshot())->toBe($baseline);
+
             return;
         }
         expect($consolidate->process([$retire])[0]['status'])->toBe('ready')->and($snapshot())->toBe($baseline);
@@ -3961,12 +4058,18 @@ it('does not automatically resolve unknown sources of inactive findings or sourc
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     Artisan::call('translation-workbench:classify-dynamic-values');
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $method = new ReflectionMethod($resolver, 'unknownSources');
     expect($method->invoke($resolver))->toHaveCount(1);
-    if ($inactive === 'finding') { TranslationWorkbenchFinding::sole()->update(['status' => 'obsolete']); }
-    if ($inactive === 'file') { TranslationWorkbenchFinding::sole()->sourceFile->update(['status' => 'obsolete']); }
-    if ($inactive === 'missing') { DB::table('translation_workbench_dynamic_sources')->update(['finding_id' => null]); }
+    if ($inactive === 'finding') {
+        TranslationWorkbenchFinding::sole()->update(['status' => 'obsolete']);
+    }
+    if ($inactive === 'file') {
+        TranslationWorkbenchFinding::sole()->sourceFile->update(['status' => 'obsolete']);
+    }
+    if ($inactive === 'missing') {
+        DB::table('translation_workbench_dynamic_sources')->update(['finding_id' => null]);
+    }
     $before = DB::table('translation_workbench_dynamic_sources')->get()->toJson();
     expect($method->invoke($resolver))->toHaveCount(0);
     expect(Artisan::call('translation-workbench:resolve-unknown-dynamic-sources'))->toBe(0)
@@ -3976,16 +4079,16 @@ it('does not automatically resolve unknown sources of inactive findings or sourc
 it('prefers exact Foundation assignments over historical scoring in unknown source resolution', function () {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    $sync = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $sync = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $sync->process(collect([workbenchOptionObservation()]), true);
-    $assigned = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::sole();
+    $assigned = TranslationWorkbenchOptionDiscovery::sole();
     $copy = $assigned->replicate();
     $copy->forceFill(['fingerprint' => hash('sha256', 'legacy-score'), 'meta' => [], 'options' => ['wrong' => 'Wrong'],
         'workbench_suggested_key' => TranslationWorkbenchKey::sole()->suggested_key])->save();
     // A proven observation with no current payload must not be replaced by a guessed legacy list.
     $assigned->update(['options' => [], 'options_count' => 0, 'source_type' => 'unresolved']);
     Artisan::call('translation-workbench:classify-dynamic-values');
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $source = (new ReflectionMethod($resolver, 'unknownSources'))->invoke($resolver)->sole();
     $selected = (new ReflectionMethod($resolver, 'bestDiscoveryForSource'))->invoke($resolver, $source);
     expect($selected->id)->toBe($assigned->id)
@@ -4030,11 +4133,14 @@ it('ignores obsolete keys and links when selecting the single current dynamic ow
     unset($link['id']);
     $link['key_id'] = $current->id;
     DB::table('translation_workbench_key_findings')->insert($link);
-    if ($inactive === 'key') { $old->update(['status' => 'obsolete']); }
-    else { DB::table('translation_workbench_key_findings')->where('key_id', $old->id)->update(['status' => 'obsolete']); }
+    if ($inactive === 'key') {
+        $old->update(['status' => 'obsolete']);
+    } else {
+        DB::table('translation_workbench_key_findings')->where('key_id', $old->id)->update(['status' => 'obsolete']);
+    }
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0)
         ->and(DB::table('translation_workbench_dynamic_sources')->sole()->key_id)->toBe($current->id);
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $source = (new ReflectionMethod($resolver, 'unknownSources'))->invoke($resolver)->sole();
     expect($source->translation_key)->toBe('ui.current')
         ->and(Artisan::call('translation-workbench:resolve-unknown-dynamic-sources', ['--dry-run' => true]))->toBe(0);
@@ -4062,7 +4168,8 @@ it('retires ambiguous legacy option findings through an explicit owner call with
     $current = TranslationWorkbenchKey::create(['fingerprint' => hash('sha256', 'reviewed-option-owner'),
         'translation_key' => 'ui.current', 'status' => 'open', 'review_status' => 'reviewed']);
     $link = (array) DB::table('translation_workbench_key_findings')->first();
-    unset($link['id']); $link['key_id'] = $current->id;
+    unset($link['id']);
+    $link['key_id'] = $current->id;
     DB::table('translation_workbench_key_findings')->insert($link);
     foreach ([$oldKey, $current] as $key) {
         DB::table('translation_workbench_dynamic_key_values')->insert(['key_id' => $key->id, 'value_key' => 'draft',
@@ -4082,7 +4189,7 @@ it('retires ambiguous legacy option findings through an explicit owner call with
     $sync->sync($manifest['items'], markObsolete: true, reconciliationPaths: $manifest['reconciliation_paths']);
     expect(TranslationWorkbenchFinding::where('status', 'active')->sole()->id)->toBe($newFinding->id)
         ->and(DB::table('translation_workbench_dynamic_key_values')->orderBy('id')->get()->toJson())->toBe($values)
-        ->and(app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)->conflicts([$newFinding->id]))->toBeEmpty();
+        ->and(app(TranslationWorkbenchDynamicKeyAssignment::class)->conflicts([$newFinding->id]))->toBeEmpty();
 });
 
 it('populates only explicitly reviewed empty option observations from their proven static declaration', function (string $scenario) {
@@ -4105,9 +4212,9 @@ BLADE);
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan([$path]));
     $finding = TranslationWorkbenchFinding::sole();
     $key = TranslationWorkbenchKey::sole();
-    $discovery = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)->collectStatic([$path])->sole();
+    $discovery = app(TranslationWorkbenchDynamicOptionCollector::class)->collectStatic([$path])->sole();
     expect($discovery['source_resolution'])->toBe('view_bound_candidate');
-    $observation = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::create([
+    $observation = TranslationWorkbenchOptionDiscovery::create([
         ...collect($discovery)->except(['source_end_line', 'source_candidates', 'source_resolution'])->all(),
         'fingerprint' => hash('sha256', 'historical-empty-options'), 'options' => [], 'options_count' => 0,
         'source_type' => 'unresolved', 'status' => 'needs_review', 'meta' => [], 'first_seen_at' => now(),
@@ -4119,19 +4226,33 @@ BLADE);
         'file_hash' => hash_file('sha256', base_path($path)), 'discovery' => $discovery,
         'resolve_empty_options' => ['observation_fingerprint' => $observation->fingerprint, 'declaration_path' => $declaration,
             'declaration_hash' => hash_file('sha256', base_path($declaration))]];
-    if ($scenario === 'no_proof') { unset($request['resolve_empty_options']); }
-    if ($scenario === 'changed_declaration') { $request['resolve_empty_options']['declaration_hash'] = str_repeat('0', 64); }
-    if ($scenario === 'changed_observation') { $request['resolve_empty_options']['observation_fingerprint'] = 'stale'; }
-    if ($scenario === 'forged_payload') { $request['discovery']['options']['draft'] = 'Forged'; }
-    if ($scenario === 'nonempty') { $observation->update(['options' => ['other' => 'Existing']]); }
-    if ($scenario === 'stale_count') { $observation->update(['options_count' => 1]); }
-    if ($scenario === 'previous_values') { $observation->update(['meta' => ['options_before_unresolved' => ['options' => ['old' => 'Old']]]]); }
+    if ($scenario === 'no_proof') {
+        unset($request['resolve_empty_options']);
+    }
+    if ($scenario === 'changed_declaration') {
+        $request['resolve_empty_options']['declaration_hash'] = str_repeat('0', 64);
+    }
+    if ($scenario === 'changed_observation') {
+        $request['resolve_empty_options']['observation_fingerprint'] = 'stale';
+    }
+    if ($scenario === 'forged_payload') {
+        $request['discovery']['options']['draft'] = 'Forged';
+    }
+    if ($scenario === 'nonempty') {
+        $observation->update(['options' => ['other' => 'Existing']]);
+    }
+    if ($scenario === 'stale_count') {
+        $observation->update(['options_count' => 1]);
+    }
+    if ($scenario === 'previous_values') {
+        $observation->update(['meta' => ['options_before_unresolved' => ['options' => ['old' => 'Old']]]]);
+    }
     if ($scenario === 'ambiguous_source') {
         File::put(app_path('Livewire/OtherOptions.php'), "<?php class OtherOptions { public array \$statusOptions = ['draft' => 'Other']; public function render() { return view('options'); } }");
     }
     $before = $observation->fresh()->toArray();
     $events = TranslationWorkbenchTimelineEvent::count();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition::class);
+    $service = app(TranslationWorkbenchOptionObservationTransition::class);
     if ($scenario === 'repeat_changed_declaration') {
         $service->process([$request], true);
         File::append(base_path($declaration), "\n// Changed after review\n");
@@ -4161,7 +4282,7 @@ BLADE);
             ->and($fresh->meta['foundation_assignment']['finding_id'])->toBe($finding->id)
             ->and($fresh->meta['reviewed_empty_options_resolution']['previous']['options'])->toBe([])
             ->and(TranslationWorkbenchTimelineEvent::where('event_type', 'dynamic_option_empty_payload_resolved')->count())->toBe(1)
-            ->and(\Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::count())->toBe(1);
+            ->and(TranslationWorkbenchOptionDiscovery::count())->toBe(1);
     }
     expect(DB::table('translation_workbench_dynamic_key_values')->get()->toJson())->toBe($translations);
 })->with(['valid', 'no_proof', 'changed_declaration', 'changed_observation', 'forged_payload', 'nonempty', 'stale_count', 'previous_values', 'ambiguous_source', 'batch_rollback', 'repeat_changed_declaration']);
@@ -4177,8 +4298,8 @@ BLADE);
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan([$path]));
     $finding = TranslationWorkbenchFinding::sole();
     $key = TranslationWorkbenchKey::sole();
-    $discovery = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)->collectStatic([$path])->sole();
-    $observation = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::create([
+    $discovery = app(TranslationWorkbenchDynamicOptionCollector::class)->collectStatic([$path])->sole();
+    $observation = TranslationWorkbenchOptionDiscovery::create([
         ...collect($discovery)->except(['source_end_line', 'source_candidates', 'source_resolution'])->all(),
         'fingerprint' => hash('sha256', 'unresolved-identity'), 'options' => [], 'options_count' => 0,
         'status' => 'needs_review', 'meta' => [], 'first_seen_at' => now(),
@@ -4188,17 +4309,25 @@ BLADE);
     $translations = DB::table('translation_workbench_dynamic_key_values')->get()->toJson();
     $request = ['observation_id' => $observation->id, 'target_finding_id' => $finding->id, 'key_id' => $key->id,
         'file_hash' => hash_file('sha256', base_path($path)), 'discovery' => $discovery, 'assign_unresolved' => true];
-    if ($scenario === 'not_explicit') { unset($request['assign_unresolved']); }
-    if ($scenario === 'nonempty') { $observation->update(['options' => ['existing' => 'Existing']]); }
-    if ($scenario === 'archived') { $observation->update(['meta' => ['options_before_unresolved' => ['options' => ['old' => 'Old']]]]); }
-    if ($scenario === 'forged_values') { $request['discovery']['options'] = ['default' => 'Default']; }
+    if ($scenario === 'not_explicit') {
+        unset($request['assign_unresolved']);
+    }
+    if ($scenario === 'nonempty') {
+        $observation->update(['options' => ['existing' => 'Existing']]);
+    }
+    if ($scenario === 'archived') {
+        $observation->update(['meta' => ['options_before_unresolved' => ['options' => ['old' => 'Old']]]]);
+    }
+    if ($scenario === 'forged_values') {
+        $request['discovery']['options'] = ['default' => 'Default'];
+    }
     if ($scenario === 'resolved_source') {
         File::ensureDirectoryExists(app_path('Livewire'));
         File::put(app_path('Livewire/StaticOptions.php'), "<?php class StaticOptions { public array \$statusOptions = ['ready' => 'Ready']; public function render() { return view('options'); } }");
     }
     $before = $observation->fresh()->toArray();
     $events = TranslationWorkbenchTimelineEvent::count();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition::class);
+    $service = app(TranslationWorkbenchOptionObservationTransition::class);
     if ($scenario === 'valid') {
         expect($service->process([$request])[0]['status'])->toBe('ready_to_refresh')
             ->and($observation->fresh()->toArray())->toBe($before);
@@ -4231,10 +4360,10 @@ it('requires more than file proximity when resolving historical option observati
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     Artisan::call('translation-workbench:classify-dynamic-values');
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $source = (new ReflectionMethod($resolver, 'unknownSources'))->invoke($resolver)->sole();
     $source->dynamic_scope = 'reviewed-scope';
-    $observation = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::create([
+    $observation = TranslationWorkbenchOptionDiscovery::create([
         ...collect(workbenchOptionObservation())->except(['source_end_line'])->all(),
         'fingerprint' => hash('sha256', 'historical-proximity'),
         'meta' => [], 'scope' => $identity === 'scope' ? 'reviewed-scope' : 'unrelated-scope',
@@ -4262,7 +4391,7 @@ it('does not guess between runtime sources or revive obsolete sources', function
     }
     $source = DB::table('translation_workbench_dynamic_sources')->find($ids[2]);
     $before = DB::table('translation_workbench_dynamic_sources')->orderBy('id')->get()->toJson();
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $selected = (new ReflectionMethod($resolver, 'bestRuntimeSourceForSource'))->invoke($resolver, $source);
     expect($selected?->id)->toBe($scenario === 'unique' ? $ids[0] : null)
         ->and(DB::table('translation_workbench_dynamic_sources')->orderBy('id')->get()->toJson())->toBe($before);
@@ -4281,7 +4410,7 @@ it('preserves reviewed runtime links and their snapshots during resolver suggest
     $consumer = DB::table('translation_workbench_dynamic_sources')->find($ids[2]);
     $consumer->key_suggested_key = TranslationWorkbenchKey::sole()->suggested_key;
     $consumer->finding_suggested_key = TranslationWorkbenchFinding::sole()->suggested_key;
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $result = (new ReflectionMethod($resolver, 'syncRuntimeSourceLink'))->invoke($resolver, $runtime, $consumer);
     expect($result['runtime_source_links_unchanged'])->toBe(1)
         ->and(DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson())->toBe($before)
@@ -4297,7 +4426,7 @@ it('refreshes only pending active runtime suggestions and keeps repeats idempote
     $consumer = DB::table('translation_workbench_dynamic_sources')->find($ids[2]);
     $consumer->key_suggested_key = TranslationWorkbenchKey::sole()->suggested_key;
     $consumer->finding_suggested_key = TranslationWorkbenchFinding::sole()->suggested_key;
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $method = new ReflectionMethod($resolver, 'syncRuntimeSourceLink');
     expect($method->invoke($resolver, $runtime, $consumer)['runtime_source_links_updated'])->toBe(1);
     $row = DB::table('translation_workbench_dynamic_source_candidates')->where('dynamic_source_id', $ids[0])->sole();
@@ -4314,15 +4443,19 @@ it('retires only reviewed stale runtime suggestions without altering values or d
     $candidate = DB::table('translation_workbench_dynamic_source_candidates')->where('dynamic_source_id', $ids[0])->sole();
     DB::table('translation_workbench_dynamic_source_candidates')->where('id', $candidate->id)->update(['review_status' => $scenario === 'confirmed' ? 'confirmed' : 'pending']);
     $finding = TranslationWorkbenchFinding::sole();
-    if ($scenario !== 'active') { $finding->update(['status' => 'obsolete']); }
-    if ($scenario !== 'active_links') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
+    if ($scenario !== 'active') {
+        $finding->update(['status' => 'obsolete']);
+    }
+    if ($scenario !== 'active_links') {
+        DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+    }
     $request = ['candidate_id' => $candidate->id, 'finding_id' => $finding->id, 'consumer_source_id' => $ids[2],
         'snapshot_hash' => $scenario === 'changed_snapshot' ? 'wrong' : hash('sha256', $candidate->candidate_values)];
     $before = DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson();
     $values = DB::table('translation_workbench_dynamic_source_values')->orderBy('id')->get()->toJson();
     $sources = DB::table('translation_workbench_dynamic_sources')->orderBy('id')->get()->toJson();
     $events = TranslationWorkbenchTimelineEvent::count();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchRuntimeSuggestionRetirement::class);
+    $service = app(TranslationWorkbenchRuntimeSuggestionRetirement::class);
     if ($scenario === 'valid') {
         expect($service->process([$request])[0]['status'])->toBe('ready_to_retire')
             ->and(DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson())->toBe($before);
@@ -4347,11 +4480,21 @@ it('uses confirmed runtime links only while their owner remains active', functio
     $finding = TranslationWorkbenchFinding::sole();
     $key = TranslationWorkbenchKey::sole();
     $selected = (object) ['id' => $finding->id, 'key_id' => $key->id];
-    if ($state === 'finding') { $finding->update(['status' => 'obsolete']); }
-    if ($state === 'file') { $finding->sourceFile->update(['status' => 'obsolete']); }
-    if ($state === 'key') { $key->update(['status' => 'obsolete']); }
-    if ($state === 'link') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
-    if ($state === 'other_finding_same_key') { $selected->id = $finding->id + 100; }
+    if ($state === 'finding') {
+        $finding->update(['status' => 'obsolete']);
+    }
+    if ($state === 'file') {
+        $finding->sourceFile->update(['status' => 'obsolete']);
+    }
+    if ($state === 'key') {
+        $key->update(['status' => 'obsolete']);
+    }
+    if ($state === 'link') {
+        DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+    }
+    if ($state === 'other_finding_same_key') {
+        $selected->id = $finding->id + 100;
+    }
     $candidates = DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson();
     $reviews = TranslationWorkbenchReview::orderBy('id')->get()->toJson();
     $events = TranslationWorkbenchTimelineEvent::count();
@@ -4373,10 +4516,18 @@ it('separates valid direct option ownership from historical sources and keeps st
         'source_type' => $runtime ? 'runtime_options' : 'hardcoded_public_array', 'status' => 'active', 'values_count' => 1,
     ]);
     DB::table('translation_workbench_dynamic_source_values')->insert(['dynamic_source_id' => $id, 'value_key' => 'source-only', 'native_label' => 'Source value', 'status' => 'active']);
-    if ($scenario === 'finding') { $finding->update(['status' => 'obsolete']); }
-    if ($scenario === 'file') { $finding->sourceFile->update(['status' => 'obsolete']); }
-    if ($scenario === 'link') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
-    if ($scenario === 'key') { $key->update(['status' => 'obsolete']); }
+    if ($scenario === 'finding') {
+        $finding->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'file') {
+        $finding->sourceFile->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'link') {
+        DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'key') {
+        $key->update(['status' => 'obsolete']);
+    }
     if ($scenario === 'wrong_key') {
         $other = TranslationWorkbenchKey::create(['fingerprint' => hash('sha256', 'unrelated-owner'), 'translation_key' => 'ui.unrelated', 'status' => 'open']);
         DB::table('translation_workbench_dynamic_sources')->where('id', $id)->update(['key_id' => $other->id]);
@@ -4493,18 +4644,32 @@ it('rechecks consumer ownership before a source review can write confirmations',
     $sources = collect((new ReflectionMethod($editor, 'dynamicReviewSources'))->invoke($editor, $finding->id));
     $runtime = $sources->whereIn('id', [$ids[0], $ids[1]])->all();
     $related = $sources->firstWhere('id', $ids[2]);
-    if ($scenario === 'finding') { $finding->update(['status' => 'obsolete']); }
-    if ($scenario === 'file') { $finding->sourceFile->update(['status' => 'obsolete']); }
-    if ($scenario === 'source') { DB::table('translation_workbench_dynamic_sources')->where('id', $ids[2])->update(['status' => 'obsolete']); }
-    if ($scenario === 'link') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
+    if ($scenario === 'finding') {
+        $finding->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'file') {
+        $finding->sourceFile->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'source') {
+        DB::table('translation_workbench_dynamic_sources')->where('id', $ids[2])->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'link') {
+        DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+    }
     if (in_array($scenario, ['changed_key', 'ambiguous'], true)) {
         $other = TranslationWorkbenchKey::create(['fingerprint' => hash('sha256', 'changed-consumer'), 'translation_key' => 'ui.other', 'status' => 'open']);
-        if ($scenario === 'changed_key') { DB::table('translation_workbench_dynamic_sources')->where('id', $ids[2])->update(['key_id' => $other->id]); }
-        else { $link = (array) DB::table('translation_workbench_key_findings')->first(); unset($link['id']); $link['key_id'] = $other->id; DB::table('translation_workbench_key_findings')->insert($link); }
+        if ($scenario === 'changed_key') {
+            DB::table('translation_workbench_dynamic_sources')->where('id', $ids[2])->update(['key_id' => $other->id]);
+        } else {
+            $link = (array) DB::table('translation_workbench_key_findings')->first();
+            unset($link['id']);
+            $link['key_id'] = $other->id;
+            DB::table('translation_workbench_key_findings')->insert($link);
+        }
     }
     $events = TranslationWorkbenchTimelineEvent::count();
     $reviews = TranslationWorkbenchReview::count();
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicSourceLinkWriter::class)->confirm($selected, $runtime, $related, []))->toThrow(ValidationException::class)
+    expect(fn () => app(TranslationWorkbenchDynamicSourceLinkWriter::class)->confirm($selected, $runtime, $related, []))->toThrow(ValidationException::class)
         ->and(DB::table('translation_workbench_dynamic_source_candidates')->count())->toBe(0)
         ->and(TranslationWorkbenchTimelineEvent::count())->toBe($events)
         ->and(TranslationWorkbenchReview::count())->toBe($reviews);
@@ -4520,19 +4685,35 @@ it('reads authoritative source snapshots and rejects stale or forged source revi
     $sources = collect((new ReflectionMethod($editor, 'dynamicReviewSources'))->invoke($editor, $finding->id));
     $runtime = $sources->whereIn('id', [$ids[0], $ids[1]])->values()->all();
     $related = $sources->firstWhere('id', $ids[2]);
-    if ($scenario === 'provider_values') { DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $ids[1])->update(['native_label' => 'Changed']); }
-    if ($scenario === 'consumer_values') { DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $ids[2])->update(['native_label' => 'Changed']); }
-    if ($scenario === 'provider_obsolete') { DB::table('translation_workbench_dynamic_sources')->where('id', $ids[1])->update(['status' => 'obsolete']); }
-    if ($scenario === 'provider_type') { DB::table('translation_workbench_dynamic_sources')->where('id', $ids[1])->update(['source_type' => 'collection']); }
-    if ($scenario === 'provider_reference') { DB::table('translation_workbench_dynamic_sources')->where('id', $ids[1])->update(['source_reference' => 'Changed provider']); }
-    if ($scenario === 'forged_values') { $related['values'][0]['native_label'] = 'Forged'; }
-    if ($scenario === 'forged_provider') { $runtime[1]['id'] = $ids[3]; }
-    if ($scenario === 'count') { $related['values_count'] = 999; }
+    if ($scenario === 'provider_values') {
+        DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $ids[1])->update(['native_label' => 'Changed']);
+    }
+    if ($scenario === 'consumer_values') {
+        DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $ids[2])->update(['native_label' => 'Changed']);
+    }
+    if ($scenario === 'provider_obsolete') {
+        DB::table('translation_workbench_dynamic_sources')->where('id', $ids[1])->update(['status' => 'obsolete']);
+    }
+    if ($scenario === 'provider_type') {
+        DB::table('translation_workbench_dynamic_sources')->where('id', $ids[1])->update(['source_type' => 'collection']);
+    }
+    if ($scenario === 'provider_reference') {
+        DB::table('translation_workbench_dynamic_sources')->where('id', $ids[1])->update(['source_reference' => 'Changed provider']);
+    }
+    if ($scenario === 'forged_values') {
+        $related['values'][0]['native_label'] = 'Forged';
+    }
+    if ($scenario === 'forged_provider') {
+        $runtime[1]['id'] = $ids[3];
+    }
+    if ($scenario === 'count') {
+        $related['values_count'] = 999;
+    }
     $before = DB::table('translation_workbench_dynamic_source_values')->orderBy('id')->get()->toJson();
     $translations = DB::table('translation_workbench_dynamic_key_values')->orderBy('id')->get()->toJson();
     $events = TranslationWorkbenchTimelineEvent::count();
     $reviews = TranslationWorkbenchReview::count();
-    $writer = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicSourceLinkWriter::class);
+    $writer = app(TranslationWorkbenchDynamicSourceLinkWriter::class);
     if (in_array($scenario, ['count', 'raw_values'], true)) {
         $writer->confirm($selected, $runtime, $related, []);
         $candidate = DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->first();
@@ -4547,7 +4728,6 @@ it('reads authoritative source snapshots and rejects stale or forged source revi
     expect(DB::table('translation_workbench_dynamic_source_values')->orderBy('id')->get()->toJson())->toBe($before)
         ->and(DB::table('translation_workbench_dynamic_key_values')->orderBy('id')->get()->toJson())->toBe($translations);
 })->with(['provider_values', 'consumer_values', 'provider_obsolete', 'provider_type', 'provider_reference', 'forged_values', 'forged_provider', 'count', 'raw_values']);
-
 
 it('requires the source preview reviewed when opening the confirmation', function (string $change) {
     [$editor, $ids] = workbenchSourceLinkEditor();
@@ -4573,10 +4753,18 @@ it('requires the source preview reviewed when opening the confirmation', functio
         $user->shouldReceive('hasAnyRole')->with(['Admin', 'Super-Admin'])->andReturn(true);
         $this->actingAs($user);
     }
-    if ($change === 'consumer') { $editor->dynamicSourceLinkRelatedSourceId = $ids[3]; }
-    if ($change === 'tampered') { $editor->dynamicSourceLinkPreviewProof = 'forged-proof'; }
-    if ($change === 'missing') { $editor->dynamicSourceLinkPreviewProof = null; }
-    if ($change === 'closed') { $editor->dynamicSourceLinkConfirmModalOpen = false; }
+    if ($change === 'consumer') {
+        $editor->dynamicSourceLinkRelatedSourceId = $ids[3];
+    }
+    if ($change === 'tampered') {
+        $editor->dynamicSourceLinkPreviewProof = 'forged-proof';
+    }
+    if ($change === 'missing') {
+        $editor->dynamicSourceLinkPreviewProof = null;
+    }
+    if ($change === 'closed') {
+        $editor->dynamicSourceLinkConfirmModalOpen = false;
+    }
 
     try {
         $editor->confirmDynamicSourceLink();
@@ -4605,8 +4793,12 @@ it('rejects changed source link previews before unlinking', function (string $ch
     if ($change === 'second_link') {
         DB::table('translation_workbench_dynamic_source_candidates')->where('dynamic_source_id', $ids[1])->update(['review_status' => 'rejected']);
     }
-    if ($change === 'target') { $editor->dynamicSourceLinkRelatedSourceId = $ids[3]; }
-    if ($change === 'proof') { $editor->dynamicSourceLinkPreviewProof = 'forged'; }
+    if ($change === 'target') {
+        $editor->dynamicSourceLinkRelatedSourceId = $ids[3];
+    }
+    if ($change === 'proof') {
+        $editor->dynamicSourceLinkPreviewProof = 'forged';
+    }
     $before = DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson();
     $reviews = TranslationWorkbenchReview::count();
     $events = TranslationWorkbenchTimelineEvent::count();
@@ -4636,7 +4828,7 @@ it('rechecks source ownership and values transactionally before unlinking', func
     $before = DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson();
     $reviews = TranslationWorkbenchReview::count();
     $events = TranslationWorkbenchTimelineEvent::count();
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicSourceLinkWriter::class)
+    expect(fn () => app(TranslationWorkbenchDynamicSourceLinkWriter::class)
         ->unlink($preview['finding'], $preview['runtime_sources'], $preview['related_source'], $preview['links']))->toThrow(ValidationException::class)
         ->and(DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson())->toBe($before)
         ->and(TranslationWorkbenchReview::count())->toBe($reviews)
@@ -4651,11 +4843,21 @@ it('rejects link changes between preview and the transactional writer', function
     }
     $preview = (new ReflectionMethod($editor, 'dynamicSourceLinkPreview'))->invoke($editor);
     $links = DB::table('translation_workbench_dynamic_source_candidates')->where('dynamic_source_id', $ids[1]);
-    if ($change === 'status') { $links->update(['review_status' => 'rejected']); }
-    if ($change === 'values') { $links->update(['candidate_values' => json_encode(['draft' => 'Concurrent value'])]); }
-    if ($change === 'removed') { $links->delete(); }
-    if ($change === 'owner') { $links->update(['finding_id' => null]); }
-    if ($change === 'added') { $editor->confirmDynamicSourceLink(); }
+    if ($change === 'status') {
+        $links->update(['review_status' => 'rejected']);
+    }
+    if ($change === 'values') {
+        $links->update(['candidate_values' => json_encode(['draft' => 'Concurrent value'])]);
+    }
+    if ($change === 'removed') {
+        $links->delete();
+    }
+    if ($change === 'owner') {
+        $links->update(['finding_id' => null]);
+    }
+    if ($change === 'added') {
+        $editor->confirmDynamicSourceLink();
+    }
     $before = DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson();
     $reviews = TranslationWorkbenchReview::count();
     $events = TranslationWorkbenchTimelineEvent::count();
@@ -4681,7 +4883,7 @@ it('rolls back runtime suggestions if their history cannot be written', function
     $events = TranslationWorkbenchTimelineEvent::count();
     $recorder = Mockery::mock(TranslationWorkbenchTimelineRecorder::class);
     $recorder->shouldReceive('record')->once()->andThrow(new RuntimeException('Resolver history unavailable'));
-    $resolver = new \Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources($recorder);
+    $resolver = new ResolveUnknownDynamicSources($recorder);
     expect(fn () => (new ReflectionMethod($resolver, 'syncRuntimeSourceLink'))->invoke($resolver, $runtime, $consumer))
         ->toThrow(RuntimeException::class, 'Resolver history unavailable')
         ->and(DB::table('translation_workbench_dynamic_source_candidates')->orderBy('id')->get()->toJson())->toBe($before)
@@ -4695,7 +4897,7 @@ it('rejects a source changed after runtime suggestion selection', function (stri
     $id = $change === 'provider' ? $ids[0] : $ids[2];
     DB::table('translation_workbench_dynamic_sources')->where('id', $id)->update(['status' => 'obsolete']);
     $events = TranslationWorkbenchTimelineEvent::count();
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     expect(fn () => (new ReflectionMethod($resolver, 'syncRuntimeSourceLink'))->invoke($resolver, $runtime, $consumer))
         ->toThrow(ValidationException::class)
         ->and(DB::table('translation_workbench_dynamic_source_candidates')->count())->toBe(0)
@@ -4706,9 +4908,9 @@ it('resolves discovery sources atomically and rejects stale selected inputs', fu
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     Artisan::call('translation-workbench:classify-dynamic-values');
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $source = (new ReflectionMethod($resolver, 'unknownSources'))->invoke($resolver)->sole();
-    $observation = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::create([
+    $observation = TranslationWorkbenchOptionDiscovery::create([
         ...collect(workbenchOptionObservation())->except(['source_end_line'])->all(),
         'fingerprint' => hash('sha256', 'atomic-discovery'), 'meta' => [],
         'suggested_key' => $source->key_suggested_key, 'status' => 'open',
@@ -4726,7 +4928,7 @@ it('resolves discovery sources atomically and rejects stale selected inputs', fu
     if ($scenario === 'history_failure') {
         $recorder = Mockery::mock(TranslationWorkbenchTimelineRecorder::class);
         $recorder->shouldReceive('record')->once()->andThrow(new RuntimeException('Discovery history unavailable'));
-        $resolver = new \Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources($recorder);
+        $resolver = new ResolveUnknownDynamicSources($recorder);
     }
     if ($scenario === 'value_failure_existing') {
         DB::table('translation_workbench_dynamic_source_values')->insert(['dynamic_source_id' => $source->id, 'value_key' => 'draft', 'native_label' => 'Original draft', 'status' => 'active']);
@@ -4756,7 +4958,7 @@ it('resolves discovery sources atomically and rejects stale selected inputs', fu
     } else {
         $expected = match ($scenario) {
             'history_failure' => RuntimeException::class,
-            'value_failure', 'value_failure_existing', 'state_failure' => \Illuminate\Database\QueryException::class,
+            'value_failure', 'value_failure_existing', 'state_failure' => QueryException::class,
             default => ValidationException::class,
         };
         expect(fn () => $method->invoke($resolver, $source, $discovery))->toThrow($expected)
@@ -4764,27 +4966,38 @@ it('resolves discovery sources atomically and rejects stale selected inputs', fu
     }
 })->with(['success', 'dry_run', 'history_failure', 'value_failure', 'value_failure_existing', 'state_failure', 'source_changed', 'discovery_changed']);
 
-
 it('rechecks the active discovery owner after selection without changing data', function (string $change) {
     [$editor, $ids] = workbenchSourceLinkEditor();
-    $resolver = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+    $resolver = app(ResolveUnknownDynamicSources::class);
     $source = (new ReflectionMethod($resolver, 'unknownSources'))->invoke($resolver)->firstWhere('id', $ids[2]);
     expect($source)->not->toBeNull();
-    $observation = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery::create([
+    $observation = TranslationWorkbenchOptionDiscovery::create([
         ...collect(workbenchOptionObservation())->except(['source_end_line'])->all(),
         'fingerprint' => hash('sha256', 'owner-check'), 'meta' => [], 'status' => 'open',
         'options' => ['draft' => 'Draft'], 'options_count' => 1, 'source_type' => 'hardcoded_array',
     ]);
     $discovery = DB::table('translation_workbench_option_discoveries')->find($observation->id);
     $finding = TranslationWorkbenchFinding::sole();
-    if ($change === 'finding') { $finding->update(['status' => 'obsolete']); }
-    if ($change === 'file') { $finding->sourceFile->update(['status' => 'obsolete']); }
-    if ($change === 'file_path') { $finding->sourceFile->update(['path' => 'resources/views/moved.blade.php']); }
-    if ($change === 'key') { TranslationWorkbenchKey::sole()->update(['status' => 'obsolete']); }
-    if ($change === 'link') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
+    if ($change === 'finding') {
+        $finding->update(['status' => 'obsolete']);
+    }
+    if ($change === 'file') {
+        $finding->sourceFile->update(['status' => 'obsolete']);
+    }
+    if ($change === 'file_path') {
+        $finding->sourceFile->update(['path' => 'resources/views/moved.blade.php']);
+    }
+    if ($change === 'key') {
+        TranslationWorkbenchKey::sole()->update(['status' => 'obsolete']);
+    }
+    if ($change === 'link') {
+        DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+    }
     if (in_array($change, ['different_key', 'ambiguous'], true)) {
         $key = TranslationWorkbenchKey::create(['fingerprint' => hash('sha256', 'new-owner'), 'translation_key' => 'ui.different', 'status' => 'open']);
-        if ($change === 'different_key') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
+        if ($change === 'different_key') {
+            DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+        }
         DB::table('translation_workbench_key_findings')->insert(['finding_id' => $finding->id, 'key_id' => $key->id, 'status' => 'active']);
     }
     $tables = ['translation_workbench_dynamic_sources', 'translation_workbench_dynamic_source_values', 'translation_workbench_findings', 'translation_workbench_keys', 'translation_workbench_timeline_events', 'translation_workbench_dynamic_key_values', 'translation_workbench_dynamic_source_candidates'];
@@ -4800,7 +5013,7 @@ it('rechecks the active discovery owner after selection without changing data', 
 it('records concrete option value changes without changing translations or review snapshots', function (bool $failHistory) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class);
+    $service = app(TranslationWorkbenchDynamicOptionSynchronizer::class);
     $observation = workbenchOptionObservation();
     $service->process(collect([$observation]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
@@ -4825,8 +5038,9 @@ it('records concrete option value changes without changing translations or revie
     expect(Artisan::call('translation-workbench:classify-dynamic-values', ['--dry-run' => true]))->toBe(0)->and($snapshot())->toBe($before);
     if ($failHistory) {
         DB::statement("CREATE TRIGGER reject_options_history BEFORE INSERT ON translation_workbench_timeline_events WHEN NEW.event_type = 'dynamic_source_options_reconciled' BEGIN SELECT RAISE(ABORT, 'Options history unavailable'); END");
-        expect(fn () => Artisan::call('translation-workbench:classify-dynamic-values'))->toThrow(\Illuminate\Database\QueryException::class)
+        expect(fn () => Artisan::call('translation-workbench:classify-dynamic-values'))->toThrow(QueryException::class)
             ->and($snapshot())->toBe($before);
+
         return;
     }
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
@@ -4851,10 +5065,10 @@ it('records concrete option value changes without changing translations or revie
 it('retires only unchanged unseen sources from the classification starting inventory', function (string $scenario) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
-    $command = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+    $command = app(ClassifyDynamicValues::class);
     $source = DB::table('translation_workbench_dynamic_sources')->sole();
     $runtime = (array) $source;
     unset($runtime['id']);
@@ -4886,6 +5100,7 @@ it('retires only unchanged unseen sources from the classification starting inven
         if (in_array($scenario, ['changed', 'deleted'], true)) {
             DB::table('translation_workbench_keys')->update(['dynamic_data_state' => 'unstructured']);
         }
+
         return (new ReflectionMethod($command, 'obsoleteUnseenSources'))->invoke($command, $seen, $initial);
     });
     if (in_array($scenario, ['changed', 'deleted'], true)) {
@@ -4905,7 +5120,7 @@ it('retires only unchanged unseen sources from the classification starting inven
 it('uses the starting inventory in the actual classifier retirement pass', function (bool $changeExisting) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
     TranslationWorkbenchFinding::query()->update(['status' => 'obsolete']);
@@ -4943,10 +5158,10 @@ it('uses the starting inventory in the actual classifier retirement pass', funct
 it('rejects stale classifier inputs before source values or history can change', function (string $change) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
-    $command = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+    $command = app(ClassifyDynamicValues::class);
     if ($change === 'unchanged_without_key') {
         DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
     }
@@ -4988,7 +5203,7 @@ it('rejects stale classifier inputs before source values or history can change',
 it('rolls back the classifier command when selected input changes before its lock', function () {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
     $tables = ['findings', 'keys', 'option_discoveries', 'dynamic_sources', 'dynamic_source_values', 'timeline_events'];
@@ -5011,13 +5226,13 @@ it('rolls back the classifier command when selected input changes before its loc
 it('preserves unseen sources when their retirement context changed', function (string $change) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
     $source = DB::table('translation_workbench_dynamic_sources')->sole();
     // Already inactive at the start: unchanged inactivity must still permit retirement.
     DB::table('translation_workbench_findings')->update(['status' => 'obsolete']);
-    $command = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+    $command = app(ClassifyDynamicValues::class);
     $initial = (new ReflectionMethod($command, 'retirementSourceSnapshot'))->invoke($command);
     match ($change) {
         'reactivated' => DB::table('translation_workbench_findings')->update(['status' => 'active']),
@@ -5045,10 +5260,10 @@ it('preserves unseen sources when their retirement context changed', function (s
 it('accounts for its own classification state without accepting other retirement context edits', function (bool $otherEdit) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
-    $command = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+    $command = app(ClassifyDynamicValues::class);
     $initial = (new ReflectionMethod($command, 'retirementSourceSnapshot'))->invoke($command);
     $row = (new ReflectionMethod($command, 'dynamicFindingRows'))->invoke($command)->sole();
     $before = DB::table('translation_workbench_dynamic_sources')->sole();
@@ -5058,6 +5273,7 @@ it('accounts for its own classification state without accepting other retirement
         if ($otherEdit) {
             DB::table('translation_workbench_findings')->update(['raw_expression' => '$unexpected']);
         }
+
         return (new ReflectionMethod($command, 'obsoleteUnseenSources'))->invoke($command, [], $initial);
     });
     if ($otherEdit) {
@@ -5095,7 +5311,7 @@ it('retires unknown sources with atomic history while preserving translations an
     if ($scenario === 'removed') {
         DB::table('translation_workbench_findings')->update(['status' => 'obsolete']);
     } else {
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+        app(TranslationWorkbenchDynamicOptionSynchronizer::class)
             ->process(collect([workbenchOptionObservation()]), true);
     }
     $tables = ['findings', 'keys', 'dynamic_sources', 'dynamic_source_values', 'dynamic_key_values', 'dynamic_source_candidates', 'timeline_events', 'event_types'];
@@ -5104,8 +5320,9 @@ it('retires unknown sources with atomic history while preserving translations an
     expect(Artisan::call('translation-workbench:classify-dynamic-values', ['--dry-run' => true]))->toBe(0)->and($snapshot())->toBe($before);
     if ($failHistory) {
         DB::statement("CREATE TRIGGER reject_retirement_history BEFORE INSERT ON translation_workbench_timeline_events WHEN NEW.event_type = 'dynamic_source_obsoleted' BEGIN SELECT RAISE(ABORT, 'Retirement history unavailable'); END");
-        expect(fn () => Artisan::call('translation-workbench:classify-dynamic-values'))->toThrow(\Illuminate\Database\QueryException::class)
+        expect(fn () => Artisan::call('translation-workbench:classify-dynamic-values'))->toThrow(QueryException::class)
             ->and($snapshot())->toBe($before);
+
         return;
     }
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
@@ -5129,7 +5346,7 @@ it('retires unknown sources with atomic history while preserving translations an
 it('stops the pipeline on a real classifier rollback and reports the current exception rather than an old success', function (bool $tracked) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
     $oldReport = storage_path('translation-workbench/translation-workbench-classify-dynamic-values.json');
@@ -5159,13 +5376,17 @@ it('stops the pipeline on a real classifier rollback and reports the current exc
     $runner->setLaravel(app());
     $application = new Application;
     $application->addCommand($runner);
-    $classifier = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+    $classifier = app(ClassifyDynamicValues::class);
     $classifier->setLaravel(app());
     $application->addCommand($classifier);
     $laterCalls = [];
     foreach (['translation-workbench:resolve-unknown-dynamic-sources', 'translation-workbench:export-lang-files'] as $name) {
         $later = new Command($name);
-        $later->setCode(function () use (&$laterCalls, $name) { $laterCalls[] = $name; return 0; });
+        $later->setCode(function () use (&$laterCalls, $name) {
+            $laterCalls[] = $name;
+
+            return 0;
+        });
         $application->addCommand($later);
     }
     $injected = false;
@@ -5181,7 +5402,7 @@ it('stops the pipeline on a real classifier rollback and reports the current exc
         ->and($injected)->toBeTrue()->and($laterCalls)->toBe([])->and($snapshot())->toBe($before)
         ->and(File::get($oldReport))->toBe($oldContents)
         ->and(app(TranslationWorkbenchPipelineContext::class)->current())->toBeNull()
-        ->and(app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class)->active())->toBeFalse();
+        ->and(app(TranslationWorkbenchScanSession::class)->active())->toBeFalse();
     $report = json_decode(File::get(storage_path('translation-workbench/translation-workbench.json')), true);
     expect($report['summary']['steps_failed'])->toBe(1)->and($report['summary']['steps_succeeded'])->toBe(0)
         ->and($report['steps'])->toHaveCount(1)
@@ -5205,7 +5426,9 @@ it('records nonzero pipeline failures without attributing an unchanged report to
     }
     $options = [];
     foreach (array_keys(RunTranslationWorkbench::executionDefaults()) as $option) {
-        if (str_starts_with($option, '--skip-')) { $options[$option] = true; }
+        if (str_starts_with($option, '--skip-')) {
+            $options[$option] = true;
+        }
     }
     $options['--skip-dynamic-classification'] = false;
     $options['--skip-dynamic-resolution'] = false;
@@ -5228,6 +5451,7 @@ it('records nonzero pipeline failures without attributing an unchanged report to
         } elseif ($reportMode === 'invalid') {
             File::put($path, '{invalid report');
         }
+
         return 7;
     });
     $application->addCommand($command);
@@ -5255,15 +5479,17 @@ it('records nonzero pipeline failures without attributing an unchanged report to
         }
     }
     expect(app(TranslationWorkbenchPipelineContext::class)->current())->toBeNull()
-        ->and(app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class)->active())->toBeFalse();
+        ->and(app(TranslationWorkbenchScanSession::class)->active())->toBeFalse();
 })->with(['stale', 'missing', 'fresh', 'invalid']);
 
 it('reports dynamic command counts and distinguishes dry runs from persisted changes', function (string $command) {
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     $resolver = str_contains($command, 'resolve-unknown');
-    if ($resolver) { expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0); }
-    app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::class)
+    if ($resolver) {
+        expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
+    }
+    app(TranslationWorkbenchDynamicOptionSynchronizer::class)
         ->process(collect([workbenchOptionObservation()]), true);
     $tables = ['findings', 'keys', 'dynamic_sources', 'dynamic_source_values', 'timeline_events'];
     $snapshot = fn () => collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson()])->all();
@@ -5329,7 +5555,7 @@ it('records dynamic candidate changes atomically and avoids duplicate unchanged 
     expect(Artisan::call($command, ['--dry-run' => true]))->toBe(0)->and($snapshot())->toBe($before);
     if ($failure !== 'none') {
         DB::statement("CREATE TRIGGER reject_candidate_history BEFORE INSERT ON translation_workbench_timeline_events WHEN NEW.event_type IN ('dynamic_source_candidate_discovered', 'dynamic_source_candidate_updated') BEGIN SELECT RAISE(ABORT, 'Candidate history unavailable'); END");
-        expect(fn () => Artisan::call($command))->toThrow(\Illuminate\Database\QueryException::class)->and($snapshot())->toBe($before);
+        expect(fn () => Artisan::call($command))->toThrow(QueryException::class)->and($snapshot())->toBe($before);
     } else {
         expect(Artisan::call($command))->toBe(0);
         $event = TranslationWorkbenchTimelineEvent::where('event_type', 'dynamic_source_candidate_updated')->sole();
@@ -5352,7 +5578,9 @@ it('selects only current candidate source owners without discarding keyless sour
         'standalone' => DB::table('translation_workbench_dynamic_sources')->update(['key_id' => null, 'finding_id' => null]),
         default => null,
     };
-    if ($change === 'keyless') { DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']); }
+    if ($change === 'keyless') {
+        DB::table('translation_workbench_key_findings')->update(['status' => 'obsolete']);
+    }
     $before = DB::table('translation_workbench_dynamic_sources')->get()->toJson();
     expect(Artisan::call('translation-workbench:discover-dynamic-source-candidates'))->toBe(0)
         ->and(DB::table('translation_workbench_dynamic_source_candidates')->count())->toBe(in_array($change, ['keyless', 'standalone', 'unchanged']) ? 1 : 0)
@@ -5383,7 +5611,7 @@ it('rechecks candidate ownership and suggestion context after selection', functi
     File::put(base_path('resources/views/options.blade.php'), "@foreach (\$statusOptions as \$key => \$label)\n{{ __(\$label) }}\n@endforeach");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
-    $command = app(\Gunreip\TranslationWorkbench\Console\DiscoverDynamicSourceCandidates::class);
+    $command = app(DiscoverDynamicSourceCandidates::class);
     $source = (new ReflectionMethod($command, 'unresolvedSources'))->invoke($command)->sole();
     $candidate = (new ReflectionMethod($command, 'candidatesForSource'))->invoke($command, $source)[0];
     match ($change) {
@@ -5401,9 +5629,14 @@ it('rechecks candidate ownership and suggestion context after selection', functi
 })->with(['finding', 'file', 'key', 'link', 'suggestion', 'path']);
 
 it('keeps raw model candidate values and explicitly reports bounded unverified samples', function (int $count) {
-    Schema::create('person_documents', function ($table) { $table->id(); $table->text('type')->nullable(); });
+    Schema::create('person_documents', function ($table) {
+        $table->id();
+        $table->text('type')->nullable();
+    });
     $values = ['  raw_label  ', 'iPhone XML', '0'];
-    for ($i = count($values); $i < $count; $i++) { $values[] = 'value_'.str_pad((string) $i, 3, '0', STR_PAD_LEFT); }
+    for ($i = count($values); $i < $count; $i++) {
+        $values[] = 'value_'.str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+    }
     DB::table('person_documents')->insert(array_map(fn ($value) => ['type' => $value], [...$values, null, $values[0]]));
     File::put(base_path('resources/views/document.blade.php'), '{{ __($document->type) }}');
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
@@ -5424,12 +5657,17 @@ it('keeps raw model candidate values and explicitly reports bounded unverified s
             'truncated' => $count > 200, 'source_verified' => false, 'label_origin' => 'raw_database_value', 'status' => 'observed']);
     $report = json_decode(File::get(storage_path('translation-workbench/translation-workbench-discover-dynamic-source-candidates.json')), true);
     expect($report['summary']['truncated_value_samples'])->toBe($count > 200 ? 1 : 0);
-    if ($count > 200) { expect(Artisan::output())->toContain('unverified sample'); }
+    if ($count > 200) {
+        expect(Artisan::output())->toContain('unverified sample');
+    }
     expect(Artisan::call($command))->toBe(0)->and(TranslationWorkbenchTimelineEvent::count())->toBe($events + 1);
 })->with([3, 200, 201]);
 
 it('updates the same pending model proposal when observed values appear and disappear', function () {
-    Schema::create('person_documents', function ($table) { $table->id(); $table->text('type')->nullable(); });
+    Schema::create('person_documents', function ($table) {
+        $table->id();
+        $table->text('type')->nullable();
+    });
     File::put(base_path('resources/views/document.blade.php'), '{{ __($document->type) }}');
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
@@ -5438,8 +5676,11 @@ it('updates the same pending model proposal when observed values appear and disa
     $original = DB::table('translation_workbench_dynamic_source_candidates')->sole();
     expect($original->candidate_source_type)->toBe('model_column_unresolved');
     foreach ([true, false] as $hasValues) {
-        if ($hasValues) { DB::table('person_documents')->insert(['type' => 'Raw value']); }
-        else { DB::table('person_documents')->delete(); }
+        if ($hasValues) {
+            DB::table('person_documents')->insert(['type' => 'Raw value']);
+        } else {
+            DB::table('person_documents')->delete();
+        }
         $before = DB::table('translation_workbench_dynamic_source_candidates')->get()->toJson();
         $events = TranslationWorkbenchTimelineEvent::count();
         expect(Artisan::call($command, ['--dry-run' => true]))->toBe(0)
@@ -5461,8 +5702,13 @@ it('updates the same pending model proposal when observed values appear and disa
 });
 
 it('preserves model candidate decisions across changes in value availability', function (string $review, string $status, bool $initialValues) {
-    Schema::create('person_documents', function ($table) { $table->id(); $table->text('type')->nullable(); });
-    if ($initialValues) { DB::table('person_documents')->insert(['type' => 'Reviewed value']); }
+    Schema::create('person_documents', function ($table) {
+        $table->id();
+        $table->text('type')->nullable();
+    });
+    if ($initialValues) {
+        DB::table('person_documents')->insert(['type' => 'Reviewed value']);
+    }
     File::put(base_path('resources/views/document.blade.php'), '{{ __($document->type) }}');
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
@@ -5471,8 +5717,11 @@ it('preserves model candidate decisions across changes in value availability', f
     DB::table('translation_workbench_dynamic_source_candidates')->update(['review_status' => $review, 'status' => $status]);
     $before = DB::table('translation_workbench_dynamic_source_candidates')->get()->toJson();
     $events = TranslationWorkbenchTimelineEvent::count();
-    if ($initialValues) { DB::table('person_documents')->delete(); }
-    else { DB::table('person_documents')->insert(['type' => 'New value']); }
+    if ($initialValues) {
+        DB::table('person_documents')->delete();
+    } else {
+        DB::table('person_documents')->insert(['type' => 'New value']);
+    }
     expect(Artisan::call($command))->toBe(0)
         ->and(DB::table('translation_workbench_dynamic_source_candidates')->get()->toJson())->toBe($before)
         ->and(TranslationWorkbenchTimelineEvent::count())->toBe($events);
@@ -5481,7 +5730,10 @@ it('preserves model candidate decisions across changes in value availability', f
 })->with([['confirmed', 'active'], ['rejected', 'active'], ['pending', 'inactive']])->with([false, true]);
 
 it('reports duplicate model proposal states before any candidate writes including dry runs', function (bool $dryRun) {
-    Schema::create('person_documents', function ($table) { $table->id(); $table->text('type')->nullable(); });
+    Schema::create('person_documents', function ($table) {
+        $table->id();
+        $table->text('type')->nullable();
+    });
     File::put(base_path('resources/views/document.blade.php'), '{{ __($document->type) }}');
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     expect(Artisan::call('translation-workbench:classify-dynamic-values'))->toBe(0);
@@ -5513,7 +5765,7 @@ it('reports duplicate model proposal states before any candidate writes includin
             'dynamic_source_id' => $sourceId, 'candidate_reference' => 'document.type', 'candidate_ids' => [$firstId, $duplicateId],
         ]]);
     // Even after planning, the locked write must independently reject the conflict.
-    $instance = app(\Gunreip\TranslationWorkbench\Console\DiscoverDynamicSourceCandidates::class);
+    $instance = app(DiscoverDynamicSourceCandidates::class);
     $selected = (new ReflectionMethod($instance, 'unresolvedSources'))->invoke($instance, $sourceId)->sole();
     $candidate = (new ReflectionMethod($instance, 'candidatesForSource'))->invoke($instance, $selected)[0];
     expect(fn () => (new ReflectionMethod($instance, 'syncCandidate'))->invoke($instance, $selected, $candidate))
@@ -5547,8 +5799,12 @@ it('keeps historical shared key suggestions across partial scans until their fin
     DB::table('translation_workbench_findings')->where('id', $finding->id)->update([
         'first_seen_at' => now()->subDays(2), 'last_seen_at' => now()->subDay(),
     ]);
-    if ($retirement === 'finding') { DB::table('translation_workbench_findings')->where('id', $finding->id)->update(['status' => 'obsolete']); }
-    if ($retirement === 'file') { DB::table('translation_workbench_source_files')->where('id', $fileId)->update(['status' => 'obsolete']); }
+    if ($retirement === 'finding') {
+        DB::table('translation_workbench_findings')->where('id', $finding->id)->update(['status' => 'obsolete']);
+    }
+    if ($retirement === 'file') {
+        DB::table('translation_workbench_source_files')->where('id', $fileId)->update(['status' => 'obsolete']);
+    }
     $tables = ['findings', 'keys', 'key_findings', 'reviews', 'shared_key_candidates'];
     $snapshot = fn () => collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson()])->all();
     $before = $snapshot();
@@ -5620,6 +5876,7 @@ function sharedSuggestionFixture(): TranslationWorkbenchFinding
     File::put(base_path('resources/views/third.blade.php'), "{{ __('Welcome aboard') }}");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     $fileId = DB::table('translation_workbench_source_files')->where('path', 'resources/views/third.blade.php')->value('id');
+
     return TranslationWorkbenchFinding::where('source_file_id', $fileId)->sole();
 }
 
@@ -5675,15 +5932,21 @@ it('records shared suggestion lifecycle without duplicate heartbeat history', fu
 it('rolls back shared suggestion changes when their history cannot be recorded', function (string $operation) {
     $finding = sharedSuggestionFixture();
     $command = 'translation-workbench:detect-shared-key-candidates';
-    if ($operation !== 'discovered') { expect(Artisan::call($command))->toBe(0); }
-    if ($operation === 'updated') { DB::table('translation_workbench_shared_key_candidates')->update(['confidence' => 'low']); }
-    if ($operation === 'obsoleted') { $finding->update(['status' => 'obsolete']); }
+    if ($operation !== 'discovered') {
+        expect(Artisan::call($command))->toBe(0);
+    }
+    if ($operation === 'updated') {
+        DB::table('translation_workbench_shared_key_candidates')->update(['confidence' => 'low']);
+    }
+    if ($operation === 'obsoleted') {
+        $finding->update(['status' => 'obsolete']);
+    }
     $tables = ['shared_key_candidates', 'timeline_events', 'event_types', 'reviews', 'keys', 'findings'];
     $snapshot = fn () => collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson()])->all();
     $before = $snapshot();
     expect(Artisan::call($command, ['--dry-run' => true]))->toBe(0)->and($snapshot())->toBe($before);
     DB::statement("CREATE TRIGGER reject_shared_history BEFORE INSERT ON translation_workbench_timeline_events WHEN NEW.event_type = 'shared_key_candidate_".$operation."' BEGIN SELECT RAISE(ABORT, 'Shared history unavailable'); END");
-    expect(fn () => Artisan::call($command))->toThrow(\Illuminate\Database\QueryException::class)
+    expect(fn () => Artisan::call($command))->toThrow(QueryException::class)
         ->and($snapshot())->toBe($before);
 })->with(['discovered', 'updated', 'obsoleted']);
 
@@ -5734,7 +5997,7 @@ it('excludes obsolete keys from new shared candidate assignments', function (boo
 
 it('derives shared literal eligibility from active distinct suggested keys independent of UI filters', function () {
     $editor = workbenchBulkEditor();
-    $groupQuery = fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSharedLiteralCandidates::class)->groups();
+    $groupQuery = fn () => app(TranslationWorkbenchSharedLiteralCandidates::class)->groups();
     $findings = TranslationWorkbenchFinding::orderBy('id')->get();
     $before = DB::table('translation_workbench_reviews')->count();
     expect($groupQuery()->sole()->bulk_literal_count)->toBe(2)->and($groupQuery()->sole()->suggested_key_count)->toBe(2);
@@ -5772,8 +6035,10 @@ it('counts shared literal occurrences once without counting key links or requiri
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     $findings = TranslationWorkbenchFinding::orderBy('id')->get();
     expect($findings)->toHaveCount(3);
-    foreach ($findings as $index => $finding) { $finding->update(['suggested_key' => 'ui.shared.'.($index === 0 ? 'a' : 'b')]); }
-    $query = fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSharedLiteralCandidates::class)->groups();
+    foreach ($findings as $index => $finding) {
+        $finding->update(['suggested_key' => 'ui.shared.'.($index === 0 ? 'a' : 'b')]);
+    }
+    $query = fn () => app(TranslationWorkbenchSharedLiteralCandidates::class)->groups();
     expect($query()->sole()->bulk_literal_count)->toBe(3)->and($query()->sole()->suggested_key_count)->toBe(2);
     $findings[0]->update(['status' => 'obsolete']);
     expect($query()->get())->toHaveCount(0);
@@ -6036,7 +6301,7 @@ function workbenchApprovalValue(string $kind): array
 
 it('approves an explicit stored language value snapshot without publishing or duplicating history', function (string $kind) {
     [$table, $id, $keyId, $findingId] = workbenchApprovalValue($kind);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchValueApproval::class);
     $before = DB::table($table)->orderBy('id')->get()->toJson();
     expect($service->isApproved($kind, $id, $keyId, $findingId))->toBeFalse();
     $preview = $service->preview($kind, $id, $keyId, $findingId);
@@ -6054,7 +6319,7 @@ it('approves an explicit stored language value snapshot without publishing or du
 
 it('rolls back explicit value approval when its history cannot be recorded', function (string $kind) {
     [, $id, $keyId, $findingId] = workbenchApprovalValue($kind);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchValueApproval::class);
     $preview = $service->preview($kind, $id, $keyId, $findingId);
     $recorder = Mockery::mock(TranslationWorkbenchTimelineRecorder::class);
     $recorder->shouldReceive('recordReviewEvent')->once()->andThrow(new RuntimeException('Approval history unavailable'));
@@ -6065,7 +6330,7 @@ it('rolls back explicit value approval when its history cannot be recorded', fun
 
 it('keeps explicit value approval separate for each stored language', function (string $kind) {
     [$table, $id, $keyId, $findingId] = workbenchApprovalValue($kind);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchValueApproval::class);
     $preview = $service->preview($kind, $id, $keyId, $findingId);
     $service->approve($kind, $id, $keyId, $findingId, $preview['fingerprint']);
     $sourceId = (int) DB::table($table)->where('locale', 'en')->orderBy('id')->value('id');
@@ -6075,7 +6340,7 @@ it('keeps explicit value approval separate for each stored language', function (
 
 it('rejects explicit value approval after its owner becomes unreviewed', function (string $kind) {
     [, $id, $keyId, $findingId] = workbenchApprovalValue($kind);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchValueApproval::class);
     $preview = $service->preview($kind, $id, $keyId, $findingId);
     TranslationWorkbenchKey::findOrFail($keyId)->update(['review_status' => 'pending']);
     expect(fn () => $service->approve($kind, $id, $keyId, $findingId, $preview['fingerprint']))->toThrow(ValidationException::class)
@@ -6084,7 +6349,7 @@ it('rejects explicit value approval after its owner becomes unreviewed', functio
 
 it('requires a new approval after a value is changed and restored', function (string $kind) {
     [$table, $id, $keyId, $findingId] = workbenchApprovalValue($kind);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchValueApproval::class);
     $preview = $service->preview($kind, $id, $keyId, $findingId);
     $review = $service->approve($kind, $id, $keyId, $findingId, $preview['fingerprint']);
     $row = DB::table($table)->where('id', $id);
@@ -6121,8 +6386,8 @@ it('preserves value revisions on observation updates and transaction rollback', 
 it('rejects an editor preview after a stored value was changed and restored', function (string $kind) {
     [$table, $id, $keyId, $findingId] = workbenchApprovalValue($kind);
     $editor = $kind === 'scalar'
-        ? app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarEditor::class)
-        : app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor::class);
+        ? app(TranslationWorkbenchScalarEditor::class)
+        : app(TranslationWorkbenchDynamicEditor::class);
     $fingerprint = $editor->fingerprint($keyId, $findingId);
     $row = DB::table($table)->where('id', $id);
     $original = $row->value('value');
@@ -6141,11 +6406,11 @@ it('preserves stored values during revision migration and requires it for approv
     $migration = require dirname(__DIR__, 3).'/packages/gunreip/laravel-translation-workbench/database/migrations/2026_10_16_000001_add_value_revisions.php';
     $migration->down();
     $before = DB::table($table)->where('id', $id)->first();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchValueApproval::class);
     expect(fn () => $service->preview($kind, $id, $keyId, $findingId))->toThrow(ValidationException::class, 'Value approval requires the value revision migration.');
     $editor = $kind === 'scalar'
-        ? app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarEditor::class)
-        : app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor::class);
+        ? app(TranslationWorkbenchScalarEditor::class)
+        : app(TranslationWorkbenchDynamicEditor::class);
     expect($editor->fingerprint($keyId, $findingId))->toHaveLength(64);
     $migration->up();
     $after = (array) DB::table($table)->where('id', $id)->first();
@@ -6218,7 +6483,7 @@ it('requires permission again when confirming a stored value approval', function
 
 it('keeps the approval preview limited to available editor languages and nonempty stored values', function () {
     [$table, $id, $keyId, $findingId] = workbenchApprovalValue('scalar');
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchValueApproval::class);
     $rows = $service->inspect('scalar', $keyId, $findingId, ['de']);
     expect(array_column(array_column($rows, 'snapshot'), 'locale'))->toBe(['de']);
     DB::table($table)->where('id', $id)->update(['value' => null]);
@@ -6239,8 +6504,8 @@ it('previews publication using current approvals without writing files or histor
     if ($kind === 'option') {
         TranslationWorkbenchKey::findOrFail($keyId)->update(['is_dynamic_key' => true, 'is_dynamic_multi' => true]);
     }
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
-    $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $service = app(TranslationWorkbenchPublicationPreview::class);
+    $approval = app(TranslationWorkbenchValueApproval::class);
     $first = $service->preview($kind, $keyId, $findingId, ['de']);
     expect($first['dry_run'])->toBeTrue()->and($first['advisory_only'])->toBeTrue()
         ->and($first['changes_without_current_approval'])->toBe($first['values_new']);
@@ -6264,7 +6529,7 @@ it('retains existing published values without granting an implicit approval', fu
     $file = File::allFiles(lang_path())[0]->getPathname();
     $contents = File::get($file);
     $events = TranslationWorkbenchTimelineEvent::count();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
+    $service = app(TranslationWorkbenchPublicationPreview::class);
     $report = $service->preview('scalar', $keyId, $findingId, ['de']);
     expect($report['unchanged_values_retained'])->toBe(1)
         ->and($report['values_changed'])->toBe(0)
@@ -6283,7 +6548,7 @@ it('reports planned removals separately and never deletes during publication pre
     $file = File::allFiles(lang_path())[0]->getPathname();
     $contents = File::get($file);
     DB::table($table)->where('id', $id)->update(['status' => 'obsolete']);
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de']);
+    $report = app(TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de']);
     expect($report['pruning_requires_separate_review'])->toBe(1)
         ->and($report['files_written'])->toBe(0)->and(File::get($file))->toBe($contents);
 });
@@ -6306,10 +6571,10 @@ it('reports approved options still excluded by the legacy reviewed timestamp fil
     [, $id, $keyId, $findingId] = workbenchApprovalValue('option');
     TranslationWorkbenchKey::findOrFail($keyId)->update(['is_dynamic_key' => true, 'is_dynamic_multi' => true]);
     DB::table('translation_workbench_dynamic_key_values')->where('id', $id)->update(['reviewed_at' => null]);
-    $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $approval = app(TranslationWorkbenchValueApproval::class);
     $preview = $approval->preview('option', $id, $keyId, $findingId);
     $approval->approve('option', $id, $keyId, $findingId, $preview['fingerprint']);
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->preview('option', $keyId, $findingId, ['de']);
+    $report = app(TranslationWorkbenchPublicationPreview::class)->preview('option', $keyId, $findingId, ['de']);
     expect($report['values_excluded_by_legacy_review_filter'])->toBe(1)
         ->and($report['values_exportable'])->toBe(1)
         ->and(File::allFiles(lang_path()))->toHaveCount(0);
@@ -6317,7 +6582,7 @@ it('reports approved options still excluded by the legacy reviewed timestamp fil
 
 it('invalidates publication proof for restored values and newly approved revisions', function () {
     [$table, $id, $keyId, $findingId] = workbenchApprovalValue('scalar');
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
+    $service = app(TranslationWorkbenchPublicationPreview::class);
     $report = $service->preview('scalar', $keyId, $findingId, ['de']);
     expect($service->verify('scalar', $keyId, $findingId, ['de'], $report['fingerprint'])['fingerprint'])->toBe($report['fingerprint']);
     $original = DB::table($table)->where('id', $id)->value('value');
@@ -6325,7 +6590,7 @@ it('invalidates publication proof for restored values and newly approved revisio
     DB::table($table)->where('id', $id)->update(['value' => $original]);
     expect(fn () => $service->verify('scalar', $keyId, $findingId, ['de'], $report['fingerprint']))->toThrow(ValidationException::class);
     $report = $service->preview('scalar', $keyId, $findingId, ['de']);
-    $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $approval = app(TranslationWorkbenchValueApproval::class);
     $snapshot = $approval->preview('scalar', $id, $keyId, $findingId);
     $approval->approve('scalar', $id, $keyId, $findingId, $snapshot['fingerprint']);
     expect(fn () => $service->verify('scalar', $keyId, $findingId, ['de'], $report['fingerprint']))->toThrow(ValidationException::class);
@@ -6336,7 +6601,7 @@ it('invalidates publication proof when file bytes change even if translations do
     $key = TranslationWorkbenchKey::findOrFail($keyId);
     installPublishedValueFixture($key->translation_key, ['de']);
     $file = File::allFiles(lang_path())[0]->getPathname();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
+    $service = app(TranslationWorkbenchPublicationPreview::class);
     if ($change === 'created') {
         File::delete($file);
     }
@@ -6369,18 +6634,18 @@ it('keeps the old publication report after a failed freshness check', function (
 it('rejects a file changed after export planning but before publication preview completes', function () {
     [, , $keyId, $findingId] = workbenchApprovalValue('scalar');
     $key = TranslationWorkbenchKey::findOrFail($keyId);
-    $exporter = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter::class);
+    $exporter = app(TranslationWorkbenchLangFileExporter::class);
     installPublishedValueFixture($key->translation_key, ['de']);
     $file = File::allFiles(lang_path())[0]->getPathname();
     $plan = $exporter->export(['de'], keys: [$key->translation_key]);
-    $mock = Mockery::mock(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter::class)->makePartial();
+    $mock = Mockery::mock(TranslationWorkbenchLangFileExporter::class)->makePartial();
     $mock->shouldReceive('export')->once()->andReturnUsing(function () use ($file, $plan) {
         File::append($file, "\n// Concurrent file edit\n");
 
         return $plan;
     });
-    $service = new \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview(
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class), $mock,
+    $service = new TranslationWorkbenchPublicationPreview(
+        app(TranslationWorkbenchValueApproval::class), $mock,
     );
     expect(fn () => $service->preview('scalar', $keyId, $findingId, ['de']))->toThrow(ValidationException::class);
 });
@@ -6388,18 +6653,18 @@ it('rejects a file changed after export planning but before publication preview 
 function approvedPublicationFixture(): array
 {
     [, , $keyId, $findingId] = workbenchApprovalValue('scalar');
-    $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $approval = app(TranslationWorkbenchValueApproval::class);
     foreach ($approval->inspect('scalar', $keyId, $findingId, ['de', 'en']) as $value) {
         $approval->approve('scalar', $value['snapshot']['value_id'], $keyId, $findingId, $value['fingerprint']);
     }
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de', 'en']);
+    $report = app(TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de', 'en']);
 
     return [$keyId, $findingId, $report];
 }
 
 it('publishes a verified approved plan and resumes without duplicate history', function () {
     [$keyId, $findingId, $report] = approvedPublicationFixture();
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $result = $runner->publish('scalar', $keyId, $findingId, ['de', 'en'], $report['fingerprint']);
     expect($result['state'])->toBe('complete')->and(File::allFiles(lang_path()))->toHaveCount(2)
         ->and(TranslationWorkbenchReview::where('decision', 'lang_files_published')->count())->toBe(1);
@@ -6411,8 +6676,8 @@ it('publishes a verified approved plan and resumes without duplicate history', f
 
 it('refuses stale and unapproved publication without writing files', function () {
     [, , $keyId, $findingId] = workbenchApprovalValue('scalar');
-    $preview = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $preview = app(TranslationWorkbenchPublicationPreview::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $report = $preview->preview('scalar', $keyId, $findingId, ['de']);
     expect(fn () => $runner->publish('scalar', $keyId, $findingId, ['de'], $report['fingerprint']))->toThrow(ValidationException::class);
     TranslationWorkbenchLangValue::where('locale', 'de')->update(['value' => 'Changed']);
@@ -6422,13 +6687,17 @@ it('refuses stale and unapproved publication without writing files', function ()
 
 it('resumes a partially written publication and refuses external file changes', function (bool $externalChange) {
     [$keyId, $findingId, $report] = approvedPublicationFixture();
-    $preview = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
-    $exporter = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter::class);
-    $runner = new class($preview, $exporter) extends \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner {
+    $preview = app(TranslationWorkbenchPublicationPreview::class);
+    $exporter = app(TranslationWorkbenchLangFileExporter::class);
+    $runner = new class($preview, $exporter) extends TranslationWorkbenchPublicationRunner
+    {
         private int $writes = 0;
+
         protected function replaceFile(string $path, string $contents, ?string $expectedHash): void
         {
-            if (++$this->writes === 2) { throw new RuntimeException('Simulated second file failure'); }
+            if (++$this->writes === 2) {
+                throw new RuntimeException('Simulated second file failure');
+            }
             parent::replaceFile($path, $contents, $expectedHash);
         }
     };
@@ -6452,17 +6721,17 @@ it('resumes a partially written publication and refuses external file changes', 
 
 it('recovers written files after history failure without duplicating publication history', function (bool $changedData) {
     [$keyId, $findingId, $report] = approvedPublicationFixture();
-    $preview = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
-    $exporter = Mockery::mock(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter::class, [app(TranslationWorkbenchTimelineRecorder::class)])->makePartial();
+    $preview = app(TranslationWorkbenchPublicationPreview::class);
+    $exporter = Mockery::mock(TranslationWorkbenchLangFileExporter::class, [app(TranslationWorkbenchTimelineRecorder::class)])->makePartial();
     $exporter->shouldReceive('recordPreparedPublicationHistory')->once()->andThrow(new RuntimeException('Simulated history failure'));
-    $runner = new \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner($preview, $exporter);
+    $runner = new TranslationWorkbenchPublicationRunner($preview, $exporter);
     expect(fn () => $runner->publish('scalar', $keyId, $findingId, ['de', 'en'], $report['fingerprint']))->toThrow(RuntimeException::class);
     $path = glob(storage_path('app/private/translation-workbench/publications/*.json'))[0];
     $run = json_decode(File::get($path), true);
     expect(File::allFiles(lang_path()))->toHaveCount(2)
         ->and(TranslationWorkbenchReview::where('decision', 'lang_files_published')->count())->toBe(0)
         ->and(TranslationWorkbenchTimelineEvent::where('event_type', 'lang_file_value_exported')->count())->toBe(0);
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     if ($changedData) {
         TranslationWorkbenchLangValue::where('locale', 'de')->update(['value' => 'Changed before recovery']);
         expect(fn () => $runner->resume($run['id']))->toThrow(ValidationException::class)
@@ -6473,7 +6742,9 @@ it('recovers written files after history failure without duplicating publication
     $current = $preview->preview('scalar', $keyId, $findingId, ['de', 'en']);
     expect(fn () => $runner->publish('scalar', $keyId, $findingId, ['de', 'en'], $current['fingerprint']))->toThrow(ValidationException::class);
     // Simulate losing the last journal progress update after atomic file replacement.
-    foreach ($run['plans'] as &$plan) { $plan['written'] = false; }
+    foreach ($run['plans'] as &$plan) {
+        $plan['written'] = false;
+    }
     unset($plan);
     File::put($path, json_encode($run));
     $result = $runner->resume($run['id']);
@@ -6505,7 +6776,7 @@ it('publishes from the value review dialog and lists only safe journal metadata'
         ->and(array_column($editor->valuePublicationRuns[0]['files'], 'current_state'))->each->toBe('result');
     $json = json_encode($editor->valuePublicationRuns);
     expect($json)->not->toContain('_contents', 'data_fingerprint');
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $context = $editor->valueApprovalContext;
     expect($runner->runs('option', $context['key_id'], $context['finding_id']))->toBe([]);
     expect(fn () => $runner->resume($editor->valuePublicationRuns[0]['id'], [
@@ -6520,7 +6791,9 @@ it('shows stale publication failure in the dialog without writing or retaining i
     $editor = workbenchValueEditor();
     $editor->saveTranslationValue();
     $editor->openValueApproval('scalar');
-    foreach (array_keys($editor->valueApprovalRows) as $index) { $editor->approveStoredValue($index); }
+    foreach (array_keys($editor->valueApprovalRows) as $index) {
+        $editor->approveStoredValue($index);
+    }
     $editor->previewValuePublication();
     TranslationWorkbenchLangValue::where('locale', 'de')->update(['value' => 'Changed after the UI preview']);
     $editor->publishValuePublication();
@@ -6534,20 +6807,23 @@ it('shows interrupted files in the dialog and resumes without duplicate history'
     $editor = workbenchValueEditor();
     $editor->saveTranslationValue();
     $editor->openValueApproval('scalar');
-    foreach (array_keys($editor->valueApprovalRows) as $index) { $editor->approveStoredValue($index); }
+    foreach (array_keys($editor->valueApprovalRows) as $index) {
+        $editor->approveStoredValue($index);
+    }
     $editor->previewValuePublication();
-    $runner = new class(
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class),
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter::class),
-    ) extends \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner {
+    $runner = new class(app(TranslationWorkbenchPublicationPreview::class), app(TranslationWorkbenchLangFileExporter::class)) extends TranslationWorkbenchPublicationRunner
+    {
         private int $writes = 0;
+
         protected function replaceFile(string $path, string $contents, ?string $expectedHash): void
         {
-            if (++$this->writes === 2) { throw new RuntimeException('Simulated UI file failure'); }
+            if (++$this->writes === 2) {
+                throw new RuntimeException('Simulated UI file failure');
+            }
             parent::replaceFile($path, $contents, $expectedHash);
         }
     };
-    app()->instance(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class, $runner);
+    app()->instance(TranslationWorkbenchPublicationRunner::class, $runner);
     $editor->publishValuePublication();
     expect($editor->getErrorBag()->has('valueApproval'))->toBeTrue()
         ->and($editor->valuePublicationRuns[0]['error'])->toContain('Simulated UI file failure')
@@ -6566,22 +6842,23 @@ it('rechecks editor access before publishing or reading publication journals', f
     $editor->openValueApproval('scalar');
     $editor->previewValuePublication();
     auth()->forgetUser();
-    expect(fn () => $editor->publishValuePublication())->toThrow(\Illuminate\Auth\Access\AuthorizationException::class);
-    expect(fn () => $editor->refreshValuePublicationRuns())->toThrow(\Illuminate\Auth\Access\AuthorizationException::class);
+    expect(fn () => $editor->publishValuePublication())->toThrow(AuthorizationException::class);
+    expect(fn () => $editor->refreshValuePublicationRuns())->toThrow(AuthorizationException::class);
     expect(File::allFiles(lang_path()))->toHaveCount(0);
 });
 
 function interruptedPublicationFixture(): array
 {
     [$keyId, $findingId, $report] = approvedPublicationFixture();
-    $runner = new class(
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class),
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter::class),
-    ) extends \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner {
+    $runner = new class(app(TranslationWorkbenchPublicationPreview::class), app(TranslationWorkbenchLangFileExporter::class)) extends TranslationWorkbenchPublicationRunner
+    {
         private int $writes = 0;
+
         protected function replaceFile(string $path, string $contents, ?string $expectedHash): void
         {
-            if (++$this->writes === 2) { throw new RuntimeException('Closure fixture: second file failed'); }
+            if (++$this->writes === 2) {
+                throw new RuntimeException('Closure fixture: second file failed');
+            }
             parent::replaceFile($path, $contents, $expectedHash);
         }
     };
@@ -6594,7 +6871,7 @@ function interruptedPublicationFixture(): array
 
 it('closes an interrupted publication with an explicit observed state without modifying files', function () {
     [$run, $context, $journal] = interruptedPublicationFixture();
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $file = File::allFiles(lang_path())[0]->getPathname();
     File::append($file, "\n// External edit retained\n");
     $contents = File::get($file);
@@ -6615,7 +6892,7 @@ it('closes an interrupted publication with an explicit observed state without mo
     expect(fn () => $runner->resume($run['id'], $context))->toThrow(ValidationException::class);
     expect(fn () => $runner->closeWithoutWriting($run['id'], $context, $proof['fingerprint'], 'Duplicate'))->toThrow(ValidationException::class);
     expect(TranslationWorkbenchReview::where('decision', 'publication_closed_without_writing')->count())->toBe(1);
-    $fresh = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)
+    $fresh = app(TranslationWorkbenchPublicationPreview::class)
         ->preview('scalar', $context['keyId'], $context['findingId'], ['de', 'en']);
     expect($runner->publish('scalar', $context['keyId'], $context['findingId'], ['de', 'en'], $fresh['fingerprint'])['state'])->toBe('complete');
     expect(File::get($file))->toBe($contents);
@@ -6623,7 +6900,7 @@ it('closes an interrupted publication with an explicit observed state without mo
 
 it('rejects closure with a stale file proof or missing reason', function (string $change) {
     [$run, $context] = interruptedPublicationFixture();
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $proof = $runner->previewClosure($run['id'], $context);
     if ($change === 'file') {
         File::append(File::allFiles(lang_path())[0]->getPathname(), "\n// Changed after closure preview\n");
@@ -6636,10 +6913,12 @@ it('rejects closure with a stale file proof or missing reason', function (string
 
 it('does not release an unfinished publication when recording its closure fails', function () {
     [$run, $context] = interruptedPublicationFixture();
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $proof = $runner->previewClosure($run['id'], $context);
     TranslationWorkbenchReview::creating(function ($review) {
-        if ($review->decision === 'publication_closed_without_writing') { throw new RuntimeException('Closure receipt failed'); }
+        if ($review->decision === 'publication_closed_without_writing') {
+            throw new RuntimeException('Closure receipt failed');
+        }
     });
     try {
         expect(fn () => $runner->closeWithoutWriting($run['id'], $context, $proof['fingerprint'], 'Reviewed'))
@@ -6649,7 +6928,7 @@ it('does not release an unfinished publication when recording its closure fails'
     }
     expect($runner->runs(...array_values($context))[0]['state'])->toBe('interrupted')
         ->and(TranslationWorkbenchReview::where('decision', 'publication_closed_without_writing')->count())->toBe(0);
-    $fresh = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)
+    $fresh = app(TranslationWorkbenchPublicationPreview::class)
         ->preview('scalar', $context['keyId'], $context['findingId'], ['de', 'en']);
     expect(fn () => $runner->publish('scalar', $context['keyId'], $context['findingId'], ['de', 'en'], $fresh['fingerprint']))
         ->toThrow(ValidationException::class);
@@ -6657,7 +6936,7 @@ it('does not release an unfinished publication when recording its closure fails'
 
 it('rejects closure for completed publications and other contexts', function () {
     [$keyId, $findingId, $report] = approvedPublicationFixture();
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $run = $runner->publish('scalar', $keyId, $findingId, ['de', 'en'], $report['fingerprint']);
     expect(fn () => $runner->previewClosure($run['id'], ['kind' => 'option', 'keyId' => $keyId, 'findingId' => $findingId]))->toThrow(ValidationException::class);
     expect(fn () => $runner->previewClosure($run['id'], ['kind' => 'scalar', 'keyId' => $keyId, 'findingId' => $findingId]))->toThrow(ValidationException::class);
@@ -6681,19 +6960,19 @@ it('closes an interrupted publication through its locked UI preview and clears t
 
 it('rechecks access before previewing or recording publication closure', function () {
     [$run, $context] = interruptedPublicationFixture();
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $proof = $runner->previewClosure($run['id'], $context);
     auth()->forgetUser();
-    expect(fn () => $runner->previewClosure($run['id'], $context))->toThrow(\Illuminate\Auth\Access\AuthorizationException::class);
+    expect(fn () => $runner->previewClosure($run['id'], $context))->toThrow(AuthorizationException::class);
     expect(fn () => $runner->closeWithoutWriting($run['id'], $context, $proof['fingerprint'], 'Reviewed'))
-        ->toThrow(\Illuminate\Auth\Access\AuthorizationException::class);
+        ->toThrow(AuthorizationException::class);
     expect(TranslationWorkbenchReview::where('decision', 'publication_closed_without_writing')->count())->toBe(0);
 });
 
 function publicationCommandActor(): void
 {
     $actor = auth()->user();
-    $provider = Mockery::mock(\Illuminate\Contracts\Auth\UserProvider::class);
+    $provider = Mockery::mock(UserProvider::class);
     $provider->shouldReceive('retrieveById')->with(1)->andReturn($actor);
     auth()->guard()->setProvider($provider);
 }
@@ -6747,7 +7026,7 @@ it('rejects an invalid CLI actor and restores the original authenticated user', 
     if ($actor !== null) {
         $actor->shouldReceive('hasAnyRole')->with(['Admin', 'Super-Admin'])->andReturn(false);
     }
-    $provider = Mockery::mock(\Illuminate\Contracts\Auth\UserProvider::class);
+    $provider = Mockery::mock(UserProvider::class);
     $provider->shouldReceive('retrieveById')->with(12)->andReturn($actor);
     auth()->guard()->setProvider($provider);
     expect(Artisan::call('translation-workbench:export-lang-files', ['--actor' => '12', '--write' => true]))->toBe(1)
@@ -6758,7 +7037,9 @@ it('rejects an invalid CLI actor and restores the original authenticated user', 
 it('runs a complete tracked pipeline with publication explicitly excluded', function () {
     $options = RunTranslationWorkbench::executionDefaults();
     foreach (array_keys($options) as $option) {
-        if (str_starts_with($option, '--skip-')) { $options[$option] = true; }
+        if (str_starts_with($option, '--skip-')) {
+            $options[$option] = true;
+        }
     }
     $options['--complete'] = true;
     $run = app(TranslationWorkbenchPipelineRunTracker::class)->create('translation:workbench', [
@@ -6795,7 +7076,7 @@ it('shows root scalar structure errors without changing keys and blocks publicat
     $key = TranslationWorkbenchKey::findOrFail($keyId);
     $key->update(['translation_key' => 'ui.type']);
     $events = TranslationWorkbenchTimelineEvent::count();
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)
+    expect(fn () => app(TranslationWorkbenchPublicationPreview::class)
         ->preview('scalar', $keyId, $findingId, ['de']))->toThrow(ValidationException::class, 'Root scalar translation key');
     expect($key->fresh()->translation_key)->toBe('ui.type')
         ->and(TranslationWorkbenchTimelineEvent::count())->toBe($events)
@@ -6803,7 +7084,7 @@ it('shows root scalar structure errors without changing keys and blocks publicat
 });
 
 it('distinguishes root scalar keys from nested leaves including package namespaces', function () {
-    $classifier = \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangNodeClassifier::class;
+    $classifier = TranslationWorkbenchLangNodeClassifier::class;
     expect($classifier::isRootScalarKey('ui.type'))->toBeTrue()
         ->and($classifier::isRootScalarKey('package::ui.type'))->toBeTrue()
         ->and($classifier::isRootScalarKey('ui.type.type'))->toBeFalse()
@@ -6818,17 +7099,17 @@ it('reports duplicate active owners separately and blocks publication without ch
     $duplicate = $key->replicate();
     $duplicate->fingerprint = hash('sha256', 'second-owner');
     $duplicate->save();
-    $ownership = \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyOwnership::class;
+    $ownership = TranslationWorkbenchKeyOwnership::class;
     expect($ownership::ids($key->translation_key))->toBe([$keyId, $duplicate->id]);
-    $review = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangNodeClassifier::class)->reviewCandidate($key->translation_key, $keyId);
+    $review = app(TranslationWorkbenchLangNodeClassifier::class)->reviewCandidate($key->translation_key, $keyId);
     expect($review['active_owner_ids'])->toBe([$keyId, $duplicate->id]);
     $events = TranslationWorkbenchTimelineEvent::count();
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de']))
+    expect(fn () => app(TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de']))
         ->toThrow(ValidationException::class, 'Multiple active records');
     expect(TranslationWorkbenchTimelineEvent::count())->toBe($events)->and(File::allFiles(lang_path()))->toHaveCount(0);
     $duplicate->update(['status' => 'obsolete']);
     expect($ownership::ids($key->translation_key))->toBe([$keyId]);
-    expect(app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de'])['dry_run'])->toBeTrue();
+    expect(app(TranslationWorkbenchPublicationPreview::class)->preview('scalar', $keyId, $findingId, ['de'])['dry_run'])->toBeTrue();
 });
 
 it('filters only displayed key errors before pagination and respects other conditions', function () {
@@ -6844,7 +7125,7 @@ it('filters only displayed key errors before pagination and respects other condi
             'status' => $i === 7 ? 'obsolete' : 'open', 'is_dynamic_multi' => $multi, 'lang_node_type' => $node]);
     }
     $query = DB::table('translation_workbench_keys as keys')->where('keys.status', '<>', 'obsolete');
-    \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingErrors::apply($query);
+    TranslationWorkbenchFindingErrors::apply($query);
     expect((clone $query)->orderBy('keys.id')->pluck('keys.translation_key')->all())
         ->toBe(['ui.type', 'ui.same.leaf', 'ui.same.leaf', 'package::ui.root']);
     expect((clone $query)->where('keys.translation_key', 'ui.type')->count())->toBe(1);
@@ -6874,7 +7155,6 @@ it('compares stored and published values in the editor without approving or savi
     expect($editor->storedPublicationComparison)->toBeNull();
     expect(fn () => $editor->compareStoredPublication())->toThrow(ValidationException::class);
 });
-
 
 it('blocks a rename with shared active source ownership without moving shared values', function () {
     $editor = workbenchValueEditor();
@@ -6933,7 +7213,7 @@ it('inspects shared key assignments and occupied targets without modifying value
 
 it('denies key inspection without editor authorization and locks its snapshot', function () {
     $property = new ReflectionProperty(TranslationWorkbenchEntries::class, 'keyConflictInspection');
-    expect($property->getAttributes(\Livewire\Attributes\Locked::class))->toHaveCount(1);
+    expect($property->getAttributes(Locked::class))->toHaveCount(1);
     $editor = workbenchValueEditor();
     $editor->openTranslationKeyModal(TranslationWorkbenchFinding::sole()->id);
     Auth::forgetUser();
@@ -7042,7 +7322,7 @@ it('plans source moves new and missing occurrences without changing findings or 
     File::put(base_path('resources/views/new.blade.php'), "{{ __('New literal') }}");
     $before = TranslationWorkbenchFinding::orderBy('id')->get()->toJson();
     $events = TranslationWorkbenchTimelineEvent::count();
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views']);
+    $report = app(TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views']);
     $move = collect($report['rows'])->firstWhere('state', 'moved');
     expect($move['old_line'])->toBe(1)->and($move['line'])->toBe(3)
         ->and($move['reviewed_key_differs_from_code'])->toBeTrue()
@@ -7057,7 +7337,7 @@ it('does not propose removing ambiguous or out of scope source occurrences', fun
     File::put(base_path('resources/views/outside.blade.php'), "{{ __('Outside') }}");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     File::put(base_path('resources/views/repeat.blade.php'), "\n{{ __('Repeated') }}\n{{ __('Repeated') }}");
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views/repeat.blade.php']);
+    $report = app(TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views/repeat.blade.php']);
     expect($report['summary'])->toBe(['ambiguous' => 2])
         ->and(array_column($report['rows'], 'path'))->not->toContain('resources/views/outside.blade.php');
 });
@@ -7088,7 +7368,7 @@ it('applies saved position repairs with a successor and preserves reviewed keys 
     $key->update(['review_status' => 'reviewed']);
     $original = collect($finding->getAttributes())->only(['id', 'first_seen_at', 'fingerprint', 'raw_expression'])->all();
     File::put($file, "\n\n{{ __('ui.example.title') }}");
-    $repair = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair::class);
+    $repair = app(TranslationWorkbenchSourceRepair::class);
     $plan = json_decode(json_encode($repair->plan(['resources/views'])), true);
     expect($plan['actions'])->toHaveCount(1);
     expect($repair->apply($plan)[0]['state'])->toBe('applied');
@@ -7108,7 +7388,7 @@ it('skips stale source repair plans and rolls back position changes if history f
     File::put($file, "{{ __('ui.example.title') }}");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     File::put($file, "\n{{ __('ui.example.title') }}");
-    $repair = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair::class);
+    $repair = app(TranslationWorkbenchSourceRepair::class);
     $plan = $repair->plan(['resources/views']);
     File::put($file, "\n\n{{ __('ui.example.title') }}");
     expect($repair->apply($plan)[0]['state'])->toBe('skipped');
@@ -7116,7 +7396,7 @@ it('skips stale source repair plans and rolls back position changes if history f
     $recorder = Mockery::mock(TranslationWorkbenchTimelineRecorder::class);
     $recorder->shouldReceive('record')->andReturn(new TranslationWorkbenchTimelineEvent);
     $recorder->shouldReceive('recordFindingEvent')->once()->andThrow(new RuntimeException('History unavailable'));
-    $repair = new \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair(app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation::class), $recorder);
+    $repair = new TranslationWorkbenchSourceRepair(app(TranslationWorkbenchSourceReconciliation::class), $recorder);
     expect(fn () => $repair->apply($plan))->toThrow(RuntimeException::class, 'History unavailable');
     expect(TranslationWorkbenchFinding::sole()->source_line)->toBe(1);
 });
@@ -7167,7 +7447,7 @@ it('repairs only evidenced duplicate assignments and keeps consolidation stable 
     $canonicalLink->key_id = $target->id;
     $canonicalLink->meta = ['source' => 'duplicate_key_consolidation', 'duplicate_key_id' => $source->id, 'canonical_key_id' => $target->id];
     $canonicalLink->save();
-    $repair = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair::class);
+    $repair = app(TranslationWorkbenchSourceRepair::class);
     $plan = json_decode(json_encode($repair->plan(['resources/views'])), true);
     expect($plan['actions'])->toHaveCount(1)->and($plan['actions'][0]['type'])->toBe('consolidate');
     expect($repair->apply($plan)[0]['state'])->toBe('applied');
@@ -7212,7 +7492,7 @@ it('does not plan consolidation without per-finding evidence or with owned trans
     if ($case === 'values') {
         DB::table('translation_workbench_key_values')->insert(['key_id' => $source->id, 'locale' => 'en', 'value' => 'Keep']);
     }
-    expect(app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair::class)->plan(['resources/views'])['actions'])->toBe([]);
+    expect(app(TranslationWorkbenchSourceRepair::class)->plan(['resources/views'])['actions'])->toBe([]);
 })->with(['no_evidence', 'values']);
 
 it('uses historical sync reactivation evidence only without later contrary decisions', function (string $case) {
@@ -7242,10 +7522,11 @@ it('uses historical sync reactivation evidence only without later contrary decis
     if ($case === 'later_decision') {
         app(TranslationWorkbenchTimelineRecorder::class)->record('manual_key_decision', key: $source, context: ['source' => 'review-modal']);
     }
-    $repair = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair::class);
+    $repair = app(TranslationWorkbenchSourceRepair::class);
     $plan = json_decode(json_encode($repair->plan(['resources/views'])), true);
     if (! in_array($case, ['valid', 'stale', 'classification'], true)) {
         expect($plan['actions'])->toBe([]);
+
         return;
     }
     expect($plan['actions'])->toHaveCount(1)
@@ -7253,6 +7534,7 @@ it('uses historical sync reactivation evidence only without later contrary decis
     if ($case === 'stale') {
         app(TranslationWorkbenchTimelineRecorder::class)->record('manual_key_decision', key: $source, context: ['source' => 'review-modal']);
         expect($repair->apply($plan)[0]['state'])->toBe('skipped')->and($source->fresh()->status)->toBe('open');
+
         return;
     }
     $historical = $event->fresh()->getAttributes();
@@ -7353,7 +7635,7 @@ it('ignores archived positions when reconciling active source occurrences', func
         }
     }
     $before = TranslationWorkbenchFinding::orderBy('id')->get()->toJson();
-    $plan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views']);
+    $plan = app(TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views']);
     $row = collect($plan['rows'])->firstWhere('line', 1);
     expect($row['state'])->toBe($case)
         ->and($row['finding_ids'])->not->toContain($archived->id)
@@ -7382,7 +7664,7 @@ it('recognizes copied key occurrences after matching existing active positions',
     $scanner = app(TranslationWorkbenchScanner::class);
     app(TranslationWorkbenchFoundationSyncer::class)->sync($scanner->scan(['resources/views']));
     File::put($path, "{{ __('ui.saved.title') }}\n{{ __('ui.saved.title') }}");
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views']);
+    $report = app(TranslationWorkbenchSourceReconciliation::class)->plan(['resources/views']);
     expect($report['summary'])->toBe(['unchanged' => 1, 'new' => 1]);
 });
 
@@ -7394,7 +7676,7 @@ it('retains archived signatures while enforcing one current occurrence and safe 
     $active->status = 'active';
     $active->save();
     $duplicate = $active->replicate();
-    expect(fn () => $duplicate->save())->toThrow(\Illuminate\Database\QueryException::class);
+    expect(fn () => $duplicate->save())->toThrow(QueryException::class);
     $migration = require dirname(__DIR__, 3).'/packages/gunreip/laravel-translation-workbench/database/migrations/2026_10_17_000001_scope_finding_signature_uniqueness_to_current.php';
     expect(fn () => $migration->down())->toThrow(RuntimeException::class, 'History must not be deleted')
         ->and(TranslationWorkbenchFinding::count())->toBe(2)
@@ -7413,7 +7695,7 @@ it('keeps an explicit finding assignment across scans without merging key record
     $other->fingerprint = hash('sha256', 'explicit-choice-second');
     $other->save();
     TranslationWorkbenchKeyFinding::create(['finding_id' => $finding->id, 'key_id' => $other->id, 'status' => 'active', 'relation_type' => 'candidate']);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class);
+    $service = app(TranslationWorkbenchFindingAssignment::class);
     $preview = $service->preview($finding->id);
     $keysBefore = TranslationWorkbenchKey::orderBy('id')->get()->toJson();
     $actor = Auth::user();
@@ -7466,7 +7748,7 @@ it('scopes assignment evidence to the finding and rejects a choice after its rev
     foreach (['keys', 'findings', 'key_findings', 'reviews', 'timeline_events'] as $table) {
         $before[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson();
     }
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class);
+    $service = app(TranslationWorkbenchFindingAssignment::class);
     $preview = $service->preview($finding->id);
     $evidence = $preview['keys'][0]['review_evidence'];
     expect($evidence)->toHaveCount(2)
@@ -7523,7 +7805,7 @@ it('refreshes key sources and keeps the saved finding decision visible through t
     expect($editor->keyConflictInspection['groups'][0]['ownership_conflict'])->toBeTrue()
         ->and($editor->keyConflictInspection['groups'][0]['ambiguous_finding_ids'])->toBe([]);
     $reviewsBeforeRename = TranslationWorkbenchReview::count();
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyReviewWriter::class)->saveDecision(
+    expect(fn () => app(TranslationWorkbenchKeyReviewWriter::class)->saveDecision(
         $other->fresh(), $finding->fresh(), (object) [], ['translation_key' => 'ui.separate.title'], 'manual', 'manual',
     ))->toThrow(ValidationException::class, 'Multiple active records share the source key');
     expect($other->fresh()->translation_key)->toBe('ui.shared.title')
@@ -7541,10 +7823,10 @@ it('refreshes key sources and keeps the saved finding decision visible through t
     $editor->inspectTranslationKeyConflict();
     expect($editor->keyConflictInspection['assignment_decision'])->toBe($saved);
     $other->update(['status' => 'obsolete']);
-    $inspection = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector::class)->inspect('ui.shared.title', 'ui.shared.title');
+    $inspection = app(TranslationWorkbenchKeyConflictInspector::class)->inspect('ui.shared.title', 'ui.shared.title');
     expect($inspection['groups'][0]['ownership_conflict'])->toBeFalse()
         ->and($inspection['groups'][0]['ambiguous_finding_ids'])->toBe([]);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class);
+    $service = app(TranslationWorkbenchFindingAssignment::class);
     expect($service->savedDecision($finding->id)['active'])->toBeFalse();
     $actor = Auth::user();
     Auth::guard()->forgetUser();
@@ -7563,7 +7845,7 @@ it('archives only explicitly reassigned unused scalar keys and retains the decis
     $other->fingerprint = hash('sha256', 'retirement-other');
     $other->save();
     TranslationWorkbenchKeyFinding::create(['finding_id' => $finding->id, 'key_id' => $other->id, 'status' => 'active', 'relation_type' => 'candidate']);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchUnusedKeyRetirement::class);
+    $service = app(TranslationWorkbenchUnusedKeyRetirement::class);
     expect($service->preview('ui.shared.title'))->toBe([]);
     $editor = new TranslationWorkbenchEntries;
     $editor->openTranslationKeyModal($finding->id);
@@ -7613,9 +7895,9 @@ it('refuses unused key retirement when its evidence or ownership changes', funct
     $other->fingerprint = hash('sha256', 'retirement-guard-other');
     $other->save();
     TranslationWorkbenchKeyFinding::create(['finding_id' => $finding->id, 'key_id' => $other->id, 'status' => 'active', 'relation_type' => 'candidate']);
-    $assignment = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class);
+    $assignment = app(TranslationWorkbenchFindingAssignment::class);
     $assignment->choose($finding->id, $other->id, $assignment->preview($finding->id)['proof']);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchUnusedKeyRetirement::class);
+    $service = app(TranslationWorkbenchUnusedKeyRetirement::class);
     $proof = $service->preview('ui.shared.title')[0]['proof'];
     match ($change) {
         'own value' => DB::table('translation_workbench_key_values')->insert(['key_id' => $first->id, 'locale' => 'de', 'value' => 'Eigener Wert']),
@@ -7640,7 +7922,7 @@ it('previews separation of one task without renaming shared values or changing a
     $other->fingerprint = hash('sha256', 'separation-other');
     $other->save();
     TranslationWorkbenchKeyFinding::create(['finding_id' => $finding->id, 'key_id' => $other->id, 'status' => 'active', 'relation_type' => 'candidate']);
-    $inspector = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector::class);
+    $inspector = app(TranslationWorkbenchKeyConflictInspector::class);
     $before = [];
     foreach (['keys', 'findings', 'key_findings', 'reviews', 'lang_values', 'timeline_events'] as $table) {
         $before[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson();
@@ -7660,7 +7942,7 @@ it('previews separation of one task without renaming shared values or changing a
     foreach ($before as $table => $rows) {
         expect(DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson())->toBe($rows);
     }
-    $assignment = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class);
+    $assignment = app(TranslationWorkbenchFindingAssignment::class);
     $assignment->choose($finding->id, $first->id, $assignment->preview($finding->id)['proof']);
     $editor = new TranslationWorkbenchEntries;
     $editor->openTranslationKeyModal($finding->id);
@@ -7731,8 +8013,11 @@ it('does not let an old replace-all review overwrite a different task hidden by 
             ->and($result['summary']['would_apply'])->toBe(! $write && $valid ? $count : 0)
             ->and($result['summary']['duplicate_expression'])->toBe($valid ? 0 : $count)
             ->and(File::get(base_path($path)))->toBe($write ? $expected : $source);
-        if (! $write) { $diff = $result['diff']; }
-        else { expect($result['diff'])->toBe($diff); }
+        if (! $write) {
+            $diff = $result['diff'];
+        } else {
+            expect($result['diff'])->toBe($diff);
+        }
     }
     expect(TranslationWorkbenchTimelineEvent::where('event_type', 'code_update_applied')->count())->toBe($valid ? $count : 0);
     if ($valid) {
@@ -7783,7 +8068,7 @@ it('separates a task without copying shared values and preserves its findings th
             'translation_key' => 'ui.shared.title', 'value' => 'Shared title', 'status' => 'active', 'source_path' => 'lang/'.$locale.'/ui.php']);
     }
     installPublishedValueFixture('ui.shared.title', ['en', 'de']);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation::class);
+    $service = app(TranslationWorkbenchKeySeparation::class);
     $plan = $service->preview($chosen->id, $findings[0]->id, 'ui.independent.title');
     expect($plan['issues'])->toBe([])->and($plan['proof'])->toBeString();
     $actor = Auth::user();
@@ -7825,10 +8110,10 @@ it('separates a task without copying shared values and preserves its findings th
     $blockedUpdate = app(TranslationWorkbenchCodeUpdateApplier::class)->apply([$path], write: true, keys: ['ui.independent.title']);
     expect($blockedUpdate['summary']['applied'])->toBe(0)
         ->and(File::get(base_path($path)))->toBe($source);
-    $publication = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
+    $publication = app(TranslationWorkbenchPublicationPreview::class);
     $unapproved = $publication->preview('scalar', $chosen->id, $findings[0]->id, ['en', 'de']);
     expect($unapproved['changes_without_current_approval'])->toBe(2);
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)
+    expect(fn () => app(TranslationWorkbenchPublicationRunner::class)
         ->publish('scalar', $chosen->id, $findings[0]->id, ['en', 'de'], $unapproved['fingerprint']))
         ->toThrow(ValidationException::class);
     expect(File::get(base_path($path)))->toBe($source);
@@ -7866,7 +8151,7 @@ it('rejects changed or occupied task separations without partial writes', functi
     $other = $key->replicate();
     $other->fingerprint = hash('sha256', 'separation-guard-other');
     $other->save();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeySeparation::class);
+    $service = app(TranslationWorkbenchKeySeparation::class);
     $plan = $service->preview($key->id, $finding->id, 'ui.separate.title');
     expect($plan['proof'])->toBeString();
     match ($change) {
@@ -7888,7 +8173,6 @@ it('rejects changed or occupied task separations without partial writes', functi
     }
 })->with(['own value', 'occupied target', 'inactive finding', 'extra assignment', 'source changed', 'published target', 'new review']);
 
-
 it('requires a published source-language string before replacing a literal', function (string $published) {
     $path = 'resources/views/publication-guard.blade.php';
     $source = "{{ __('Keep this literal') }}";
@@ -7906,7 +8190,7 @@ it('requires a published source-language string before replacing a literal', fun
         'empty' => "<?php return ['guard' => ['title' => ' ']];",
         'container' => "<?php return ['guard' => ['title' => ['child' => 'Text']]];",
         'number' => "<?php return ['guard' => ['title' => 123]];",
-        'broken' => "<?php return [;",
+        'broken' => '<?php return [;',
         'other key' => "<?php return ['guard' => ['other' => 'Text']];",
         'source only' => "<?php return ['guard' => ['title' => 'Previously published text']];",
     };
@@ -7925,7 +8209,6 @@ it('requires a published source-language string before replacing a literal', fun
         ->and(File::exists(lang_path('de/ui.php')))->toBeFalse();
 })->with(['missing', 'empty', 'container', 'number', 'broken', 'other key', 'source only']);
 
-
 it('keeps published key calls current while later source-language drafts are edited', function (string $change) {
     $path = 'resources/views/published-draft.blade.php';
     $source = "{{ __('ui.fixture.published') }}";
@@ -7939,8 +8222,8 @@ it('keeps published key calls current while later source-language drafts are edi
     $editor = app(TranslationWorkbenchScalarEditor::class);
     $editor->save($key->id, $finding->id, [['locale' => 'en', 'value' => 'Published source text']]);
     publishReviewedFixture($key->id, $finding->id, ['en']);
-    $publication = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $publication = app(TranslationWorkbenchPublicationPreview::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $oldPreview = $publication->preview('scalar', $key->id, $finding->id, ['en']);
     $oldApprovals = TranslationWorkbenchReview::where('decision', 'translation_value_approved')->orderBy('id')->get();
     $oldApprovalSnapshot = $oldApprovals->toJson();
@@ -7958,14 +8241,14 @@ it('keeps published key calls current while later source-language drafts are edi
             ->and(File::get(base_path($path)))->toBe($source)
             ->and(File::get(lang_path('en/ui.php')))->toBe($published);
     }
-    $translator = new \Illuminate\Translation\Translator(
-        new \Illuminate\Translation\FileLoader(new \Illuminate\Filesystem\Filesystem, lang_path()), 'de');
+    $translator = new Translator(
+        new FileLoader(new Filesystem, lang_path()), 'de');
     $translator->setFallback('en');
     expect($translator->get($key->translation_key))->toBe('Published source text')
         ->and(TranslationWorkbenchTimelineEvent::where('event_type', 'code_update_applied')->count())->toBe(0);
 
     if ($change === 'changed') {
-        $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+        $approval = app(TranslationWorkbenchValueApproval::class);
         $rows = $approval->inspect('scalar', $key->id, $finding->id, ['en']);
         expect($rows)->toHaveCount(1)
             ->and($rows[0]['state'])->toBe('changed');
@@ -7981,8 +8264,8 @@ it('keeps published key calls current while later source-language drafts are edi
             ->and(TranslationWorkbenchReview::whereIn('id', $oldApprovals->modelKeys())->orderBy('id')->get()->toJson())->toBe($oldApprovalSnapshot)
             ->and(TranslationWorkbenchReview::where('decision', 'translation_value_approved')->count())->toBe(2)
             ->and(TranslationWorkbenchReview::where('decision', 'lang_files_published')->count())->toBe(2);
-        $translator = new \Illuminate\Translation\Translator(
-            new \Illuminate\Translation\FileLoader(new \Illuminate\Filesystem\Filesystem, lang_path()), 'de');
+        $translator = new Translator(
+            new FileLoader(new Filesystem, lang_path()), 'de');
         $translator->setFallback('en');
         expect($translator->get($key->translation_key))->toBe('Unpublished revision');
         $syncer->sync($scanner->scan(['resources/views']));
@@ -7993,7 +8276,6 @@ it('keeps published key calls current while later source-language drafts are edi
             ->and(TranslationWorkbenchTimelineEvent::where('event_type', 'code_update_applied')->count())->toBe(0);
     }
 })->with(['changed', 'cleared']);
-
 
 it('does not remove a published translation when its stored value is cleared', function (string $locale) {
     $path = 'resources/views/cleared-published.blade.php';
@@ -8013,10 +8295,10 @@ it('does not remove a published translation when its stored value is cleared', f
     $editor->save($key->id, $finding->id, [['locale' => $locale, 'value' => null]]);
     $events = TranslationWorkbenchTimelineEvent::count();
     $reviews = TranslationWorkbenchReview::count();
-    $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)
+    $report = app(TranslationWorkbenchPublicationPreview::class)
         ->preview('scalar', $key->id, $finding->id, ['en', 'de']);
     expect($report['pruning_requires_separate_review'])->toBe(1);
-    expect(fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class)
+    expect(fn () => app(TranslationWorkbenchPublicationRunner::class)
         ->publish('scalar', $key->id, $finding->id, ['en', 'de'], $report['fingerprint']))
         ->toThrow(ValidationException::class, 'Publication blocked: this preview would remove published translations.');
     expect(File::get(lang_path('en/ui.php')))->toBe($files['en'])
@@ -8024,12 +8306,11 @@ it('does not remove a published translation when its stored value is cleared', f
         ->and(File::get(base_path($path)))->toBe($source)
         ->and(TranslationWorkbenchTimelineEvent::count())->toBe($events)
         ->and(TranslationWorkbenchReview::count())->toBe($reviews);
-    $translator = new \Illuminate\Translation\Translator(
-        new \Illuminate\Translation\FileLoader(new \Illuminate\Filesystem\Filesystem, lang_path()), 'de');
+    $translator = new Translator(
+        new FileLoader(new Filesystem, lang_path()), 'de');
     $translator->setFallback('en');
     expect($translator->get($key->translation_key))->toBe('Veröffentlichtes Deutsch');
 })->with(['en', 'de']);
-
 
 it('keeps repeated scalar saves and approvals stable and prevents empty publication runs', function () {
     $path = 'resources/views/repeated-actions.blade.php';
@@ -8047,14 +8328,14 @@ it('keeps repeated scalar saves and approvals stable and prevents empty publicat
     $reviews = TranslationWorkbenchReview::count();
     $events = TranslationWorkbenchTimelineEvent::count();
     $contents = File::get(lang_path('en/ui.php'));
-    $runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+    $runner = app(TranslationWorkbenchPublicationRunner::class);
     $runs = $runner->runs('scalar', $key->id, $finding->id);
     foreach ([1, 2] as $attempt) {
         expect($editor->save($key->id, $finding->id, $values, $editor->fingerprint($key->id, $finding->id)))->toBe([]);
-        $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+        $approval = app(TranslationWorkbenchValueApproval::class);
         $preview = $approval->preview('scalar', $stored->id, $key->id, $finding->id);
         $approval->approve('scalar', $stored->id, $key->id, $finding->id, $preview['fingerprint']);
-        $report = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)
+        $report = app(TranslationWorkbenchPublicationPreview::class)
             ->preview('scalar', $key->id, $finding->id, ['en']);
         expect(fn () => $runner->publish('scalar', $key->id, $finding->id, ['en'], $report['fingerprint']))
             ->toThrow(ValidationException::class, 'No new or changed translations to publish.');
@@ -8065,7 +8346,6 @@ it('keeps repeated scalar saves and approvals stable and prevents empty publicat
             ->and($runner->runs('scalar', $key->id, $finding->id))->toBe($runs);
     }
 });
-
 
 it('invalidates a verified publication preview when a second dialog rejects a stale approval', function () {
     $first = workbenchValueEditor();
@@ -8138,9 +8418,13 @@ it('distinguishes original finding literals from stored source translation conte
         TranslationWorkbenchLangValue::create(['locale' => 'en', 'namespace' => 'ui', 'lang_key' => 'shared.title', 'translation_key' => 'ui.shared.title', 'value' => 'Source text', 'value_type' => 'string', 'status' => $scenario === 'obsolete' ? 'obsolete' : 'active', 'source_path' => 'lang/en/ui.php']);
     }
     $before = $finding->fresh()->getAttributes();
-    $preview = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class)->preview($finding->id);
-    expect($preview['display_text'])->toBe(match ($scenario) { 'literal' => 'Original text', 'source' => 'Source text', default => '' })
-        ->and($preview['text_source'])->toBe(match ($scenario) { 'literal' => 'literal', 'source' => 'source_translation', default => 'missing' })
+    $preview = app(TranslationWorkbenchFindingAssignment::class)->preview($finding->id);
+    expect($preview['display_text'])->toBe(match ($scenario) {
+        'literal' => 'Original text', 'source' => 'Source text', default => ''
+    })
+        ->and($preview['text_source'])->toBe(match ($scenario) {
+            'literal' => 'literal', 'source' => 'source_translation', default => 'missing'
+        })
         ->and($preview['source_locale'])->toBe('en')
         ->and($finding->fresh()->getAttributes())->toBe($before);
 })->with(['literal', 'source', 'missing', 'obsolete']);
@@ -8177,7 +8461,7 @@ it('consolidates reviewed scalar ownership explicitly and preserves the decision
     $other->save();
     $findings = TranslationWorkbenchFinding::orderBy('id')->get();
     TranslationWorkbenchKeyFinding::where('finding_id', $findings[1]->id)->update(['key_id' => $other->id]);
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation::class);
+    $service = app(TranslationWorkbenchKeyConsolidation::class);
     $plan = $service->preview('ui.shared.title');
     expect($plan['issues'])->toBe([])->and($plan['same_literals'])->toBeFalse();
     $before = TranslationWorkbenchFinding::orderBy('id')->get()->map->only(['id', 'literal_text', 'suggested_key', 'status'])->all();
@@ -8195,7 +8479,7 @@ it('consolidates reviewed scalar ownership explicitly and preserves the decision
     expect($other->fresh()->meta['reconciled_canonical_key_id'])->toBe($first->id);
     foreach ($findings as $finding) {
         expect(TranslationWorkbenchKeyFinding::where('finding_id', $finding->id)->where('status', 'active')->pluck('key_id')->all())->toBe([$first->id]);
-        expect(app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingAssignment::class)->savedDecision($finding->id)['active'])->toBeTrue();
+        expect(app(TranslationWorkbenchFindingAssignment::class)->savedDecision($finding->id)['active'])->toBeTrue();
     }
     expect(TranslationWorkbenchFinding::orderBy('id')->get()->map->only(['id', 'literal_text', 'suggested_key', 'status'])->all())->toBe($before);
     expect(fn () => $service->merge($first->id, $plan['proof']))->toThrow(ValidationException::class);
@@ -8213,7 +8497,7 @@ it('blocks consolidation after a review changes and distinguishes missing from i
     $other = $first->replicate();
     $other->fingerprint = hash('sha256', 'consolidation-review');
     $other->save();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation::class);
+    $service = app(TranslationWorkbenchKeyConsolidation::class);
     TranslationWorkbenchKeyFinding::where('finding_id', TranslationWorkbenchFinding::orderByDesc('id')->first()->id)->update(['key_id' => $other->id]);
     TranslationWorkbenchFinding::query()->update(['literal_text' => 'Original']);
     expect($service->preview('ui.shared.title')['same_literals'])->toBeTrue();
@@ -8297,7 +8581,7 @@ it('blocks unsafe scalar ownership consolidation without changing stored data', 
         })(),
     };
     $before = TranslationWorkbenchKey::orderBy('id')->get()->toJson();
-    $plan = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation::class)->preview('ui.shared.title');
+    $plan = app(TranslationWorkbenchKeyConsolidation::class)->preview('ui.shared.title');
     expect($plan['proof'])->toBeNull()->and($plan['issues'])->not->toBeEmpty()
         ->and(TranslationWorkbenchReview::count())->toBe(0)
         ->and(TranslationWorkbenchKey::orderBy('id')->get()->toJson())->toBe($before);
@@ -8326,7 +8610,7 @@ it('retains shared values and archived findings while recording an explicit link
     $values = TranslationWorkbenchLangValue::get()->toJson();
     $history = $archived->fresh()->getAttributes();
     $linkHistory = $archivedLink->fresh()->getAttributes();
-    $service = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConsolidation::class);
+    $service = app(TranslationWorkbenchKeyConsolidation::class);
     $service->merge($target->id, $service->preview('ui.shared.title')['proof']);
     expect(TranslationWorkbenchLangValue::get()->toJson())->toBe($values)
         ->and($archived->fresh()->getAttributes())->toBe($history)
@@ -8403,7 +8687,7 @@ it('navigates finding succession read only without reopening archived findings f
     File::put($path, "\n\n{{ __('ui.shared.title') }}");
     $syncer->sync($scanner->scan(['resources/views']));
     $third = TranslationWorkbenchFinding::where('status', 'active')->sole();
-    $lineage = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingLineage::class);
+    $lineage = app(TranslationWorkbenchFindingLineage::class);
     $rows = $lineage->rows($second->id);
     expect(array_column($rows, 'id'))->toBe([$first->id, $second->id, $third->id])
         ->and(array_column($rows, 'role'))->toBe(['predecessor', 'selected', 'successor'])
@@ -8422,7 +8706,7 @@ it('navigates finding succession read only without reopening archived findings f
     $editor->openFindingVersion($first->id);
     expect($editor->timelineFindingId)->toBe($first->id)
         ->and($editor->translationKeyFindingId)->toBe($third->id)->and($editor->translationKeyValue)->toBe($enteredKey);
-    expect(fn () => $editor->openFindingVersion(999999))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => $editor->openFindingVersion(999999))->toThrow(HttpException::class);
     foreach ($before as $table => $json) {
         expect(DB::table('translation_workbench_'.$table)->orderBy('id')->get()->toJson())->toBe($json);
     }
@@ -8435,7 +8719,7 @@ it('counts duplicate key records independently from the number of linked finding
     File::put(base_path('resources/views/key-record-count.blade.php'), "{{ __('ui.shared.title') }}\n{{ __('ui.shared.title') }}\n{{ __('ui.shared.title') }}");
     app(TranslationWorkbenchFoundationSyncer::class)->sync(app(TranslationWorkbenchScanner::class)->scan(['resources/views']));
     $key = TranslationWorkbenchKey::sole();
-    $inspector = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchKeyConflictInspector::class);
+    $inspector = app(TranslationWorkbenchKeyConflictInspector::class);
     $group = $inspector->inspect('ui.shared.title', 'ui.shared.title')['groups'][0];
     expect($group['owners'])->toHaveCount(1)->and($group['findings'])->toHaveCount(3)
         ->and($group['ownership_conflict'])->toBeFalse()->and($group['ambiguous_finding_ids'])->toBe([]);
@@ -8461,7 +8745,7 @@ it('retains original finding and key suggestions when later scanner suggestions 
     $original = $finding->only(['suggested_key', 'namespace', 'group', 'path_key', 'scope']);
     $capture = collect($finding->meta)->only(['suggested_key_path', 'suggested_key_name', 'suggested_key_source'])->all();
     // Simulate a later scanner-rule change without changing the source occurrence.
-    $newItem = new \Gunreip\TranslationWorkbench\Scanner\DiscoveredTranslation(...[...get_object_vars($item),
+    $newItem = new DiscoveredTranslation(...[...get_object_vars($item),
         'suggestedKey' => 'ui.recalculated.suggestion', 'meta' => [...$item->meta,
             'suggested_key_source' => 'new_rule', 'suggested_key_name' => 'suggestion', 'suggested_key_path' => ['ui', 'recalculated']]]);
     foreach ([1, 2] as $run) {

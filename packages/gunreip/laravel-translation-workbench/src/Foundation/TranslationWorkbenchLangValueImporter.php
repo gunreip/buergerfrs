@@ -41,7 +41,7 @@ class TranslationWorkbenchLangValueImporter
         $now = now();
         $locales = $this->normalizeLocales($locales);
         $values = collect($locales)
-            ->flatMap(fn(string $locale): array => $this->readLangValues($locale))
+            ->flatMap(fn (string $locale): array => $this->readLangValues($locale))
             ->values()
             ->all();
 
@@ -86,9 +86,9 @@ class TranslationWorkbenchLangValueImporter
         }
 
         return collect(File::directories($langPath))
-            ->map(static fn(string $path): string => basename($path))
-            ->filter(static fn(string $locale): bool => $locale !== 'vendor')
-            ->filter(fn(string $locale): bool => $this->hasPhpLangFiles($locale))
+            ->map(static fn (string $path): string => basename($path))
+            ->filter(static fn (string $locale): bool => $locale !== 'vendor')
+            ->filter(fn (string $locale): bool => $this->hasPhpLangFiles($locale))
             ->sort()
             ->values()
             ->all();
@@ -107,9 +107,9 @@ class TranslationWorkbenchLangValueImporter
         }
 
         return collect(File::files($directory))
-            ->filter(static fn(\SplFileInfo $file): bool => $file->getExtension() === 'php')
-            ->sortBy(static fn(\SplFileInfo $file): string => $file->getFilename())
-            ->flatMap(fn(\SplFileInfo $file): array => $this->valuesFromFile($locale, $file->getPathname()))
+            ->filter(static fn (\SplFileInfo $file): bool => $file->getExtension() === 'php')
+            ->sortBy(static fn (\SplFileInfo $file): string => $file->getFilename())
+            ->flatMap(fn (\SplFileInfo $file): array => $this->valuesFromFile($locale, $file->getPathname()))
             ->values()
             ->all();
     }
@@ -121,8 +121,8 @@ class TranslationWorkbenchLangValueImporter
     private function normalizeLocales(array $locales): array
     {
         return collect($locales)
-            ->map(static fn(string $locale): string => trim($locale))
-            ->filter(static fn(string $locale): bool => $locale !== '' && $locale !== 'vendor')
+            ->map(static fn (string $locale): string => trim($locale))
+            ->filter(static fn (string $locale): bool => $locale !== '' && $locale !== 'vendor')
             ->unique()
             ->values()
             ->all();
@@ -137,7 +137,7 @@ class TranslationWorkbenchLangValueImporter
         }
 
         return collect(File::files($directory))
-            ->contains(static fn(\SplFileInfo $file): bool => $file->getExtension() === 'php');
+            ->contains(static fn (\SplFileInfo $file): bool => $file->getExtension() === 'php');
     }
 
     /**
@@ -345,7 +345,7 @@ class TranslationWorkbenchLangValueImporter
         $path = str_replace('\\', '/', $path);
         $basePath = str_replace('\\', '/', base_path());
 
-        return str_starts_with($path, $basePath . '/')
+        return str_starts_with($path, $basePath.'/')
             ? substr($path, strlen($basePath) + 1)
             : $path;
     }
@@ -357,7 +357,7 @@ class TranslationWorkbenchLangValueImporter
     private function markMissingValuesObsolete(array $values, mixed $now): array
     {
         $seenKeys = collect($values)
-            ->map(static fn(array $value): string => $value['locale'] . "\n" . $value['namespace'] . "\n" . $value['lang_key'])
+            ->map(static fn (array $value): string => $value['locale']."\n".$value['namespace']."\n".$value['lang_key'])
             ->flip();
         $locales = collect($values)->pluck('locale')->unique()->values()->all();
         $result = [
@@ -371,7 +371,7 @@ class TranslationWorkbenchLangValueImporter
             ->orderBy('id')
             ->chunkById(500, function ($rows) use ($seenKeys, $now, &$result): void {
                 foreach ($rows as $row) {
-                    $rowKey = $row->locale . "\n" . $row->namespace . "\n" . $row->lang_key;
+                    $rowKey = $row->locale."\n".$row->namespace."\n".$row->lang_key;
 
                     if ($seenKeys->has($rowKey)) {
                         continue;

@@ -48,5 +48,4 @@ class TranslationWorkbenchSourceReconciliation
             'limitations' => ['Cross-file moves are not inferred.', 'Scanner line/signature granularity is retained; indistinguishable occurrences require review.', 'Differences in reviewed keys are not automatically corrected.'],
         ];
     }
-
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -307,7 +308,7 @@ it('renders compressed rekey source stem continuations', function (): void {
     }
     foreach (['before' => 2.5, 'dotted' => 5.0, 'after' => 2.5] as $part => $length) {
         $rect = $pieces['sample.right.1.rekey-source.paths.rekey-source.stem2.stem.'.$part];
-        expect(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::evaluateRemExpression($rect['height']))->toBe($length);
+        expect(BoundsRegistry::evaluateRemExpression($rect['height']))->toBe($length);
     }
 });
 

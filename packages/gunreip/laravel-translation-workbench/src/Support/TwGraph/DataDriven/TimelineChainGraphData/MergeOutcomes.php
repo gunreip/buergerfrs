@@ -22,7 +22,7 @@ final class MergeOutcomes
     {
         $rows = $originRows->values();
         $findingIds = $rows
-            ->map(static fn(array $row): ?int => self::findingIdFromRoot((string) ($row['first_root'] ?? '')))
+            ->map(static fn (array $row): ?int => self::findingIdFromRoot((string) ($row['first_root'] ?? '')))
             ->filter()
             ->unique()
             ->values();
@@ -57,39 +57,39 @@ final class MergeOutcomes
             ->keyBy('id');
         $sharedCandidates = Schema::hasTable('translation_workbench_shared_key_candidates')
             ? DB::table('translation_workbench_shared_key_candidates')
-            ->whereIn('finding_id', $findingIds->all())
-            ->orderByDesc('updated_at')
-            ->get([
-                'id',
-                'finding_id',
-                'key_id',
-                'matched_key_id',
-                'current_translation_key',
-                'suggested_shared_translation_key',
-                'status',
-                'last_seen_at',
-                'updated_at',
-            ])
-            ->groupBy('finding_id')
-            ->map(static fn(Collection $candidates): object => $candidates->first())
+                ->whereIn('finding_id', $findingIds->all())
+                ->orderByDesc('updated_at')
+                ->get([
+                    'id',
+                    'finding_id',
+                    'key_id',
+                    'matched_key_id',
+                    'current_translation_key',
+                    'suggested_shared_translation_key',
+                    'status',
+                    'last_seen_at',
+                    'updated_at',
+                ])
+                ->groupBy('finding_id')
+                ->map(static fn (Collection $candidates): object => $candidates->first())
             : collect();
         $keyLookups = collect([
             $mainRow['translation_key'] ?? null,
             ...$rows->pluck('first_origin_key')->all(),
         ])
-            ->map(static fn(mixed $key): string => trim((string) $key))
+            ->map(static fn (mixed $key): string => trim((string) $key))
             ->filter()
             ->unique()
             ->values();
         $keys = Schema::hasTable('translation_workbench_keys') && $keyLookups->isNotEmpty()
             ? DB::table('translation_workbench_keys')
-            ->whereIn('translation_key', $keyLookups->all())
-            ->orWhereIn('suggested_key', $keyLookups->all())
-            ->get(['id', 'translation_key', 'suggested_key', 'status', 'review_status', 'updated_at'])
-            ->flatMap(static fn(object $key): array => array_filter([
-                trim((string) $key->translation_key) => $key,
-                trim((string) $key->suggested_key) => $key,
-            ]))
+                ->whereIn('translation_key', $keyLookups->all())
+                ->orWhereIn('suggested_key', $keyLookups->all())
+                ->get(['id', 'translation_key', 'suggested_key', 'status', 'review_status', 'updated_at'])
+                ->flatMap(static fn (object $key): array => array_filter([
+                    trim((string) $key->translation_key) => $key,
+                    trim((string) $key->suggested_key) => $key,
+                ]))
             : collect();
 
         $outcomeRows = $rows

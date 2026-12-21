@@ -8,10 +8,10 @@ use App\Models\TranslationKey;
 use App\Models\TranslationLanguage;
 use App\Models\TranslationValue;
 use App\Support\ActivityLog\ConsoleActivityContext;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use SplFileInfo;
-use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Symfony\Component\Process\Process;
 use Throwable;
 

@@ -32,30 +32,30 @@ final class DevIdentifier
             $tail = self::withoutStrangCounter($rawTail);
             $section = self::section($tail);
             $segment = self::segment($strang, $tail);
-            $prefix = 'strang.' . $strang . ($strangCounter !== null ? '.' . $strangCounter : '') . '.' . $section;
+            $prefix = 'strang.'.$strang.($strangCounter !== null ? '.'.$strangCounter : '').'.'.$section;
 
             if ($segment !== null) {
                 $labelElement = self::labelElement($tail);
                 $path = self::path($strang, $tail);
 
                 if ($labelElement !== null) {
-                    $label = $prefix . '.' . $path . '.' . $segment . '.' . $labelElement;
+                    $label = $prefix.'.'.$path.'.'.$segment.'.'.$labelElement;
 
                     return self::canonical($label);
                 }
 
-                $label = $prefix . '.' . $path . '.' . $segment . self::anchor($tail);
+                $label = $prefix.'.'.$path.'.'.$segment.self::anchor($tail);
 
                 return self::canonical($label);
             }
 
             if (str_starts_with($tail, 'extension.') || str_starts_with($tail, 'branch-return.')) {
-                $label = $prefix . '.' . self::path($strang, $tail);
+                $label = $prefix.'.'.self::path($strang, $tail);
 
                 return self::canonical($label);
             }
 
-            $label = $prefix . '.' . self::element($tail);
+            $label = $prefix.'.'.self::element($tail);
         }
 
         return self::compact(self::canonical($label));
@@ -63,7 +63,7 @@ final class DevIdentifier
 
     private static function compact(string $id): string
     {
-        $tokens = array_values(array_filter(explode('.', trim($id, '.')), static fn(string $token): bool => $token !== ''));
+        $tokens = array_values(array_filter(explode('.', trim($id, '.')), static fn (string $token): bool => $token !== ''));
 
         if (($tokens[0] ?? null) !== 'strang') {
             return $id;
@@ -80,7 +80,7 @@ final class DevIdentifier
             $head['role'],
             $head['index'],
             ...$tail,
-        ], static fn(?string $part): bool => filled($part)));
+        ], static fn (?string $part): bool => filled($part)));
 
         return implode('.', $parts);
     }
@@ -123,7 +123,7 @@ final class DevIdentifier
 
     private static function handAuthoredStrangId(string $id): ?string
     {
-        $tokens = array_values(array_filter(explode('.', trim($id, '.')), static fn(string $token): bool => $token !== ''));
+        $tokens = array_values(array_filter(explode('.', trim($id, '.')), static fn (string $token): bool => $token !== ''));
         $sideIndex = null;
         $side = null;
 
@@ -171,7 +171,7 @@ final class DevIdentifier
 
             return implode('.', array_merge([
                 'strang',
-                'branch-' . $side,
+                'branch-'.$side,
                 (string) $tokens[$sideIndex + 1],
                 'extension',
                 $extensionNumber,
@@ -213,7 +213,7 @@ final class DevIdentifier
             return implode('.', array_merge(['strang', 'trunk', $counter], $tail));
         }
 
-        return implode('.', array_merge(['strang', $kind . '-' . $side, $counter], $role, $chapter, $tail));
+        return implode('.', array_merge(['strang', $kind.'-'.$side, $counter], $role, $chapter, $tail));
     }
 
     /**
@@ -241,7 +241,7 @@ final class DevIdentifier
 
             if (in_array($token, ['extension', 'return'], true)) {
                 $chapterNumber = ctype_digit((string) ($tokens[$index + 1] ?? '')) ? (string) $tokens[$index + 1] : '1';
-                $result[] = $token . '-' . $chapterNumber;
+                $result[] = $token.'-'.$chapterNumber;
 
                 if (ctype_digit((string) ($tokens[$index + 1] ?? ''))) {
                     $index++;
@@ -252,7 +252,7 @@ final class DevIdentifier
 
             if ($token === 'step') {
                 $stepNumber = ctype_digit((string) ($tokens[$index + 1] ?? '')) ? (string) $tokens[$index + 1] : '1';
-                $result[] = 'step-' . $stepNumber;
+                $result[] = 'step-'.$stepNumber;
 
                 if (ctype_digit((string) ($tokens[$index + 1] ?? ''))) {
                     $index++;
@@ -269,7 +269,7 @@ final class DevIdentifier
                 $arcRole = (string) ($tokens[$index + 1] ?? '');
 
                 if (in_array($arcRole, ['in', 'out'], true)) {
-                    $result[] = 'arc-' . self::compactArcDirection($kind, $side, $arcRole, $rekeyRole) . '-' . ($arcRole === 'out' ? '2' : '1');
+                    $result[] = 'arc-'.self::compactArcDirection($kind, $side, $arcRole, $rekeyRole).'-'.($arcRole === 'out' ? '2' : '1');
                     $index++;
 
                     continue;
@@ -285,15 +285,15 @@ final class DevIdentifier
                 $labelNumber = (string) ($tokens[$index + 2] ?? '');
 
                 if (in_array($anchor, ['left', 'right', 'top', 'bottom', 'center'], true) && ctype_digit($labelNumber)) {
-                    $result[] = 'label.' . $anchor . '.' . $labelNumber;
+                    $result[] = 'label.'.$anchor.'.'.$labelNumber;
                     $index += 2;
 
                     continue;
                 }
 
                 if (in_array($anchor, ['start', 'end'], true) && ctype_digit($labelNumber)) {
-                    $result[] = 'anchorNode-' . $anchor;
-                    $result[] = 'label-' . $labelNumber;
+                    $result[] = 'anchorNode-'.$anchor;
+                    $result[] = 'label-'.$labelNumber;
                     $index += 2;
 
                     continue;
@@ -318,19 +318,19 @@ final class DevIdentifier
             }
 
             if (preg_match('/^arc(\d+)-(.+)$/', $token, $matches) === 1) {
-                $result[] = 'arc-' . $matches[2] . '-' . $matches[1];
+                $result[] = 'arc-'.$matches[2].'-'.$matches[1];
 
                 continue;
             }
 
             if (preg_match('/^(bridge|stem)(\d+)$/', $token, $matches) === 1) {
-                $result[] = $matches[1] . '-' . $matches[2];
+                $result[] = $matches[1].'-'.$matches[2];
 
                 continue;
             }
 
             if (in_array($token, ['bridge', 'stem'], true) && ctype_digit((string) ($tokens[$index + 1] ?? ''))) {
-                $result[] = $token . '-' . $tokens[$index + 1];
+                $result[] = $token.'-'.$tokens[$index + 1];
                 $index++;
 
                 continue;
@@ -340,7 +340,7 @@ final class DevIdentifier
                 $next = (string) ($tokens[$index + 1] ?? '');
 
                 if (in_array($next, ['start', 'end'], true)) {
-                    $result[] = 'anchorNode-' . $next;
+                    $result[] = 'anchorNode-'.$next;
                     $index++;
 
                     continue;
@@ -353,7 +353,7 @@ final class DevIdentifier
 
             if (preg_match('/^node(?:Start|End)Label(\d+)$/', $token, $matches) === 1) {
                 $labelNumber = max(1, (int) $matches[1]);
-                $result[] = 'label.' . ($labelNumber % 2 === 1 ? 'right' : 'left') . '.' . (int) ceil($labelNumber / 2);
+                $result[] = 'label.'.($labelNumber % 2 === 1 ? 'right' : 'left').'.'.(int) ceil($labelNumber / 2);
 
                 continue;
             }
@@ -419,15 +419,15 @@ final class DevIdentifier
     private static function section(string $tail): string
     {
         if (str_starts_with($tail, 'extension.')) {
-            return 'extension' . self::extensionNumber(substr($tail, strlen('extension.')));
+            return 'extension'.self::extensionNumber(substr($tail, strlen('extension.')));
         }
 
         if (preg_match('/^extension(\d+)(?:\.|$)/', $tail, $matches) === 1) {
-            return 'extension' . max(1, (int) $matches[1]);
+            return 'extension'.max(1, (int) $matches[1]);
         }
 
         if (str_starts_with($tail, 'branch-return.')) {
-            return 'return' . self::extensionNumber(substr($tail, strlen('branch-return.')));
+            return 'return'.self::extensionNumber(substr($tail, strlen('branch-return.')));
         }
 
         return 'main';
@@ -496,19 +496,19 @@ final class DevIdentifier
     private static function segment(string $strang, string $tail): ?string
     {
         if (preg_match('/(?:^|\.)arc\.in(?:\.|$)/', $tail) === 1) {
-            return 'arc1-' . self::arcDirection($strang, $tail, 'in');
+            return 'arc1-'.self::arcDirection($strang, $tail, 'in');
         }
 
         if (preg_match('/(?:^|\.)arc\.out(?:\.|$)/', $tail) === 1) {
-            return 'arc2-' . self::arcDirection($strang, $tail, 'out');
+            return 'arc2-'.self::arcDirection($strang, $tail, 'out');
         }
 
         if (preg_match('/(?:^|\.)arc(?:\.|$)/', $tail) === 1) {
-            return 'arc1-' . self::arcDirection($strang, $tail, 'single');
+            return 'arc1-'.self::arcDirection($strang, $tail, 'single');
         }
 
         if (preg_match('/(?:^|\.)bridge(\d*)(?:\.|$)/', $tail, $matches) === 1) {
-            return 'bridge' . max(1, (int) ($matches[1] !== '' ? $matches[1] : 1));
+            return 'bridge'.max(1, (int) ($matches[1] !== '' ? $matches[1] : 1));
         }
 
         if (preg_match('/(?:^|\.)stem(?:\.(\d+)|(\d*))?(?:\.|$)/', $tail, $matches) === 1) {
@@ -516,11 +516,11 @@ final class DevIdentifier
                 ? (int) $matches[1]
                 : (int) (($matches[2] ?? '') !== '' ? $matches[2] : 1);
 
-            return 'stem' . max(1, $stemNumber);
+            return 'stem'.max(1, $stemNumber);
         }
 
         if (preg_match('/(?:^|\.)continuation\.(\d+)(?:\.|$)/', $tail, $matches) === 1) {
-            return 'stem' . max(1, (int) $matches[1]);
+            return 'stem'.max(1, (int) $matches[1]);
         }
 
         if (preg_match('/(?:^|\.)start-stem(?:\.|$)/', $tail) === 1) {
@@ -528,11 +528,11 @@ final class DevIdentifier
         }
 
         if (preg_match('/(?:^|\.)path\.(\d+)(?:\.|$)/', $tail, $matches) === 1) {
-            return 'path' . max(1, (int) $matches[1]);
+            return 'path'.max(1, (int) $matches[1]);
         }
 
         if (preg_match('/(?:^|\.)path(\d+)(?:\.|$)/', $tail, $matches) === 1) {
-            return 'path' . max(1, (int) $matches[1]);
+            return 'path'.max(1, (int) $matches[1]);
         }
 
         if (preg_match('/(?:^|\.)start(?:\.|$)/', $tail) === 1) {
@@ -568,17 +568,17 @@ final class DevIdentifier
             return 'path.merge-extension';
         }
 
-            if (str_contains($tail, 'rekey-source') || str_contains($strang, 'rekey-source')) {
-                return 'path.rekey-source';
-            }
+        if (str_contains($tail, 'rekey-source') || str_contains($strang, 'rekey-source')) {
+            return 'path.rekey-source';
+        }
 
-            if (str_contains($tail, 'rekey-target') || str_contains($strang, 'rekey-target')) {
-                return 'path.rekey-target';
-            }
+        if (str_contains($tail, 'rekey-target') || str_contains($strang, 'rekey-target')) {
+            return 'path.rekey-target';
+        }
 
-            if (str_contains($tail, 'paths.merge') || str_contains($strang, 'merge')) {
-                return 'path.merge';
-            }
+        if (str_contains($tail, 'paths.merge') || str_contains($strang, 'merge')) {
+            return 'path.merge';
+        }
 
         if (str_contains($tail, 'branch-extension') || str_starts_with($tail, 'extension.')) {
             return 'path.branch-extension';
@@ -615,10 +615,10 @@ final class DevIdentifier
             $index = max(1, (int) $matches[2]);
 
             if (preg_match('/(?:^|\.)connector(?:\.|$)/', $tail) === 1) {
-                return 'node' . $anchor . 'Label' . $index . '.connector';
+                return 'node'.$anchor.'Label'.$index.'.connector';
             }
 
-            return 'node' . $anchor . 'Label' . $index;
+            return 'node'.$anchor.'Label'.$index;
         }
 
         if (preg_match('/(?:^|\.)start-label(?:\.|$)/', $tail) === 1) {

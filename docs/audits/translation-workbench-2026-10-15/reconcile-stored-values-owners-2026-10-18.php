@@ -3,18 +3,22 @@
 // Audited one-off repair. Default: read-only plan. Apply: --apply /path/to/plan.json.
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKeyFinding;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 $sourceId = (int) ($argv[1] ?? 0);
 $specs = [4826 => ['finding' => 6716, 'review' => 913], 4827 => ['finding' => 6731, 'review' => 914]];
-if (! isset($specs[$sourceId])) { fwrite(STDERR, "Use KEY_ID [--apply PLAN.json].\n"); exit(1); }
+if (! isset($specs[$sourceId])) {
+    fwrite(STDERR, "Use KEY_ID [--apply PLAN.json].\n");
+    exit(1);
+}
 $spec = $specs[$sourceId];
 array_splice($argv, 1, 1);
 $argc = count($argv);
@@ -70,6 +74,7 @@ $build = static function () use ($sourceId, $spec): array {
         }
         $destinations[] = $dest->first()->getAttributes();
     }
+
     return ['review_evidence' => (array) $review, 'source' => $source->getAttributes(), 'target' => $target->getAttributes(),
         'links' => $links->map->getAttributes()->all(), 'destinations' => $destinations,
         'findings' => $findings->map(fn ($r) => (array) $r)->all(),
@@ -80,22 +85,30 @@ $hash = static function (string $table, array $excluded = []): string {
     foreach (DB::table('translation_workbench_'.$table)->whereNotIn('id', $excluded)->orderBy('id')->cursor() as $r) {
         hash_update($h, json_encode($r, JSON_THROW_ON_ERROR));
     }
+
     return hash_final($h);
 };
 try {
     if ($argc === 1) {
         $result = DB::transaction(function () use ($build) {
             DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+
             return $build();
         });
     } else {
-        if ($argc !== 3 || $argv[1] !== '--apply') { throw new InvalidArgumentException('Use --apply PLAN.json.'); }
+        if ($argc !== 3 || $argv[1] !== '--apply') {
+            throw new InvalidArgumentException('Use --apply PLAN.json.');
+        }
         $plan = json_decode(file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
         $result = DB::transaction(function () use ($build, $hash, $plan, $sourceId, $spec) {
             DB::statement('LOCK TABLE translation_workbench_source_files, translation_workbench_findings, translation_workbench_keys, translation_workbench_key_findings, translation_workbench_key_values, translation_workbench_dynamic_key_values, translation_workbench_lang_values, translation_workbench_reviews, translation_workbench_timeline_events IN SHARE ROW EXCLUSIVE MODE');
             $fresh = $build();
-            if (($fresh['state'] ?? null) === 'already_applied') { return $fresh; }
-            if ($fresh !== $plan) { throw new RuntimeException('Stale plan; no changes applied.'); }
+            if (($fresh['state'] ?? null) === 'already_applied') {
+                return $fresh;
+            }
+            if ($fresh !== $plan) {
+                throw new RuntimeException('Stale plan; no changes applied.');
+            }
             $linkIds = collect($plan['links'])->where('status', 'active')->pluck('id')->all();
             $excluded = ['keys' => [$sourceId], 'key_findings' => $linkIds, 'findings' => [], 'key_values' => [],
                 'dynamic_key_values' => [], 'lang_values' => [], 'reviews' => []];
@@ -117,10 +130,15 @@ try {
             $key->forceFill(['status' => 'obsolete', 'meta' => [...($key->meta ?? []), 'reconciled_canonical_key_id' => 321]])->save();
             $timeline->recordKeyEvent($key, 'key_consolidation_reconciled', $old, $key->only(['status', 'meta']), $context);
             $after = collect($excluded)->map(fn ($ids, $table) => $hash($table, $ids))->all();
-            if ($before !== $after) { throw new RuntimeException('Unrelated records changed; rollback.'); }
-            foreach ($plan['files'] as $path => $expected) {
-                if (hash_file('sha256', base_path($path)) !== $expected) { throw new RuntimeException('Source changed; rollback.'); }
+            if ($before !== $after) {
+                throw new RuntimeException('Unrelated records changed; rollback.');
             }
+            foreach ($plan['files'] as $path => $expected) {
+                if (hash_file('sha256', base_path($path)) !== $expected) {
+                    throw new RuntimeException('Source changed; rollback.');
+                }
+            }
+
             return ['state' => 'applied', 'retired_key' => $sourceId, 'canonical_key' => 321, 'merged_link_ids' => $linkIds,
                 'timeline_events_created' => DB::table('translation_workbench_timeline_events')->count() - $timelineBefore,
                 'unchanged_hashes' => $after];

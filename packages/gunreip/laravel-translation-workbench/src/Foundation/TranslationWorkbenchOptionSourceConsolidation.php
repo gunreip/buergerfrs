@@ -15,10 +15,13 @@ class TranslationWorkbenchOptionSourceConsolidation
     public function process(array $requests, bool $apply = false): array
     {
         return DB::transaction(function () use ($requests, $apply): array {
-            $result = []; $seen = [];
+            $result = [];
+            $seen = [];
             foreach ($requests as $request) {
                 $require = static function (bool $condition, string $reason) use ($request): void {
-                    if (! $condition) { throw new LogicException('Duplicate source '.$request['source_id'].': '.$reason); }
+                    if (! $condition) {
+                        throw new LogicException('Duplicate source '.$request['source_id'].': '.$reason);
+                    }
                 };
                 $old = DB::table('translation_workbench_dynamic_sources')->where('id', $request['source_id'])->when($apply, fn ($q) => $q->lockForUpdate())->first();
                 $keep = DB::table('translation_workbench_dynamic_sources')->where('id', $request['canonical_source_id'])->when($apply, fn ($q) => $q->lockForUpdate())->first();
@@ -42,7 +45,11 @@ class TranslationWorkbenchOptionSourceConsolidation
                 $assignment = $observation?->meta['foundation_assignment'] ?? [];
                 $require(($assignment['status'] ?? null) === 'matched' && ($assignment['finding_id'] ?? null) === $keep->finding_id
                     && ($assignment['key_id'] ?? null) === $keep->key_id, 'canonical observation is not assigned');
-                $normalize = static function (array $v): array { ksort($v); return $v; };
+                $normalize = static function (array $v): array {
+                    ksort($v);
+
+                    return $v;
+                };
                 foreach ([$old, $keep] as $source) {
                     $values = DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $source->id)->where('status', 'active')->pluck('native_label', 'value_key')->all();
                     $require($values !== [] && $normalize($values) === $normalize($request['options']), 'source values differ');
@@ -80,6 +87,7 @@ class TranslationWorkbenchOptionSourceConsolidation
                 }
                 $result[] = ['source_id' => $old->id, 'canonical_source_id' => $keep->id, 'status' => $already ? 'already_consolidated' : ($apply ? 'consolidated' : 'ready'), 'candidate_replacements' => $request['candidate_replacements']];
             }
+
             return $result;
         });
     }

@@ -1,14 +1,15 @@
 <?php
 
 // Read-only audit of the reviewed transition candidates. No render/provider invocation.
-use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $plan = json_decode(file_get_contents(__DIR__.'/option-transition-plan.json'), true, flags: JSON_THROW_ON_ERROR);
 foreach ($plan['file_hashes'] as $path => $hash) {
     if (! is_file($root.'/'.$path) || hash_file('sha256', $root.'/'.$path) !== $hash) {
@@ -19,7 +20,11 @@ $pdo = DB::connection()->getPdo();
 if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
     throw new RuntimeException('PostgreSQL READ ONLY transaction required.');
 }
-$normalize = static function (array $values): array { ksort($values); return $values; };
+$normalize = static function (array $values): array {
+    ksort($values);
+
+    return $values;
+};
 $pdo->exec('BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
 try {
     $rows = [];

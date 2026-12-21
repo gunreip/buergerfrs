@@ -36,7 +36,7 @@ final class GeometryResolver
 
         foreach (data_get($plan, 'twGraph.strang.trunk.trunk.paths', []) as $pathIndex => $path) {
             $resolvedPath = $path;
-            $pathId = (string) data_get($path, 'id', 'trunk.path.' . ($pathIndex + 1));
+            $pathId = (string) data_get($path, 'id', 'trunk.path.'.($pathIndex + 1));
             $pathFingerprint = $this->pathFingerprint($path);
             $cachedPath = $cachedPaths[$pathId] ?? null;
             $useCachedPathCoordinates = is_array($cachedPath) && data_get($cachedPath, '_fingerprint') === $pathFingerprint;
@@ -83,6 +83,7 @@ final class GeometryResolver
 
             if (! is_array($merge)) {
                 $protocol['twGraph']['strang']['merge'][$side] = data_get($plan, "twGraph.strang.merge.{$side}");
+
                 continue;
             }
 
@@ -99,6 +100,7 @@ final class GeometryResolver
             foreach (data_get($plan, "twGraph.strang.branch.{$side}", []) as $branchKey => $branch) {
                 if (! is_array($branch)) {
                     $protocol['twGraph']['strang']['branch'][$side][$branchKey] = $branch;
+
                     continue;
                 }
 
@@ -246,7 +248,7 @@ final class GeometryResolver
         $span = $this->arcSpan($segment);
         $x = $this->toRem(data_get($start, 'x', '0rem'));
         $y = $this->toRem(data_get($start, 'y', '0rem'));
-        $pair = data_get($segment, 'startAnchor') . '-' . data_get($segment, 'endAnchor');
+        $pair = data_get($segment, 'startAnchor').'-'.data_get($segment, 'endAnchor');
 
         return match ($pair) {
             'n-e' => ['x' => $this->rem($x + $span), 'y' => $this->rem($y - $span)],
@@ -392,6 +394,6 @@ final class GeometryResolver
             $value = 0.0;
         }
 
-        return rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.') . 'rem';
+        return rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.').'rem';
     }
 }

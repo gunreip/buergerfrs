@@ -26,7 +26,7 @@ class AdminAttention
         return Cache::remember(
             'admin_attention.html_view_audit.open',
             now()->addMinute(),
-            fn(): bool => self::hasOpenHtmlViewAuditFindings(),
+            fn (): bool => self::hasOpenHtmlViewAuditFindings(),
         );
     }
 

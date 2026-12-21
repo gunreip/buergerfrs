@@ -21,7 +21,7 @@ class TranslationWorkbenchEditorLocales
             $parts = LocaleCode::parts($locale);
             $language = $parts['language'];
             $country = $parts['country']
-                ?? config('blade-flags.language_overrides.' . $language . '.default')
+                ?? config('blade-flags.language_overrides.'.$language.'.default')
                 ?? ($defaults[$language]['default'] ?? null);
             $result[$locale] = is_string($country) && preg_match('/^[a-z]{2}$/i', $country)
                 ? strtoupper($country) : null;

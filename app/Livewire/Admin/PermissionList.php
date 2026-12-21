@@ -529,7 +529,7 @@ class PermissionList extends Component
     {
         $permissionsQuery = Permission::query()
             ->with([
-                'roles' => fn($query) => $query
+                'roles' => fn ($query) => $query
                     ->select('roles.id', 'roles.name', 'roles.guard_name')
                     ->orderBy('roles.name'),
             ])
@@ -621,7 +621,7 @@ class PermissionList extends Component
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get(['id', 'name', 'guard_name', 'category', 'sort_order', 'description'])
-            ->groupBy(fn(Permission $permission): string => (string) ($permission->category ?: 'other'));
+            ->groupBy(fn (Permission $permission): string => (string) ($permission->category ?: 'other'));
 
         return view('components.admin.⚡permission-list', [
             'permissions' => $permissions,

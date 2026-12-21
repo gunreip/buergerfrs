@@ -1,12 +1,14 @@
 <?php
+
 // Read-only evidence for exact nonempty Legacy/Foundation text differences.
-use Illuminate\Support\Facades\DB;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueComparison;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 try {
     if (DB::getDriverName() !== 'pgsql') {
         throw new RuntimeException('PostgreSQL read-only transaction required');
@@ -28,6 +30,7 @@ try {
         $tables['findings'] = DB::table('translation_workbench_findings')->whereIn('id', $tables['key_findings']->pluck('finding_id'))
             ->orWhereIn('found_translation_key', $keys)->orWhereIn('existing_key', $keys)->orderBy('id')->get();
         $tables['source_files'] = DB::table('translation_workbench_source_files')->whereIn('id', $tables['findings']->pluck('source_file_id'))->orderBy('id')->get();
+
         return ['captured_at' => gmdate(DATE_ATOM), 'mode' => 'read_only', 'conflicts' => $conflicts, 'tables' => $tables];
     });
     $report['runtime'] = [];

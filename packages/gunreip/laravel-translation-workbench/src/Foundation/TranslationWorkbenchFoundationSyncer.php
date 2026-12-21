@@ -9,6 +9,7 @@ use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSourceFile;
 use Gunreip\TranslationWorkbench\Scanner\DiscoveredTranslation;
 use Gunreip\TranslationWorkbench\Scanner\TranslationFingerprintFactory;
 use Gunreip\TranslationWorkbench\Scanner\TranslationKeyPartsFactory;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\SourcePathSegmentFactory;
 use Gunreip\TranslationWorkbench\Support\TranslationKeySegmentFactory;
 use Illuminate\Support\Collection;
@@ -27,7 +28,7 @@ class TranslationWorkbenchFoundationSyncer
 
     /**
      * @param  Collection<int, DiscoveredTranslation>  $items
-     * @param  array<int, string>|null  $reconciliationPaths Successfully read or confirmed missing files from the scan manifest.
+     * @param  array<int, string>|null  $reconciliationPaths  Successfully read or confirmed missing files from the scan manifest.
      * @return array<string, int>
      */
     public function sync(Collection $items, bool $truncate = false, bool $markObsolete = false, ?array $reconciliationPaths = null): array
@@ -69,7 +70,7 @@ class TranslationWorkbenchFoundationSyncer
             }
             $matches = [];
             foreach ($items->groupBy('sourcePath') as $path => $selectedItems) {
-                $current = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class)->scanFile(base_path($path));
+                $current = app(TranslationWorkbenchScanner::class)->scanFile(base_path($path));
                 // Explicit scanner items may come from an in-memory scan rather than a physical file.
                 $signatures = $current->pluck('sourceSignature')->flip();
                 $current = $current->concat($selectedItems->reject(fn ($item) => $signatures->has($item->sourceSignature)))->values();
@@ -139,9 +140,13 @@ class TranslationWorkbenchFoundationSyncer
                     $inherited = TranslationWorkbenchKeyFinding::where('finding_id', $findingResult['finding']->id)->where('status', 'active')->get();
                     foreach ($inherited as $link) {
                         $key = TranslationWorkbenchKey::findOrFail($link->key_id);
-                        if ($key->status === 'obsolete') { throw new \RuntimeException('A finding successor points to an archived key. Review its assignment.'); }
+                        if ($key->status === 'obsolete') {
+                            throw new \RuntimeException('A finding successor points to an archived key. Review its assignment.');
+                        }
                     }
-                    if ($inherited->isNotEmpty()) { continue; }
+                    if ($inherited->isNotEmpty()) {
+                        continue;
+                    }
                 }
                 if ($explicitKey) {
                     // This reviewed choice applies only to this current finding; other occurrences
@@ -199,6 +204,7 @@ class TranslationWorkbenchFoundationSyncer
         if ($findingIds === [] || $paths === [] || count(array_filter($findingIds, fn ($id) => is_int($id) && $id > 0)) !== count($findingIds)) {
             throw new \InvalidArgumentException('Explicit finding IDs and source file paths are required.');
         }
+
         return DB::transaction(function () use ($findingIds, $paths): array {
             if (DB::getDriverName() === 'pgsql') {
                 DB::statement('LOCK TABLE translation_workbench_source_files, translation_workbench_findings, translation_workbench_keys, translation_workbench_key_findings, translation_workbench_timeline_events IN SHARE ROW EXCLUSIVE MODE');
@@ -230,6 +236,7 @@ class TranslationWorkbenchFoundationSyncer
                     throw new \RuntimeException('Source changed during missing-finding reconciliation; transaction rolled back.');
                 }
             }
+
             return $result;
         });
     }
@@ -545,9 +552,14 @@ class TranslationWorkbenchFoundationSyncer
     /** An unchanged occurrence with one reviewed scalar task must not acquire a sibling task. */
     private function reviewedAssignment(TranslationWorkbenchFinding $finding): ?TranslationWorkbenchKey
     {
-        if ($finding->kind !== 'literal') { return null; }
+        if ($finding->kind !== 'literal') {
+            return null;
+        }
         $ids = TranslationWorkbenchKeyFinding::where('finding_id', $finding->id)->where('status', 'active')->pluck('key_id');
-        if ($ids->count() !== 1) { return null; }
+        if ($ids->count() !== 1) {
+            return null;
+        }
+
         return TranslationWorkbenchKey::where('id', $ids->first())->where('status', 'open')
             ->where('review_status', 'reviewed')->where('is_dynamic_key', false)->first();
     }
@@ -604,6 +616,7 @@ class TranslationWorkbenchFoundationSyncer
                 || ($canonical->meta['reconciled_canonical_key_id'] ?? null)) {
                 throw new \InvalidArgumentException('The reconciled key assignment changed. Review it before syncing.');
             }
+
             return ['result' => 'keys_updated', 'key' => $canonical, 'timeline_events_created' => 0];
         }
         if ($fingerprintKey) {
@@ -1230,7 +1243,7 @@ class TranslationWorkbenchFoundationSyncer
             ->where('status', 'active')
             ->where('key_id', '!=', $key->id)
             ->get()
-            ->filter(static fn(TranslationWorkbenchKeyFinding $relation): bool => $relation->key?->status === 'obsolete');
+            ->filter(static fn (TranslationWorkbenchKeyFinding $relation): bool => $relation->key?->status === 'obsolete');
 
         foreach ($relations as $relation) {
             $oldRelationValues = $relation->only(['status', 'meta']);
@@ -1281,7 +1294,7 @@ class TranslationWorkbenchFoundationSyncer
             'translation_workbench_source_files',
         ];
         $rowCount = collect($tables)
-            ->sum(static fn(string $table): int => (int) DB::table($table)->count());
+            ->sum(static fn (string $table): int => (int) DB::table($table)->count());
 
         match (DB::getDriverName()) {
             'pgsql' => DB::statement('TRUNCATE TABLE translation_workbench_timeline_events, translation_workbench_reviews, translation_workbench_dynamic_key_values, translation_workbench_key_values, translation_workbench_key_findings, translation_workbench_keys, translation_workbench_findings, translation_workbench_source_files RESTART IDENTITY CASCADE'),
@@ -1364,8 +1377,8 @@ class TranslationWorkbenchFoundationSyncer
     private function changedValues(array $oldValues, array $newValues, array $ignoredKeys = []): array
     {
         return collect($newValues)
-            ->reject(static fn(mixed $_value, string $key): bool => in_array($key, $ignoredKeys, true))
-            ->filter(fn(mixed $value, string $key): bool => $this->normalizeComparable($oldValues[$key] ?? null) !== $this->normalizeComparable($value))
+            ->reject(static fn (mixed $_value, string $key): bool => in_array($key, $ignoredKeys, true))
+            ->filter(fn (mixed $value, string $key): bool => $this->normalizeComparable($oldValues[$key] ?? null) !== $this->normalizeComparable($value))
             ->all();
     }
 
@@ -1377,7 +1390,7 @@ class TranslationWorkbenchFoundationSyncer
     private function onlyKeys(array $values, array $keys): array
     {
         return collect($keys)
-            ->mapWithKeys(static fn(string $key): array => [$key => $values[$key] ?? null])
+            ->mapWithKeys(static fn (string $key): array => [$key => $values[$key] ?? null])
             ->all();
     }
 

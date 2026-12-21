@@ -36,13 +36,13 @@ class ClassifyLangNodeTypes extends Command
         $summary = $classifier->classify($dryRun);
 
         $this->components->info('Translation Workbench lang-node classification finished.');
-        $this->line('Keys checked: ' . number_format($summary['keys_checked']));
-        $this->line('Keys changed: ' . number_format($summary['keys_changed']));
-        $this->line('Leaf keys: ' . number_format($summary['leaf']));
-        $this->line('Container keys: ' . number_format($summary['container']));
-        $this->line('Conflict keys: ' . number_format($summary['conflict']));
-        $this->line('Unknown keys: ' . number_format($summary['unknown']));
-        $this->line('Timeline events created: ' . number_format($summary['timeline_events_created']));
+        $this->line('Keys checked: '.number_format($summary['keys_checked']));
+        $this->line('Keys changed: '.number_format($summary['keys_changed']));
+        $this->line('Leaf keys: '.number_format($summary['leaf']));
+        $this->line('Container keys: '.number_format($summary['container']));
+        $this->line('Conflict keys: '.number_format($summary['conflict']));
+        $this->line('Unknown keys: '.number_format($summary['unknown']));
+        $this->line('Timeline events created: '.number_format($summary['timeline_events_created']));
 
         if ($dryRun) {
             $this->warn('Dry run only: no lang-node classifications were written.');

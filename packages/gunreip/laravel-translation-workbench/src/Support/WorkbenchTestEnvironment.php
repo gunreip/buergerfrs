@@ -80,7 +80,7 @@ class WorkbenchTestEnvironment
             return;
         }
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        if (!is_array($manifest) || !hash_equals($manifest['token'], $token) || $manifest['owner'] !== (int) auth()->id()) {
+        if (! is_array($manifest) || ! hash_equals($manifest['token'], $token) || $manifest['owner'] !== (int) auth()->id()) {
             throw new WorkbenchModeChanged;
         }
         $this->validate($manifest);

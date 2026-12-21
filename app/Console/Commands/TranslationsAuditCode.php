@@ -5,11 +5,11 @@
 namespace App\Console\Commands;
 
 use App\Support\ActivityLog\ConsoleActivityContext;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use SplFileObject;
-use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Throwable;
 
 /**

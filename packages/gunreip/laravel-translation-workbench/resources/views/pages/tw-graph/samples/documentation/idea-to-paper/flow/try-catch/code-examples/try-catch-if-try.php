@@ -1,4 +1,5 @@
 <?php
+
 if ($enabled) {
     prepareOperation();
     try {

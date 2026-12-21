@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData;
 
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\CalculatedLengths;
 
 /** Trunk props corresponding to incoming stems of measured label rows. */
 final class VerticalLabelLayout
@@ -25,6 +26,7 @@ final class VerticalLabelLayout
             $add('trunk.path_lengths.'.$i, 'path.'.$i, is_array($entry) ? ($entry['length'] ?? $default) : $entry);
         }
         $add('trunk.end_length', 'end', $preview['trunk']['end_length'] ?? $default);
+
         return [...$targets, ...SideLabelLayout::targets($preview)];
     }
 
@@ -56,13 +58,16 @@ final class VerticalLabelLayout
                 }
             }
         }
+
         return $attachments;
     }
 
-    public static function recordLengths(array $preview, array $increments, ?\Gunreip\TranslationWorkbench\Support\TwGraph\CalculatedLengths $lengths): void
+    public static function recordLengths(array $preview, array $increments, ?CalculatedLengths $lengths): void
     {
         foreach (self::targets($preview) as $target) {
-            if ($target['fixed'] ?? false) continue;
+            if ($target['fixed'] ?? false) {
+                continue;
+            }
             $extra = $increments[$target['key']] ?? 0;
             if ($extra <= 0) {
                 continue;
@@ -82,7 +87,9 @@ final class VerticalLabelLayout
     public static function apply(array $preview, array $increments): array
     {
         foreach (self::targets($preview) as $target) {
-            if ($target['fixed'] ?? false) continue;
+            if ($target['fixed'] ?? false) {
+                continue;
+            }
             $extra = $increments[$target['key']] ?? 0;
             $base = BoundsRegistry::evaluateRemExpression($target['value']);
             if (! is_numeric($extra) || $extra <= 0 || $base === null) {
@@ -92,6 +99,7 @@ final class VerticalLabelLayout
             $value = ($base + (float) $extra).'rem';
             data_set($preview, $target['key'], is_array($entry) ? array_replace($entry, ['length' => $value]) : $value);
         }
+
         return $preview;
     }
 }

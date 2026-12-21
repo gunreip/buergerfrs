@@ -21,7 +21,9 @@ class TranslationWorkbenchKeySeparation
         $findings = DB::table('translation_workbench_findings')->whereIn('id', $links->where('status', 'active')->pluck('finding_id'))->orderBy('id')->get();
         $files = DB::table('translation_workbench_source_files')->whereIn('id', $findings->pluck('source_file_id'))->orderBy('id')->get();
         $hashes = [];
-        foreach ($files as $file) { $hashes[$file->path] = is_file(base_path($file->path)) ? hash_file('sha256', base_path($file->path)) : null; }
+        foreach ($files as $file) {
+            $hashes[$file->path] = is_file(base_path($file->path)) ? hash_file('sha256', base_path($file->path)) : null;
+        }
         $result = ['key' => $key->getAttributes(), 'target' => $target, 'findings' => $findings, 'files' => $files, 'hashes' => $hashes,
             'links' => DB::table('translation_workbench_key_findings')->whereIn('finding_id', $findings->pluck('id'))->orderBy('id')->get(),
             'owners' => DB::table('translation_workbench_keys')->whereIn('translation_key', [$key->translation_key, $target])->orderBy('id')->get(),
@@ -37,20 +39,29 @@ class TranslationWorkbenchKeySeparation
                 $result['published_target_files'][$path] = hash_file('sha256', $path);
                 $value = (static fn ($file) => require $file)($path);
                 foreach (explode('.', $leaf) as $segment) {
-                    if (! is_array($value)) { $result['published_target_occupied'] = true; continue 2; }
-                    if (! array_key_exists($segment, $value)) { continue 2; }
+                    if (! is_array($value)) {
+                        $result['published_target_occupied'] = true;
+
+                        continue 2;
+                    }
+                    if (! array_key_exists($segment, $value)) {
+                        continue 2;
+                    }
                     $value = $value[$segment];
                 }
                 $result['published_target_occupied'] = true;
             }
         }
+
         return json_decode(json_encode($result, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
     }
 
     public function preview(int $id, int $findingId, string $target): ?array
     {
         $plan = app(TranslationWorkbenchKeyConflictInspector::class)->separation($id, $findingId, $target);
-        if (! $plan) { return null; }
+        if (! $plan) {
+            return null;
+        }
         $snapshot = $this->snapshot($id, trim($target));
         if ($snapshot['published_target_occupied']) {
             $plan['issues'][] = __('The target or a parent path already exists in a language file. Choose a free key.');
@@ -66,6 +77,7 @@ class TranslationWorkbenchKeySeparation
                 || ! $file || $file['status'] !== 'active' || ! $snapshot['hashes'][$file['path']]
                 || isset($meta['pending_key_separation']) || isset($meta['code_update_assignment'])) {
                 $plan['issues'][] = __('Finding #:id needs assignment or transition review first.', ['id' => $finding['id']]);
+
                 continue;
             }
             $current = app(TranslationWorkbenchScanner::class)->scanFile(base_path($file['path']));
@@ -78,27 +90,36 @@ class TranslationWorkbenchKeySeparation
         $segments = explode('.', trim($target));
         array_pop($segments);
         $parents = [];
-        while (count($segments) > 1) { $parents[] = implode('.', $segments); array_pop($segments); }
+        while (count($segments) > 1) {
+            $parents[] = implode('.', $segments);
+            array_pop($segments);
+        }
         if ($occupied || TranslationWorkbenchKeyOwnership::activeKeys()->whereIn('ownership_keys.translation_key', $parents)->exists()
             || DB::table('translation_workbench_lang_values')->whereIn('translation_key', $parents)->where('status', 'active')->exists()) {
             $plan['issues'][] = __('The target or a parent path is already occupied. Choose a free key.');
         }
         $plan['proof'] = $plan['issues'] === [] ? Crypt::encryptString(json_encode($snapshot, JSON_THROW_ON_ERROR)) : null;
+
         return $plan;
     }
 
     public function separate(int $id, int $findingId, string $target, string $proof): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        try { $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR); }
-        catch (\Throwable) { $this->fail(); }
+        try {
+            $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            $this->fail();
+        }
         DB::transaction(function () use ($id, $findingId, $target, $expected) {
             if (DB::getDriverName() === 'pgsql') {
                 DB::statement('LOCK TABLE translation_workbench_source_files, translation_workbench_findings, translation_workbench_keys, translation_workbench_key_findings, translation_workbench_lang_values, translation_workbench_key_values, translation_workbench_dynamic_key_values, translation_workbench_reviews IN SHARE ROW EXCLUSIVE MODE');
             }
             $current = $this->snapshot($id, trim($target));
             $plan = $this->preview($id, $findingId, $target);
-            if ($current !== $expected || ! $plan || ! $plan['proof']) { $this->fail(); }
+            if ($current !== $expected || ! $plan || ! $plan['proof']) {
+                $this->fail();
+            }
             $key = TranslationWorkbenchKey::findOrFail($id);
             $old = $key->getAttributes();
             $review = TranslationWorkbenchReview::create(['key_id' => $id, 'finding_id' => $findingId,
@@ -119,20 +140,29 @@ class TranslationWorkbenchKeySeparation
             app(TranslationWorkbenchTimelineRecorder::class)->record('translation_task_separated', key: $key, review: $review,
                 oldValues: $old, newValues: $key->getAttributes(), context: ['source' => 'workbench-key-separation', 'value_policy' => 'retain_shared_values_without_copy']);
             foreach ($current['hashes'] as $path => $hash) {
-                if (! is_file(base_path($path)) || hash_file('sha256', base_path($path)) !== $hash) { $this->fail(); }
+                if (! is_file(base_path($path)) || hash_file('sha256', base_path($path)) !== $hash) {
+                    $this->fail();
+                }
             }
-            if ($this->snapshot($id, trim($target))['published_target_files'] !== $current['published_target_files']) { $this->fail(); }
+            if ($this->snapshot($id, trim($target))['published_target_files'] !== $current['published_target_files']) {
+                $this->fail();
+            }
         });
     }
 
     public function assignedKey(TranslationWorkbenchFinding $finding, object $item): ?TranslationWorkbenchKey
     {
         $pending = $finding->meta['pending_key_separation'] ?? null;
-        if (! $pending) { return null; }
+        if (! $pending) {
+            return null;
+        }
         $key = TranslationWorkbenchKey::find($pending['key_id']);
         $ids = DB::table('translation_workbench_key_findings')->where('finding_id', $finding->id)->where('status', 'active')->pluck('key_id')->all();
         if (! $key || $key->status === 'obsolete' || $ids !== [$key->id] || $key->translation_key !== $pending['target_key']
-            || $item->translationKey !== $pending['source_key'] || $item->expressionFingerprint !== $pending['expression_fingerprint']) { $this->fail(); }
+            || $item->translationKey !== $pending['source_key'] || $item->expressionFingerprint !== $pending['expression_fingerprint']) {
+            $this->fail();
+        }
+
         return $key;
     }
 

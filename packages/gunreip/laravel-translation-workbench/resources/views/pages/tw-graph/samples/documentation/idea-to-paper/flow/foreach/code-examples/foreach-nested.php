@@ -1,4 +1,5 @@
 <?php
+
 $groups = loadGroups();
 foreach ($groups as $group) {
     foreach ($group as $item) {

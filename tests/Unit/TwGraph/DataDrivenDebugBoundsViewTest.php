@@ -53,9 +53,9 @@ it('keeps collision diagnostics split between calculated and applied values', fu
         ->toContain("'collision_delta' =>")
         ->toContain("'applied_compensation' =>")
         ->toContain("'applied_correction' =>")
-        ->toContain("(array) (\$twGraphDebugCollisionDeltaById[\$debugBoundId] ?? [])")
-        ->toContain("(array) (\$twGraphDebugAppliedCompensationById[\$debugBoundId] ?? [])")
-        ->toContain("(array) (\$twGraphDebugAppliedCorrectionById[\$debugBoundId] ?? [])")
+        ->toContain('(array) ($twGraphDebugCollisionDeltaById[$debugBoundId] ?? [])')
+        ->toContain('(array) ($twGraphDebugAppliedCompensationById[$debugBoundId] ?? [])')
+        ->toContain('(array) ($twGraphDebugAppliedCorrectionById[$debugBoundId] ?? [])')
         ->toContain(")->join(' | ')")
         ->toContain("{{ __('Collision Delta') }}")
         ->toContain("{{ __('Applied Compensation') }}")
@@ -116,7 +116,6 @@ it('keeps data driven dev switches and debug sections gated by the dev prop cont
         ->toContain('<x-translation-workbench::ui.tw-graph.preview-tools')
         ->toContain('</x-translation-workbench::ui.tw-graph.preview-tools>');
 });
-
 
 it('does not draw estimated collision rectangles over component geometry', function () {
     $source = file_get_contents(View::getFinder()->find(

@@ -28,7 +28,9 @@ it('returns the callback to the receiving function before returning to the origi
     expect($points['receive'][0])->toEqual($points['prepare'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('callback-basic-left-example'))
@@ -37,7 +39,9 @@ it('returns the callback to the receiving function before returning to the origi
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-callback-basic-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-callback-basic-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 10));
 });
@@ -102,7 +106,9 @@ it('returns interchangeable callbacks through their separate apply invocations',
     expect($points['first-body'][0])->toEqual($points['second-body'][0]);
     $previous = null;
     foreach ($points as $point) {
-        if ($previous !== null) expect($point[1])->toBeGreaterThan($previous);
+        if ($previous !== null) {
+            expect($point[1])->toBeGreaterThan($previous);
+        }
         $previous = $point[1];
     }
     expect(ExampleSource::fromView($view)->example('callback-interchangeable-left-example'))
@@ -111,7 +117,9 @@ it('returns interchangeable callbacks through their separate apply invocations',
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);
     $numbers = [];
-    foreach ($xp->query('//*[@id="idea-to-paper-callback-interchangeable-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) $numbers[] = (int) trim($node->textContent);
+    foreach ($xp->query('//*[@id="idea-to-paper-callback-interchangeable-left"]//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]') as $node) {
+        $numbers[] = (int) trim($node->textContent);
+    }
     sort($numbers);
     expect($numbers)->toBe(range(1, 18));
 });
@@ -160,6 +168,7 @@ it('returns the callback into the iteration and closes the loop before exhaustio
     $point = function ($part) {
         $a = AnchorRegistry::get('idea-to-paper-callback-loop-left', 'literature.callback.loop.left.'.$part.'.anchorNode-end');
         expect($a)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('invoke')[0])->toBeLessThan($point('loop.body')[0]);

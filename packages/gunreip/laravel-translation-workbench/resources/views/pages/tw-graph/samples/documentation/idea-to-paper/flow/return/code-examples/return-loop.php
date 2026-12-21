@@ -1,4 +1,5 @@
 <?php
+
 function findFirstPositive(array $values): int
 {
     $index = 0;
@@ -9,5 +10,6 @@ function findFirstPositive(array $values): int
         }
         $index++;
     }
+
     return -1;
 }

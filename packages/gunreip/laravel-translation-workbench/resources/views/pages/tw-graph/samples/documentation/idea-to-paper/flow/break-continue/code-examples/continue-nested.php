@@ -1,4 +1,5 @@
 <?php
+
 $groups = loadGroups();
 $groupIndex = 0;
 while ($groupIndex < count($groups)) {

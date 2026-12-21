@@ -37,6 +37,7 @@ class GenerationCaseDecisions
             if ($this->testConnection->query('SELECT current_database()')->fetchColumn() !== $snapshot['database']) {
                 throw new RuntimeException('UI test snapshot database differs.');
             }
+
             return $this->testConnection;
         }
         $connection = DB::connection();

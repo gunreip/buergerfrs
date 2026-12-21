@@ -1,4 +1,5 @@
 <?php
+
 // Language note, not an executable equivalent:
 // PHP Fibers can suspend and resume execution, but do not themselves
 // provide asynchronous I/O or schedule completion of an operation.

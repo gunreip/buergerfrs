@@ -21,9 +21,12 @@ class TranslationWorkbenchFindingVersioner
         while ($current && ! in_array($current->id, $ids, true)) {
             $ids[] = $current->id;
             $previous = TranslationWorkbenchFinding::find($current->meta['predecessor_finding_id'] ?? 0);
-            if (! $previous || $previous->status !== 'obsolete' || ($previous->meta['successor_finding_id'] ?? null) !== $current->id) { break; }
+            if (! $previous || $previous->status !== 'obsolete' || ($previous->meta['successor_finding_id'] ?? null) !== $current->id) {
+                break;
+            }
             $current = $previous;
         }
+
         return $ids;
     }
 
@@ -76,6 +79,7 @@ class TranslationWorkbenchFindingVersioner
             $context = ['source' => $source, 'predecessor_finding_id' => $finding->id, 'successor_finding_id' => $next->id];
             $recorder->recordFindingEvent($finding, 'finding_superseded', $before, $finding->getAttributes(), $context);
             $recorder->recordFindingEvent($next, 'finding_position_successor_created', $finding->only(['source_line', 'source_column']), $next->getAttributes(), $context);
+
             return ['finding' => $next, 'timeline_events_created' => $count + 2, 'relations_obsoleted' => $links->count()];
         });
     }

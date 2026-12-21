@@ -22,7 +22,7 @@ final class FindingInspector
     public static function inspect(int $findingId, ?array $mainRow, Collection|array $originRows): array
     {
         $originRow = collect($originRows)
-            ->first(static fn(array $row): bool => preg_match('/finding\s+#' . preg_quote((string) $findingId, '/') . '\b/i', (string) ($row['first_root'] ?? '')) === 1);
+            ->first(static fn (array $row): bool => preg_match('/finding\s+#'.preg_quote((string) $findingId, '/').'\b/i', (string) ($row['first_root'] ?? '')) === 1);
         $preview = TimelineChainGraphData::fromTimelineChain($mainRow, collect(), collect($originRows));
         $previewMerges = collect(data_get($preview, 'render_preview.merges', []));
         $renderedAs = null;
@@ -30,7 +30,7 @@ final class FindingInspector
         foreach ($previewMerges as $mergeIndex => $merge) {
             $mergeJson = json_encode($merge, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
 
-            if (preg_match('/finding\s*ID\s+#' . preg_quote((string) $findingId, '/') . '\b/i', $mergeJson) === 1) {
+            if (preg_match('/finding\s*ID\s+#'.preg_quote((string) $findingId, '/').'\b/i', $mergeJson) === 1) {
                 $renderedAs = [
                     'side' => data_get($merge, 'side'),
                     'strang' => data_get($merge, 'component'),
@@ -75,45 +75,45 @@ final class FindingInspector
 
         $sharedCandidate = Schema::hasTable('translation_workbench_shared_key_candidates')
             ? DB::table('translation_workbench_shared_key_candidates')
-            ->where('finding_id', $findingId)
-            ->orderByDesc('updated_at')
-            ->first([
-                'id',
-                'key_id',
-                'matched_key_id',
-                'current_translation_key',
-                'suggested_shared_translation_key',
-                'matched_review_count',
-                'matched_finding_count',
-                'confidence',
-                'status',
-                'first_seen_at',
-                'last_seen_at',
-                'created_at',
-                'updated_at',
-            ])
+                ->where('finding_id', $findingId)
+                ->orderByDesc('updated_at')
+                ->first([
+                    'id',
+                    'key_id',
+                    'matched_key_id',
+                    'current_translation_key',
+                    'suggested_shared_translation_key',
+                    'matched_review_count',
+                    'matched_finding_count',
+                    'confidence',
+                    'status',
+                    'first_seen_at',
+                    'last_seen_at',
+                    'created_at',
+                    'updated_at',
+                ])
             : null;
 
         $reviews = Schema::hasTable('translation_workbench_reviews')
             ? DB::table('translation_workbench_reviews')
-            ->where('finding_id', $findingId)
-            ->orWhereJsonContains('meta->selected_finding_ids', $findingId)
-            ->orderByDesc('reviewed_at')
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get(['id', 'key_id', 'finding_id', 'review_type', 'decision', 'reviewed_at', 'created_at'])
-            ->map(static fn(object $row): array => (array) $row)
-            ->all()
+                ->where('finding_id', $findingId)
+                ->orWhereJsonContains('meta->selected_finding_ids', $findingId)
+                ->orderByDesc('reviewed_at')
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get(['id', 'key_id', 'finding_id', 'review_type', 'decision', 'reviewed_at', 'created_at'])
+                ->map(static fn (object $row): array => (array) $row)
+                ->all()
             : [];
 
         $timelineEvents = Schema::hasTable('translation_workbench_timeline_events')
             ? DB::table('translation_workbench_timeline_events')
-            ->where('finding_id', $findingId)
-            ->orderByDesc('created_at')
-            ->limit(8)
-            ->get(['id', 'key_id', 'finding_id', 'review_id', 'event_type', 'created_at'])
-            ->map(static fn(object $row): array => (array) $row)
-            ->all()
+                ->where('finding_id', $findingId)
+                ->orderByDesc('created_at')
+                ->limit(8)
+                ->get(['id', 'key_id', 'finding_id', 'review_id', 'event_type', 'created_at'])
+                ->map(static fn (object $row): array => (array) $row)
+                ->all()
             : [];
 
         $translationKeys = collect([
@@ -123,20 +123,20 @@ final class FindingInspector
             data_get($sharedCandidate, 'suggested_shared_translation_key'),
             data_get($mainRow, 'translation_key'),
         ])
-            ->map(static fn(mixed $key): string => trim((string) $key))
+            ->map(static fn (mixed $key): string => trim((string) $key))
             ->filter()
             ->unique()
             ->values();
 
         $langValues = Schema::hasTable('translation_workbench_lang_values') && $translationKeys->isNotEmpty()
             ? DB::table('translation_workbench_lang_values')
-            ->whereIn('translation_key', $translationKeys->all())
-            ->orderBy('translation_key')
-            ->orderBy('locale')
-            ->limit(12)
-            ->get(['id', 'locale', 'translation_key', 'value', 'status', 'locale_role', 'updated_at'])
-            ->map(static fn(object $row): array => (array) $row)
-            ->all()
+                ->whereIn('translation_key', $translationKeys->all())
+                ->orderBy('translation_key')
+                ->orderBy('locale')
+                ->limit(12)
+                ->get(['id', 'locale', 'translation_key', 'value', 'status', 'locale_role', 'updated_at'])
+                ->map(static fn (object $row): array => (array) $row)
+                ->all()
             : [];
 
         return [

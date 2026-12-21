@@ -3,6 +3,7 @@
 namespace Gunreip\TranslationWorkbench\Console;
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceReconciliation;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -17,27 +18,31 @@ class ReconcileTranslationWorkbenchSources extends Command
 {
     public function handle(TranslationWorkbenchSourceReconciliation $reconciliation): int
     {
-        $repair = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSourceRepair::class);
+        $repair = app(TranslationWorkbenchSourceRepair::class);
         $directory = storage_path('app/private/translation-workbench/source-repairs');
         $apply = (string) $this->option('apply');
         if ($apply !== '') {
             if ($this->option('paths') || $this->option('save-plan') || ! preg_match('/^[a-f0-9]{32}$/', $apply)) {
                 $this->error('Use --apply with a saved plan ID only; paths are stored in the plan.');
+
                 return self::FAILURE;
             }
             $file = $directory.'/'.$apply.'.json';
             if (! is_file($file)) {
                 $this->error('Repair plan not found.');
+
                 return self::FAILURE;
             }
             $envelope = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
             $payload = $envelope['payload'] ?? '';
             if (! is_string($payload) || ! hash_equals(hash_hmac('sha256', $payload, (string) config('app.key')), (string) ($envelope['signature'] ?? ''))) {
                 $this->error('Repair plan signature is invalid.');
+
                 return self::FAILURE;
             }
             $results = $repair->apply(json_decode($payload, true, 512, JSON_THROW_ON_ERROR));
             $this->line(json_encode(['plan_id' => $apply, 'results' => $results], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
             return collect($results)->contains(fn ($r) => $r['state'] === 'skipped') ? self::FAILURE : self::SUCCESS;
         }
         $paths = array_values(array_filter(array_map('trim', explode(',', (string) $this->option('paths')))));
@@ -63,6 +68,7 @@ class ReconcileTranslationWorkbenchSources extends Command
                 fclose($handle);
             }
             $this->line(json_encode(['plan_id' => $id, 'plan' => $plan], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
             return self::SUCCESS;
         }
         $report = $reconciliation->plan($paths === [] ? null : $paths);

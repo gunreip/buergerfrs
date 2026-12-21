@@ -8,15 +8,18 @@
 namespace Gunreip\TranslationWorkbench\Console;
 
 use Gunreip\TranslationWorkbench\Console\Concerns\WritesTranslationWorkbenchReports;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 #[Signature('translation-workbench:discover-dynamic-source-candidates
     {--dry-run : Report dynamic source candidates without writing database rows.}')]
@@ -56,7 +59,7 @@ class DiscoverDynamicSourceCandidates extends Command
         $sources = $this->unresolvedSources();
         $summary['unresolved_sources'] = $sources->count();
 
-        $conflicts = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)
+        $conflicts = app(TranslationWorkbenchDynamicKeyAssignment::class)
             ->conflicts($sources->pluck('finding_id')->filter()->all());
         if ($conflicts->isNotEmpty()) {
             $this->error('Ambiguous active key assignments; no candidates were changed.');
@@ -67,6 +70,7 @@ class DiscoverDynamicSourceCandidates extends Command
                 summary: [...$summary, 'exit_code' => self::FAILURE, 'error' => 'ambiguous_active_key_assignments', 'conflicting_findings' => $conflicts->count()],
                 planSummary: ['key_assignment_conflicts' => $conflicts->all()],
             );
+
             return self::FAILURE;
         }
 
@@ -103,6 +107,7 @@ class DiscoverDynamicSourceCandidates extends Command
                 summary: [...$summary, 'exit_code' => self::FAILURE, 'error' => 'ambiguous_candidate_identities', 'candidate_conflicts' => count($candidateConflicts)],
                 planSummary: ['candidate_identity_conflicts' => $candidateConflicts],
             );
+
             return self::FAILURE;
         }
 
@@ -117,11 +122,11 @@ class DiscoverDynamicSourceCandidates extends Command
         }
 
         $this->components->info('Translation Workbench dynamic source candidate discovery finished.');
-        $this->line('Unresolved sources: ' . number_format($summary['unresolved_sources']));
-        $this->line('Candidates discovered: ' . number_format($summary['candidates_discovered']));
-        $this->line('Candidates created: ' . number_format($summary['candidates_created']));
-        $this->line('Candidates updated: ' . number_format($summary['candidates_updated']));
-        $this->line('Reviewed/inactive candidates preserved: ' . number_format($summary['candidates_preserved']));
+        $this->line('Unresolved sources: '.number_format($summary['unresolved_sources']));
+        $this->line('Candidates discovered: '.number_format($summary['candidates_discovered']));
+        $this->line('Candidates created: '.number_format($summary['candidates_created']));
+        $this->line('Candidates updated: '.number_format($summary['candidates_updated']));
+        $this->line('Reviewed/inactive candidates preserved: '.number_format($summary['candidates_preserved']));
 
         if ($dryRun) {
             $this->warn('Dry run only: no dynamic source candidates were written.');
@@ -221,7 +226,7 @@ class DiscoverDynamicSourceCandidates extends Command
         if (preg_match('/\\$(?<model>[A-Za-z_][A-Za-z0-9_]*)->(?<column>[A-Za-z_][A-Za-z0-9_]*)/u', $expression, $match) === 1) {
             $model = (string) $match['model'];
             $column = (string) $match['column'];
-            $reference = $model . '.' . $column;
+            $reference = $model.'.'.$column;
             $observation = $this->valuesForModelColumn($model, $column);
             $values = $observation['values'];
 
@@ -394,7 +399,7 @@ class DiscoverDynamicSourceCandidates extends Command
     }
 
     /** Both preflight and locked writes must use exactly the same identity rules. */
-    private function candidateMatches(array $candidate): \Illuminate\Database\Query\Builder
+    private function candidateMatches(array $candidate): Builder
     {
         // Availability changes the state, not the identity of a model-column proposal.
         $types = in_array($candidate['candidate_source_type'], ['model_column', 'model_column_unresolved'], true)
@@ -424,14 +429,14 @@ class DiscoverDynamicSourceCandidates extends Command
         DB::table('translation_workbench_keys')->whereIn('id', $keyIds->unique())->orderBy('id')->lockForUpdate()->get();
         $fresh = $this->unresolvedSources((int) $source->dynamic_source_id)->first();
         if (! $fresh || (int) $fresh->key_count > 1) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'dynamic_source' => 'The candidate source ownership changed. Refresh its context before retrying.',
             ]);
         }
         foreach (['translation_key', 'key_suggested_key', 'finding_suggested_key', 'found_translation_key', 'existing_key',
             'finding_source_path', 'finding_source_file_id', 'assigned_key_id'] as $field) {
             if (property_exists($source, $field) && $source->{$field} !== $fresh->{$field}) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'dynamic_source' => 'The candidate source context changed. Refresh it before retrying.',
                 ]);
             }
@@ -455,7 +460,7 @@ class DiscoverDynamicSourceCandidates extends Command
                 $changed = $changed || ! in_array('unknown', [$current->classification, $current->cardinality, $current->origin], true);
             }
             if ($changed) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'dynamic_source' => 'The dynamic source changed during candidate discovery. Refresh its context before retrying.',
                 ]);
             }
@@ -484,6 +489,7 @@ class DiscoverDynamicSourceCandidates extends Command
                 if (in_array($key, ['candidate_values', 'meta'], true)) {
                     return json_decode((string) $old, true) != json_decode((string) $value, true);
                 }
+
                 return $old != $value;
             })->all();
             if ($existing && $changedValues === []) {

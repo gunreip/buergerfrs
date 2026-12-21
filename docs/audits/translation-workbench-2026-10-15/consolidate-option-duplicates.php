@@ -1,18 +1,23 @@
 <?php
 
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceConsolidation;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceConsolidation;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 umask(0077);
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $apply = in_array('--apply', $argv, true);
 $verify = in_array('--verify', $argv, true);
 $base = __DIR__.'/option-duplicate-consolidation';
-$require = static function (bool $condition, string $reason): void { if (! $condition) { throw new RuntimeException($reason); } };
+$require = static function (bool $condition, string $reason): void {
+    if (! $condition) {
+        throw new RuntimeException($reason);
+    }
+};
 $tables = ['findings', 'keys', 'key_findings', 'option_discoveries', 'dynamic_sources', 'dynamic_source_values',
     'dynamic_source_candidates', 'dynamic_key_values', 'lang_values', 'reviews'];
 $snapshot = static function () use ($tables): array {
@@ -20,6 +25,7 @@ $snapshot = static function () use ($tables): array {
     foreach ($tables as $table) {
         $rows[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->mapWithKeys(fn ($r) => [$r->id => (array) $r])->all();
     }
+
     return $rows;
 };
 $validate = static function (array $before, array $after, array $requests, array $ui) use ($require): void {
@@ -28,7 +34,9 @@ $validate = static function (array $before, array $after, array $requests, array
         $require(array_keys($rows) === array_keys($after[$table]), 'Rows inserted or deleted: '.$table);
         foreach ($rows as $id => $row) {
             $current = $after[$table][$id];
-            if ($current === $row) { continue; }
+            if ($current === $row) {
+                continue;
+            }
             $require(in_array($id, $allowed[$table] ?? [], true), 'Unexpected changed row '.$table.':'.$id);
             foreach ($row as $field => $value) {
                 $require($current[$field] === $value || in_array($field, ['status', 'meta', 'updated_at'], true), 'Unexpected field '.$table.':'.$id.'.'.$field);
@@ -75,9 +83,13 @@ try {
     $report = DB::transaction(function () use ($apply, $plan, $prior, $require, $snapshot, $validate) {
         DB::statement('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
         DB::select('SELECT pg_advisory_xact_lock(?)', [2026101504]);
-        $before = $snapshot(); $requests = []; $ui = [];
+        $before = $snapshot();
+        $requests = [];
+        $ui = [];
         foreach ($plan['rows'] as $row) {
-            if ($row['status'] !== 'existing_target_requires_reconciliation') { continue; }
+            if ($row['status'] !== 'existing_target_requires_reconciliation') {
+                continue;
+            }
             $require(count($row['occupied_targets']) === 1 && $row['occupied_targets'][0]['values_identical'], 'Ambiguous canonical source');
             $keepId = $row['occupied_targets'][0]['source_id'];
             $old = $before['dynamic_sources'][$row['source_id']];
@@ -107,11 +119,15 @@ try {
         $validate($before, $snapshot(), $requests, $ui);
         $report = ['mode' => $apply ? 'committed' : 'rolled_back_rehearsal', 'backup_path' => $backupPath, 'requests' => $requests,
             'result' => $results, 'repeat' => $repeat, 'values_reviews_translations_ui' => 'unchanged'];
-        if (! $apply) { DB::rollBack(); }
+        if (! $apply) {
+            DB::rollBack();
+        }
+
         return $report;
     });
     file_put_contents($base.($apply ? '-applied.json' : '-rehearsal.json'), json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode(['mode' => $report['mode'], 'results' => $report['result']]).PHP_EOL;
 } catch (Throwable $error) {
-    fwrite(STDERR, 'FAILED / TRANSACTION ROLLED BACK: '.$error->getMessage().PHP_EOL); exit(1);
+    fwrite(STDERR, 'FAILED / TRANSACTION ROLLED BACK: '.$error->getMessage().PHP_EOL);
+    exit(1);
 }

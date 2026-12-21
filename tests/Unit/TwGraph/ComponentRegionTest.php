@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Gunreip\TranslationWorkbench\Support\TwGraph\CanvasDiagnostics;
 use Gunreip\TranslationWorkbench\Support\TwGraph\ComponentRegion;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -39,7 +40,7 @@ it('records resolved fallback IDs and restores ownership after rendering errors'
     try {
         Blade::render('<x-translation-workbench::ui.tw-graph.strang.flow-if-elseif-multi id="broken" :elseifs="[]" />');
         $this->fail('Expected invalid configuration');
-    } catch (\Illuminate\View\ViewException $exception) {
+    } catch (ViewException $exception) {
         expect($exception->getMessage())->toContain('elseif');
     }
     expect(ComponentRegion::current())->toBeNull();

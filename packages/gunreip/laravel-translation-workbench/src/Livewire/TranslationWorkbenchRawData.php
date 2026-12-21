@@ -1788,8 +1788,8 @@ class TranslationWorkbenchRawData extends Component
     private function currentUiState(): array
     {
         return collect(self::PERSISTED_STATE_PROPERTIES)
-            ->filter(fn(string $property): bool => property_exists($this, $property))
-            ->mapWithKeys(fn(string $property): array => [$property => $this->{$property}])
+            ->filter(fn (string $property): bool => property_exists($this, $property))
+            ->mapWithKeys(fn (string $property): array => [$property => $this->{$property}])
             ->all();
     }
 
@@ -1814,7 +1814,7 @@ class TranslationWorkbenchRawData extends Component
                 'page' => 'translation-workbench.raw-data',
                 'updated_at' => now()->toISOString(),
                 'state' => $state,
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL);
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL);
         } catch (Throwable) {
             // File export is diagnostic only; user-specific DB settings remain authoritative.
         }
@@ -1987,7 +1987,7 @@ class TranslationWorkbenchRawData extends Component
     {
         return collect($this->builtKeySegments())
             ->pluck('value')
-            ->filter(static fn(?string $value): bool => filled($value))
+            ->filter(static fn (?string $value): bool => filled($value))
             ->implode('.');
     }
 
@@ -2044,7 +2044,7 @@ class TranslationWorkbenchRawData extends Component
         $path = implode('/', $segments);
         $extension = $this->sourceFileExtensionSuffix();
 
-        return $extension !== '' ? $path . $extension : $path;
+        return $extension !== '' ? $path.$extension : $path;
     }
 
     private function builtSourcePackagePath(): string
@@ -2058,7 +2058,7 @@ class TranslationWorkbenchRawData extends Component
             $this->sourceFilesPackageVendor,
             $this->sourceFilesPackageName,
         ])
-            ->reject(static fn(string $value): bool => in_array($value, ['', 'all'], true))
+            ->reject(static fn (string $value): bool => in_array($value, ['', 'all'], true))
             ->implode('/');
     }
 
@@ -2068,13 +2068,13 @@ class TranslationWorkbenchRawData extends Component
     private function selectedSourcePathSegments(bool $includeFilename): array
     {
         $segments = collect([$this->sourceFilesRoot])
-            ->reject(static fn(string $value): bool => in_array($value, ['', 'all'], true))
+            ->reject(static fn (string $value): bool => in_array($value, ['', 'all'], true))
             ->values();
 
         if ($this->sourceFilesRoot === 'packages') {
             $segments = $segments
                 ->merge([$this->sourceFilesPackageVendor, $this->sourceFilesPackageName])
-                ->reject(static fn(string $value): bool => in_array($value, ['', 'all'], true))
+                ->reject(static fn (string $value): bool => in_array($value, ['', 'all'], true))
                 ->values();
         }
 
@@ -2096,7 +2096,7 @@ class TranslationWorkbenchRawData extends Component
         }
 
         return $segments
-            ->filter(static fn(string $value): bool => $value !== '')
+            ->filter(static fn (string $value): bool => $value !== '')
             ->values()
             ->all();
     }
@@ -2111,7 +2111,7 @@ class TranslationWorkbenchRawData extends Component
             return '.blade.php';
         }
 
-        return '.' . ltrim($this->sourceFilesExtension, '.');
+        return '.'.ltrim($this->sourceFilesExtension, '.');
     }
 
     private function sourceFilePathExists(string $path): bool
@@ -2132,7 +2132,7 @@ class TranslationWorkbenchRawData extends Component
         }
 
         return DB::table('translation_workbench_source_files')
-            ->where('path', 'like', $this->likeFilterValue(rtrim($path, '/') . '/'))
+            ->where('path', 'like', $this->likeFilterValue(rtrim($path, '/').'/'))
             ->exists();
     }
 
@@ -2203,7 +2203,7 @@ class TranslationWorkbenchRawData extends Component
 
         $movingColumns = array_values(array_filter(
             $movingColumns,
-            static fn(string $column): bool => in_array($column, $columns, true),
+            static fn (string $column): bool => in_array($column, $columns, true),
         ));
 
         if ($movingColumns === []) {
@@ -2588,7 +2588,7 @@ class TranslationWorkbenchRawData extends Component
 
     private function likeFilterValue(string $value): string
     {
-        return '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($value)) . '%';
+        return '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($value)).'%';
     }
 
     /**
@@ -2888,8 +2888,8 @@ class TranslationWorkbenchRawData extends Component
                 $query->where(function ($query) use ($mainLocale): void {
                     $query
                         ->where('locale', $mainLocale)
-                        ->orWhere('locale', 'like', $this->likeFilterValue($mainLocale . '-'))
-                        ->orWhere('locale', 'like', $this->likeFilterValue($mainLocale . '_'));
+                        ->orWhere('locale', 'like', $this->likeFilterValue($mainLocale.'-'))
+                        ->orWhere('locale', 'like', $this->likeFilterValue($mainLocale.'_'));
                 });
             }
         }
@@ -3222,8 +3222,8 @@ class TranslationWorkbenchRawData extends Component
             ->distinct()
             ->orderBy($column)
             ->pluck($column))
-            ->map(static fn($value): string => (string) $value)
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->map(static fn ($value): string => (string) $value)
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3297,7 +3297,7 @@ class TranslationWorkbenchRawData extends Component
             ->orderBy('path')
             ->limit(250)
             ->pluck('path')
-            ->map(static fn($path): string => (string) $path)
+            ->map(static fn ($path): string => (string) $path)
             ->all();
 
         if (! in_array($this->sourceFilesPath, ['', 'all'], true) && ! in_array($this->sourceFilesPath, $paths, true)) {
@@ -3367,7 +3367,7 @@ class TranslationWorkbenchRawData extends Component
     private function findingDistinctOptions(string $column): array
     {
         return collect($this->distinctColumnOptions('translation_workbench_findings', $column))
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3400,8 +3400,8 @@ class TranslationWorkbenchRawData extends Component
             ->distinct()
             ->orderBy($column)
             ->pluck($column))
-            ->map(static fn($value): string => (string) $value)
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->map(static fn ($value): string => (string) $value)
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3474,7 +3474,7 @@ class TranslationWorkbenchRawData extends Component
     private function keyDistinctOptions(string $column): array
     {
         return collect($this->distinctColumnOptions('translation_workbench_keys', $column))
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3544,8 +3544,8 @@ class TranslationWorkbenchRawData extends Component
             ->distinct()
             ->orderBy($column)
             ->pluck($column))
-            ->map(static fn($value): string => (string) $value)
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->map(static fn ($value): string => (string) $value)
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3704,8 +3704,8 @@ class TranslationWorkbenchRawData extends Component
     private function langValueMainLocaleOptions(): array
     {
         return collect($this->langValueDistinctOptions('locale'))
-            ->map(static fn(string $locale): string => preg_split('/[-_]/', $locale, 2)[0] ?? $locale)
-            ->filter(static fn(string $locale): bool => $locale !== '')
+            ->map(static fn (string $locale): string => preg_split('/[-_]/', $locale, 2)[0] ?? $locale)
+            ->filter(static fn (string $locale): bool => $locale !== '')
             ->unique()
             ->sort()
             ->values()
@@ -3726,7 +3726,7 @@ class TranslationWorkbenchRawData extends Component
         return collect($this->langValueDistinctOptions('locale'))
             ->filter(static function (string $locale) use ($mainLocale): bool {
                 return $locale !== $mainLocale
-                    && (str_starts_with($locale, $mainLocale . '-') || str_starts_with($locale, $mainLocale . '_'));
+                    && (str_starts_with($locale, $mainLocale.'-') || str_starts_with($locale, $mainLocale.'_'));
             })
             ->sort()
             ->values()
@@ -3739,7 +3739,7 @@ class TranslationWorkbenchRawData extends Component
     private function langValueDistinctOptions(string $column): array
     {
         return collect($this->distinctColumnOptions('translation_workbench_lang_values', $column))
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3768,7 +3768,7 @@ class TranslationWorkbenchRawData extends Component
     private function reviewDistinctOptions(string $column): array
     {
         return collect($this->distinctColumnOptions('translation_workbench_reviews', $column))
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3815,7 +3815,7 @@ class TranslationWorkbenchRawData extends Component
             ->distinct()
             ->orderBy('group')
             ->pluck('group')
-            ->map(static fn($value): string => (string) $value)
+            ->map(static fn ($value): string => (string) $value)
             ->all();
     }
 
@@ -3825,7 +3825,7 @@ class TranslationWorkbenchRawData extends Component
     private function keyInventoryDistinctOptions(string $column): array
     {
         return collect($this->distinctColumnOptions('translation_workbench_key_inventory', $column))
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3856,7 +3856,7 @@ class TranslationWorkbenchRawData extends Component
     private function sharedKeyCandidateDistinctOptions(string $column): array
     {
         return collect($this->distinctColumnOptions('translation_workbench_shared_key_candidates', $column))
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3898,7 +3898,7 @@ class TranslationWorkbenchRawData extends Component
     private function timelineEventDistinctOptions(string $column): array
     {
         return collect($this->distinctColumnOptions('translation_workbench_timeline_events', $column))
-            ->reject(static fn(string $value): bool => $value === 'all')
+            ->reject(static fn (string $value): bool => $value === 'all')
             ->values()
             ->all();
     }
@@ -3927,11 +3927,11 @@ class TranslationWorkbenchRawData extends Component
 
         if ($time !== null) {
             $timeSpanHours = $this->timelineEventsTimeSpanHours();
-            $from .= ' ' . $this->timeWindowBoundary($time, -$timeSpanHours);
-            $to .= ' ' . $this->timeWindowBoundary($time, $timeSpanHours);
+            $from .= ' '.$this->timeWindowBoundary($time, -$timeSpanHours);
+            $to .= ' '.$this->timeWindowBoundary($time, $timeSpanHours);
         }
 
-        return $from . ' - ' . $to;
+        return $from.' - '.$to;
     }
 
     private function formattedTimelineEventDate(string $value): string
@@ -4143,7 +4143,7 @@ class TranslationWorkbenchRawData extends Component
 
         return DB::table('translation_workbench_source_files')
             ->pluck('path', 'id')
-            ->mapWithKeys(static fn($path, $id): array => [(int) $id => (string) $path])
+            ->mapWithKeys(static fn ($path, $id): array => [(int) $id => (string) $path])
             ->all();
     }
 
@@ -4160,7 +4160,7 @@ class TranslationWorkbenchRawData extends Component
             ->select(['id', 'translation_key', 'suggested_key', 'namespace', 'group'])
             ->whereIn('id', $this->visibleRawDataForeignIds('key_id'))
             ->get()
-            ->mapWithKeys(static fn($row): array => [
+            ->mapWithKeys(static fn ($row): array => [
                 (int) $row->id => [
                     'translation_key' => $row->translation_key,
                     'suggested_key' => $row->suggested_key,
@@ -4184,7 +4184,7 @@ class TranslationWorkbenchRawData extends Component
             ->select(['id', 'literal_text', 'suggested_key', 'raw_expression', 'source_line'])
             ->whereIn('id', $this->visibleRawDataForeignIds('finding_id'))
             ->get()
-            ->mapWithKeys(static fn($row): array => [
+            ->mapWithKeys(static fn ($row): array => [
                 (int) $row->id => [
                     'literal_text' => $row->literal_text,
                     'suggested_key' => $row->suggested_key,
@@ -4219,8 +4219,8 @@ class TranslationWorkbenchRawData extends Component
         return $query
             ->limit($this->normalizedPerPage())
             ->pluck($column)
-            ->filter(static fn($id): bool => $id !== null)
-            ->map(static fn($id): int => (int) $id)
+            ->filter(static fn ($id): bool => $id !== null)
+            ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
             ->all();
@@ -4241,7 +4241,7 @@ class TranslationWorkbenchRawData extends Component
             ->distinct()
             ->orderBy($column)
             ->pluck($column)
-            ->map(static fn($value): string => (string) $value)
+            ->map(static fn ($value): string => (string) $value)
             ->all();
     }
 
@@ -4571,7 +4571,7 @@ class TranslationWorkbenchRawData extends Component
     private function sortableColumns(array $columns): array
     {
         return collect($columns)
-            ->filter(fn(string $column): bool => $this->isSortableColumn($column, $columns))
+            ->filter(fn (string $column): bool => $this->isSortableColumn($column, $columns))
             ->values()
             ->all();
     }
@@ -4759,8 +4759,8 @@ class TranslationWorkbenchRawData extends Component
     private function rangeSummary(string $table, array $columns): array
     {
         $rangeColumns = collect(['id', 'source_line', 'scan_count'])
-            ->merge(collect($columns)->filter(static fn(string $column): bool => str_ends_with($column, '_id')))
-            ->filter(static fn(string $column): bool => in_array($column, $columns, true))
+            ->merge(collect($columns)->filter(static fn (string $column): bool => str_ends_with($column, '_id')))
+            ->filter(static fn (string $column): bool => in_array($column, $columns, true))
             ->unique()
             ->values();
 
@@ -4842,7 +4842,7 @@ class TranslationWorkbenchRawData extends Component
             'group_fingerprint',
             'confidence',
         ])
-            ->filter(static fn(string $column): bool => in_array($column, $columns, true))
+            ->filter(static fn (string $column): bool => in_array($column, $columns, true))
             ->values();
 
         return $distinctColumns
@@ -4907,7 +4907,7 @@ class TranslationWorkbenchRawData extends Component
             'confidence',
             'group_size',
         ])
-            ->filter(static fn(string $column): bool => in_array($column, $columns, true))
+            ->filter(static fn (string $column): bool => in_array($column, $columns, true))
             ->values();
 
         return $distributionColumns
@@ -4920,7 +4920,7 @@ class TranslationWorkbenchRawData extends Component
                     ->orderBy('value')
                     ->limit(12)
                     ->get()
-                    ->map(static fn($row): array => [
+                    ->map(static fn ($row): array => [
                         'value' => (string) $row->value,
                         'count' => (int) $row->total,
                     ])
@@ -4941,7 +4941,7 @@ class TranslationWorkbenchRawData extends Component
     private function nullSummary(string $table, array $columns): array
     {
         $summaryColumns = collect($columns)
-            ->reject(static fn(string $column): bool => in_array($column, ['id', 'created_at', 'updated_at'], true))
+            ->reject(static fn (string $column): bool => in_array($column, ['id', 'created_at', 'updated_at'], true))
             ->values();
 
         return $summaryColumns
@@ -5035,7 +5035,7 @@ class TranslationWorkbenchRawData extends Component
             ->orderByDesc('total')
             ->orderBy('duplicate_type')
             ->get()
-            ->map(static fn($row): array => [
+            ->map(static fn ($row): array => [
                 'label' => (string) $row->duplicate_type,
                 'count' => (int) $row->total,
             ])
@@ -5047,7 +5047,7 @@ class TranslationWorkbenchRawData extends Component
             ->orderByDesc('total')
             ->orderBy('confidence')
             ->get()
-            ->map(static fn($row): array => [
+            ->map(static fn ($row): array => [
                 'label' => (string) $row->confidence,
                 'count' => (int) $row->total,
             ])
@@ -5060,7 +5060,7 @@ class TranslationWorkbenchRawData extends Component
             ->orderByDesc('candidate_rows')
             ->limit(8)
             ->get()
-            ->map(static fn($row): array => [
+            ->map(static fn ($row): array => [
                 'duplicate_type' => (string) $row->duplicate_type,
                 'confidence' => (string) $row->confidence,
                 'group_fingerprint' => (string) $row->group_fingerprint,
@@ -5165,7 +5165,7 @@ class TranslationWorkbenchRawData extends Component
             'timeline_event_summary',
         ];
         $rows = collect(['bulk', 'shared', 'moved'])
-            ->flatMap(fn(string $type): array => DB::table($table)
+            ->flatMap(fn (string $type): array => DB::table($table)
                 ->where('chain_type', $type)
                 ->orderByDesc('timeline_event_count')
                 ->orderByDesc('finding_count')
@@ -5190,7 +5190,7 @@ class TranslationWorkbenchRawData extends Component
 
         return $rows
             ->take(5)
-            ->map(fn(object $row): array => [
+            ->map(fn (object $row): array => [
                 'id' => (int) $row->id,
                 'translation_key' => (string) $row->translation_key,
                 'chain_type' => (string) $row->chain_type,
@@ -5245,27 +5245,27 @@ class TranslationWorkbenchRawData extends Component
 
         if (Schema::hasTable('translation_workbench_shared_key_candidates')) {
             $pendingChainIds = DB::table('translation_workbench_shared_key_candidates as candidates')
-                ->join($table . ' as chains', 'chains.translation_key', '=', 'candidates.suggested_shared_translation_key')
+                ->join($table.' as chains', 'chains.translation_key', '=', 'candidates.suggested_shared_translation_key')
                 ->where('candidates.status', 'pending')
                 ->selectRaw('chains.id, count(*) as pending_count')
                 ->groupBy('chains.id')
                 ->orderByDesc('pending_count')
                 ->limit(8)
                 ->pluck('chains.id')
-                ->map(static fn(mixed $id): int => (int) $id)
+                ->map(static fn (mixed $id): int => (int) $id)
                 ->all();
 
             if ($pendingChainIds !== []) {
                 $pendingOrderSql = collect($pendingChainIds)
                     ->values()
-                    ->map(static fn(int $id, int $index): string => 'WHEN ' . $id . ' THEN ' . $index)
+                    ->map(static fn (int $id, int $index): string => 'WHEN '.$id.' THEN '.$index)
                     ->implode(' ');
 
                 $appendRows(
                     'Shared review pending',
                     DB::table($table)
                         ->whereIn('id', $pendingChainIds)
-                        ->orderByRaw('CASE id ' . $pendingOrderSql . ' ELSE 999 END')
+                        ->orderByRaw('CASE id '.$pendingOrderSql.' ELSE 999 END')
                 );
             }
         }
@@ -5326,7 +5326,7 @@ class TranslationWorkbenchRawData extends Component
         return $optionRows
             ->unique('id')
             ->values()
-            ->map(static fn(object $row): array => [
+            ->map(static fn (object $row): array => [
                 'id' => (int) $row->id,
                 'preview_group' => (string) ($row->preview_group ?? 'Sample'),
                 'translation_key' => (string) $row->translation_key,
@@ -5454,7 +5454,7 @@ class TranslationWorkbenchRawData extends Component
         }
 
         $translationKey = (string) $mainRow['translation_key'];
-        $trunk = 'key #' . $mainRow['root_key_id'];
+        $trunk = 'key #'.$mainRow['root_key_id'];
         $bulkReviews = Schema::hasTable('translation_workbench_reviews')
             ? DB::table('translation_workbench_reviews')
                 ->where('key_id', (int) $mainRow['root_key_id'])
@@ -5467,8 +5467,8 @@ class TranslationWorkbenchRawData extends Component
             ->flatMap(function (object $review): array {
                 $meta = $this->decodeJsonArray($review->meta ?? null);
                 $ids = collect($meta['selected_finding_ids'] ?? [])
-                    ->map(static fn(mixed $id): int => (int) $id)
-                    ->filter(static fn(int $id): bool => $id > 0)
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->filter(static fn (int $id): bool => $id > 0)
                     ->values()
                     ->all();
 
@@ -5486,8 +5486,8 @@ class TranslationWorkbenchRawData extends Component
             : collect();
 
         $edgeFindings = collect([
-            $findings->sortBy(fn(object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
-            $findings->sortByDesc(fn(object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
+            $findings->sortBy(fn (object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
+            $findings->sortByDesc(fn (object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
         ])
             ->filter()
             ->unique('id')
@@ -5498,8 +5498,8 @@ class TranslationWorkbenchRawData extends Component
         $bulkReviews->each(function (object $review) use ($bulkReviewByFindingId): void {
             $meta = $this->decodeJsonArray($review->meta ?? null);
             $ids = collect($meta['selected_finding_ids'] ?? [])
-                ->map(static fn(mixed $id): int => (int) $id)
-                ->filter(static fn(int $id): bool => $id > 0);
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->filter(static fn (int $id): bool => $id > 0);
 
             if (! empty($review->finding_id)) {
                 $ids->push((int) $review->finding_id);
@@ -5516,10 +5516,10 @@ class TranslationWorkbenchRawData extends Component
 
         $bulkOriginRows = $edgeFindings
             ->map(function (object $finding) use ($bulkReviewByFindingId, $translationKey, $trunk, $mainRow): array {
-                $root = 'finding #' . $finding->id;
+                $root = 'finding #'.$finding->id;
                 $literal = trim((string) ($finding->literal_text ?? $finding->literal_text_suggested ?? ''));
                 $source = trim((string) ($finding->source_path ?? ''));
-                $source .= ! empty($finding->source_line) ? ':' . (string) $finding->source_line : '';
+                $source .= ! empty($finding->source_line) ? ':'.(string) $finding->source_line : '';
                 $bulkReview = $bulkReviewByFindingId->get((int) $finding->id);
 
                 return [
@@ -5538,17 +5538,17 @@ class TranslationWorkbenchRawData extends Component
                     'last_root' => $root,
                     'last_origin_key' => (string) ($finding->suggested_key ?? ''),
                     'last_event' => __('Last single state before shared key'),
-                    'last_state' => $bulkReview ? ('review #' . $bulkReview->id) : __('No bulk review found'),
+                    'last_state' => $bulkReview ? ('review #'.$bulkReview->id) : __('No bulk review found'),
                     'last_color' => $bulkReview
                         ? $this->timelineGraphColor('review_event', 'amber')
                         : $this->timelineGraphColor('fallback', 'zinc'),
                 ];
             })
-            ->filter(static fn(array $row): bool => filled($row['first_timestamp'] ?? null) || filled($row['last_timestamp'] ?? null));
+            ->filter(static fn (array $row): bool => filled($row['first_timestamp'] ?? null) || filled($row['last_timestamp'] ?? null));
 
         return $bulkOriginRows
             ->merge($this->timelineChainSharedOriginRows($mainRow, $trunk))
-            ->unique(static fn(array $row): string => implode('|', [
+            ->unique(static fn (array $row): string => implode('|', [
                 (string) ($row['first_root'] ?? ''),
                 (string) ($row['first_origin_key'] ?? ''),
                 (string) ($row['last_state'] ?? ''),
@@ -5561,8 +5561,8 @@ class TranslationWorkbenchRawData extends Component
     private function timelineChainFindings(array $findingIds)
     {
         $ids = collect($findingIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values();
 
@@ -5592,7 +5592,7 @@ class TranslationWorkbenchRawData extends Component
     {
         $translationKey = (string) ($mainRow['translation_key'] ?? '');
         $sharedCandidates = collect(data_get($mainRow, 'meta.shared_candidates', []))
-            ->filter(static fn(mixed $candidate): bool => is_array($candidate))
+            ->filter(static fn (mixed $candidate): bool => is_array($candidate))
             ->values();
 
         if ($sharedCandidates->isEmpty()) {
@@ -5615,8 +5615,8 @@ class TranslationWorkbenchRawData extends Component
                     $candidate['matched_translation_key'] ?? null,
                     $finding?->suggested_key ?? null,
                 ])
-                    ->map(static fn(mixed $key): string => trim((string) $key))
-                    ->first(static fn(string $key): bool => $key !== '' && $key !== $translationKey);
+                    ->map(static fn (mixed $key): string => trim((string) $key))
+                    ->first(static fn (string $key): bool => $key !== '' && $key !== $translationKey);
 
                 if (! filled($originKey)) {
                     return null;
@@ -5624,7 +5624,7 @@ class TranslationWorkbenchRawData extends Component
 
                 $literal = trim((string) ($finding?->literal_text ?? $finding?->literal_text_suggested ?? ''));
                 $source = trim((string) ($finding?->source_path ?? ''));
-                $source .= ! empty($finding?->source_line) ? ':' . (string) $finding->source_line : '';
+                $source .= ! empty($finding?->source_line) ? ':'.(string) $finding->source_line : '';
 
                 return [
                     'trunk' => $trunk,
@@ -5634,17 +5634,17 @@ class TranslationWorkbenchRawData extends Component
                     'first_timestamp' => $finding?->first_seen_at ?: $finding?->created_at ?: ($mainRow['first_seen_at'] ?? null),
                     'dataset_source' => $findingId > 0
                         ? ['type' => 'finding', 'id' => $findingId, 'dataset_id' => (int) $mainRow['id']]
-                        : (!empty($candidate['id']) ? ['type' => 'merge-group', 'id' => (int) $mainRow['id'], 'candidate_ids' => [(int) $candidate['id']]] : []),
-                    'first_root' => $findingId > 0 ? ('finding #' . $findingId) : ('candidate #' . (string) ($candidate['id'] ?? '?')),
+                        : (! empty($candidate['id']) ? ['type' => 'merge-group', 'id' => (int) $mainRow['id'], 'candidate_ids' => [(int) $candidate['id']]] : []),
+                    'first_root' => $findingId > 0 ? ('finding #'.$findingId) : ('candidate #'.(string) ($candidate['id'] ?? '?')),
                     'first_origin_key' => $originKey,
                     'first_event' => __('First seen as shared candidate origin'),
                     'first_state' => (string) ($finding?->status ?? $candidate['status'] ?? ''),
                     'first_color' => $this->timelineGraphColor('finding_event', 'sky'),
                     'last_timestamp' => $finding?->last_seen_at ?: $finding?->updated_at ?: ($mainRow['updated_at'] ?? null),
-                    'last_root' => 'key #' . (string) ($candidate['matched_key_id'] ?? $mainRow['root_key_id'] ?? '?'),
+                    'last_root' => 'key #'.(string) ($candidate['matched_key_id'] ?? $mainRow['root_key_id'] ?? '?'),
                     'last_origin_key' => $originKey,
                     'last_event' => __('Mapped to shared key'),
-                    'last_state' => 'candidate #' . (string) ($candidate['id'] ?? '?') . ' / ' . (string) ($candidate['status'] ?? ''),
+                    'last_state' => 'candidate #'.(string) ($candidate['id'] ?? '?').' / '.(string) ($candidate['status'] ?? ''),
                     'last_color' => $this->timelineGraphColor('merge', 'amber'),
                 ];
             })
@@ -5665,7 +5665,7 @@ class TranslationWorkbenchRawData extends Component
 
         $translationKey = (string) $mainRow['translation_key'];
         $trunk = ! empty($mainRow['root_key_id'])
-            ? 'key #' . $mainRow['root_key_id']
+            ? 'key #'.$mainRow['root_key_id']
             : __('No root key');
         $rows = collect();
 
@@ -5678,7 +5678,7 @@ class TranslationWorkbenchRawData extends Component
                 'translation_key' => $translationKey,
                 'event' => __('Current canonical root'),
                 'dataset_source' => ['type' => 'dataset', 'id' => $mainRow['id']],
-                'state' => str((string) $mainRow['chain_type'])->headline() . ' / ' . str((string) $mainRow['chain_status'])->headline(),
+                'state' => str((string) $mainRow['chain_type'])->headline().' / '.str((string) $mainRow['chain_status'])->headline(),
                 'color' => $this->timelineGraphColor('root_event', 'green'),
                 'branch_color' => $this->timelineGraphColor('root_event', 'green'),
             ]);
@@ -5740,7 +5740,7 @@ class TranslationWorkbenchRawData extends Component
                 $rows->push([
                     'timestamp' => $finding->created_at,
                     'trunk' => $trunk,
-                    'branch' => 'finding #' . $finding->id,
+                    'branch' => 'finding #'.$finding->id,
                     'translation_key' => $translationKey,
                     'event' => __('translation-workbench.finding.finding_created'),
                     'dataset_source' => ['type' => 'finding', 'id' => $finding->id],
@@ -5760,11 +5760,11 @@ class TranslationWorkbenchRawData extends Component
                     $rows->push([
                         'timestamp' => $langValue->updated_at ?: $langValue->created_at,
                         'trunk' => $trunk,
-                        'branch' => 'lang value #' . $langValue->id,
+                        'branch' => 'lang value #'.$langValue->id,
                         'translation_key' => $translationKey,
                         'event' => __('translation-workbench.value.lang_value'),
                         'dataset_source' => ['type' => 'lang-value', 'id' => $langValue->id],
-                        'state' => trim((string) $langValue->locale . ' / ' . (string) $langValue->status),
+                        'state' => trim((string) $langValue->locale.' / '.(string) $langValue->status),
                         'color' => $langValue->status === 'active'
                             ? $this->timelineGraphColor('lang_value_active_event', 'emerald')
                             : $this->timelineGraphColor('lang_value_inactive_event', 'zinc'),
@@ -5780,7 +5780,7 @@ class TranslationWorkbenchRawData extends Component
                 ->where('key_id', (int) $mainRow['root_key_id'])
                 ->when(
                     ! empty($mainRow['root_finding_id']),
-                    fn($query) => $query->where('finding_id', (int) $mainRow['root_finding_id']),
+                    fn ($query) => $query->where('finding_id', (int) $mainRow['root_finding_id']),
                 )
                 ->whereIn('decision', [
                     'translation_key_updated',
@@ -5794,7 +5794,7 @@ class TranslationWorkbenchRawData extends Component
                     $rows->push([
                         'timestamp' => $review->reviewed_at ?: $review->created_at,
                         'trunk' => $trunk,
-                        'branch' => 'review #' . $review->id,
+                        'branch' => 'review #'.$review->id,
                         'translation_key' => $translationKey,
                         'event' => str((string) $review->decision)->replace('_', ' ')->headline()->toString(),
                         'dataset_source' => ['type' => 'review', 'id' => $review->id],
@@ -5806,8 +5806,8 @@ class TranslationWorkbenchRawData extends Component
         }
 
         return $rows
-            ->filter(static fn(array $row): bool => filled($row['timestamp'] ?? null))
-            ->unique(static fn(array $row): string => implode('|', [
+            ->filter(static fn (array $row): bool => filled($row['timestamp'] ?? null))
+            ->unique(static fn (array $row): string => implode('|', [
                 (string) $row['timestamp'],
                 (string) $row['trunk'],
                 (string) $row['branch'],
@@ -5840,7 +5840,7 @@ class TranslationWorkbenchRawData extends Component
     private function timelineGraphColor(string $key, string $fallback): string
     {
         return Defaults::dataDrivenString(
-            'colors.' . $key,
+            'colors.'.$key,
             Defaults::graphString('colors.'.$key, $fallback),
         );
     }

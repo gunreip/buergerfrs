@@ -37,15 +37,15 @@ class CollectTimelineChains extends Command
         $rows = $result['rows'];
 
         $this->components->info('Translation Workbench timeline-chain collection finished.');
-        $this->line('Chain rows: ' . number_format((int) $summary['chain_rows']));
-        $this->line('Shared rows: ' . number_format((int) $summary['shared_rows']));
-        $this->line('Bulk rows: ' . number_format((int) $summary['bulk_rows']));
-        $this->line('Moved rows: ' . number_format((int) $summary['moved_rows']));
+        $this->line('Chain rows: '.number_format((int) $summary['chain_rows']));
+        $this->line('Shared rows: '.number_format((int) $summary['shared_rows']));
+        $this->line('Bulk rows: '.number_format((int) $summary['bulk_rows']));
+        $this->line('Moved rows: '.number_format((int) $summary['moved_rows']));
 
         if (! $sync) {
             $this->warn('Dry run/report only: no timeline-chain rows were written. Use --sync to update the snapshot table.');
         } else {
-            $this->line('Stale marked: ' . number_format((int) $summary['stale_marked']));
+            $this->line('Stale marked: '.number_format((int) $summary['stale_marked']));
         }
 
         $this->writeTranslationWorkbenchReport(

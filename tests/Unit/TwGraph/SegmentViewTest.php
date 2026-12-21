@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\CompressedStemLayout;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -437,7 +439,6 @@ it('forwards terminal merge extension labels on either side while preserving oth
     expect($start->getAttribute('class'))->toContain('primitive-line-bottom-top', 'primitive-line-start');
 })->with(['left', 'right']);
 
-
 it('does not inherit outer dots at compressed inner transitions', function () {
     $html = Blade::render(<<<'BLADE'
         <x-translation-workbench::ui.tw-graph graph-id="compressed-test">
@@ -459,7 +460,7 @@ it('renders identical default compressed geometry directly and through a calcula
     config()->set('tw-graph-defaults.compressed_stem_length', '12rem');
     // A dataset-specific value must not redefine the component contract.
     config()->set('tw-graph-data-driven-defaults.compressed_stem_length', '99rem');
-    $length = \Gunreip\TranslationWorkbench\Support\TwGraph\CompressedStemLayout::defaultLength();
+    $length = CompressedStemLayout::defaultLength();
     expect($length)->toBe('12rem');
     $base = ['id' => 'shared', 'direction' => $direction];
     $endpoint = ['x' => '0rem', 'y' => $direction === 'top-bottom' ? '-'.$length : $length];
@@ -474,15 +475,18 @@ it('renders identical default compressed geometry directly and through a calcula
         $records = [];
         foreach ((new DOMXPath($dom))->query('//*[@data-tw-graph-bounds]') as $node) {
             $record = json_decode($node->getAttribute('data-tw-graph-bounds'), true);
-            if (! preg_match('/^shared\.stem\.(before|dotted|after)$/', $record['id'])) continue;
+            if (! preg_match('/^shared\.stem\.(before|dotted|after)$/', $record['id'])) {
+                continue;
+            }
             $records[$record['id']] = array_map(fn ($rect) => array_map(
-                fn ($value) => \Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::evaluateRemExpression((string) $value), $rect), $record['rects']);
+                fn ($value) => BoundsRegistry::evaluateRemExpression((string) $value), $rect), $record['rects']);
         }
+
         return $records;
     };
     $direct = $render($base);
     expect($direct)->toHaveCount(3)->toBe($render($base + ['anchorEnd' => $endpoint]))
-        ->and(\Gunreip\TranslationWorkbench\Support\TwGraph\CompressedStemLayout::sections())->toBe([
+        ->and(CompressedStemLayout::sections())->toBe([
             'beforeLength' => '3rem', 'gapLength' => '6rem', 'afterLength' => '3rem',
         ]);
 })->with(['bottom-top', 'top-bottom']);

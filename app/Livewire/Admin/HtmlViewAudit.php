@@ -8,11 +8,11 @@ use App\Models\HtmlViewAuditFinding;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * Administrative HTML view audit dashboard with finding filters and details modal.
@@ -443,7 +443,7 @@ class HtmlViewAudit extends Component
             ->orderByDesc('id')
             ->paginate($this->normalizedPerPage());
 
-        $findings->getCollection()->transform(fn(HtmlViewAuditFinding $finding): array => [
+        $findings->getCollection()->transform(fn (HtmlViewAuditFinding $finding): array => [
             'id' => $finding->id,
             'status' => $finding->status,
             'section' => $finding->section,
@@ -484,11 +484,11 @@ class HtmlViewAudit extends Component
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query
-                        ->whereRaw('lower(file) like ?', ['%' . $search . '%'])
-                        ->orWhereRaw('lower(coalesce(tag, \'\')) like ?', ['%' . $search . '%'])
-                        ->orWhereRaw('lower(coalesce(closing_tag, \'\')) like ?', ['%' . $search . '%'])
-                        ->orWhereRaw('lower(coalesce(expected_closing, \'\')) like ?', ['%' . $search . '%'])
-                        ->orWhereRaw('lower(coalesce(actual_closing, \'\')) like ?', ['%' . $search . '%']);
+                        ->whereRaw('lower(file) like ?', ['%'.$search.'%'])
+                        ->orWhereRaw('lower(coalesce(tag, \'\')) like ?', ['%'.$search.'%'])
+                        ->orWhereRaw('lower(coalesce(closing_tag, \'\')) like ?', ['%'.$search.'%'])
+                        ->orWhereRaw('lower(coalesce(expected_closing, \'\')) like ?', ['%'.$search.'%'])
+                        ->orWhereRaw('lower(coalesce(actual_closing, \'\')) like ?', ['%'.$search.'%']);
                 });
             });
     }
@@ -568,7 +568,7 @@ class HtmlViewAudit extends Component
             ->orderBy('tag')
             ->limit(8)
             ->get()
-            ->map(fn(HtmlViewAuditFinding $finding): array => [
+            ->map(fn (HtmlViewAuditFinding $finding): array => [
                 'tag' => (string) $finding->tag,
                 'total' => (int) $finding->total,
             ])
@@ -583,7 +583,7 @@ class HtmlViewAudit extends Component
             ->orderBy('file')
             ->limit(8)
             ->get()
-            ->map(fn(HtmlViewAuditFinding $finding): array => [
+            ->map(fn (HtmlViewAuditFinding $finding): array => [
                 'file' => (string) $finding->file,
                 'total' => (int) $finding->total,
             ])
@@ -631,7 +631,7 @@ class HtmlViewAudit extends Component
     private function legendTexts(): array
     {
         return collect($this->tableLegend())
-            ->mapWithKeys(fn(array $items, string $group): array => [
+            ->mapWithKeys(fn (array $items, string $group): array => [
                 $group => collect($items)
                     ->map(function (array $item, string $key): string {
                         $label = (string) ($item['label'] ?? $key);

@@ -1,6 +1,7 @@
 <?php
 
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\LabelWidth;
+use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -24,7 +25,7 @@ it('caps automatic width and handles structured lines and embedded newlines', fu
 
 it('preserves resolved width and text in side label geometry', function () {
     $label = LabelWidth::resolve(['text' => ['Short', str_repeat('a', 40)]]);
-    $method = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder::class, 'labelsFromSideMap');
+    $method = new ReflectionMethod(RenderPreviewBuilder::class, 'labelsFromSideMap');
     $resolved = $method->invoke(null, ['left' => $label]);
     expect($resolved)->toBe([['text' => $label['text'], 'width' => 'halfLong', 'side' => 'left']]);
 });

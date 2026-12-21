@@ -72,7 +72,7 @@ class PersonDocumentType extends Model
     public static function defaultOptions(): array
     {
         return collect(self::defaults())
-            ->mapWithKeys(fn(array $type, string $code): array => [$code => $type['label']])
+            ->mapWithKeys(fn (array $type, string $code): array => [$code => $type['label']])
             ->all();
     }
 

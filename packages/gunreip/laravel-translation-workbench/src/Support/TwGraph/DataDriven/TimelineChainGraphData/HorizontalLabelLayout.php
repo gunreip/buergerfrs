@@ -65,6 +65,7 @@ final class HorizontalLabelLayout
                 }
             }
         }
+
         return $targets;
     }
 
@@ -82,6 +83,7 @@ final class HorizontalLabelLayout
             data_set($preview, $target['key'], ($base + (float) $extra).'rem');
         }
         $preview['merge'] = $preview['merges'][0] ?? null;
+
         return $preview;
     }
 }

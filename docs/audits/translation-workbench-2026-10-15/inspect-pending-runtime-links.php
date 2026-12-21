@@ -1,9 +1,12 @@
 <?php
+
 // Read-only provenance inventory, no runtime collectors or resolver writes.
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $reviewStatus = in_array('--confirmed', $argv, true) ? 'confirmed' : 'pending';
 try {
     DB::beginTransaction();
@@ -28,4 +31,9 @@ try {
     $report = ['mode' => 'read_only', 'review_status' => $reviewStatus, 'count' => count($rows), 'candidates' => $rows];
     file_put_contents(__DIR__.'/'.$reviewStatus.'-runtime-links.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode($report, JSON_UNESCAPED_SLASHES).PHP_EOL;
-} catch (Throwable $e) { if (DB::transactionLevel()) { DB::rollBack(); } fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    if (DB::transactionLevel()) {
+        DB::rollBack();
+    } fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

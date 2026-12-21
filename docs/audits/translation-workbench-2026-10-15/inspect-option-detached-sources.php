@@ -2,16 +2,17 @@
 
 // Read-only review of historical sources whose own finding differs from their observation.
 // Uses source parsing and two previously audited config readers; never runs providers.
-use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $plan = json_decode(file_get_contents(__DIR__.'/option-transition-plan.json'), true, flags: JSON_THROW_ON_ERROR);
 $evidence = collect($plan['observations'])->flatMap(fn ($row) => $row['linked_sources'])
     ->where('status', 'active')->whereIn('identity_review', ['different_source_file', 'previous_option_context_missing']);
@@ -33,7 +34,11 @@ try {
         'source_candidates' => $items->values()->all(),
         'source_resolution' => $items->count() === 1 ? 'single_candidate' : 'ambiguous_source',
     ]);
-    $normalize = static function (array $values): array { ksort($values); return $values; };
+    $normalize = static function (array $values): array {
+        ksort($values);
+
+        return $values;
+    };
     $rows = [];
     foreach ($evidence as $prior) {
         $source = DB::table('translation_workbench_dynamic_sources')->find($prior['id']);
@@ -56,11 +61,16 @@ try {
         $calls = $manifest['items']->filter(function ($item) use ($context) {
             if (! is_array($context) || ! isset($item->meta['option_owner_key'])
                 || ($item->meta['source_context'] ?? null) === 'commented_out'
-                || ($item->meta['translation_relevant'] ?? true) === false) { return false; }
+                || ($item->meta['translation_relevant'] ?? true) === false) {
+                return false;
+            }
             $current = $item->meta['dynamic_option_context'] ?? [];
             foreach (['options_variable', 'key_variable', 'label_variable', 'source_expression_type'] as $field) {
-                if (($context[$field] ?? null) !== ($current[$field] ?? null)) { return false; }
+                if (($context[$field] ?? null) !== ($current[$field] ?? null)) {
+                    return false;
+                }
             }
+
             return true;
         })->values();
         $discoveries = (new ReflectionMethod($collector, 'discoveries'))->invoke($collector, [$path], $groups);

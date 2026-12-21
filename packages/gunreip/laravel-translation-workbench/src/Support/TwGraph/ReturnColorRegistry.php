@@ -8,6 +8,7 @@ namespace Gunreip\TranslationWorkbench\Support\TwGraph;
 final class ReturnColorRegistry
 {
     private static array $rails = [];
+
     private static array $connections = [];
 
     public static function rail(string $graph, string $target, array $paths, array $outputs): void
@@ -36,7 +37,7 @@ final class ReturnColorRegistry
         foreach (self::$connections[$graph] ?? [] as $target => $color) {
             $rail = self::$rails[$graph][$target] ?? null;
             if ($rail === null) {
-                throw new \InvalidArgumentException('Unknown IF return target: ' . $target);
+                throw new \InvalidArgumentException('Unknown IF return target: '.$target);
             }
             foreach ($rail['paths'] as $path) {
                 $colors[DevIdentifier::label($path)] = $color;
@@ -61,10 +62,10 @@ final class ReturnColorRegistry
 
     public static function selectorValue(string $value): string
     {
-        return '"' . str_replace(
+        return '"'.str_replace(
             ['\\', '"', "\n", "\r", '<'],
             ['\\\\', '\\"', '\\a ', '\\d ', '\\3c '],
             $value,
-        ) . '"';
+        ).'"';
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Str;
+
 // Uses the isolated database from source-replacement.php; no production data is read or changed.
 $missingSource = (int) $q("INSERT INTO translation_workbench_source_files(path) VALUES ('legacy-capture.php') RETURNING id")->fetchColumn();
 $missingLine = 0;
@@ -19,7 +21,7 @@ $excluded = [
 ];
 $outside = $missingFixture('ui.outside.scope', null, null);
 $q("UPDATE translation_workbench_findings SET status='obsolete',retired_at=now(),retired_reason='Fixture archival' WHERE id=?", [$excluded[3]]);
-$missingRun = (string) \Illuminate\Support\Str::uuid();
+$missingRun = (string) Str::uuid();
 $q("INSERT INTO translation_workbench_scan_runs VALUES (?,'completed',?::jsonb,now())", [$missingRun, json_encode(['reviews' => ['legacy-capture.php' => ['preserved' => [...$eligible, ...$excluded]]]])]);
 $q("INSERT INTO translation_workbench_operations(id,kind,request_fingerprint,result) VALUES (?,'complete_rescan',?,'{}')", [$missingRun, str_repeat('a', 64)]);
 // One finding is both confirmed and preserved: it must still be listed only once.
@@ -32,7 +34,7 @@ $last = $editor->scanPage($missingRun, 'missing_immutable', 999);
 $check($last->currentPage() === 2 && count($last->items()) === 2, 'Missing immutable pagination did not clamp');
 $check($beforeMissingRead === $snapshot(), 'Missing immutable review changed immutable capture data');
 $reject(fn () => $editor->scanPage('invalid', 'missing_immutable', 1), 'Scan not found');
-$reject(fn () => $editor->scanPage((string) \Illuminate\Support\Str::uuid(), 'missing_immutable', 1), 'Scan not found');
+$reject(fn () => $editor->scanPage((string) Str::uuid(), 'missing_immutable', 1), 'Scan not found');
 $check($editor->scanPage($missingRun, 'missing_immutable', 1, '#'.$eligible[26])->total() === 1, 'Missing information search must reach findings after the first page');
 $check($editor->scanPage($missingRun, 'missing_immutable', 1, 'UI.LEGACY.VALUE')->total() === 27, 'Captured translation-key search must be case insensitive');
 $sizedMissing = $editor->scanPage($missingRun, 'missing_immutable', 3, 'ui.legacy', 10);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData;
 
 use App\Support\Locale\LocaleCode;
+use Gunreip\TranslationWorkbench\Support\DatasetLabelContext;
 use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -41,10 +42,10 @@ final class RekeyPreviewBuilder
         }
 
         $sourceRelations = $relations
-            ->filter(static fn(array $relation): bool => (string) ($relation['direction'] ?? '') === 'source')
+            ->filter(static fn (array $relation): bool => (string) ($relation['direction'] ?? '') === 'source')
             ->values();
         $targetRelations = $relations
-            ->filter(static fn(array $relation): bool => (string) ($relation['direction'] ?? '') === 'target')
+            ->filter(static fn (array $relation): bool => (string) ($relation['direction'] ?? '') === 'target')
             ->values();
         $previews = [];
 
@@ -56,17 +57,18 @@ final class RekeyPreviewBuilder
             $previews[] = self::preview($targetRelations, 'target', 'right', 1, $mainRow);
         }
 
-        if (!empty($mainRow['dataset_context'])) {
+        if (! empty($mainRow['dataset_context'])) {
             foreach ($previews as &$preview) {
                 $source = ['type' => 'rekey-group', 'id' => $mainRow['id'], 'direction' => $preview['kind']];
                 foreach (['start_label', 'end_label', 'node_labels'] as $key) {
                     if (isset($preview[$key])) {
-                        $preview[$key] = \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::labels($preview[$key], $source);
+                        $preview[$key] = DatasetLabelContext::labels($preview[$key], $source);
                     }
                 }
             }
             unset($preview);
         }
+
         return array_map(LabelWidth::preview(...), $previews);
     }
 
@@ -87,7 +89,7 @@ final class RekeyPreviewBuilder
         $currentKey = trim((string) ($mainRow['translation_key'] ?? ''));
         $chainTimestamp = $mainRow['updated_at'] ?? $mainRow['last_seen_at'] ?? $mainRow['created_at'] ?? null;
         $relations = collect(data_get($mainRow, 'meta.moved_relations', []))
-            ->filter(static fn(mixed $relation): bool => is_array($relation))
+            ->filter(static fn (mixed $relation): bool => is_array($relation))
             ->map(static function (array $relation) use ($chainTimestamp, $currentKey): array {
                 $sourceKey = trim((string) ($relation['translation_key'] ?? ''));
                 $targetKey = trim((string) ($relation['rekeyed_to_translation_key'] ?? ''));
@@ -107,7 +109,7 @@ final class RekeyPreviewBuilder
                     'chain_timestamp' => $chainTimestamp,
                 ];
             })
-            ->filter(static fn(array $relation): bool => filled($relation['direction'] ?? null))
+            ->filter(static fn (array $relation): bool => filled($relation['direction'] ?? null))
             ->values();
 
         if ($relations->isEmpty()) {
@@ -116,7 +118,7 @@ final class RekeyPreviewBuilder
 
         $keyIds = self::translationKeyIds(
             $relations
-                ->flatMap(static fn(array $relation): array => [
+                ->flatMap(static fn (array $relation): array => [
                     $relation['source_key'] ?? null,
                     $relation['target_key'] ?? null,
                 ])
@@ -127,7 +129,7 @@ final class RekeyPreviewBuilder
         );
         $langValues = self::langValueFacts(
             $relations
-                ->flatMap(static fn(array $relation): array => [
+                ->flatMap(static fn (array $relation): array => [
                     $relation['lang_value_id'] ?? null,
                     $relation['rekeyed_to_lang_value_id'] ?? null,
                 ])
@@ -139,13 +141,13 @@ final class RekeyPreviewBuilder
         $events = self::eventFacts($mainRow);
 
         return $relations
-            ->map(static fn(array $relation): array => [
+            ->map(static fn (array $relation): array => [
                 ...$relation,
                 'source_key_id' => $keyIds[(string) ($relation['source_key'] ?? '')] ?? null,
                 'target_key_id' => $keyIds[(string) ($relation['target_key'] ?? '')] ?? null,
                 'source_lang_value' => $langValues[(int) ($relation['lang_value_id'] ?? 0)] ?? null,
                 'target_lang_value' => $langValues[(int) ($relation['rekeyed_to_lang_value_id'] ?? 0)] ?? null,
-                'event' => $events[(string) ($relation['source_key'] ?? '') . '->' . (string) ($relation['target_key'] ?? '')] ?? null,
+                'event' => $events[(string) ($relation['source_key'] ?? '').'->'.(string) ($relation['target_key'] ?? '')] ?? null,
             ])
             ->values();
     }
@@ -172,12 +174,12 @@ final class RekeyPreviewBuilder
         $sourcePath = LabelFormatter::graphSourceLabelText((string) ($sourceLangValue['source_path'] ?? $targetLangValue['source_path'] ?? ''));
         $relationLine = trim(
             LabelFormatter::graphKeyLabelText($sourceKey, 44)
-                . ' -> '
-                . LabelFormatter::graphKeyLabelText($targetKey, 44),
+                .' -> '
+                .LabelFormatter::graphKeyLabelText($targetKey, 44),
             ' ->',
         );
         $isSource = $kind === 'source';
-        $component = 'tw-graph.strang.rekey-' . $kind . '-' . $side;
+        $component = 'tw-graph.strang.rekey-'.$kind.'-'.$side;
         $outerLabelSide = $side === 'left' ? 'left' : 'right';
         $innerLabelSide = $side === 'left' ? 'right' : 'left';
         $firstSeenLabel = array_values(array_filter(['First seen', $timestamp]));
@@ -203,8 +205,8 @@ final class RekeyPreviewBuilder
                 2 => [
                     $outerLabelSide => array_values(array_filter([
                         ...$sourceLabel,
-                        $sourceLangValueId ? 'source lang value ID #' . (string) $sourceLangValueId : null,
-                        $targetLangValueId ? 'target lang value ID #' . (string) $targetLangValueId : null,
+                        $sourceLangValueId ? 'source lang value ID #'.(string) $sourceLangValueId : null,
+                        $targetLangValueId ? 'target lang value ID #'.(string) $targetLangValueId : null,
                     ])),
                     $innerLabelSide => $targetKeyLabel,
                 ],
@@ -223,7 +225,7 @@ final class RekeyPreviewBuilder
                 ? null
                 : [
                     'text' => [
-                        'rekey target to ID #' . (string) ($targetKeyId ?: '?'),
+                        'rekey target to ID #'.(string) ($targetKeyId ?: '?'),
                         $timestamp,
                     ],
                     'badgeColor' => self::color('rekey', 'sky'),
@@ -232,8 +234,8 @@ final class RekeyPreviewBuilder
             'start_label' => [
                 'text' => array_values(array_filter([
                     $isSource
-                        ? 'rekey source from ID #' . (string) ($sourceKeyId ?: '?')
-                        : 'rekey target to ID #' . (string) ($targetKeyId ?: '?'),
+                        ? 'rekey source from ID #'.(string) ($sourceKeyId ?: '?')
+                        : 'rekey target to ID #'.(string) ($targetKeyId ?: '?'),
                     $timestamp,
                 ])),
                 'side' => 'bottom',
@@ -248,17 +250,17 @@ final class RekeyPreviewBuilder
                     ],
                     2 => [
                         $outerLabelSide => array_values(array_filter([
-                            'source key ID #' . (string) ($sourceKeyId ?: '?'),
+                            'source key ID #'.(string) ($sourceKeyId ?: '?'),
                             ...$originKeyLabel,
                         ])),
                         $innerLabelSide => array_values(array_filter([
                             ...$sourceLabel,
-                            $sourceLangValueId ? 'source lang value ID #' . (string) $sourceLangValueId : null,
+                            $sourceLangValueId ? 'source lang value ID #'.(string) $sourceLangValueId : null,
                         ])),
                     ],
                     $sourceRekeyEndNode => [
                         $outerLabelSide => array_values(array_filter([
-                            'rekeyed into this key ID #' . (string) ($currentKeyId ?: '?'),
+                            'rekeyed into this key ID #'.(string) ($currentKeyId ?: '?'),
                             $relationLine,
                         ])),
                         'connectorLength' => self::defaultConnectorLength('rekey_source_end_label_connector_length'),
@@ -288,8 +290,8 @@ final class RekeyPreviewBuilder
         $sourceLocale = LocaleCode::normalize((string) config('translation-workbench.source_locale', 'en')) ?: 'en';
 
         return (array) (
-            $relations->first(static fn(array $relation): bool => LocaleCode::normalize((string) ($relation['locale'] ?? '')) === $activeLocale)
-            ?? $relations->first(static fn(array $relation): bool => LocaleCode::normalize((string) ($relation['locale'] ?? '')) === $sourceLocale)
+            $relations->first(static fn (array $relation): bool => LocaleCode::normalize((string) ($relation['locale'] ?? '')) === $activeLocale)
+            ?? $relations->first(static fn (array $relation): bool => LocaleCode::normalize((string) ($relation['locale'] ?? '')) === $sourceLocale)
             ?? $relations->first()
             ?? []
         );
@@ -302,7 +304,7 @@ final class RekeyPreviewBuilder
     private static function langValueFacts(array $langValueIds): array
     {
         $ids = collect($langValueIds)
-            ->map(static fn(mixed $id): int => (int) $id)
+            ->map(static fn (mixed $id): int => (int) $id)
             ->filter()
             ->unique()
             ->values();
@@ -314,7 +316,7 @@ final class RekeyPreviewBuilder
         return DB::table('translation_workbench_lang_values')
             ->whereIn('id', $ids->all())
             ->get(['id', 'locale', 'translation_key', 'value', 'source_path', 'status', 'first_seen_at', 'last_seen_at', 'updated_at'])
-            ->mapWithKeys(static fn(object $row): array => [
+            ->mapWithKeys(static fn (object $row): array => [
                 (int) $row->id => [
                     'id' => (int) $row->id,
                     'locale' => (string) $row->locale,
@@ -357,7 +359,7 @@ final class RekeyPreviewBuilder
                 }
 
                 return [
-                    $sourceKey . '->' . $targetKey => [
+                    $sourceKey.'->'.$targetKey => [
                         'id' => (int) $event->id,
                         'created_at' => $event->created_at,
                         'updated_at' => $event->updated_at,
@@ -374,7 +376,7 @@ final class RekeyPreviewBuilder
     private static function translationKeyIds(array $translationKeys): array
     {
         $keys = collect($translationKeys)
-            ->map(static fn(mixed $key): string => trim((string) $key))
+            ->map(static fn (mixed $key): string => trim((string) $key))
             ->filter()
             ->unique()
             ->values();
@@ -386,13 +388,13 @@ final class RekeyPreviewBuilder
         return DB::table('translation_workbench_keys')
             ->whereIn('translation_key', $keys->all())
             ->get(['id', 'translation_key'])
-            ->mapWithKeys(static fn(object $row): array => [(string) $row->translation_key => (int) $row->id])
+            ->mapWithKeys(static fn (object $row): array => [(string) $row->translation_key => (int) $row->id])
             ->all();
     }
 
     private static function color(string $key, string $fallback): string
     {
-        return Defaults::dataDrivenString('colors.' . $key, Defaults::graphString('colors.' . $key, $fallback));
+        return Defaults::dataDrivenString('colors.'.$key, Defaults::graphString('colors.'.$key, $fallback));
     }
 
     private static function defaultConnectorLength(string $key): string

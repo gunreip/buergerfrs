@@ -76,6 +76,6 @@ it('keeps the idea to paper master graph wired to the latest authored graph step
         ->toContain("'ideaToPaperGraphId' => \$ideaToPaperGraphId")
         ->toContain("'ideaToPaperDev' => \$ideaToPaperDev")
         ->toContain("'ideaToPaperCoordinates' => \$ideaToPaperCoordinates")
-        ->not->toContain("idea-to-paper.00-graph-final")
-        ->not->toContain("idea-to-paper._graph-current-result");
+        ->not->toContain('idea-to-paper.00-graph-final')
+        ->not->toContain('idea-to-paper._graph-current-result');
 });

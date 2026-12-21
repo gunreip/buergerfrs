@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -144,11 +145,11 @@ it('registers canonical trunk stem anchors for attach-to lookups', function (): 
         </x-translation-workbench::ui.tw-graph>
     BLADE);
 
-    $legacyPathAnchor = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get(
+    $legacyPathAnchor = AnchorRegistry::get(
         'strang-trunk-anchor-alias-test',
         'strang.trunk.path.1.end',
     );
-    $canonicalStemAnchor = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get(
+    $canonicalStemAnchor = AnchorRegistry::get(
         'strang-trunk-anchor-alias-test',
         'strang.trunk.center.1.stem-1',
     );
@@ -200,15 +201,15 @@ it('registers start shift separately without replacing regular trunk stem anchor
         </x-translation-workbench::ui.tw-graph>
     BLADE);
 
-    $withShift = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get(
+    $withShift = AnchorRegistry::get(
         'strang-trunk-with-shift-anchor-test',
         'strang.trunk.center.1.stem-1',
     );
-    $legacyPath = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get(
+    $legacyPath = AnchorRegistry::get(
         'strang-trunk-with-shift-anchor-test',
         'strang.trunk.path.1.end',
     );
-    $shift = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get(
+    $shift = AnchorRegistry::get(
         'strang-trunk-with-shift-anchor-test',
         'strang.trunk.center.1.start-shift',
     );

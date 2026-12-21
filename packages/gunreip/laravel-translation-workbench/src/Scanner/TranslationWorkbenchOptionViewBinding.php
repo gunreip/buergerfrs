@@ -39,14 +39,17 @@ class TranslationWorkbenchOptionViewBinding
             if (! File::isFile(base_path($path))) {
                 $unresolved[] = $path;
                 $complete = false;
+
                 continue;
             }
             if ($path === $targetPath) {
                 $matches[] = $chain;
+
                 continue;
             }
             if (in_array($path, array_slice($chain, 0, -1), true)) {
                 $complete = false;
+
                 continue;
             }
             $contents = preg_replace('/\{\{--.*?--\}\}/s', '', File::get(base_path($path)));
@@ -84,6 +87,7 @@ class TranslationWorkbenchOptionViewBinding
         foreach ($files as $file) {
             if (! File::isFile(base_path($file))) {
                 $findings[] = ['file' => $file, 'line' => null, 'reason' => 'missing_file'];
+
                 continue;
             }
             $contents = File::get(base_path($file));

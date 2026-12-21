@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $projectRoot = dirname(__DIR__, 2);
-$pharPath = $projectRoot . '/tools/phpdoc/phpDocumentor.phar';
-$configPath = $projectRoot . '/phpdoc.xml.dist';
+$pharPath = $projectRoot.'/tools/phpdoc/phpDocumentor.phar';
+$configPath = $projectRoot.'/phpdoc.xml.dist';
 
 if (! is_file($pharPath)) {
     fwrite(STDERR, "phpDocumentor PHAR not found at {$pharPath}\n");
@@ -18,8 +18,8 @@ if (! is_file($configPath)) {
 }
 
 $cmd = escapeshellarg(PHP_BINARY)
-    . ' ' . escapeshellarg($pharPath)
-    . ' --config ' . escapeshellarg($configPath);
+    .' '.escapeshellarg($pharPath)
+    .' --config '.escapeshellarg($configPath);
 
 passthru($cmd, $exitCode);
 

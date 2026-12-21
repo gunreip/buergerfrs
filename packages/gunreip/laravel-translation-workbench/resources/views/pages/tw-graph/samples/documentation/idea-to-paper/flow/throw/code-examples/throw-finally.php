@@ -1,4 +1,5 @@
 <?php
+
 function validateAndCleanup(array &$events): void
 {
     try {

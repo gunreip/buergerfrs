@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette;
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
+use PHPUnit\Framework\ExpectationFailedException;
 use Tests\Support\PropContract;
 use Tests\TestCase;
 
@@ -70,8 +73,9 @@ it('lists every prop discrepancy in one diagnostic', function (): void {
     $contract->check('color', 'cyan', 'amber');
     try {
         $contract->verify();
-    } catch (\PHPUnit\Framework\ExpectationFailedException $exception) {
+    } catch (ExpectationFailedException $exception) {
         expect($exception->getMessage())->toContain('example.component', 'bridge-length', '5rem', '0rem', 'color', 'cyan', 'amber');
+
         return;
     }
     $this->fail('Prop mismatches must not silently pass.');
@@ -86,8 +90,9 @@ it('keeps the bridge-owned join offset explicit and rejects offsets outside the 
             />
         </x-translation-workbench::ui.tw-graph>
     BLADE, ['offset' => $offset]);
-    if (!$valid) {
-        expect($render)->toThrow(\Illuminate\View\ViewException::class, 'joinLength must lie within the path');
+    if (! $valid) {
+        expect($render)->toThrow(ViewException::class, 'joinLength must lie within the path');
+
         return;
     }
     $html = $render();
@@ -97,7 +102,7 @@ it('keeps the bridge-owned join offset explicit and rejects offsets outside the 
     @$dom->loadHTML($html);
     $nodes = (new DOMXPath($dom))->query('//*[@data-tw-graph-path="bridge.bridge-in.node.join"]');
     expect($nodes->length)->toBe(1);
-    expect($nodes->item(0)->getAttribute('style'))->toContain('--tw-graph-protocol-z-index: 21', '--tw-graph-protocol-local-color-rgb: '.\Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('green'));
+    expect($nodes->item(0)->getAttribute('style'))->toContain('--tw-graph-protocol-z-index: 21', '--tw-graph-protocol-local-color-rgb: '.TranslationWorkbenchColorPalette::rgb('green'));
 })->with([
     'first offset' => ['1rem', true],
     'second offset' => ['3rem', true],

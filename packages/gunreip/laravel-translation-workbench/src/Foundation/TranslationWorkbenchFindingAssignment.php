@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Foundation;
 
+use App\Support\Locale\LocaleCode;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKeyFinding;
@@ -25,6 +26,7 @@ class TranslationWorkbenchFindingAssignment
         $reviews = TranslationWorkbenchReview::whereIn('key_id', $keys->pluck('id'))
             ->where(fn ($query) => $query->where('finding_id', $id)->orWhereJsonContains('meta->selected_finding_ids', $id))
             ->orderBy('id')->get();
+
         return ['finding' => $finding->getAttributes(), 'file' => $file ? (array) $file : null,
             'file_hash' => $path && is_file($path) ? hash_file('sha256', $path) : null,
             'links' => $links->map->getAttributes()->all(), 'keys' => $keys->map->getAttributes()->all(),
@@ -43,7 +45,7 @@ class TranslationWorkbenchFindingAssignment
             return null;
         }
         $literal = (string) ($snapshot['finding']['literal_text'] ?? '');
-        $locale = \App\Support\Locale\LocaleCode::normalize((string) config('translation-workbench.source_locale', 'en')) ?: 'en';
+        $locale = LocaleCode::normalize((string) config('translation-workbench.source_locale', 'en')) ?: 'en';
         $text = $literal;
         $textSource = trim($literal) !== '' ? 'literal' : 'missing';
         if ($textSource === 'missing') {
@@ -58,9 +60,10 @@ class TranslationWorkbenchFindingAssignment
                 $textSource = 'conflict';
             }
         }
+
         return ['finding_id' => $id, 'literal_text' => $literal,
             'display_text' => $text, 'text_source' => $textSource, 'source_locale' => $locale, 'keys' => $keys->map(fn ($key) => ['id' => $key['id'], 'suggested_key' => $key['suggested_key'],
-            'review_evidence' => $this->reviewEvidence($snapshot['reviews'], $key['id'], $id)])->all(),
+                'review_evidence' => $this->reviewEvidence($snapshot['reviews'], $key['id'], $id)])->all(),
             'proof' => Crypt::encryptString(json_encode($snapshot, JSON_THROW_ON_ERROR))];
     }
 
@@ -69,7 +72,9 @@ class TranslationWorkbenchFindingAssignment
         app(TranslationWorkbenchEditorAccess::class)->authorize();
         $finding = TranslationWorkbenchFinding::findOrFail($id);
         $decision = $finding->meta['explicit_key_assignment'] ?? null;
-        if (! $decision) { return null; }
+        if (! $decision) {
+            return null;
+        }
         $review = TranslationWorkbenchReview::where('id', $decision['review_id'])
             ->where('key_id', $decision['key_id'])->where('finding_id', $id)
             ->where('decision', 'finding_assignment_selected')->first();
@@ -79,6 +84,7 @@ class TranslationWorkbenchFindingAssignment
         $keyMatches = $key?->translation_key === $decision['translation_key']
             || ($pending && $pending['key_id'] === $decision['key_id']
                 && $pending['source_key'] === $decision['translation_key'] && $key?->translation_key === $pending['target_key']);
+
         return ['finding_id' => $id, 'key_id' => $decision['key_id'], 'review_id' => $decision['review_id'],
             'reviewed_at' => $review?->reviewed_at?->format('Y-m-d H:i:s'),
             'active' => $review !== null && $finding->status === 'active' && $key !== null && $key->status !== 'obsolete'
@@ -91,7 +97,9 @@ class TranslationWorkbenchFindingAssignment
     {
         $evidence = [];
         foreach ($reviews as $row) {
-            if ($row['key_id'] !== $keyId) { continue; }
+            if ($row['key_id'] !== $keyId) {
+                continue;
+            }
             $meta = json_decode($row['meta'] ?? '{}', true, 512, JSON_THROW_ON_ERROR) ?? [];
             $values = json_decode($row['new_values'] ?? '{}', true, 512, JSON_THROW_ON_ERROR) ?? [];
             $bulk = $row['decision'] === 'translation_key_bulk_equalized';
@@ -104,20 +112,26 @@ class TranslationWorkbenchFindingAssignment
             $evidence[$group]['review_ids'][] = $row['id'];
             $evidence[$group]['direct'] = $evidence[$group]['direct'] || $row['finding_id'] === $findingId;
         }
+
         return array_values($evidence);
     }
 
     public function choose(int $id, int $keyId, string $proof): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        try { $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR); }
-        catch (\Throwable) { $this->fail(); }
+        try {
+            $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            $this->fail();
+        }
         DB::transaction(function () use ($id, $keyId, $expected) {
             if (DB::getDriverName() === 'pgsql') {
                 DB::statement('LOCK TABLE translation_workbench_source_files, translation_workbench_findings, translation_workbench_keys, translation_workbench_key_findings, translation_workbench_reviews IN SHARE ROW EXCLUSIVE MODE');
             }
             $current = $this->snapshot($id);
-            if ($current !== $expected || ! $this->preview($id) || ! in_array($keyId, array_column($current['keys'], 'id'), true)) { $this->fail(); }
+            if ($current !== $expected || ! $this->preview($id) || ! in_array($keyId, array_column($current['keys'], 'id'), true)) {
+                $this->fail();
+            }
             $finding = TranslationWorkbenchFinding::findOrFail($id);
             $key = TranslationWorkbenchKey::findOrFail($keyId);
             $decision = ['key_id' => $keyId, 'expression_fingerprint' => $finding->expression_fingerprint, 'translation_key' => $key->translation_key];
@@ -134,14 +148,18 @@ class TranslationWorkbenchFindingAssignment
             }
             $finding->forceFill(['meta' => [...($finding->meta ?? []), 'explicit_key_assignment' => [...$decision, 'review_id' => $review->id]]])->save();
             $recorder->recordReviewEvent($review, 'finding_assignment_selected', $review->old_values, $decision);
-            if (hash_file('sha256', base_path($current['file']['path'])) !== $current['file_hash']) { $this->fail(); }
+            if (hash_file('sha256', base_path($current['file']['path'])) !== $current['file_hash']) {
+                $this->fail();
+            }
         });
     }
 
     public function assignedKey(TranslationWorkbenchFinding $finding, DiscoveredTranslation $item): ?TranslationWorkbenchKey
     {
         $decision = $finding->meta['explicit_key_assignment'] ?? null;
-        if (! $decision) { return null; }
+        if (! $decision) {
+            return null;
+        }
         $key = TranslationWorkbenchKey::find($decision['key_id']);
         $links = TranslationWorkbenchKeyFinding::where('finding_id', $finding->id)->where('status', 'active')->pluck('key_id')->all();
         if (! $key || $key->status === 'obsolete' || $links !== [$key->id]
@@ -149,6 +167,7 @@ class TranslationWorkbenchFindingAssignment
             || $item->translationKey !== $decision['translation_key'] || $key->translation_key !== $decision['translation_key']) {
             throw new \InvalidArgumentException('The explicit finding assignment changed; review it before scanning again.');
         }
+
         return $key;
     }
 

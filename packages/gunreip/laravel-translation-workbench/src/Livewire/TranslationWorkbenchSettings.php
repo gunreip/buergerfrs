@@ -170,7 +170,7 @@ class TranslationWorkbenchSettings extends Component
                     : 'translation-workbench.raw-data',
                 'updated_at' => now()->toISOString(),
                 'state' => $state,
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL);
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL);
         } catch (Throwable) {
             // The file snapshot is diagnostic only; the user-specific DB setting is authoritative.
         }

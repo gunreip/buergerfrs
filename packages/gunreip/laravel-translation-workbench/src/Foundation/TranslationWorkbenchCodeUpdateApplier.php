@@ -4,9 +4,10 @@ namespace Gunreip\TranslationWorkbench\Foundation;
 
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Collection;
 
 class TranslationWorkbenchCodeUpdateApplier
 {
@@ -17,7 +18,7 @@ class TranslationWorkbenchCodeUpdateApplier
 
     /**
      * @param  array<int, string>  $paths
-     * @param  array<int, string>  $keys Exact translation keys; empty means unrestricted.
+     * @param  array<int, string>  $keys  Exact translation keys; empty means unrestricted.
      * @return array<string, mixed>
      */
     public function apply(array $paths = [], ?int $limit = null, bool $write = false, array $keys = []): array
@@ -34,8 +35,8 @@ class TranslationWorkbenchCodeUpdateApplier
         }
 
         $duplicateGroups = $safeUpdates
-            ->groupBy(static fn(array $row): string => ($row['source_path'] ?? '') . "\n" . ($row['raw_expression'] ?? ''))
-            ->map(static fn(Collection $rows): array => [
+            ->groupBy(static fn (array $row): string => ($row['source_path'] ?? '')."\n".($row['raw_expression'] ?? ''))
+            ->map(static fn (Collection $rows): array => [
                 'rows' => $rows->count(),
                 'new_expressions' => $rows
                     ->pluck('new_expression')
@@ -67,15 +68,16 @@ class TranslationWorkbenchCodeUpdateApplier
             if ($review && ! in_array($review['decision'], ['duplicate_confirmed_same_key', 'existing_key_should_be_replaced'], true)) {
                 $row['state'] = 'manual_review';
             }
+
             return $row;
         });
         $positioned = app(TranslationWorkbenchPositionedCodeUpdates::class)->apply(
             $safeUpdates->whereIn('source_path', $positionedPaths), $positionedContext, $write);
         $results = $safeUpdates
-            ->map(fn(array $row): array => isset($positioned[$row['finding_id']])
+            ->map(fn (array $row): array => isset($positioned[$row['finding_id']])
                 ? $positioned[$row['finding_id']]
                 : $this->applyRow($row, $write, $duplicateGroups[
-                ($row['source_path'] ?? '') . "\n" . ($row['raw_expression'] ?? '')
+                ($row['source_path'] ?? '')."\n".($row['raw_expression'] ?? '')
             ] ?? null))
             ->values();
         $timelineEventsCreated = $write ? $this->recordAppliedTimelineEvents($results) : 0;
@@ -230,7 +232,7 @@ class TranslationWorkbenchCodeUpdateApplier
         }
 
         $source = (string) File::get($sourcePath);
-        $occurrences = count(app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class)->activeSourceCalls($source, $rawExpression));
+        $occurrences = count(app(TranslationWorkbenchScanner::class)->activeSourceCalls($source, $rawExpression));
         $conflictReview = $this->latestConflictReview(
             findingId: (int) $row['finding_id'],
             keyId: (int) $row['key_id'],
@@ -343,7 +345,7 @@ class TranslationWorkbenchCodeUpdateApplier
 
     private function replaceActiveCalls(string $source, string $expression, string $replacement): string
     {
-        $calls = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class)->activeSourceCalls($source, $expression);
+        $calls = app(TranslationWorkbenchScanner::class)->activeSourceCalls($source, $expression);
         foreach (array_reverse($calls) as $call) {
             $source = substr_replace($source, $replacement, $call['offset'], strlen($call['expression']));
         }
@@ -421,8 +423,8 @@ class TranslationWorkbenchCodeUpdateApplier
         }
 
         $lines = [
-            '--- a/' . $sourcePath,
-            '+++ b/' . $sourcePath,
+            '--- a/'.$sourcePath,
+            '+++ b/'.$sourcePath,
         ];
         $context = 3;
         $hunks = [];
@@ -444,29 +446,29 @@ class TranslationWorkbenchCodeUpdateApplier
             $start = $hunk['start'];
             $end = $hunk['end'];
 
-            $lines[] = '@@ -' . ($start + 1) . ',' . ($end - $start + 1) . ' +' . ($start + 1) . ',' . ($end - $start + 1) . ' @@';
+            $lines[] = '@@ -'.($start + 1).','.($end - $start + 1).' +'.($start + 1).','.($end - $start + 1).' @@';
 
             for ($index = $start; $index <= $end; $index++) {
                 $oldLine = $oldLines[$index] ?? null;
                 $newLine = $newLines[$index] ?? null;
 
                 if ($oldLine === $newLine) {
-                    $lines[] = ' ' . $oldLine;
+                    $lines[] = ' '.$oldLine;
 
                     continue;
                 }
 
                 if ($oldLine !== null) {
-                    $lines[] = '-' . $oldLine;
+                    $lines[] = '-'.$oldLine;
                 }
 
                 if ($newLine !== null) {
-                    $lines[] = '+' . $newLine;
+                    $lines[] = '+'.$newLine;
                 }
             }
         }
 
-        return implode("\n", $lines) . "\n";
+        return implode("\n", $lines)."\n";
     }
 
     /**

@@ -90,7 +90,7 @@ final class SourceReplacementPreview
         if ($already) {
             $result['blocker'] = 'The selected source occurrence already uses its assigned key.';
         } elseif (! ($context['review']['approved'] ?? false) || ($context['review']['context']['locale'] ?? null) !== $sourceLocale) {
-            $result['blocker'] = !empty($context['revision']) && ($context['review']['context']['locale'] ?? null) === $sourceLocale
+            $result['blocker'] = ! empty($context['revision']) && ($context['review']['context']['locale'] ?? null) === $sourceLocale
                 ? self::REVIEW_REQUIRED
                 : self::REVISION_REQUIRED;
         } else {

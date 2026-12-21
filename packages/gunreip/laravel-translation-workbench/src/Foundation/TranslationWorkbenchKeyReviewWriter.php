@@ -9,6 +9,7 @@ use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchReview;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Persistence for resolved single-key review actions.
@@ -60,11 +61,11 @@ class TranslationWorkbenchKeyReviewWriter
                 }
                 $current = TranslationWorkbenchKey::query()->findOrFail($key->id);
                 if ($current->translation_key !== ($oldValues['translation_key'] ?? null)) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('The key changed while editing. Refresh the editor before renaming it.')]);
+                    throw ValidationException::withMessages(['translationKeyValue' => __('The key changed while editing. Refresh the editor before renaming it.')]);
                 }
                 $oldKey = $this->nullableString($oldValues['translation_key'] ?? null);
                 if ($oldKey !== null && count(TranslationWorkbenchKeyOwnership::ids($oldKey)) > 1) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('Multiple active records share the source key. Resolve their assignments before moving its translations; nothing was changed.')]);
+                    throw ValidationException::withMessages(['translationKeyValue' => __('Multiple active records share the source key. Resolve their assignments before moving its translations; nothing was changed.')]);
                 }
             }
             $key->forceFill($changedValues)->save();
@@ -215,7 +216,7 @@ class TranslationWorkbenchKeyReviewWriter
             $oldRowValues = $row->only(['id', 'locale', 'namespace', 'lang_key', 'translation_key', 'status']);
 
             if ($target && $target->id !== $row->id) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['translationKeyValue' => __('The target key already has a value for :locale. Review the conflict explicitly; no values were moved or marked obsolete.', ['locale' => $row->locale])]);
+                throw ValidationException::withMessages(['translationKeyValue' => __('The target key already has a value for :locale. Review the conflict explicitly; no values were moved or marked obsolete.', ['locale' => $row->locale])]);
             }
 
             $row->forceFill([

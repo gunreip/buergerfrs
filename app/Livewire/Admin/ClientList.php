@@ -6,6 +6,7 @@ namespace App\Livewire\Admin;
 
 use App\Livewire\Concerns\InteractsWithUserSettings;
 use App\Models\Client;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
@@ -177,7 +178,7 @@ class ClientList extends Component
     /**
      * Build list data, summary metrics and option lists for rendering.
      *
-     * @return \Illuminate\Contracts\View\View
+     * @return View
      */
     public function render()
     {

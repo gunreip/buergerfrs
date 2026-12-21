@@ -2,8 +2,8 @@
 
 namespace Gunreip\TranslationWorkbench\Console;
 
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueComparison;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchHistoricalValueComparison;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueComparison;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 

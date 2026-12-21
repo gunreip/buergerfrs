@@ -46,7 +46,7 @@ class InventoryTranslationWorkbenchKeys extends Command
             'active_rows' => $rows->where('inventory_status', 'active')->count(),
             'shared_rows' => $rows->where('is_shared', true)->count(),
             'ui_rows' => $rows->where('is_ui', true)->count(),
-            'dynamic_rows' => $rows->filter(static fn(array $row): bool => (bool) $row['is_dynamic'] || (bool) $row['is_dynamic_multi'])->count(),
+            'dynamic_rows' => $rows->filter(static fn (array $row): bool => (bool) $row['is_dynamic'] || (bool) $row['is_dynamic_multi'])->count(),
             'orphaned_lang_value_rows' => $rows->where('is_orphaned_lang_value', true)->count(),
             'candidate_for_lang_delete_rows' => $rows->where('candidate_for_lang_delete', true)->count(),
             'stale_marked' => 0,
@@ -88,16 +88,16 @@ class InventoryTranslationWorkbenchKeys extends Command
         }
 
         $this->components->info('Translation Workbench key inventory finished.');
-        $this->line('Inventory rows: ' . number_format($summary['inventory_rows']));
-        $this->line('Shared rows: ' . number_format($summary['shared_rows']));
-        $this->line('Dynamic rows: ' . number_format($summary['dynamic_rows']));
-        $this->line('Orphaned lang-value rows: ' . number_format($summary['orphaned_lang_value_rows']));
-        $this->line('Candidate for lang delete rows: ' . number_format($summary['candidate_for_lang_delete_rows']));
+        $this->line('Inventory rows: '.number_format($summary['inventory_rows']));
+        $this->line('Shared rows: '.number_format($summary['shared_rows']));
+        $this->line('Dynamic rows: '.number_format($summary['dynamic_rows']));
+        $this->line('Orphaned lang-value rows: '.number_format($summary['orphaned_lang_value_rows']));
+        $this->line('Candidate for lang delete rows: '.number_format($summary['candidate_for_lang_delete_rows']));
 
         if (! $sync) {
             $this->warn('Dry run/report only: no key inventory rows were written. Use --sync to update the inventory table.');
         } else {
-            $this->line('Stale marked: ' . number_format($summary['stale_marked']));
+            $this->line('Stale marked: '.number_format($summary['stale_marked']));
         }
 
         $this->writeTranslationWorkbenchReport(
@@ -121,7 +121,7 @@ class InventoryTranslationWorkbenchKeys extends Command
             'translation_workbench_key_findings',
             'translation_workbench_findings',
             'translation_workbench_lang_values',
-        ])->every(static fn(string $table): bool => Schema::hasTable($table));
+        ])->every(static fn (string $table): bool => Schema::hasTable($table));
     }
 
     private function sourceLocale(): string
@@ -280,7 +280,7 @@ class InventoryTranslationWorkbenchKeys extends Command
         }
 
         return $keys
-            ->map(fn(mixed $key): ?string => $this->normalizeTranslationKey((string) $key))
+            ->map(fn (mixed $key): ?string => $this->normalizeTranslationKey((string) $key))
             ->filter()
             ->unique()
             ->values();
@@ -300,7 +300,7 @@ class InventoryTranslationWorkbenchKeys extends Command
             ->groupBy('normalized_translation_key')
             ->get()
             ->keyBy('normalized_translation_key')
-            ->map(fn(object $row): array => [
+            ->map(fn (object $row): array => [
                 'key_record_count' => (int) $row->key_record_count,
                 'reviewed_key_count' => (int) $row->reviewed_key_count,
                 'is_ui' => (bool) $row->is_ui,
@@ -354,7 +354,7 @@ class InventoryTranslationWorkbenchKeys extends Command
             ->groupBy('normalized_translation_key')
             ->get()
             ->keyBy('normalized_translation_key')
-            ->map(fn(object $row): array => [
+            ->map(fn (object $row): array => [
                 'locale_count' => (int) $row->locale_count,
                 'source_active' => (int) $row->source_active,
                 'source_obsolete' => (int) $row->source_obsolete,
@@ -378,7 +378,7 @@ class InventoryTranslationWorkbenchKeys extends Command
             ->selectRaw('COUNT(*) as total')
             ->groupBy('normalized_translation_key')
             ->pluck('total', 'normalized_translation_key')
-            ->map(fn(mixed $count): int => (int) $count);
+            ->map(fn (mixed $count): int => (int) $count);
     }
 
     private function dynamicValueCountsByTranslationKey(): Collection
@@ -394,7 +394,7 @@ class InventoryTranslationWorkbenchKeys extends Command
             ->selectRaw('COUNT(DISTINCT value_key) as total')
             ->groupBy('normalized_translation_key')
             ->pluck('total', 'normalized_translation_key')
-            ->map(fn(mixed $count): int => (int) $count);
+            ->map(fn (mixed $count): int => (int) $count);
     }
 
     private function dynamicSourceCountsByTranslationKey(): Collection
@@ -411,7 +411,7 @@ class InventoryTranslationWorkbenchKeys extends Command
             ->selectRaw('COUNT(DISTINCT sources.id) as total')
             ->groupBy('normalized_translation_key')
             ->pluck('total', 'normalized_translation_key')
-            ->map(fn(mixed $count): int => (int) $count);
+            ->map(fn (mixed $count): int => (int) $count);
     }
 
     private function sharedFindingCountsByTranslationKey(): Collection
@@ -424,15 +424,15 @@ class InventoryTranslationWorkbenchKeys extends Command
             ->selectRaw('COUNT(DISTINCT reviews.finding_id) as total')
             ->groupBy('normalized_translation_key')
             ->pluck('total', 'normalized_translation_key')
-            ->map(fn(mixed $count): int => (int) $count);
+            ->map(fn (mixed $count): int => (int) $count);
     }
 
     private function statusCountsByTranslationKey(Collection $rows): Collection
     {
         return $rows
             ->groupBy('normalized_translation_key')
-            ->map(fn(Collection $group): array => $group
-                ->mapWithKeys(fn(object $row): array => [(string) $row->status => (int) $row->total])
+            ->map(fn (Collection $group): array => $group
+                ->mapWithKeys(fn (object $row): array => [(string) $row->status => (int) $row->total])
                 ->all());
     }
 

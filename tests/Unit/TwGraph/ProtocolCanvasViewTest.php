@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -195,9 +196,9 @@ it('normalizes the canvas path tone and preserves each path color', function (mi
             <x-translation-workbench::ui.tw-graph.parts.sideways id="palette.sideways" color="rose" />
         </x-translation-workbench::ui.tw-graph>
     BLADE, compact('tone'));
-    expect($html)->toContain('data-tw-graph-path-tone="' . $expected . '"')
-        ->toContain('--tw-graph-protocol-local-color-rgb: ' . \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('cyan'))
-        ->toContain('--tw-graph-protocol-local-color-rgb: ' . \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('rose'));
+    expect($html)->toContain('data-tw-graph-path-tone="'.$expected.'"')
+        ->toContain('--tw-graph-protocol-local-color-rgb: '.TranslationWorkbenchColorPalette::rgb('cyan'))
+        ->toContain('--tw-graph-protocol-local-color-rgb: '.TranslationWorkbenchColorPalette::rgb('rose'));
 })->with([[true, 'surface'], [false, 'line'], ['false', 'line'], [null, 'surface']]);
 
 it('defaults to surface paths while another canvas can select line colors', function (): void {
@@ -216,7 +217,6 @@ it('defaults to surface paths while another canvas can select line colors', func
         ->and($xpath->query('//*[@id="line-explicit"]')->item(0)->getAttribute('data-tw-graph-path-tone'))->toBe('line');
 });
 
-
 it('uses the configured minimum height unless the canvas overrides it', function (?string $height, string $expected): void {
     config()->set('tw-graph-defaults.min_height', '64rem');
     $html = Blade::render(<<<'BLADE'
@@ -224,7 +224,7 @@ it('uses the configured minimum height unless the canvas overrides it', function
             <x-translation-workbench::ui.tw-graph.strang.flow-step :step-label="['text' => ['Step']]" />
         </x-translation-workbench::ui.tw-graph>
     BLADE, ['height' => $height]);
-    expect($html)->toContain('--tw-graph-protocol-min-height: ' . $expected);
+    expect($html)->toContain('--tw-graph-protocol-min-height: '.$expected);
 })->with([[null, '64rem'], ['20rem', '20rem']]);
 
 it('provides browser bounds measurement independently of DEV for both graph renderers', function (bool $dev, bool $handmade): void {

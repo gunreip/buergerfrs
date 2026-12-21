@@ -10,7 +10,7 @@ use App\Support\Audit\AdminActivity;
 use App\Support\Settings\RoleBadgeResolver;
 use Flux\Flux;
 use Gunreip\TranslationWorkbench\Foundation\RuntimeDynamicTranslationCollector;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
@@ -22,7 +22,6 @@ use Spatie\Permission\Models\Role;
 class UserList extends Component
 {
     use InteractsWithUserSettings;
-
     use WithoutUrlPagination;
     use WithPagination;
 
@@ -285,7 +284,7 @@ class UserList extends Component
         $beforeRoles = $user
             ->roles
             ->pluck('name')
-            ->map(fn($role): string => (string) $role)
+            ->map(fn ($role): string => (string) $role)
             ->values()
             ->all();
 
@@ -296,7 +295,7 @@ class UserList extends Component
         $afterRoles = $user
             ->roles
             ->pluck('name')
-            ->map(fn($role): string => (string) $role)
+            ->map(fn ($role): string => (string) $role)
             ->values()
             ->all();
 
@@ -374,7 +373,7 @@ class UserList extends Component
     /**
      * Build paginated users and role summary payload for rendering.
      *
-     * @return \Illuminate\Contracts\View\View
+     * @return View
      */
     public function render(RoleBadgeResolver $roleBadgeResolver)
     {
@@ -391,7 +390,7 @@ class UserList extends Component
                 ->orderBy('roles.name', $this->sortDirection)
                 ->select('users.*');
         } else {
-            $query = $query->orderBy('users.' . $this->sortField, $this->sortDirection);
+            $query = $query->orderBy('users.'.$this->sortField, $this->sortDirection);
         }
 
         $this->perPage = $this->normalizePerPage($this->perPage);
@@ -403,7 +402,7 @@ class UserList extends Component
             ->selectRaw("COALESCE(category, 'other') as category, COUNT(*) as aggregate")
             ->groupByRaw("COALESCE(category, 'other')")
             ->pluck('aggregate', 'category')
-            ->map(fn($value): int => (int) $value)
+            ->map(fn ($value): int => (int) $value)
             ->all();
 
         $assignedUserCountsByRoleCategory = User::query()
@@ -413,7 +412,7 @@ class UserList extends Component
             ->selectRaw("COALESCE(roles.category, 'other') as category, COUNT(DISTINCT users.id) as aggregate")
             ->groupByRaw("COALESCE(roles.category, 'other')")
             ->pluck('aggregate', 'category')
-            ->map(fn($value): int => (int) $value)
+            ->map(fn ($value): int => (int) $value)
             ->all();
 
         $assignedUserCountsByRole = Role::query()
@@ -435,8 +434,8 @@ class UserList extends Component
             ->get()
             ->groupBy('category')
             ->map(
-                fn($roles) => $roles
-                    ->map(fn($role): array => [
+                fn ($roles) => $roles
+                    ->map(fn ($role): array => [
                         'name' => (string) $role->name,
                         'usersCount' => (int) $role->users_count,
                     ])
@@ -470,14 +469,14 @@ class UserList extends Component
             ->all();
 
         $roleGroups = $assignableRoles
-            ->groupBy(fn(Role $role): string => (string) ($role->category ?: 'other'))
-            ->map(fn($group) => $group->values())
+            ->groupBy(fn (Role $role): string => (string) ($role->category ?: 'other'))
+            ->map(fn ($group) => $group->values())
             ->all();
 
         $this->collectRuntimeDynamicOptions(array_keys($roleGroups));
 
         $roleBadges = collect($roles)
-            ->mapWithKeys(fn(string $role): array => [
+            ->mapWithKeys(fn (string $role): array => [
                 $role => $roleBadgeResolver->forRole($role),
             ])
             ->all();
@@ -505,11 +504,11 @@ class UserList extends Component
             key: 'admin.partials.user_list.modal.str_headline_category',
             scope: 'Str_headline_category',
             values: collect($roleCategories)
-                ->mapWithKeys(static fn(string $category): array => [
+                ->mapWithKeys(static fn (string $category): array => [
                     $category => str($category)->headline()->toString(),
                 ])
                 ->all(),
-            source: self::class . '::roleGroups',
+            source: self::class.'::roleGroups',
             origin: 'db',
             sourceType: 'runtime_db_options',
         );

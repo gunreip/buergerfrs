@@ -70,7 +70,7 @@ class SyncBuergerfrsFormConfig extends Command
     }
 
     /**
-     * @param array<string, mixed> $config
+     * @param  array<string, mixed>  $config
      * @return array<string, array{path:string, default_tab:?string}>
      */
     private function selectedScopes(array $config): array
@@ -88,8 +88,8 @@ class SyncBuergerfrsFormConfig extends Command
     }
 
     /**
-     * @param array<string, mixed> $node
-     * @param array<string, array{path:string, default_tab:?string}> $scopes
+     * @param  array<string, mixed>  $node
+     * @param  array<string, array{path:string, default_tab:?string}>  $scopes
      */
     private function collectScopes(array $node, string $namespace, array &$scopes): void
     {
@@ -161,8 +161,8 @@ class SyncBuergerfrsFormConfig extends Command
         preg_match_all('/\bfield="([^"]+)"/', $contents, $tooltipFields);
 
         return collect([...$wireModels[1], ...$errors[1], ...$tooltipFields[1]])
-            ->map(fn(string $field): string => trim($field))
-            ->filter(fn(string $field): bool => $field !== '')
+            ->map(fn (string $field): string => trim($field))
+            ->filter(fn (string $field): bool => $field !== '')
             ->unique()
             ->values()
             ->all();
@@ -204,7 +204,7 @@ class SyncBuergerfrsFormConfig extends Command
     }
 
     /**
-     * @param array<string, array{missing:list<string>, stale:list<string>, fields:array<string, array{tab:?string, required:bool, status_relevant:bool}>}> $changes
+     * @param  array<string, array{missing:list<string>, stale:list<string>, fields:array<string, array{tab:?string, required:bool, status_relevant:bool}>}>  $changes
      */
     private function renderReport(array $changes): void
     {
@@ -215,20 +215,20 @@ class SyncBuergerfrsFormConfig extends Command
             if ($change['missing'] === []) {
                 $this->line('  Missing fields: none');
             } else {
-                $this->warn('  Missing fields: ' . implode(', ', $change['missing']));
+                $this->warn('  Missing fields: '.implode(', ', $change['missing']));
             }
 
             if ($change['stale'] === []) {
                 $this->line('  Config-only fields: none');
             } else {
-                $this->line('  Config-only fields: ' . implode(', ', $change['stale']));
+                $this->line('  Config-only fields: '.implode(', ', $change['stale']));
             }
         }
     }
 
     /**
-     * @param array<string, mixed> $config
-     * @param array<string, array{missing:list<string>, stale:list<string>, fields:array<string, array{tab:?string, required:bool, status_relevant:bool}>}> $changes
+     * @param  array<string, mixed>  $config
+     * @param  array<string, array{missing:list<string>, stale:list<string>, fields:array<string, array{tab:?string, required:bool, status_relevant:bool}>}>  $changes
      * @return array<string, mixed>
      */
     private function updatedConfig(array $config, array $changes): array
@@ -248,7 +248,7 @@ class SyncBuergerfrsFormConfig extends Command
     }
 
     /**
-     * @param array<string, mixed> $config
+     * @param  array<string, mixed>  $config
      */
     private function writeConfig(array $config): void
     {

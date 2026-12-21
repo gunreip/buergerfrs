@@ -1,5 +1,6 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\ReplacementFileAccess;
 
 it('preserves shared directory write permissions when replacing a read-only-for-group file', function () {
@@ -18,7 +19,9 @@ it('preserves shared directory write permissions when replacing a read-only-for-
         expect(file_get_contents($target))->toBe('after')
             ->and(fileperms($target) & 0777)->toBe(0664);
     } finally {
-        if (is_file($temp)) unlink($temp);
+        if (is_file($temp)) {
+            unlink($temp);
+        }
         unlink($target);
         rmdir($directory);
     }
@@ -46,7 +49,7 @@ it('keeps newly published and republished language files writable by the shared 
     chmod($directory, 0770);
     mkdir($directory.'/en', 0770);
     chmod($directory.'/en', 0770);
-    $publisher = new \Gunreip\TranslationWorkbench\Generation\GenerationPublisher(Mockery::mock(PDO::class), $directory);
+    $publisher = new GenerationPublisher(Mockery::mock(PDO::class), $directory);
     $write = new ReflectionMethod($publisher, 'write');
     $target = $directory.'/en/ui.php';
     try {
@@ -59,7 +62,9 @@ it('keeps newly published and republished language files writable by the shared 
         expect(fileperms($target) & 0777)->toBe(0664)
             ->and(file_get_contents($target))->toBe('<?php return ["saved" => true];');
     } finally {
-        if (is_file($target)) unlink($target);
+        if (is_file($target)) {
+            unlink($target);
+        }
         rmdir($directory.'/en');
         rmdir($directory);
     }

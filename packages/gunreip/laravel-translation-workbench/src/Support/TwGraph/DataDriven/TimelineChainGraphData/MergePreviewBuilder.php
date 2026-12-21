@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData;
 
+use Gunreip\TranslationWorkbench\Support\DatasetLabelContext;
 use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Illuminate\Support\Collection;
-use Gunreip\TranslationWorkbench\Support\DatasetLabelContext;
 
 final class MergePreviewBuilder
 {
@@ -18,7 +18,7 @@ final class MergePreviewBuilder
     {
         return $originRows
             ->values()
-            ->map(static fn(array $row, int $index): array => [
+            ->map(static fn (array $row, int $index): array => [
                 'row' => $row,
                 'index' => $index,
                 'side' => $index % 2 === 0 ? 'left' : 'right',
@@ -39,7 +39,7 @@ final class MergePreviewBuilder
                 $baseBridgeLength = Defaults::dataDrivenString('bridge_length', '20rem');
                 $extensionExtra = Defaults::dataDrivenString('merge_layout.extension_bridge_extra_length', '0rem');
                 $mainPreview['extension_bridge_length'] = $extensionExtra === '0rem'
-                    ? $baseBridgeLength : 'calc(' . $baseBridgeLength . ' + ' . $extensionExtra . ')';
+                    ? $baseBridgeLength : 'calc('.$baseBridgeLength.' + '.$extensionExtra.')';
                 $mainPreview['extension_stem_length'] = Defaults::dataDrivenString('stem_length', '4rem');
                 $mainPreview['extension_compensation_enabled'] = Defaults::dataDrivenBool('merge_layout.extension_compensation_enabled', true);
                 $mainPreview['extension_count'] = $extensions->count();
@@ -54,7 +54,7 @@ final class MergePreviewBuilder
                     if (array_key_exists('bridge_extra_length', $override)) {
                         $extra = (string) $override['bridge_extra_length'];
                         $mainPreview['extension_bridge_continuations'][$number] = $extra === '0rem'
-                            ? $baseBridgeLength : 'calc(' . $baseBridgeLength . ' + ' . $extra . ')';
+                            ? $baseBridgeLength : 'calc('.$baseBridgeLength.' + '.$extra.')';
                     }
                     if (array_key_exists('compensation_enabled', $override)) {
                         $mainPreview['extension_compensation_overrides'][$number] = (bool) $override['compensation_enabled'];
@@ -62,14 +62,14 @@ final class MergePreviewBuilder
                 }
                 $mainPreview['extension_stem_continuations'] = $extensions->isNotEmpty()
                     ? $extensions
-                    ->mapWithKeys(static fn(array $extension, int $extensionOffset): array => [
-                        $extensionOffset + 1 => self::withConfiguredVerticalStagger(
-                            (array) ($extension['stem_continuation'] ?? []),
-                            $extensionOffset + 2,
-                        ),
-                    ])
-                    ->filter(static fn(array $continuation): bool => $continuation !== [])
-                    ->all()
+                        ->mapWithKeys(static fn (array $extension, int $extensionOffset): array => [
+                            $extensionOffset + 1 => self::withConfiguredVerticalStagger(
+                                (array) ($extension['stem_continuation'] ?? []),
+                                $extensionOffset + 2,
+                            ),
+                        ])
+                        ->filter(static fn (array $continuation): bool => $continuation !== [])
+                        ->all()
                     : [];
                 $mainPreview['extension_arc_radiuss'] = [];
                 $mainPreview['extension_node_labels'] = $extensions
@@ -99,7 +99,7 @@ final class MergePreviewBuilder
 
         if ($sideRows->count() <= $directPerSideBeforeAggregate) {
             return $extensionRows
-                ->map(static fn(array $row, int $index): array => [
+                ->map(static fn (array $row, int $index): array => [
                     'type' => 'real',
                     'row' => $row['row'],
                     'stem_continuation' => self::realExtensionStemContinuation($index),
@@ -125,7 +125,7 @@ final class MergePreviewBuilder
         $aggregate = [
             [
                 'type' => 'aggregate',
-                'rows' => $hiddenRows->map(static fn(array $row): array => $row['row'])->all(),
+                'rows' => $hiddenRows->map(static fn (array $row): array => $row['row'])->all(),
                 'stem_continuation' => self::aggregateStemContinuation($hiddenStemContinuationCount),
             ],
         ];
@@ -146,7 +146,7 @@ final class MergePreviewBuilder
     private static function aggregateStemContinuation(int $hiddenStemContinuationCount): array
     {
         return collect(range(1, $hiddenStemContinuationCount + 1))
-            ->mapWithKeys(static fn(int $index): array => [
+            ->mapWithKeys(static fn (int $index): array => [
                 $index => [],
             ])
             ->all();
@@ -212,7 +212,7 @@ final class MergePreviewBuilder
         $aggregateBadgeColor = self::color('merge_aggregate', self::color('merge', 'amber'));
         $labels = [
             'start' => [
-                'text' => ['Aggregated origins (' . $rows->count() . ')'],
+                'text' => ['Aggregated origins ('.$rows->count().')'],
                 'side' => 'bottom',
                 'offset' => self::defaultLabelOffset(),
                 'badgeColor' => $aggregateBadgeColor,
@@ -269,7 +269,7 @@ final class MergePreviewBuilder
         $labelSide = $side === 'left' ? 'left' : 'right';
         $firstRoot = trim((string) ($row['first_root'] ?? ''));
         $firstRootLabel = preg_match('/#\d+/', $firstRoot, $matches) === 1
-            ? 'finding ID ' . $matches[0]
+            ? 'finding ID '.$matches[0]
             : ($firstRoot !== '' ? $firstRoot : 'finding ID ?');
         $firstOriginKey = trim((string) ($row['first_origin_key'] ?? ''));
         $sourcePath = trim((string) ($row['source_path'] ?? ''));
@@ -295,7 +295,7 @@ final class MergePreviewBuilder
         $attachNodeNumber = 5 + count($stemContinuation);
 
         return [
-            'component' => 'tw-graph.strang.merge-' . $side,
+            'component' => 'tw-graph.strang.merge-'.$side,
             'side' => $side,
             'color' => self::color('merge', 'amber'),
             'attach_to' => 'strang.trunk.path.1.end',
@@ -331,7 +331,7 @@ final class MergePreviewBuilder
                 $attachNodeNumber => [
                     $labelSide => array_values(array_filter([
                         (string) ($row['last_event'] ?? ''),
-                        trim(LabelFormatter::graphTimestampLabel($row['last_timestamp'] ?? null) . ' · ' . (string) ($row['last_state'] ?? ''), ' ·'),
+                        trim(LabelFormatter::graphTimestampLabel($row['last_timestamp'] ?? null).' · '.(string) ($row['last_state'] ?? ''), ' ·'),
                     ])),
                     'connectorLength' => self::defaultConnectorLength('merge_end_label_connector_length'),
                     'long' => true,
@@ -347,7 +347,7 @@ final class MergePreviewBuilder
 
     private static function color(string $key, string $fallback): string
     {
-        return Defaults::dataDrivenString('colors.' . $key, Defaults::graphString('colors.' . $key, $fallback));
+        return Defaults::dataDrivenString('colors.'.$key, Defaults::graphString('colors.'.$key, $fallback));
     }
 
     private static function defaultConnectorLength(string $key): string
@@ -438,7 +438,7 @@ final class MergePreviewBuilder
     {
         $configuredKey = max(1, self::mergeLayoutInt('vertical_stagger_stem', 2) - 1);
         $lastExistingKey = collect(array_keys($continuation))
-            ->map(static fn(mixed $key): int => is_numeric($key) ? (int) $key : 0)
+            ->map(static fn (mixed $key): int => is_numeric($key) ? (int) $key : 0)
             ->max();
 
         return max($configuredKey, is_numeric($lastExistingKey) ? (int) $lastExistingKey : 0);
@@ -461,8 +461,8 @@ final class MergePreviewBuilder
     private static function mergeLayoutArray(string $key, array $fallback): array
     {
         $config = app('config');
-        $dataDrivenKey = 'tw-graph-data-driven-defaults.merge_layout.' . $key;
-        $centralKey = 'tw-graph-defaults.merge_layout.' . $key;
+        $dataDrivenKey = 'tw-graph-data-driven-defaults.merge_layout.'.$key;
+        $centralKey = 'tw-graph-defaults.merge_layout.'.$key;
         $value = $config->has($dataDrivenKey)
             ? $config->get($dataDrivenKey)
             : ($config->has($centralKey) ? $config->get($centralKey) : $fallback);
@@ -472,14 +472,14 @@ final class MergePreviewBuilder
 
     private static function mergeLayoutBool(string $key, bool $fallback): bool
     {
-        return Defaults::dataDrivenBool('merge_layout.' . $key, Defaults::graphBool('merge_layout.' . $key, $fallback));
+        return Defaults::dataDrivenBool('merge_layout.'.$key, Defaults::graphBool('merge_layout.'.$key, $fallback));
     }
 
     private static function mergeLayoutInt(string $key, int $fallback): int
     {
         $value = Defaults::dataDriven(
-            'merge_layout.' . $key,
-            Defaults::graph('merge_layout.' . $key, $fallback),
+            'merge_layout.'.$key,
+            Defaults::graph('merge_layout.'.$key, $fallback),
         );
 
         return is_numeric($value) ? (int) $value : $fallback;
@@ -488,8 +488,8 @@ final class MergePreviewBuilder
     private static function mergeLayoutString(string $key, string $fallback): string
     {
         return Defaults::dataDrivenString(
-            'merge_layout.' . $key,
-            Defaults::graphString('merge_layout.' . $key, $fallback),
+            'merge_layout.'.$key,
+            Defaults::graphString('merge_layout.'.$key, $fallback),
         );
     }
 }

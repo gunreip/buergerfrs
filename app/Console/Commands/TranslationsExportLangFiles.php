@@ -476,7 +476,6 @@ class TranslationsExportLangFiles extends Command
             ];
         }
 
-
         return [
             'status' => 'would_update',
             'created' => 0,

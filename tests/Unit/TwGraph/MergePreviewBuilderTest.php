@@ -22,7 +22,7 @@ it('renders ten merge candidates as real merge and extension rows without aggreg
         expect($preview['extension_count'])->toBe(4)
             ->and($preview['extension_node_labels'])->toHaveCount(4)
             ->and($preview['extension_node_labels'])
-            ->each(fn($labels) => $labels->toHaveKey('start'));
+            ->each(fn ($labels) => $labels->toHaveKey('start'));
     }
 
     expect(collect($previews)->pluck('extension_node_labels')->flatten(1)->toArray())
@@ -57,7 +57,7 @@ it('keeps aggregation based on rendered merge rows instead of unavailable total 
 });
 
 it('returns no merge previews when no origin rows exist', function (): void {
-    expect(MergePreviewBuilder::previews(new Collection(), 6))->toBe([]);
+    expect(MergePreviewBuilder::previews(new Collection, 6))->toBe([]);
 });
 
 it('aggregates fourteen merge candidates as three hidden rows per side without phantom labels', function (): void {
@@ -224,12 +224,12 @@ it('staggers aggregate merge extensions on the last existing continuation stem',
 function mergeRows(int $count): Collection
 {
     return new Collection(array_map(
-        static fn(int $number): array => [
-            'first_root' => 'finding #' . (5400 + $number),
-            'first_origin_key' => 'admin.example.origin.' . $number,
-            'source_path' => 'resources/views/example-' . $number . '.blade.php',
+        static fn (int $number): array => [
+            'first_root' => 'finding #'.(5400 + $number),
+            'first_origin_key' => 'admin.example.origin.'.$number,
+            'source_path' => 'resources/views/example-'.$number.'.blade.php',
             'first_timestamp' => sprintf('2026-08-%02d 09:22:11', (($number - 1) % 28) + 1),
-            'context' => 'Example literal ' . $number,
+            'context' => 'Example literal '.$number,
             'last_event' => 'merged',
             'last_timestamp' => sprintf('2026-09-%02d 10:15:00', (($number - 1) % 28) + 1),
             'last_state' => 'obsolete',

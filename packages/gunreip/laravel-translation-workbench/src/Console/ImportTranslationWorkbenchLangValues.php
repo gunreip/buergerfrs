@@ -51,7 +51,7 @@ class ImportTranslationWorkbenchLangValues extends Command
         }
 
         $values = collect($locales)
-            ->flatMap(fn(string $locale): array => $importer->readLangValues($locale))
+            ->flatMap(fn (string $locale): array => $importer->readLangValues($locale))
             ->values()
             ->all();
         $summary = [
@@ -72,16 +72,16 @@ class ImportTranslationWorkbenchLangValues extends Command
         }
 
         $this->components->info('Translation Workbench lang value import finished.');
-        $this->line('Locales: ' . implode(', ', $locales));
-        $this->line('Lang files: ' . number_format($summary['files']));
-        $this->line('Values found: ' . number_format($summary['values_found']));
+        $this->line('Locales: '.implode(', ', $locales));
+        $this->line('Lang files: '.number_format($summary['files']));
+        $this->line('Values found: '.number_format($summary['values_found']));
 
         if (! $dryRun) {
-            $this->line('Values created: ' . number_format($summary['values_created']));
-            $this->line('Values updated: ' . number_format($summary['values_updated']));
-            $this->line('Values unchanged: ' . number_format($summary['values_unchanged']));
-            $this->line('Values obsoleted: ' . number_format($summary['values_obsoleted']));
-            $this->line('Timeline events created: ' . number_format($summary['timeline_events_created']));
+            $this->line('Values created: '.number_format($summary['values_created']));
+            $this->line('Values updated: '.number_format($summary['values_updated']));
+            $this->line('Values unchanged: '.number_format($summary['values_unchanged']));
+            $this->line('Values obsoleted: '.number_format($summary['values_obsoleted']));
+            $this->line('Timeline events created: '.number_format($summary['timeline_events_created']));
         }
 
         if ($dryRun) {

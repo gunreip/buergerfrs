@@ -6,6 +6,7 @@ namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainG
 
 use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Gunreip\TranslationWorkbench\Support\TwGraph\ElementIdentifier;
+use Illuminate\Support\Collection;
 
 final class BranchLabelCollisionResolver
 {
@@ -134,13 +135,13 @@ final class BranchLabelCollisionResolver
         foreach (['left', 'right'] as $side) {
             $placed = [];
             $sideEntries = collect($branches)
-                ->map(static fn(array $branch, int $index): array => [
+                ->map(static fn (array $branch, int $index): array => [
                     'index' => $index,
                     'branch' => $branch,
                     'anchorY' => self::anchorY($branch),
                 ])
-                ->filter(static fn(array $entry): bool => (string) data_get($entry, 'branch.side') === $side)
-                ->sortByDesc(static fn(array $entry): float => (float) $entry['anchorY'])
+                ->filter(static fn (array $entry): bool => (string) data_get($entry, 'branch.side') === $side)
+                ->sortByDesc(static fn (array $entry): float => (float) $entry['anchorY'])
                 ->values();
 
             foreach ($sideEntries as $entry) {
@@ -202,7 +203,7 @@ final class BranchLabelCollisionResolver
                             'appliedCompensations' => [
                                 ...((array) data_get($branch, 'layout.appliedCompensations', [])),
                                 [
-                                    'target' => ElementIdentifier::normalize(self::branchId($branch) . '.main.path.branch.bridge1'),
+                                    'target' => ElementIdentifier::normalize(self::branchId($branch).'.main.path.branch.bridge1'),
                                     'prop' => 'bridge_length',
                                     'delta' => self::rem($totalDelta),
                                     'baseValue' => $baseValue,
@@ -274,14 +275,14 @@ final class BranchLabelCollisionResolver
                 'branchBoundsDebug' => collect([
                     ...self::bridgeBoxes($branch, $index),
                     [
-                        'id' => self::branchId($branch) . '.label-bounds',
+                        'id' => self::branchId($branch).'.label-bounds',
                         'type' => 'label',
                         'branchIndex' => $index,
                         ...self::labelBounds($branch),
                     ],
                     ...self::branchSubDebugBoxes($branch, $index),
                 ])
-                    ->map(static fn(array $box): array => [
+                    ->map(static fn (array $box): array => [
                         'type' => (string) data_get($box, 'type', 'bounds'),
                         'side' => (string) ($branch['side'] ?? ''),
                         'id' => ElementIdentifier::normalize($box['id']),
@@ -298,21 +299,21 @@ final class BranchLabelCollisionResolver
 
     /**
      * @param  array<int, array<string, mixed>>  $branches
-     * @return \Illuminate\Support\Collection<int, array{index: int, branch: array<string, mixed>, bounds: array<string, float>}>
+     * @return Collection<int, array{index: int, branch: array<string, mixed>, bounds: array<string, float>}>
      */
     private static function indexedBranchBounds(array $branches, string $side, string $boundsType)
     {
         return collect($branches)
             ->values()
-            ->map(static fn(array $branch, int $index): array => [
+            ->map(static fn (array $branch, int $index): array => [
                 'index' => $index,
                 'branch' => $branch,
                 'bounds' => $boundsType === 'bridge'
                     ? self::bridgeBoxes($branch, $index)[0]
                     : self::labelBounds($branch),
             ])
-            ->filter(static fn(array $entry): bool => (string) data_get($entry, 'branch.side') === $side)
-            ->sortBy(static fn(array $entry): array => [
+            ->filter(static fn (array $entry): bool => (string) data_get($entry, 'branch.side') === $side)
+            ->sortBy(static fn (array $entry): array => [
                 (int) data_get($entry, 'branch.component_counter', 0),
                 (float) data_get($entry, 'bounds.yStart', 0.0),
             ])
@@ -469,10 +470,10 @@ final class BranchLabelCollisionResolver
     {
         $collisions = [];
         $bridgeBoxes = collect($branches)
-            ->flatMap(static fn(array $branch, int $index): array => self::bridgeBoxes($branch, $index))
+            ->flatMap(static fn (array $branch, int $index): array => self::bridgeBoxes($branch, $index))
             ->values();
         $endSegmentBoxes = collect($branches)
-            ->flatMap(static fn(array $branch, int $index): array => self::branchEndSegmentBoxes($branch, $index))
+            ->flatMap(static fn (array $branch, int $index): array => self::branchEndSegmentBoxes($branch, $index))
             ->values();
 
         foreach ($endSegmentBoxes as $endSegmentBox) {
@@ -508,10 +509,10 @@ final class BranchLabelCollisionResolver
     {
         $ignoredTrunkSpacingCollisionKeys = array_flip($ignoredTrunkSpacingCollisionKeys);
         $bridgeBoxes = collect($branches)
-            ->flatMap(static fn(array $branch, int $index): array => self::bridgeBoxes($branch, $index))
+            ->flatMap(static fn (array $branch, int $index): array => self::bridgeBoxes($branch, $index))
             ->values();
         $endSegmentBoxes = collect($branches)
-            ->flatMap(static fn(array $branch, int $index): array => self::branchEndSegmentBoxes($branch, $index))
+            ->flatMap(static fn (array $branch, int $index): array => self::branchEndSegmentBoxes($branch, $index))
             ->values();
 
         foreach ($endSegmentBoxes as $endSegmentBox) {
@@ -577,7 +578,7 @@ final class BranchLabelCollisionResolver
     private static function labelBounds(array $branch): array
     {
         return self::unionBoxes(collect(self::branchDebugBoxes($branch, 0))
-            ->filter(static fn(array $box): bool => in_array((string) data_get($box, 'type'), ['step-label', 'stem-labels', 'end-label'], true))
+            ->filter(static fn (array $box): bool => in_array((string) data_get($box, 'type'), ['step-label', 'stem-labels', 'end-label'], true))
             ->values()
             ->all());
     }
@@ -645,7 +646,7 @@ final class BranchLabelCollisionResolver
 
         if ($stepHeight > 0.0) {
             $stepBounds = [
-                'id' => self::branchId($branch) . '.main.path.branch.step.bounds',
+                'id' => self::branchId($branch).'.main.path.branch.step.bounds',
                 'type' => 'step-label',
                 'branchIndex' => $branchIndex,
                 'xStart' => $stemX - 0.75,
@@ -669,7 +670,7 @@ final class BranchLabelCollisionResolver
         }
 
         $stemBounds = [
-            'id' => self::branchId($branch) . '.main.path.branch.stem-labels.bounds',
+            'id' => self::branchId($branch).'.main.path.branch.stem-labels.bounds',
             'type' => 'stem-labels',
             'branchIndex' => $branchIndex,
             'xStart' => $stemX - 0.75,
@@ -692,7 +693,7 @@ final class BranchLabelCollisionResolver
         $hasEndBounds = $endLength > 0.0 || filled(data_get($endLabel, 'text'));
         if ($hasEndBounds) {
             $endBounds = [
-                'id' => self::branchId($branch) . '.end.path.branch-end.segment.bounds',
+                'id' => self::branchId($branch).'.end.path.branch-end.segment.bounds',
                 'type' => 'end-label',
                 'branchIndex' => $branchIndex,
                 'xStart' => $stemX - 0.75,
@@ -738,7 +739,7 @@ final class BranchLabelCollisionResolver
     private static function branchSubDebugBoxes(array $branch, int $branchIndex): array
     {
         return collect(self::branchDebugBoxes($branch, $branchIndex, false))
-            ->filter(static fn(array $box): bool => in_array((string) data_get($box, 'type'), ['step-label', 'stem-labels', 'end-label'], true))
+            ->filter(static fn (array $box): bool => in_array((string) data_get($box, 'type'), ['step-label', 'stem-labels', 'end-label'], true))
             ->map(static function (array $box) use ($branch): array {
                 $type = (string) $box['type'];
                 $idSuffix = match ($type) {
@@ -750,7 +751,7 @@ final class BranchLabelCollisionResolver
 
                 return [
                     ...$box,
-                    'id' => self::branchId($branch) . $idSuffix,
+                    'id' => self::branchId($branch).$idSuffix,
                     'type' => match ($type) {
                         'step-label' => 'branch-start',
                         'stem-labels' => 'branch-body',
@@ -781,7 +782,7 @@ final class BranchLabelCollisionResolver
         $halfHeight = self::debugBoundBridgeHeight() / 2;
 
         return [[
-            'id' => (string) ($branch['collision_bridge_id'] ?? (self::branchId($branch) . '.main.path.branch.bridge1')),
+            'id' => (string) ($branch['collision_bridge_id'] ?? (self::branchId($branch).'.main.path.branch.bridge1')),
             'type' => 'bridge',
             'branchIndex' => $branchIndex,
             'xStart' => min($xStart, $xEnd),
@@ -813,7 +814,7 @@ final class BranchLabelCollisionResolver
         $halfWidth = max(self::debugBoundEndSegmentWidth(), self::debugBoundLabelReach()) / 2;
 
         return [[
-            'id' => (string) ($branch['collision_end_segment_id'] ?? (self::branchId($branch) . '.end.path.branch-end.segment')),
+            'id' => (string) ($branch['collision_end_segment_id'] ?? (self::branchId($branch).'.end.path.branch-end.segment')),
             'branchIndex' => $branchIndex,
             'xStart' => $x - $halfWidth,
             'xEnd' => $x + $halfWidth,
@@ -853,7 +854,7 @@ final class BranchLabelCollisionResolver
 
         $text = data_get($step, 'stepLabel.text');
         $lineCount = collect(is_iterable($text) && ! is_string($text) ? $text : [$text])
-            ->filter(static fn(mixed $line): bool => filled($line))
+            ->filter(static fn (mixed $line): bool => filled($line))
             ->take(3)
             ->count();
         $autoGap = match ($lineCount) {
@@ -879,7 +880,7 @@ final class BranchLabelCollisionResolver
 
         $text = data_get($label, 'text');
         $lineCount = collect(is_iterable($text) && ! is_string($text) ? $text : [$text])
-            ->filter(static fn(mixed $line): bool => filled($line))
+            ->filter(static fn (mixed $line): bool => filled($line))
             ->take((int) data_get($label, 'maxLines', 3))
             ->count();
 
@@ -969,10 +970,10 @@ final class BranchLabelCollisionResolver
         }
 
         return [
-            'xStart' => min(array_map(static fn(array $box): float => (float) $box['xStart'], $boxes)),
-            'xEnd' => max(array_map(static fn(array $box): float => (float) $box['xEnd'], $boxes)),
-            'yStart' => min(array_map(static fn(array $box): float => (float) $box['yStart'], $boxes)),
-            'yEnd' => max(array_map(static fn(array $box): float => (float) $box['yEnd'], $boxes)),
+            'xStart' => min(array_map(static fn (array $box): float => (float) $box['xStart'], $boxes)),
+            'xEnd' => max(array_map(static fn (array $box): float => (float) $box['xEnd'], $boxes)),
+            'yStart' => min(array_map(static fn (array $box): float => (float) $box['yStart'], $boxes)),
+            'yEnd' => max(array_map(static fn (array $box): float => (float) $box['yEnd'], $boxes)),
         ];
     }
 
@@ -987,7 +988,7 @@ final class BranchLabelCollisionResolver
 
         $labels = [];
         $commonOptions = collect($stemEntry)
-            ->reject(static fn(mixed $value, int|string $key): bool => is_int($key)
+            ->reject(static fn (mixed $value, int|string $key): bool => is_int($key)
                 || in_array($key, [
                     'length',
                     'compressed',
@@ -1044,7 +1045,7 @@ final class BranchLabelCollisionResolver
         }
 
         return collect($labels)
-            ->filter(static fn(array $label): bool => filled(data_get($label, 'text')))
+            ->filter(static fn (array $label): bool => filled(data_get($label, 'text')))
             ->values()
             ->all();
     }
@@ -1094,7 +1095,7 @@ final class BranchLabelCollisionResolver
         $labels = data_get($stemEntry, 'labels');
 
         return is_array($labels)
-            && collect($labels)->filter(static fn(mixed $label): bool => filled($label))->isNotEmpty();
+            && collect($labels)->filter(static fn (mixed $label): bool => filled($label))->isNotEmpty();
     }
 
     /**
@@ -1130,7 +1131,7 @@ final class BranchLabelCollisionResolver
 
     private static function branchId(array $branch): string
     {
-        return (string) ($branch['id'] ?? ('strang.branch-' . (string) ($branch['side'] ?? 'left') . '.' . (string) ($branch['component_counter'] ?? '1')));
+        return (string) ($branch['id'] ?? ('strang.branch-'.(string) ($branch['side'] ?? 'left').'.'.(string) ($branch['component_counter'] ?? '1')));
     }
 
     /**
@@ -1139,7 +1140,7 @@ final class BranchLabelCollisionResolver
     private static function stemLabelHeight(array $stemContinuation): float
     {
         return collect($stemContinuation)
-            ->map(static fn(mixed $entry): float => self::toRem(data_get($entry, 'length', is_array($entry) ? data_get($entry, 0, Defaults::dataDrivenString('stem_length', Defaults::dataDrivenString('line_length', '4rem'))) : $entry)))
+            ->map(static fn (mixed $entry): float => self::toRem(data_get($entry, 'length', is_array($entry) ? data_get($entry, 0, Defaults::dataDrivenString('stem_length', Defaults::dataDrivenString('line_length', '4rem'))) : $entry)))
             ->sum() ?: 5.25;
     }
 
@@ -1241,6 +1242,6 @@ final class BranchLabelCollisionResolver
 
     private static function rem(float $value): string
     {
-        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . 'rem';
+        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.').'rem';
     }
 }

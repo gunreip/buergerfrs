@@ -76,7 +76,7 @@ final class GeometryBounds
             return $values[0];
         }
 
-        return $function . '(' . implode(', ', $values) . ')';
+        return $function.'('.implode(', ', $values).')';
     }
 
     private static function cssAdd(string $value, string $delta): string
@@ -89,7 +89,7 @@ final class GeometryBounds
             return $delta;
         }
 
-        return 'calc(' . $value . ' + ' . $delta . ')';
+        return 'calc('.$value.' + '.$delta.')';
     }
 
     private static function cssSubtract(string $value, string $delta): string
@@ -99,6 +99,6 @@ final class GeometryBounds
 
     private static function cssNegate(string $value): string
     {
-        return 'calc(' . $value . ' * -1)';
+        return 'calc('.$value.' * -1)';
     }
 }

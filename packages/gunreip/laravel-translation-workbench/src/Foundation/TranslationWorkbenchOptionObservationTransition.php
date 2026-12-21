@@ -4,6 +4,7 @@ namespace Gunreip\TranslationWorkbench\Foundation;
 
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -56,7 +57,7 @@ class TranslationWorkbenchOptionObservationTransition
                     $require($request['observation_id'] !== null && ! isset($request['resolve_empty_options'])
                         && $discovery['options'] === [] && $discovery['source_type'] === 'unresolved'
                         && ($discovery['source_resolution'] ?? null) === 'unresolved', 'identity-only assignment requires an empty unresolved observation');
-                    $current = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)
+                    $current = app(TranslationWorkbenchDynamicOptionCollector::class)
                         ->collectStatic([$path])->filter(fn ($row) => $row['source_line'] === $discovery['source_line']
                             && $row['options_variable'] === $discovery['options_variable']
                             && $row['key_variable'] === $discovery['key_variable']
@@ -89,7 +90,11 @@ class TranslationWorkbenchOptionObservationTransition
                             && ! isset($observation->meta['options_before_unresolved'])
                             && ! isset($observation->meta['options_before_source_ambiguity']), 'existing observation has resolved or archived values');
                     }
-                    $normalize = static function (array $values): array { ksort($values); return $values; };
+                    $normalize = static function (array $values): array {
+                        ksort($values);
+
+                        return $values;
+                    };
                     $proof = $request['resolve_empty_options'] ?? null;
                     if ($normalize($observation->options ?? []) !== $normalize($discovery['options'])) {
                         $require(is_array($proof), 'stored options differ');
@@ -106,7 +111,7 @@ class TranslationWorkbenchOptionObservationTransition
                         $require($declaration !== '' && $declaration === ($discovery['source_reference'] ?? null)
                             && is_file(base_path($declaration))
                             && hash_file('sha256', base_path($declaration)) === ($proof['declaration_hash'] ?? null), 'reviewed declaration changed');
-                        $current = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector::class)
+                        $current = app(TranslationWorkbenchDynamicOptionCollector::class)
                             ->collectStatic([$path])->filter(fn ($row) => $row['source_line'] === $discovery['source_line']
                                 && $row['options_variable'] === $discovery['options_variable']
                                 && $row['key_variable'] === $discovery['key_variable']
@@ -164,6 +169,7 @@ class TranslationWorkbenchOptionObservationTransition
                 $results[] = ['target_finding_id' => $target->id, 'observation_id' => $observation?->id,
                     'status' => $apply ? 'prepared' : ($observation === null ? 'ready_to_create' : 'ready_to_refresh')];
             }
+
             return $results;
         });
     }

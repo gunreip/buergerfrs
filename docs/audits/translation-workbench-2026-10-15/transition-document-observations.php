@@ -1,19 +1,25 @@
 <?php
+
 // Reviewed identity-only assignment. Default rolls back; --verify is read-only.
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 umask(0077);
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $apply = in_array('--apply', $argv, true);
 $verify = in_array('--verify', $argv, true);
-$require = static function (bool $ok, string $why): void { if (! $ok) { throw new RuntimeException($why); } };
+$require = static function (bool $ok, string $why): void {
+    if (! $ok) {
+        throw new RuntimeException($why);
+    }
+};
 $targets = [4 => [9256, 3039], 9 => [9258, 3039], 10 => [9246, 3267], 12 => [23230, 3267], 13 => [9264, 3039]];
 $tables = ['source_files', 'findings', 'keys', 'key_findings', 'option_discoveries', 'dynamic_sources', 'dynamic_source_values',
     'dynamic_source_candidates', 'dynamic_key_values', 'key_values', 'lang_values', 'reviews', 'timeline_events'];
@@ -25,7 +31,10 @@ foreach ($targets as $id => [$finding, $key]) {
 }
 $ui = static function () use ($targets): array {
     $rows = [];
-    foreach ($targets as $id => [$finding, $key]) { $rows[$id] = app(TranslationWorkbenchDynamicOptions::class)->rows($key, $finding, ['source' => 'en', 'active' => 'de']); }
+    foreach ($targets as $id => [$finding, $key]) {
+        $rows[$id] = app(TranslationWorkbenchDynamicOptions::class)->rows($key, $finding, ['source' => 'en', 'active' => 'de']);
+    }
+
     return $rows;
 };
 $validate = static function (string $backup) use ($tables, $allowed, $targets, $require): array {
@@ -40,12 +49,15 @@ $validate = static function (string $backup) use ($tables, $allowed, $targets, $
                 if (! isset($before[$id])) {
                     $require($table === 'timeline_events' && in_array([$row['finding_id'], $row['key_id']], array_values($targets), true)
                         && in_array($row['event_type'], ['dynamic_option_context_refreshed', 'dynamic_option_observation_prepared', 'dynamic_option_observation_recorded'], true), 'Unexpected new row '.$table.':'.$id);
+
                     continue;
                 }
                 $seen++;
                 $fields = array_keys(array_filter($row, fn ($v, $k) => $v !== $before[$id][$k], ARRAY_FILTER_USE_BOTH));
                 $require(array_diff($fields, $allowed[$table][$id] ?? []) === [], 'Unexpected change '.$table.':'.$id.' '.implode(',', $fields));
-                if ($fields !== []) { $changes[$table][$id] = $fields; }
+                if ($fields !== []) {
+                    $changes[$table][$id] = $fields;
+                }
             }
         });
         $require($seen === count($before), 'Deleted row in '.$table);
@@ -58,6 +70,7 @@ $validate = static function (string $backup) use ($tables, $allowed, $targets, $
         $require($observation->options === [] && $observation->options_count === 0 && $observation->source_type === 'unresolved'
             && $observation->status === 'needs_review', 'Unresolved payload changed: '.$id);
     }
+
     return $changes;
 };
 try {
@@ -70,7 +83,9 @@ try {
         $changes = $validate($report['backup']);
         $require($changes === $report['changes'], 'Changed fields differ from applied report');
         $require($ui() === json_decode(file_get_contents($report['backup'].'/ui.json'), true, flags: JSON_THROW_ON_ERROR), 'UI values changed');
-        foreach ($report['file_hashes'] as $path => $hash) { $require(hash_file('sha256', base_path($path)) === $hash, 'Source changed'); }
+        foreach ($report['file_hashes'] as $path => $hash) {
+            $require(hash_file('sha256', base_path($path)) === $hash, 'Source changed');
+        }
         DB::rollBack();
         $result = ['mode' => 'read_only_verified', 'targets' => $targets, 'ui_unchanged' => true, 'runtime_and_translation_tables_unchanged' => true];
         file_put_contents(__DIR__.'/document-observations-verified.json', json_encode($result, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
@@ -83,8 +98,7 @@ try {
         $observation = TranslationWorkbenchOptionDiscovery::findOrFail($id);
         $path = $observation->source_path;
         $hashes[$path] = hash_file('sha256', base_path($path));
-        $discovery = app(TranslationWorkbenchDynamicOptionCollector::class)->collectStatic([$path])->filter(fn ($row) =>
-            $row['options_variable'] === $observation->options_variable && $row['key_variable'] === $observation->key_variable
+        $discovery = app(TranslationWorkbenchDynamicOptionCollector::class)->collectStatic([$path])->filter(fn ($row) => $row['options_variable'] === $observation->options_variable && $row['key_variable'] === $observation->key_variable
             && $row['label_variable'] === $observation->label_variable)->sole();
         $requests[] = ['observation_id' => $id, 'target_finding_id' => $finding, 'key_id' => $key,
             'file_hash' => $hashes[$path], 'discovery' => $discovery, 'assign_unresolved' => true];
@@ -107,10 +121,21 @@ try {
     $require(DB::table('translation_workbench_timeline_events')->count() === $events, 'Repeat created events');
     $changes = $validate($backup);
     $require($ui() === $beforeUi, 'UI values changed');
-    foreach ($hashes as $path => $hash) { $require(hash_file('sha256', base_path($path)) === $hash, 'Source changed during transition'); }
+    foreach ($hashes as $path => $hash) {
+        $require(hash_file('sha256', base_path($path)) === $hash, 'Source changed during transition');
+    }
     $report = ['mode' => $apply ? 'applied' : 'rollback_rehearsal', 'targets' => $targets, 'backup' => $backup,
         'file_hashes' => $hashes, 'changes' => $changes, 'ui_unchanged' => true, 'repeat_without_new_events' => true];
-    if ($apply) { DB::commit(); } else { DB::rollBack(); }
+    if ($apply) {
+        DB::commit();
+    } else {
+        DB::rollBack();
+    }
     file_put_contents(__DIR__.'/document-observations-'.($apply ? 'applied' : 'rehearsal').'.json', json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode(['mode' => $report['mode'], 'targets' => $targets, 'ui_unchanged' => true]).PHP_EOL;
-} catch (Throwable $e) { if (DB::transactionLevel()) { DB::rollBack(); } fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    if (DB::transactionLevel()) {
+        DB::rollBack();
+    } fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

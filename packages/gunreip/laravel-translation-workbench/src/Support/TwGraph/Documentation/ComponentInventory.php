@@ -6,18 +6,19 @@ namespace Gunreip\TranslationWorkbench\Support\TwGraph\Documentation;
 final class ComponentInventory
 {
     public const LAYERS = ['strang', 'paths', 'parts', 'segments', 'primitives'];
+
     public array $components = [];
 
     public function __construct(?string $directory = null)
     {
         $directory ??= dirname(__DIR__, 4).'/resources/views/components/ui/tw-graph';
         foreach (self::LAYERS as $layer) {
-            if (!is_dir($directory.'/'.$layer)) {
+            if (! is_dir($directory.'/'.$layer)) {
                 continue;
             }
             $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory.'/'.$layer, \FilesystemIterator::SKIP_DOTS));
             foreach ($iterator as $file) {
-                if (!str_ends_with($file->getFilename(), '.blade.php')) {
+                if (! str_ends_with($file->getFilename(), '.blade.php')) {
                     continue;
                 }
                 $name = str_replace('/', '.', substr($file->getPathname(), strlen($directory) + 1, -10));
@@ -61,7 +62,8 @@ final class ComponentInventory
                 }
             }
         }
-        return array_keys(array_filter($this->components, fn ($c) => $c['archive'] === $archive && ($c['layer'] === 'strang' || !isset($used[$c['name']]))));
+
+        return array_keys(array_filter($this->components, fn ($c) => $c['archive'] === $archive && ($c['layer'] === 'strang' || ! isset($used[$c['name']]))));
     }
 
     public function rows(bool $archive = false, string $root = ''): array
@@ -74,6 +76,7 @@ final class ComponentInventory
         foreach ($roots as $name) {
             $this->walk(['name' => $name, 'conditions' => [], 'caller' => null, 'line' => 1], [], $rows);
         }
+
         return $rows;
     }
 
@@ -88,6 +91,7 @@ final class ComponentInventory
                 $cells[explode('.', $step['name'])[0]][] = $step;
             }
             $rows[] = ['cells' => $cells, 'chain' => implode(' → ', array_column($path, 'name')), 'note' => $cycle ? 'Recursive call' : ($component === null ? 'Unresolved component' : '')];
+
             return;
         }
         foreach ($component['calls'] as $call) {

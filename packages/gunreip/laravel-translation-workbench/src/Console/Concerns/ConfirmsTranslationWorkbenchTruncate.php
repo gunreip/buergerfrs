@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Console\Concerns;
 
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineContext;
 use Throwable;
 
 trait ConfirmsTranslationWorkbenchTruncate
@@ -62,7 +63,7 @@ trait ConfirmsTranslationWorkbenchTruncate
         try {
             activity('translation-workbench')
                 ->event($event)
-                ->withProperties(app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineContext::class)->enrich(array_replace_recursive([
+                ->withProperties(app(TranslationWorkbenchPipelineContext::class)->enrich(array_replace_recursive([
                     'command' => $this->getName(),
                     'actor' => [
                         'type' => app()->runningInConsole() ? 'terminal' : 'web',

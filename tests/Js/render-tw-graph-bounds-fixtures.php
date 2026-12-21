@@ -29,4 +29,4 @@ foreach (['overview', 'canvas', 'primitives', 'segments', 'parts', 'paths', 'str
         }
     }
 }
-file_put_contents($dir.'/index.json', json_encode($out,JSON_PRETTY_PRINT));
+file_put_contents($dir.'/index.json', json_encode($out, JSON_PRETTY_PRINT));

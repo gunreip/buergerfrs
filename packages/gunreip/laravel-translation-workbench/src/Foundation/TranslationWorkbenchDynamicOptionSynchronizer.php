@@ -25,8 +25,7 @@ class TranslationWorkbenchDynamicOptionSynchronizer
             $plan = $this->assignment->plan($discoveries);
             $summary = ['discoveries' => $discoveries->count(), 'observations_created' => 0,
                 'observations_updated' => 0, 'observations_unchanged' => 0,
-                'needs_review' => $discoveries->values()->filter(fn (array $discovery, int $index) =>
-                    $plan['assignments'][$index]['status'] !== 'matched' || $discovery['options'] === []
+                'needs_review' => $discoveries->values()->filter(fn (array $discovery, int $index) => $plan['assignments'][$index]['status'] !== 'matched' || $discovery['options'] === []
                 )->count()];
             $observations = [];
             $usedIds = [];

@@ -1,4 +1,5 @@
 <?php
+
 $groups = loadGroups();
 for ($groupIndex = 0; $groupIndex < count($groups); $groupIndex++) {
     $items = $groups[$groupIndex];

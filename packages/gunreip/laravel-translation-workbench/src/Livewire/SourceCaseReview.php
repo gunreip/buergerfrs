@@ -2,20 +2,21 @@
 
 namespace Gunreip\TranslationWorkbench\Livewire;
 
+use App\View\Components\Ui\Text\Highlight;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
+use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
 
 class SourceCaseReview extends Component
 {
-    use WithPagination;
     use Concerns\HasTextSearchOptions;
     use Concerns\NotifiesWorkbenchFormErrors;
+    use WithPagination;
 
     protected function textSearchPages(): array
     {
@@ -38,7 +39,6 @@ class SourceCaseReview extends Component
     {
         return $this->savedUsageReasons;
     }
-
 
     #[Locked]
     public string $testToken = '';
@@ -77,7 +77,6 @@ class SourceCaseReview extends Component
         $this->sortColumn = $column;
         $this->resetPage('sourceCasesPage');
     }
-
 
     public bool $usageWorkflowOpen = false;
 
@@ -238,7 +237,7 @@ class SourceCaseReview extends Component
         }
         $all = collect($snapshot['cases'] ?? []);
         $rows = $all->filter(fn ($case, $id) => ($this->filter !== 'open' || ! isset($decisions[$id]))
-            && (trim($this->search) === '' || preg_match(\App\View\Components\Ui\Text\Highlight::pattern(trim($this->search), $this->textSearchOptions['search']['case'] ?? false, $this->textSearchOptions['search']['word'] ?? false), $case['source_path'].' '.$case['raw_expression']) === 1));
+            && (trim($this->search) === '' || preg_match(Highlight::pattern(trim($this->search), $this->textSearchOptions['search']['case'] ?? false, $this->textSearchOptions['search']['word'] ?? false), $case['source_path'].' '.$case['raw_expression']) === 1));
         // Sort the full filtered collection before pagination; retain capture IDs as keys.
         $sortKeys = [];
         foreach ($rows as $id => $case) {

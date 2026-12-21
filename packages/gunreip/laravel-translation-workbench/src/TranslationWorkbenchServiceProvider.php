@@ -19,14 +19,18 @@ use Gunreip\TranslationWorkbench\Console\ImportTranslationWorkbenchLangValues;
 use Gunreip\TranslationWorkbench\Console\InventoryTranslationWorkbenchKeys;
 use Gunreip\TranslationWorkbench\Console\PlanTranslationWorkbenchCodeUpdates;
 use Gunreip\TranslationWorkbench\Console\ProfileTranslationWorkbenchFindings;
+use Gunreip\TranslationWorkbench\Console\PruneScanCache;
 use Gunreip\TranslationWorkbench\Console\ReconcileTranslationWorkbenchSources;
 use Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources;
-use Gunreip\TranslationWorkbench\Console\RunTranslationWorkbench;
 // use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawData;
+use Gunreip\TranslationWorkbench\Console\RunTranslationWorkbench;
 use Gunreip\TranslationWorkbench\Console\ScanWorkingGeneration;
 use Gunreip\TranslationWorkbench\Console\SyncTranslationWorkbenchFoundation;
+use Gunreip\TranslationWorkbench\Console\UpgradeScanSchema;
 use Gunreip\TranslationWorkbench\Foundation\RuntimeDynamicTranslationCollector;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineContext;
+use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
+use Gunreip\TranslationWorkbench\Generation\CompleteRescanWriter;
 use Gunreip\TranslationWorkbench\Generation\GenerationDatabase;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
@@ -35,21 +39,22 @@ use Gunreip\TranslationWorkbench\Livewire\CurrentSourceReview;
 use Gunreip\TranslationWorkbench\Livewire\LanguageFileArchive;
 use Gunreip\TranslationWorkbench\Livewire\PackageTranslations;
 use Gunreip\TranslationWorkbench\Livewire\ScanProgress;
-use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
 use Gunreip\TranslationWorkbench\Livewire\SourceCaseReview;
 use Gunreip\TranslationWorkbench\Livewire\SourceReplacementTable;
 use Gunreip\TranslationWorkbench\Livewire\TabCounters;
+use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawDataChainPreview;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawDataNew;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchSettings;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchWorkflow;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
-use Gunreip\TranslationWorkbench\Livewire\TwGraphWorkingFindingHistory;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDatasetDetails;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphOverview;
+use Gunreip\TranslationWorkbench\Livewire\TwGraphWorkingFindingHistory;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession;
+use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
 use Gunreip\TranslationWorkbench\View\Components\HeadingCounterGroup;
 use Gunreip\TranslationWorkbench\View\Components\TwGraph;
 use Illuminate\Support\Facades\Blade;
@@ -60,7 +65,7 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->scoped(\Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment::class);
+        $this->app->scoped(WorkbenchTestEnvironment::class);
         $this->app->scoped(GenerationEditor::class, function ($app) {
             $database = $app->make(GenerationDatabase::class);
             $connection = $database->connection();
@@ -82,17 +87,17 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
 
             return new SourceReplacementWriter($connection, base_path(), lang_path(), $app->make(TranslationWorkbenchScanner::class));
         });
-        $this->app->scoped(\Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow::class, function ($app) {
+        $this->app->scoped(AutomaticWorkflow::class, function ($app) {
             $database = $app->make(GenerationDatabase::class);
             $connection = $database->connection();
             $database->verify($connection);
 
-            return new \Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow(
+            return new AutomaticWorkflow(
                 $connection,
                 $app->make(GenerationEditor::class),
                 $app->make(GenerationPublisher::class),
                 $app->make(SourceReplacementWriter::class),
-                new \Gunreip\TranslationWorkbench\Generation\CompleteRescanWriter($connection, $app->make(TranslationWorkbenchScanner::class)),
+                new CompleteRescanWriter($connection, $app->make(TranslationWorkbenchScanner::class)),
             );
         });
         $this->mergeConfigFrom(
@@ -147,8 +152,8 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
 
         $this->commands([
             ScanWorkingGeneration::class,
-            \Gunreip\TranslationWorkbench\Console\UpgradeScanSchema::class,
-            \Gunreip\TranslationWorkbench\Console\PruneScanCache::class,
+            UpgradeScanSchema::class,
+            PruneScanCache::class,
             ApplySuspiciousKeyRestores::class,
             ApplyTranslationWorkbenchCodeUpdates::class,
             ClassifyDynamicValues::class,

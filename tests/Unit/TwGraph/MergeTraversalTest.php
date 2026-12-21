@@ -40,12 +40,12 @@ it('forwards public merge direction on either side and renders the extension arr
 })->with(['left', 'right']);
 
 it('preserves labelled junctions and terminal decorations while reversing compressed stems', function () {
-    $terminal = ['component'=>'start','segment'=>['id'=>'start','direction'=>'bottom-top','anchorStart'=>['x'=>0,'y'=>0],'anchorEnd'=>['x'=>0,'y'=>1],'startLabel'=>['text'=>['Example']]]];
-    $stem = ['component'=>'stem-compressed','segment'=>['id'=>'stem','direction'=>'bottom-top','anchorStart'=>['x'=>0,'y'=>1],'anchorEnd'=>['x'=>0,'y'=>5],'nodeEnd'=>['right'=>'Note'],'nodeEndDot'=>true,'jointArrowEnd'=>false,'beforeLength'=>'1rem','afterLength'=>'2rem']];
-    $arc = ['component'=>'arc','segment'=>['id'=>'arc','startAnchor'=>'w','endAnchor'=>'n','anchorStart'=>['x'=>0,'y'=>5],'anchorEnd'=>['x'=>2,'y'=>7],'nodeStart'=>false,'nodeEnd'=>true]];
-    $r = MergeTraversal::orient([$terminal,$stem,$arc],'top-bottom');
+    $terminal = ['component' => 'start', 'segment' => ['id' => 'start', 'direction' => 'bottom-top', 'anchorStart' => ['x' => 0, 'y' => 0], 'anchorEnd' => ['x' => 0, 'y' => 1], 'startLabel' => ['text' => ['Example']]]];
+    $stem = ['component' => 'stem-compressed', 'segment' => ['id' => 'stem', 'direction' => 'bottom-top', 'anchorStart' => ['x' => 0, 'y' => 1], 'anchorEnd' => ['x' => 0, 'y' => 5], 'nodeEnd' => ['right' => 'Note'], 'nodeEndDot' => true, 'jointArrowEnd' => false, 'beforeLength' => '1rem', 'afterLength' => '2rem']];
+    $arc = ['component' => 'arc', 'segment' => ['id' => 'arc', 'startAnchor' => 'w', 'endAnchor' => 'n', 'anchorStart' => ['x' => 0, 'y' => 5], 'anchorEnd' => ['x' => 2, 'y' => 7], 'nodeStart' => false, 'nodeEnd' => true]];
+    $r = MergeTraversal::orient([$terminal, $stem, $arc], 'top-bottom');
     expect($r[2])->toBe($terminal);
-    expect($r[1]['segment']['nodeStart'])->toBe(['right'=>'Note']);
+    expect($r[1]['segment']['nodeStart'])->toBe(['right' => 'Note']);
     expect($r[1]['segment']['nodeStartDot'])->toBeTrue();
     expect($r[1]['segment']['beforeLength'])->toBe('2rem');
     expect($r[1]['segment']['afterLength'])->toBe('1rem');

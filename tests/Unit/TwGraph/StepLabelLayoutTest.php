@@ -2,6 +2,7 @@
 
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource;
 use Gunreip\TranslationWorkbench\Support\TwGraph\StepLabelLayout;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
@@ -55,7 +56,7 @@ it('reports excess lines even with a manual gap and keeps the text when DEV is o
 it('documents five lines and excess-line mismatches with source-backed individual examples', function () {
     $view = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.segments.segments-step';
     $html = view($view)->render();
-    $source = \Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource::fromView($view);
+    $source = ExampleSource::fromView($view);
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xp = new DOMXPath($dom);

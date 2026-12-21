@@ -2,9 +2,9 @@
 
 namespace Gunreip\TranslationWorkbench\Console\Concerns;
 
+use Gunreip\TranslationWorkbench\Scanner\TranslationKeyPartsFactory;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession;
-use Gunreip\TranslationWorkbench\Scanner\TranslationKeyPartsFactory;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Throwable;
@@ -34,7 +34,7 @@ trait WritesTranslationWorkbenchReports
             ->slug('-')
             ->append('.json')
             ->toString();
-        $path = $directory . DIRECTORY_SEPARATOR . $filename;
+        $path = $directory.DIRECTORY_SEPARATOR.$filename;
 
         File::ensureDirectoryExists($directory);
         @chmod($directory, 0777);
@@ -52,10 +52,10 @@ trait WritesTranslationWorkbenchReports
             'raw_data' => $rawData,
             'scan_run' => app(TranslationWorkbenchScanSession::class)->manifest()['scan_run'] ?? null,
             'scan_runs' => app(TranslationWorkbenchScanSession::class)->references(),
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL);
         @chmod($path, 0666);
 
-        $this->line('JSON report: ' . $path);
+        $this->line('JSON report: '.$path);
 
         return $path;
     }
@@ -138,7 +138,7 @@ trait WritesTranslationWorkbenchReports
         }
 
         return collect(explode(',', $paths))
-            ->map(static fn(string $path): string => trim($path))
+            ->map(static fn (string $path): string => trim($path))
             ->filter()
             ->values()
             ->all();
@@ -149,7 +149,7 @@ trait WritesTranslationWorkbenchReports
         $path = str_replace('\\', '/', $path);
         $basePath = str_replace('\\', '/', base_path());
 
-        return str_starts_with($path, $basePath . '/')
+        return str_starts_with($path, $basePath.'/')
             ? substr($path, strlen($basePath) + 1)
             : $path;
     }
@@ -161,7 +161,7 @@ trait WritesTranslationWorkbenchReports
     private function translationWorkbenchReportScannedPaths(?array $paths): array
     {
         return collect($paths ?? (array) config('translation-workbench.paths', []))
-            ->map(static fn(string $path): string => trim(str_replace('\\', '/', $path)))
+            ->map(static fn (string $path): string => trim(str_replace('\\', '/', $path)))
             ->filter()
             ->values()
             ->all();
@@ -173,7 +173,7 @@ trait WritesTranslationWorkbenchReports
     private function translationWorkbenchReportFilePatterns(): array
     {
         return collect((array) config('translation-workbench.file_patterns', []))
-            ->filter(static fn(mixed $pattern): bool => is_string($pattern) && trim($pattern) !== '')
+            ->filter(static fn (mixed $pattern): bool => is_string($pattern) && trim($pattern) !== '')
             ->values()
             ->all();
     }

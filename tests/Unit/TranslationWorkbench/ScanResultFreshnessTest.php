@@ -1,6 +1,8 @@
 <?php
+
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Tests\TestCase;
+
 uses(TestCase::class);
 it('detects added changed and deleted files while ignoring inventory order', function () {
     $old = ['hashes' => ['a.php' => 'aaa', 'b.php' => 'bbb'], 'directories' => ['app'], 'missing' => []];

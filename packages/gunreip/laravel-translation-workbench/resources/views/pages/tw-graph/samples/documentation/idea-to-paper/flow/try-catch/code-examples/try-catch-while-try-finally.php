@@ -1,4 +1,5 @@
 <?php
+
 $queue = loadQueue();
 prepareQueue($queue);
 while (hasNext($queue)) {

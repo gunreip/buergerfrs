@@ -1,10 +1,12 @@
 <?php
 
 use App\Console\Commands\ProjectTranslations;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Process\Process;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 function translationProgressCommand(?int $failAt = null): ProjectTranslations
 {
@@ -68,10 +70,10 @@ it('shows diagnostics and stops after a failed translation step', function (): v
 });
 
 it('includes patch checks and follow-up audits only when a patch exists', function (bool $hasPatch, int $total): void {
-    \Illuminate\Support\Facades\File::shouldReceive('exists')
+    File::shouldReceive('exists')
         ->with(base_path('storage/audits/translations/diffs/latest.patch'))->once()->andReturn($hasPatch);
     if ($hasPatch) {
-        \Illuminate\Support\Facades\File::shouldReceive('get')
+        File::shouldReceive('get')
             ->with(base_path('storage/audits/translations/diffs/latest.patch'))->once()->andReturn('test patch');
     }
     $command = translationProgressCommand();

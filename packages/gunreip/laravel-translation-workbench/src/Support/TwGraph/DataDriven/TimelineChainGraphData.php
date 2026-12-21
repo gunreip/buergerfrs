@@ -7,8 +7,8 @@ namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven;
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\FindingInspector;
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\GraphFacts;
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\MergeOutcomes;
-use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder;
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RekeyPreviewBuilder;
+use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder;
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\ValueNormalizer;
 use Illuminate\Support\Collection;
 
@@ -66,7 +66,7 @@ final class TimelineChainGraphData
         $roots = collect($rootRows)->values();
         $origins = collect($originRows)->values();
         $translationKey = (string) ($mainRow['translation_key'] ?? '');
-        $graphId = 'timeline-chain-' . (int) ($mainRow['id'] ?? 0);
+        $graphId = 'timeline-chain-'.(int) ($mainRow['id'] ?? 0);
         $mergeOutcomes = MergeOutcomes::from($mainRow, $origins);
 
         return [
@@ -86,7 +86,7 @@ final class TimelineChainGraphData
                 'timeline_event_ids' => ValueNormalizer::integerList($mainRow['timeline_event_ids'] ?? []),
                 'lang_value_ids' => ValueNormalizer::integerList($mainRow['lang_value_ids'] ?? []),
                 'related_translation_keys' => collect($mainRow['related_translation_keys'] ?? [])
-                    ->map(static fn(mixed $key): string => trim((string) $key))
+                    ->map(static fn (mixed $key): string => trim((string) $key))
                     ->filter()
                     ->values()
                     ->all(),
@@ -124,5 +124,4 @@ final class TimelineChainGraphData
     {
         return FindingInspector::inspect($findingId, $mainRow, $originRows);
     }
-
 }

@@ -39,7 +39,7 @@ final class ElementIdentifier
         $id = self::normalize($id);
         $prefix = self::normalize($prefix);
 
-        return $id === $prefix || str_starts_with($id, $prefix . '.');
+        return $id === $prefix || str_starts_with($id, $prefix.'.');
     }
 
     private static function stripGraphPrefix(string $id): string
@@ -68,13 +68,13 @@ final class ElementIdentifier
     {
         return preg_replace_callback(
             '/^strang\.([a-z]+(?:-[a-z]+)*)\.(left|right)\.(\d+)(\.|$)/',
-            static fn(array $matches): string => 'strang.'
-                . $matches[2]
-                . '.'
-                . $matches[3]
-                . '.'
-                . str_replace('-', '.', $matches[1])
-                . $matches[4],
+            static fn (array $matches): string => 'strang.'
+                .$matches[2]
+                .'.'
+                .$matches[3]
+                .'.'
+                .str_replace('-', '.', $matches[1])
+                .$matches[4],
             $id,
         ) ?? $id;
     }

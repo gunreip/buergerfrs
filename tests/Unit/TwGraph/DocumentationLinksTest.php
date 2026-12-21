@@ -66,7 +66,6 @@ it('does not invent previews or return links for unrelated components', function
         ->assertSee('No preview for this component in these documentation tabs yet.');
 });
 
-
 it('opens the saved mixed switch examples and returns to them from deep reference', function () {
     Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.switch-case.flow-switch-case-two-nested-3')
@@ -78,7 +77,6 @@ it('opens the saved mixed switch examples and returns to them from deep referenc
         ->call('returnToExample')
         ->assertSet('tabs.flow_switch_case', 'flow-switch-case-two-nested-3');
 });
-
 
 it('opens the saved action sequence and restores it from its reference', function () {
     Livewire::test(TwGraphDocumentation::class)

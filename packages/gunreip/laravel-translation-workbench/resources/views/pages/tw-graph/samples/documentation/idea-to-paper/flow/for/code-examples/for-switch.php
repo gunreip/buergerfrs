@@ -1,13 +1,14 @@
 <?php
+
 $items = loadItems();
 $count = count($items);
 for ($index = 0; $index < $count; $index++) {
     $item = $items[$index];
     switch ($item->status) {
-        case "draft":
+        case 'draft':
             editDraft($item);
             break;
-        case "published":
+        case 'published':
             displayItem($item);
             break;
         default:

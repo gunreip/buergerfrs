@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\FusionGeometry;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -31,7 +32,7 @@ it('merges multiple parallel inputs with one output dot and no negative compensa
     }
     expect($xpath->query('//*[@data-tw-graph-path="fusion.output.node.end" and contains(@class, "tw-graph-protocol-primitive-node")]')->length)->toBe(1);
     foreach ($inputs as $input) {
-        expect($xpath->query('//*[@data-tw-graph-path="fusion.inputs.' . $input['key'] . '.bridge"]')->length)->toBe(0);
+        expect($xpath->query('//*[@data-tw-graph-path="fusion.inputs.'.$input['key'].'.bridge"]')->length)->toBe(0);
     }
     expect($xpath->query('//*[contains(@data-tw-graph-path, ".arc-in.start.joint-arrow")]')->length)->toBeGreaterThan(0);
     if (in_array((min($levels) + max($levels)) / 2, $levels)) {
@@ -47,7 +48,7 @@ it('merges multiple parallel inputs with one output dot and no negative compensa
 ]);
 
 it('replaces short compensators with larger direct arcs', function (float $offset, float $minimum, float $expectedRadius, float $expectedStem): void {
-    $radius = \Gunreip\TranslationWorkbench\Support\TwGraph\FusionGeometry::radius($offset, 1.375, $minimum);
+    $radius = FusionGeometry::radius($offset, 1.375, $minimum);
     expect($radius)->toBe($expectedRadius);
     expect(abs($offset) - 2 * $radius)->toBe($expectedStem);
 })->with([
@@ -88,7 +89,7 @@ it('uses the adjusted radius for the shared output and rendered stems', function
 
 it('joins outer lanes to inner arc ends with a shared radius and only two exit arcs', function (string $direction, int $spacing): void {
     $inputs = array_map(fn ($i) => ['key' => 'lane'.$i, 'anchor' => ['x' => '0rem', 'y' => ($i * $spacing).'rem']], range(0, 3));
-    $plan = \Gunreip\TranslationWorkbench\Support\TwGraph\FusionGeometry::group($inputs, $direction, 1.375, 1.0);
+    $plan = FusionGeometry::group($inputs, $direction, 1.375, 1.0);
     $lanes = array_column($plan['lanes'], null, 'key');
     foreach (['lane0' => 'lane1', 'lane3' => 'lane2'] as $outer => $inner) {
         expect($lanes[$outer]['next'])->toBe($inner);

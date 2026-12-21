@@ -29,12 +29,14 @@ final class FindingEventLabel
         } else {
             $lines = [...$lines, ...$changes];
         }
+
         return $lines;
     }
 
     private static function values(mixed $value): array
     {
         $decoded = is_array($value) ? $value : json_decode($value ?? '{}', true);
+
         return is_array($decoded) ? $decoded : [];
     }
 

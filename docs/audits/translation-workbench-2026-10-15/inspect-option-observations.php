@@ -1,11 +1,14 @@
 <?php
 
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
 // Diagnostic only: does not scan sources or invoke option providers.
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-$pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
+$app->make(Kernel::class)->bootstrap();
+$pdo = DB::connection()->getPdo();
 if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
     throw new RuntimeException('This audit requires PostgreSQL READ ONLY transactions.');
 }

@@ -1,9 +1,10 @@
 <?php
+
 function notifyIfEnabled(bool $enabled, array &$events): void
 {
-    if (!$enabled) {
+    if (! $enabled) {
         return;
     }
     $events[] = 'notified';
-    return; // Optional at the end of a void function.
+     // Optional at the end of a void function.
 }

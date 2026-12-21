@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -32,7 +34,7 @@ it('passes explicit jumps through stems and outgoing label bridges without chang
     expect($byId['stem'])->toHaveCount(2);
     expect($byId['action.bridge1.bridge-out'][0]['over'])->toBe('stem');
     expect($html)->toContain('data-tw-graph-dev="true"');
-    $anchor = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('line-jump-props', 'stem.anchorNode-end');
+    $anchor = AnchorRegistry::get('line-jump-props', 'stem.anchorNode-end');
     expect($anchor)->not->toBeNull();
 });
 
@@ -49,10 +51,9 @@ it('configures the experimental nested crossing on the actual outgoing bridge', 
     expect($config[0]['side'])->toBe('top');
 });
 
-
 it('draws every line-jump side through the shared primitive', function (string $side, string $path): void {
     $html = Blade::render('<x-translation-workbench::ui.tw-graph.primitives.line-jump :side="$side" radius="2rem" line-width="0.5rem" />', compact('side'));
-    expect($html)->toContain('d="' . $path . '"')->toContain('stroke-linecap="round"')
+    expect($html)->toContain('d="'.$path.'"')->toContain('stroke-linecap="round"')
         ->toContain('vector-effect="non-scaling-stroke"')->toContain('--tw-graph-protocol-jump-width: 0.5rem');
 })->with([
     ['top', 'M -1 0 A 1 1 0 0 1 1 0'],
@@ -67,14 +68,14 @@ it('documents four independently authored line-jump primitives', function (): vo
     expect($source)->not->toContain('@foreach')->not->toContain('@include');
     $html = view($view)->render();
     foreach (['top', 'bottom', 'left', 'right'] as $side) {
-        expect($html)->toContain('data-line-jump-example="' . $side . '"');
+        expect($html)->toContain('data-line-jump-example="'.$side.'"');
     }
     $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     $code = $xpath->query('//pre/code')->item(0);
     expect($code)->not->toBeNull();
-    $expected = \Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource::fromView($view)
+    $expected = ExampleSource::fromView($view)
         ->example('primitive-line-jump-top');
     expect(trim($code->textContent))->toBe(trim($expected));
     expect($html)->toContain('x-model="previewDev"');

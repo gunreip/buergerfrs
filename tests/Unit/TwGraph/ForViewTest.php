@@ -92,7 +92,9 @@ it('renders independent saved FOR examples with mirrored bodies and returns', fu
             $numbers[] = (int) trim($counter->textContent);
         }
         sort($numbers);
-        expect($numbers)->toBe(range(1, match ($variant) { 'multiple-actions' => 13, 'if' => 16, 'switch' => 19, default => 12 }));
+        expect($numbers)->toBe(range(1, match ($variant) {
+            'multiple-actions' => 13, 'if' => 16, 'switch' => 19, default => 12
+        }));
     }
     expect($offsets['left'])->toBeLessThan(0);
     expect($offsets['right'])->toBe(-$offsets['left']);

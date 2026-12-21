@@ -3,11 +3,12 @@
 // Source-only replay: public array parser plus the two audited config readers.
 // No provider method, runtime collector, synchronization or database query is invoked.
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector;
+use Illuminate\Contracts\Console\Kernel;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $plan = json_decode(file_get_contents(__DIR__.'/option-transition-plan.json'), true, flags: JSON_THROW_ON_ERROR);
 $collector = app(TranslationWorkbenchDynamicOptionCollector::class);
 $sources = (new ReflectionMethod($collector, 'hardcodedPublicArrayOptions'))->invoke($collector);

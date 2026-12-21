@@ -4,12 +4,13 @@
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchOptionDiscovery;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $pdo = DB::connection()->getPdo();
 if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
     throw new RuntimeException('PostgreSQL READ ONLY transaction required.');
@@ -28,6 +29,7 @@ try {
         // Historic line numbers and suggested keys cannot establish identity after edits.
         $calls = $manifest['items']->filter(function ($item) use ($observation) {
             $context = $item->meta['dynamic_option_context'] ?? [];
+
             return $item->sourcePath === $observation->source_path
                 && ($item->meta['source_context'] ?? null) !== 'commented_out'
                 && ($item->meta['translation_relevant'] ?? true) !== false
@@ -42,6 +44,7 @@ try {
             $owner = $item->meta['option_owner_key'];
             $matching = $stored->count() === 1 && $stored->sole()->keys->count() === 1
                 && $stored->sole()->keys->sole()->translation_key === $owner;
+
             return ['line' => $item->sourceLine, 'owner_key' => $owner,
                 'context' => $item->meta['dynamic_option_context'],
                 'finding_ids' => $stored->pluck('id')->all(),
@@ -80,20 +83,22 @@ try {
                     ! $sameContext => 'different_option_context',
                     default => 'same_option_context_changed_expression',
                 };
+
                 return [
-                'id' => $source->id, 'status' => $source->status, 'finding_id' => $source->finding_id, 'key_id' => $source->key_id,
-                'source_reference' => $source->source_reference, 'source_type' => $source->source_type,
-                'identity_review' => $reason,
-                'previous_finding' => $previous === null ? null : [
-                    'status' => $previous->status, 'source_path' => $previous->sourceFile?->path,
-                    'source_line' => $previous->source_line, 'raw_expression' => $previous->raw_expression,
-                    'found_translation_key' => $previous->found_translation_key, 'meta' => $previous->meta,
-                ],
-                'matches_current_call' => $candidates->count() === 1
-                    && $candidates->sole()['exact_active_finding_and_key']
-                    && in_array($source->finding_id, $candidates->sole()['finding_ids'], true)
-                    && in_array($source->key_id, $candidates->sole()['key_ids'], true),
-            ]; })->values()->all()];
+                    'id' => $source->id, 'status' => $source->status, 'finding_id' => $source->finding_id, 'key_id' => $source->key_id,
+                    'source_reference' => $source->source_reference, 'source_type' => $source->source_type,
+                    'identity_review' => $reason,
+                    'previous_finding' => $previous === null ? null : [
+                        'status' => $previous->status, 'source_path' => $previous->sourceFile?->path,
+                        'source_line' => $previous->source_line, 'raw_expression' => $previous->raw_expression,
+                        'found_translation_key' => $previous->found_translation_key, 'meta' => $previous->meta,
+                    ],
+                    'matches_current_call' => $candidates->count() === 1
+                        && $candidates->sole()['exact_active_finding_and_key']
+                        && in_array($source->finding_id, $candidates->sole()['finding_ids'], true)
+                        && in_array($source->key_id, $candidates->sole()['key_ids'], true),
+                ];
+            })->values()->all()];
     }
     $report = ['captured_at' => date(DATE_ATOM), 'mode' => 'read_only_evidence_no_assignment',
         'transaction' => 'REPEATABLE READ READ ONLY', 'file_hashes' => $manifest['file_hashes'],

@@ -82,12 +82,14 @@ trait SelectsTimelineChainDataset
                     ? __('No timeline-chain dataset contains this :type ID #:id. The graph dataset may need rebuilding.', ['type' => $type, 'id' => $id])
                     : __('Multiple datasets match: :ids. Select Dataset ID and load the desired dataset explicitly.', ['ids' => implode(', ', $ids)]);
                 $this->notifyWorkbenchFormErrors(['datasetLookup' => [$message]], validation: false);
+
                 return false;
             }
             $this->updatedSelectedHistoryId($ids[0]);
             if ($type === 'finding' && method_exists($this, 'selectedFindingForGraph')) {
                 $this->selectedFindingForGraph($id);
             }
+
             return true;
         }
         if (! Schema::hasTable('translation_workbench_timeline_chains')

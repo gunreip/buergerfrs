@@ -8,7 +8,7 @@ final class Defaults
 {
     public static function graph(string $key, mixed $fallback = null): mixed
     {
-        $central = config('tw-graph-defaults.' . $key);
+        $central = config('tw-graph-defaults.'.$key);
 
         if (filled($central)) {
             return $central;
@@ -36,7 +36,7 @@ final class Defaults
     public static function graphBool(string $key, bool $fallback): bool
     {
         $config = app('config');
-        $configKey = 'tw-graph-defaults.' . $key;
+        $configKey = 'tw-graph-defaults.'.$key;
         $value = $config->has($configKey) ? $config->get($configKey) : $fallback;
 
         return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $fallback;
@@ -64,7 +64,7 @@ final class Defaults
 
     public static function dataDriven(string $key, mixed $fallback = null): mixed
     {
-        $dataDriven = config('tw-graph-data-driven-defaults.' . $key);
+        $dataDriven = config('tw-graph-data-driven-defaults.'.$key);
 
         if (filled($dataDriven)) {
             return $dataDriven;
@@ -92,7 +92,7 @@ final class Defaults
     public static function dataDrivenBool(string $key, bool $fallback): bool
     {
         $config = app('config');
-        $dataDrivenKey = 'tw-graph-data-driven-defaults.' . $key;
+        $dataDrivenKey = 'tw-graph-data-driven-defaults.'.$key;
 
         if ($config->has($dataDrivenKey) && filled($config->get($dataDrivenKey))) {
             return filter_var($config->get($dataDrivenKey), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $fallback;
@@ -100,7 +100,6 @@ final class Defaults
 
         return self::graphBool($key, $fallback);
     }
-
 
     public static function string(mixed $local, mixed $inherited, string $fallback): string
     {

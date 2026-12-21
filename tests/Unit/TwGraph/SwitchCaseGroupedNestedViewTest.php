@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -40,7 +42,7 @@ it('keeps the saved grouped nested switch examples handmade and connected on bot
 })->with([[1, -1, '-inner-right'], [2, 1, '-inner-left']]);
 
 it('opens the saved grouped nested switch through lazy navigation and its deep reference', function (int $variant, string $mixedSuffix) {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.switch-case.flow-switch-case-nested-'.$variant)
         ->assertSet('tabs.flow_switch_case', 'flow-switch-case-nested-'.$variant)
         ->assertSee('id="idea-to-paper-flow-switch-case-nested-'.$variant.$mixedSuffix.'"', false)

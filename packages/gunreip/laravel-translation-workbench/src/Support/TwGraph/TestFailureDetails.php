@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gunreip\TranslationWorkbench\Support\TwGraph;
 
+use Illuminate\Support\Str;
+
 /** Shared presentation data for the diagnostics page and standalone HTML report. */
 final class TestFailureDetails
 {
@@ -20,7 +22,7 @@ final class TestFailureDetails
                     'FAIL · '.self::plainText((string) ($check['name'] ?? __('Check'))),
                     $failure['test'],
                     $failure['location'],
-                    \Illuminate\Support\Str::limit($message, 500),
+                    Str::limit($message, 500),
                 ], static fn ($value): bool => $value !== null && $value !== ''));
             }
         }

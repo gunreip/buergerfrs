@@ -10,6 +10,7 @@ use Livewire\Attributes\Locked;
 trait HasReasonLanguages
 {
     public string $newChangeReasonLocale = 'en';
+
     public string $newAssignmentReasonLocale = 'en';
 
     #[Locked]

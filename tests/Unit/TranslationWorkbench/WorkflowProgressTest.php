@@ -1,6 +1,9 @@
 <?php
 
+use Dom\HTMLDocument;
+use Gunreip\TranslationWorkbench\Generation\WorkflowFileEvidence;
 use Gunreip\TranslationWorkbench\Generation\WorkflowProgress;
+use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -10,7 +13,7 @@ it('groups only shared key translation steps while preserving statuses and navig
         ['locale' => 'en', 'state' => 'draft', 'revision' => 1],
         ['locale' => 'de', 'state' => 'missing', 'revision' => null],
     ], true, true);
-    $html = Illuminate\Support\Facades\Blade::render(
+    $html = Blade::render(
         '<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :navigable="true" :shared-key="[\'id\' => 8, \'name\' => \'ui.button.save\']" />',
         compact('steps'),
     );
@@ -31,7 +34,7 @@ it('groups only shared key translation steps while preserving statuses and navig
         expect($indicator->getAttribute('class'))->toContain('bg-'.$expected[$i]['color'].'-'.($expected[$i]['color'] === 'zinc' ? '100' : '500'));
     }
     expect($html)->toContain('wire:click="continueWorkflow"');
-    $browserDom = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $browserDom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
     $outer = $browserDom->querySelector('[data-flux-timeline]');
     $outerItems = 0;
     foreach ($outer->children as $child) {
@@ -39,7 +42,7 @@ it('groups only shared key translation steps while preserving statuses and navig
     }
     expect($outerItems)->toBe(5);
     expect($outer->lastElementChild->textContent)->toContain('Source confirmed by scan');
-    $plain = Illuminate\Support\Facades\Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" />', compact('steps'));
+    $plain = Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" />', compact('steps'));
     expect($plain)->not->toContain('data-flux-timeline-block');
 });
 
@@ -71,7 +74,7 @@ it('renders the flux timeline with language and blocker details', function () {
     $steps = (new WorkflowProgress)->steps(['status' => 'active', 'key_id' => 8], [
         ['locale' => 'en', 'state' => 'draft', 'revision' => 1],
     ], false, false, 'Source position changed.');
-    $html = Illuminate\Support\Facades\Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :countries="[\'en\' => \'gb\']" />', compact('steps'));
+    $html = Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :countries="[\'en\' => \'gb\']" />', compact('steps'));
     expect($html)->toContain('data-flux-timeline', 'Source position changed.', 'Translation reviewed', 'en');
 });
 
@@ -83,7 +86,7 @@ it('does not suggest continuing an archived finding and completes only a verifie
         'capture' => 'complete', 'assignment' => 'disabled', 'draft' => 'disabled', 'review' => 'disabled',
         'publication' => 'disabled', 'source' => 'disabled', 'scan' => 'disabled', 'archived' => 'complete',
     ]);
-    $html = Illuminate\Support\Facades\Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$archived" navigable />', compact('archived'));
+    $html = Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$archived" navigable />', compact('archived'));
     expect($html)->toContain('Workflow closed', 'Duplicate capture')->not->toContain('Next step', 'Pending', 'php artisan');
     $complete = (new WorkflowProgress)->steps(['status' => 'active', 'key_id' => 8], $language, true, true);
     expect(array_unique(array_column($complete, 'status')))->toBe(['complete']);
@@ -93,16 +96,16 @@ it('explains the scan commands and does not suggest running them on UI test case
     $steps = (new WorkflowProgress)->steps(['status' => 'active', 'key_id' => 8], [], true, false);
     $scan = array_column($steps, null, 'id')['scan'];
     expect($scan['icon'])->toBe('x-mark')->and($scan['color'])->toBe('red');
-    $html = Illuminate\Support\Facades\Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" />', compact('steps'));
+    $html = Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" />', compact('steps'));
     expect(preg_replace('/\s+/', ' ', $html))->toContain('php artisan translation-workbench:generation-scan --apply', 'Preview scan (read-only)');
-    $dom = new DOMDocument();
+    $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
     $complete = $xpath->query('//*[@data-flux-timeline-status="complete"]//*[@data-flux-timeline-indicator]')->item(0);
     $indicators = $xpath->query('//*[@data-flux-timeline-item]//*[@data-flux-timeline-indicator]');
     expect($complete->getAttribute('style'))->toContain('background-color: var(--color-green-500)', 'color: var(--color-white)');
     expect($indicators->item(6)->getAttribute('style'))->toContain('background-color: var(--color-red-500)', 'border-color: var(--color-red-500)');
-    $testHtml = Illuminate\Support\Facades\Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :test-mode="true" />', compact('steps'));
+    $testHtml = Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :test-mode="true" />', compact('steps'));
     expect($testHtml)->not->toContain('php artisan')->and($testHtml)->toContain('not on these UI test cases');
 });
 
@@ -118,7 +121,7 @@ it('recognizes existing publications without inventing reviews or requesting ano
         ->and($steps['review']['color'])->toBe('amber')
         ->and(array_column($steps, 'status'))->not->toContain('current');
     foreach ([null, ['id' => 770, 'name' => 'ui.states.all']] as $sharedKey) {
-        $html = Illuminate\Support\Facades\Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :shared-key="$sharedKey" :navigable="true" />', compact('steps', 'sharedKey'));
+        $html = Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :shared-key="$sharedKey" :navigable="true" />', compact('steps', 'sharedKey'));
         expect($html)->toContain('Review not recorded', 'Existing publication verified')
             ->not->toContain('wire:click="continueWorkflow"');
     }
@@ -138,7 +141,7 @@ it('verifies the actual imported value without executing PHP or trusting a stale
     mkdir($root.'/en', 0700, true);
     $path = $root.'/en/ui.php';
     $evidence = [['locale' => 'en', 'path' => 'lang/en/ui.php', 'full_name' => 'ui.states.all', 'value' => 'All']];
-    $reader = new Gunreip\TranslationWorkbench\Generation\WorkflowFileEvidence;
+    $reader = new WorkflowFileEvidence;
     try {
         file_put_contents($path, "<?php return ['states' => ['all' => 'All'], 'unrelated' => 'Changed'];");
         expect($reader->languages($evidence, $root)['en']['state'])->toBe('existing_publication');
@@ -149,7 +152,9 @@ it('verifies the actual imported value without executing PHP or trusting a stale
         unlink($path);
         expect($reader->languages($evidence, $root))->toBe([]);
     } finally {
-        if (is_file($path)) unlink($path);
+        if (is_file($path)) {
+            unlink($path);
+        }
         rmdir($root.'/en');
         rmdir($root);
     }
@@ -160,11 +165,11 @@ it('keeps publication file details inside language tooltips for individual and s
         ['locale' => 'de-AT', 'state' => 'published', 'revision' => 19,
             'file' => ['actual' => true, 'path' => 'de-AT/ui.php', 'detail' => 'The file value matches the publication record for the current saved revision.']],
     ], true, true);
-    $html = Illuminate\Support\Facades\Blade::render(
+    $html = Blade::render(
         '<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :shared-key="$sharedKey" />',
         ['steps' => $steps, 'sharedKey' => $shared ? ['id' => 8, 'name' => 'ui.button.save'] : null],
     );
-    $document = Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
     $matches = 0;
     foreach ($document->querySelectorAll('[data-flux-tooltip-content]') as $tooltip) {
         if (str_contains($tooltip->textContent, 'lang/de-AT/ui.php')) {

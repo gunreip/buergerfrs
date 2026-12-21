@@ -347,7 +347,6 @@ it('preserves an explicit side when an already normalized label is normalized ag
     ]);
 });
 
-
 it('leaves an unspecified side to the consuming component for all label forms', function (): void {
     foreach (['Start', ['text' => 'Start'], ['text' => ['Start'], 'side' => null]] as $input) {
         $label = TextLabel::normalize($input);

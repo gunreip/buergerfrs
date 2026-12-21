@@ -43,7 +43,7 @@ final class TranslationWorkbenchVersion
             $version = $this->normalizeTag($exactTag);
 
             return [
-                'label' => 'v' . $version . ($dirty ? '-dirty' : ''),
+                'label' => 'v'.$version.($dirty ? '-dirty' : ''),
                 'version' => $version,
                 'commit' => $commit,
                 'dirty' => $dirty,
@@ -52,7 +52,7 @@ final class TranslationWorkbenchVersion
         }
 
         return [
-            'label' => 'v' . $fallback . ($commit !== null ? '-dev.' . $commit : '-dev') . ($dirty ? '-dirty' : ''),
+            'label' => 'v'.$fallback.($commit !== null ? '-dev.'.$commit : '-dev').($dirty ? '-dirty' : ''),
             'version' => $fallback,
             'commit' => $commit,
             'dirty' => $dirty,
@@ -79,7 +79,7 @@ final class TranslationWorkbenchVersion
                 'describe',
                 '--tags',
                 '--exact-match',
-                '--match=' . rtrim((string) $prefix, '*') . '*',
+                '--match='.rtrim((string) $prefix, '*').'*',
                 'HEAD',
             ]);
 
@@ -116,7 +116,7 @@ final class TranslationWorkbenchVersion
     }
 
     /**
-     * @param array<int, string> $arguments
+     * @param  array<int, string>  $arguments
      */
     private function git(array $arguments): ?string
     {

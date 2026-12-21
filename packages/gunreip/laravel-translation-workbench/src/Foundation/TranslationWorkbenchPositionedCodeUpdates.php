@@ -22,28 +22,41 @@ class TranslationWorkbenchPositionedCodeUpdates
                 $neighbors = $context->where('source_path', $path)->where('raw_expression', $expression);
                 $mapped = [];
                 foreach ($neighbors as $neighbor) {
-                    if (! in_array($neighbor['state'], ['safe_update', 'already_current'], true)) { $valid = false; break; }
+                    if (! in_array($neighbor['state'], ['safe_update', 'already_current'], true)) {
+                        $valid = false;
+                        break;
+                    }
                     $matches = array_values(array_filter($calls, function ($call) use ($source, $neighbor) {
                         $prefix = substr($source, 0, $call['offset']);
                         $line = substr_count($prefix, "\n") + 1;
                         $newline = strrpos($prefix, "\n");
                         $column = $call['offset'] - ($newline === false ? -1 : $newline);
+
                         return $line === ($neighbor['source_line'] ?? null) && $column === ($neighbor['source_column'] ?? null);
                     }));
-                    if (count($matches) !== 1 || isset($mapped[$matches[0]['offset']])) { $valid = false; break; }
+                    if (count($matches) !== 1 || isset($mapped[$matches[0]['offset']])) {
+                        $valid = false;
+                        break;
+                    }
                     $mapped[$matches[0]['offset']] = $neighbor['finding_id'];
                     if ($expressionRows->contains('finding_id', $neighbor['finding_id'])) {
                         $edits[] = ['offset' => $matches[0]['offset'], 'length' => strlen($matches[0]['expression']),
                             'replacement' => $neighbor['new_expression'], 'finding_id' => $neighbor['finding_id']];
                     }
                 }
-                if (count($mapped) !== count($calls) || $calls === []) { $valid = false; }
+                if (count($mapped) !== count($calls) || $calls === []) {
+                    $valid = false;
+                }
             }
-            if (count($edits) !== $rows->count()) { $valid = false; }
+            if (count($edits) !== $rows->count()) {
+                $valid = false;
+            }
             usort($edits, fn ($a, $b) => $b['offset'] <=> $a['offset']);
             $lastStart = PHP_INT_MAX;
             foreach ($edits as $edit) {
-                if ($edit['offset'] + $edit['length'] > $lastStart) { $valid = false; }
+                if ($lastStart < $edit['offset'] + $edit['length']) {
+                    $valid = false;
+                }
                 $lastStart = $edit['offset'];
             }
             $updated = $source;
@@ -53,8 +66,11 @@ class TranslationWorkbenchPositionedCodeUpdates
                 }
                 if ($write) {
                     // Refuse a changed file rather than applying offsets from another revision.
-                    if (! File::exists($absolute) || File::get($absolute) !== $source) { $valid = false; }
-                    else { File::put($absolute, $updated); }
+                    if (! File::exists($absolute) || File::get($absolute) !== $source) {
+                        $valid = false;
+                    } else {
+                        File::put($absolute, $updated);
+                    }
                 }
             }
             foreach ($rows as $row) {
@@ -74,6 +90,7 @@ class TranslationWorkbenchPositionedCodeUpdates
                     'updated_source_column' => $valid ? $newOffset - ($newline === false ? -1 : $newline) : null];
             }
         }
+
         return $results;
     }
 }

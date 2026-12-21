@@ -13,7 +13,7 @@ class PackageTranslationSources
     public function groups(): array
     {
         $loader = app('translator')->getLoader();
-        if (!$loader instanceof FileLoader || $loader->namespaces() === []) {
+        if (! $loader instanceof FileLoader || $loader->namespaces() === []) {
             return [];
         }
 
@@ -30,7 +30,7 @@ class PackageTranslationSources
         $groups = [];
         foreach ($loader->namespaces() as $namespace => $directory) {
             $root = realpath($directory);
-            if ($root === false || !is_dir($root) || !is_readable($root)) {
+            if ($root === false || ! is_dir($root) || ! is_readable($root)) {
                 continue;
             }
 

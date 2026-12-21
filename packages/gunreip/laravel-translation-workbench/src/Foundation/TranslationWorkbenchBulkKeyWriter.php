@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Existing Bulk Equalize selection and write rules, independent of Livewire state.
@@ -37,12 +38,12 @@ class TranslationWorkbenchBulkKeyWriter
             $this->lockWriteInputs();
             $context = $this->context($selectedFindingIds);
             if ($expectedContextFingerprint !== null && ! hash_equals($expectedContextFingerprint, $this->contextFingerprint($context))) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'bulkEqualizeSelectedFindingIds' => __('The selection changed after the preview. Reopen the dialog and review the current findings before confirming.'),
                 ]);
             }
             if ($context['selection_error'] !== null) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'bulkEqualizeSelectedFindingIds' => $context['selection_error'],
                 ]);
             }
@@ -191,8 +192,7 @@ class TranslationWorkbenchBulkKeyWriter
                 ...$this->emptyBulkEqualizeContext($selectedIds->all()),
                 'key_assignment_conflicts' => $conflicts->all(),
                 'selection_error' => __('Multiple active keys are linked to selected findings: :assignments. Resolve these assignments before equalizing.', [
-                    'assignments' => $conflicts->map(static fn (array $conflict): string =>
-                        $conflict['finding_id'].' → '.implode(', ', $conflict['key_ids'])
+                    'assignments' => $conflicts->map(static fn (array $conflict): string => $conflict['finding_id'].' → '.implode(', ', $conflict['key_ids'])
                     )->implode('; '),
                 ]),
             ];
@@ -291,7 +291,7 @@ class TranslationWorkbenchBulkKeyWriter
                 try {
                     [, , $candidate] = $this->missingKeyCandidate($row, $suggestedTargetKey);
                     $missingKeyCandidates[$row['id']] = $candidate?->id;
-                } catch (\Illuminate\Validation\ValidationException $exception) {
+                } catch (ValidationException $exception) {
                     $selectionError = $exception->errors()['bulkEqualizeSelectedFindingIds'][0];
                     break;
                 }
@@ -475,13 +475,14 @@ class TranslationWorkbenchBulkKeyWriter
             || TranslationWorkbenchKeyFinding::query()->where('key_id', $key->id)
                 ->where('finding_id', '<>', $row['id'])->where('status', 'active')->exists()
         ))) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'bulkEqualizeSelectedFindingIds' => __('Finding :finding cannot reuse key candidates :keys. Review the existing keys and assignments before equalizing.', [
                     'finding' => $row['id'],
                     'keys' => $candidates->pluck('id')->implode(', '),
                 ]),
             ]);
         }
+
         return [$suggestedKey, $fingerprint, $key];
     }
 

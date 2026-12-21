@@ -8,6 +8,9 @@
 namespace Gunreip\TranslationWorkbench\Console;
 
 use Gunreip\TranslationWorkbench\Console\Concerns\WritesTranslationWorkbenchReports;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingVersioner;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
@@ -82,7 +85,7 @@ class ClassifyDynamicValues extends Command
         $initialSources = $dryRun ? collect() : $this->retirementSourceSnapshot();
         $rows = $this->dynamicFindingRows();
         $summary['dynamic_findings'] = $rows->count();
-        $conflicts = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)
+        $conflicts = app(TranslationWorkbenchDynamicKeyAssignment::class)
             ->conflicts($rows->pluck('finding_id')->all());
         if ($conflicts->isNotEmpty()) {
             $this->error('Ambiguous active key assignments; no dynamic sources were changed.');
@@ -93,6 +96,7 @@ class ClassifyDynamicValues extends Command
                 summary: [...$summary, 'exit_code' => self::FAILURE, 'error' => 'ambiguous_active_key_assignments', 'conflicting_findings' => $conflicts->count()],
                 planSummary: ['key_assignment_conflicts' => $conflicts->values()->all()],
             );
+
             return self::FAILURE;
         }
         $seenSourceIds = [];
@@ -140,14 +144,14 @@ class ClassifyDynamicValues extends Command
         }
 
         $this->components->info('Translation Workbench dynamic value classification finished.');
-        $this->line('Dynamic findings: ' . number_format($summary['dynamic_findings']));
-        $this->line('Sources created: ' . number_format($summary['sources_created']));
-        $this->line('Sources updated: ' . number_format($summary['sources_updated']));
-        $this->line('Source values created: ' . number_format($summary['source_values_created']));
-        $this->line('Source values updated: ' . number_format($summary['source_values_updated']));
-        $this->line('Source values preserved (unresolved options): ' . number_format($summary['source_values_preserved']));
-        $this->line('Structured keys/findings: ' . number_format($summary['structured_keys']));
-        $this->line('Unstructured keys/findings: ' . number_format($summary['unstructured_keys']));
+        $this->line('Dynamic findings: '.number_format($summary['dynamic_findings']));
+        $this->line('Sources created: '.number_format($summary['sources_created']));
+        $this->line('Sources updated: '.number_format($summary['sources_updated']));
+        $this->line('Source values created: '.number_format($summary['source_values_created']));
+        $this->line('Source values updated: '.number_format($summary['source_values_updated']));
+        $this->line('Source values preserved (unresolved options): '.number_format($summary['source_values_preserved']));
+        $this->line('Structured keys/findings: '.number_format($summary['structured_keys']));
+        $this->line('Unstructured keys/findings: '.number_format($summary['unstructured_keys']));
 
         if ($dryRun) {
             $this->warn('Dry run only: no dynamic classifications were written.');
@@ -248,7 +252,7 @@ class ClassifyDynamicValues extends Command
             ->orderBy('id')->lockForUpdate()->get();
 
         $current = $this->dynamicFindingRows((int) $row->finding_id)->first();
-        $conflicts = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)
+        $conflicts = app(TranslationWorkbenchDynamicKeyAssignment::class)
             ->conflicts([(int) $row->finding_id]);
         if ($current === null || (array) $current !== (array) $row || $conflicts->isNotEmpty()
             || $this->classificationsForRow($current, lock: true) !== $classifications) {
@@ -270,7 +274,7 @@ class ClassifyDynamicValues extends Command
         }
 
         return $discoveries
-            ->map(fn(object $discovery): array => $this->classificationFromDiscovery($row, $discovery))
+            ->map(fn (object $discovery): array => $this->classificationFromDiscovery($row, $discovery))
             ->values()
             ->all();
     }
@@ -291,8 +295,8 @@ class ClassifyDynamicValues extends Command
             $row->found_translation_key,
             $row->existing_key,
         ])
-            ->filter(static fn(mixed $value): bool => filled($value))
-            ->map(static fn(mixed $value): string => (string) $value)
+            ->filter(static fn (mixed $value): bool => filled($value))
+            ->map(static fn (mixed $value): string => (string) $value)
             ->unique()
             ->values();
 
@@ -315,7 +319,7 @@ class ClassifyDynamicValues extends Command
             })
             ->orderBy('id')
             ->when($lock, fn ($query) => $query->lockForUpdate())
-            ->get()->filter(fn ($discovery) => \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptionSynchronizer::appliesTo(
+            ->get()->filter(fn ($discovery) => TranslationWorkbenchDynamicOptionSynchronizer::appliesTo(
                 $discovery, (int) $row->finding_id, $row->key_id === null ? null : (int) $row->key_id,
             ));
 
@@ -323,6 +327,7 @@ class ClassifyDynamicValues extends Command
         // Keep those historical observations intact for their own consumers.
         $assigned = $matches->filter(function ($discovery): bool {
             $meta = is_string($discovery->meta) ? json_decode($discovery->meta, true) : $discovery->meta;
+
             return ($meta['foundation_assignment']['status'] ?? null) === 'matched';
         });
 
@@ -379,7 +384,7 @@ class ClassifyDynamicValues extends Command
         };
         $origin = $this->originFromSourceType((string) $discovery->source_type);
         $classification = $cardinality !== 'unknown' && $origin !== 'unknown'
-            ? $cardinality . '_' . $origin
+            ? $cardinality.'_'.$origin
             : 'unknown';
         $confidence = match (true) {
             $classification !== 'unknown' => 'high',
@@ -456,7 +461,7 @@ class ClassifyDynamicValues extends Command
         }
 
         return collect($options)
-            ->mapWithKeys(static fn(mixed $label, mixed $key): array => [(string) $key => (string) $label])
+            ->mapWithKeys(static fn (mixed $label, mixed $key): array => [(string) $key => (string) $label])
             ->all();
     }
 
@@ -495,7 +500,7 @@ class ClassifyDynamicValues extends Command
         // Only recorded finding succession may retain the source identity; equal text is insufficient.
         if ($classification['option_discovery_id'] !== null) {
             $existing = DB::table('translation_workbench_dynamic_sources')
-                ->whereIn('finding_id', \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFindingVersioner::lineageIds((int) $row->finding_id))
+                ->whereIn('finding_id', TranslationWorkbenchFindingVersioner::lineageIds((int) $row->finding_id))
                 ->where('key_id', $row->key_id)
                 ->where('option_discovery_id', $classification['option_discovery_id'])
                 ->where('source_path', $row->source_path)
@@ -528,10 +533,10 @@ class ClassifyDynamicValues extends Command
 
         $oldValues = collect($attributes)
             ->keys()
-            ->mapWithKeys(static fn(string $key): array => [$key => $source->{$key} ?? null])
+            ->mapWithKeys(static fn (string $key): array => [$key => $source->{$key} ?? null])
             ->all();
         $changedValues = collect($attributes)
-            ->filter(fn(mixed $value, string $key): bool => $this->normalizeComparable($oldValues[$key] ?? null) !== $this->normalizeComparable($value))
+            ->filter(fn (mixed $value, string $key): bool => $this->normalizeComparable($oldValues[$key] ?? null) !== $this->normalizeComparable($value))
             ->all();
 
         if ($changedValues === []) {
@@ -617,7 +622,7 @@ class ClassifyDynamicValues extends Command
             }
 
             $changedValues = collect($attributes)
-                ->filter(fn(mixed $value, string $key): bool => $this->normalizeComparable($existing->{$key} ?? null) !== $this->normalizeComparable($value))
+                ->filter(fn (mixed $value, string $key): bool => $this->normalizeComparable($existing->{$key} ?? null) !== $this->normalizeComparable($value))
                 ->all();
 
             if ($changedValues === []) {
@@ -630,7 +635,7 @@ class ClassifyDynamicValues extends Command
                 ->where('id', $existing->id)
                 ->update([
                     ...collect($changedValues)
-                        ->mapWithKeys(fn(mixed $value, string $key): array => [$key => $value])
+                        ->mapWithKeys(fn (mixed $value, string $key): array => [$key => $value])
                         ->all(),
                     'updated_at' => now(),
                 ]);
@@ -641,7 +646,7 @@ class ClassifyDynamicValues extends Command
 
         $removed = DB::table('translation_workbench_dynamic_source_values')
             ->where('dynamic_source_id', $dynamicSourceId)
-            ->when($seenValueKeys !== [], fn($query) => $query->whereNotIn('value_key', $seenValueKeys))
+            ->when($seenValueKeys !== [], fn ($query) => $query->whereNotIn('value_key', $seenValueKeys))
             ->lockForUpdate()->get();
         foreach ($removed as $value) {
             $oldValues[(string) $value->value_key] = collect((array) $value)
@@ -695,6 +700,7 @@ class ClassifyDynamicValues extends Command
             ->where(fn ($query) => $query->whereNull('source_type')->orWhereNotIn('source_type', $this->runtimeSourceTypes()))
             ->orderBy('id')->get()->keyBy('id')->map(function (object $source): object {
                 $source->retirement_context = $this->retirementContext($source);
+
                 return $source;
             });
     }
@@ -720,6 +726,7 @@ class ClassifyDynamicValues extends Command
         return collect(compact('findings', 'files', 'links', 'keys', 'discoveries'))
             ->map(fn (array $rows): array => array_map(static function (array $row): array {
                 unset($row['updated_at'], $row['created_at']);
+
                 return $row;
             }, $rows))->all();
     }

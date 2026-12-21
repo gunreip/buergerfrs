@@ -12,6 +12,7 @@ class WorkbenchOptionCall
 
         return $matches;
     }
+
     /** Direct array access only; the selected index must equal the call's option key. */
     public static function indexedMatches(string $code): array
     {

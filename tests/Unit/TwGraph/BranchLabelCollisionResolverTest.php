@@ -367,11 +367,11 @@ function branchPreview(
     string $endLength = '4rem',
 ): array {
     return [
-        'id' => 'strang.branch-' . $side . '.' . $counter,
-        'component' => 'tw-graph.strang.branch-' . $side,
+        'id' => 'strang.branch-'.$side.'.'.$counter,
+        'component' => 'tw-graph.strang.branch-'.$side,
         'side' => $side,
         'component_counter' => $counter,
-        'attach_to' => 'strang.trunk.path.' . $counter . '.end',
+        'attach_to' => 'strang.trunk.path.'.$counter.'.end',
         'anchor_y_rem' => $anchorYRem,
         'bridge_length' => $bridgeLength,
         'end_length' => $endLength,
@@ -383,7 +383,7 @@ function branchPreview(
         'stem_continuation' => [
             1 => [
                 'left' => [
-                    'text' => ['finding ID #' . (5400 + $counter), 'ui.state.' . $counter, '2026-07-21 10:09'],
+                    'text' => ['finding ID #'.(5400 + $counter), 'ui.state.'.$counter, '2026-07-21 10:09'],
                 ],
             ],
         ],

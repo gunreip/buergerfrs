@@ -2,12 +2,13 @@
 
 // Production preflight only. Database transaction explicitly prohibits writes.
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionSourceTransition;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $payload = json_decode(file_get_contents(__DIR__.'/option-payload-review.json'), true, flags: JSON_THROW_ON_ERROR);
 if ($payload['plan_sha256'] !== hash_file('sha256', __DIR__.'/option-transition-plan.json')) {
     throw new RuntimeException('Payload review does not match the current transition plan.');
@@ -33,6 +34,7 @@ if (DB::connection()->getDriverName() !== 'pgsql') {
 }
 $result = DB::transaction(function () use ($requests) {
     DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+
     return app(TranslationWorkbenchOptionSourceTransition::class)->process($requests);
 });
 file_put_contents(__DIR__.'/option-source-transition-preflight.json', json_encode(['mode' => 'read_only', 'requests' => $requests, 'result' => $result], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL);

@@ -1,7 +1,9 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawData;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDatasetDetails;
 use Gunreip\TranslationWorkbench\Support\DatasetLabelContext;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -145,13 +147,14 @@ it('provides information references for canonical root and key history in raw-da
     Schema::shouldReceive('hasTable')->with('translation_workbench_keys')->andReturnTrue();
     Schema::shouldReceive('hasTable')->with('translation_workbench_lang_values')->andReturnFalse();
     Schema::shouldReceive('hasTable')->with('translation_workbench_reviews')->andReturnFalse();
-    $query = Mockery::mock(\Illuminate\Database\Query\Builder::class);
+    $query = Mockery::mock(Builder::class);
     DB::shouldReceive('table')->with('translation_workbench_keys')->andReturn($query);
     $query->shouldReceive('find')->with(9)->andReturn((object) [
         'id' => 9, 'created_at' => '2026-01-01', 'updated_at' => '2026-01-03',
         'reviewed_at' => '2026-01-02', 'status' => 'active', 'review_status' => 'approved',
     ]);
-    $host = new class extends \Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawData {
+    $host = new class extends TranslationWorkbenchRawData
+    {
         protected function timelineChainMainRow(string $table): ?array
         {
             return ['id' => 1, 'root_key_id' => 9, 'translation_key' => 'ui.example',

@@ -1,4 +1,5 @@
 <?php
+
 $status = 'draft';
 $format = 'text';
 

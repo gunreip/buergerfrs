@@ -35,6 +35,7 @@ final class MergeTrunkLabelClearance
                         $sources[] = ['source' => 'merge-trunk-label-clearance', 'constraint' => 'trunk-axis',
                             'against' => $box['id'], 'requiredIncrement' => $rem($required)];
                     }
+
                     continue;
                 }
                 if ($axisOnly || ! in_array($box['type'] ?? '', ['clearance-label', 'clearance-line'], true)) {

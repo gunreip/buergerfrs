@@ -1,8 +1,12 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
+use Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette;
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -55,7 +59,7 @@ it('rejects invalid while dimensions instead of replacing them silently', functi
         <x-translation-workbench::ui.tw-graph graph-id="invalid-while">
             <x-translation-workbench::ui.tw-graph.strang.flow-while id="loop" :stem-length="$length" />
         </x-translation-workbench::ui.tw-graph>
-    BLADE, ['length' => $length]))->toThrow(\Illuminate\View\ViewException::class, 'flow-while stemLength must be a positive rem length.');
+    BLADE, ['length' => $length]))->toThrow(ViewException::class, 'flow-while stemLength must be a positive rem length.');
 })->with(['-1rem', '0rem', 'invalid']);
 
 it('renders a handmade while preview with extracted source, tools and six language examples', function () {
@@ -73,7 +77,7 @@ it('renders a handmade while preview with extracted source, tools and six langua
 });
 
 it('links the while preview and deep reference in both directions', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-basic')
         ->assertSet('tabs.flow_index', 'flow-while')
         ->assertSee('id="idea-to-paper-while-basic-left"', false)
@@ -90,14 +94,14 @@ it('rejects an unresolved while attachment rather than falling back to the origi
         <x-translation-workbench::ui.tw-graph graph-id="missing-while-target">
             <x-translation-workbench::ui.tw-graph.strang.flow-while id="loop" attach-to="missing.anchorNode-end" />
         </x-translation-workbench::ui.tw-graph>
-    BLADE))->toThrow(\Illuminate\View\ViewException::class, 'flow-while attachTo does not resolve to an anchor.');
+    BLADE))->toThrow(ViewException::class, 'flow-while attachTo does not resolve to an anchor.');
 });
 
 it('rejects removed global label lengths rather than ignoring them', function ($prop) {
     $markup = '<x-translation-workbench::ui.tw-graph graph-id="removed-while-prop">'
         .'<x-translation-workbench::ui.tw-graph.strang.flow-while id="loop" '.$prop.'="9rem" />'
         .'</x-translation-workbench::ui.tw-graph>';
-    expect(fn () => Blade::render($markup))->toThrow(\Illuminate\View\ViewException::class, 'was removed; configure condition-label or action-label instead.');
+    expect(fn () => Blade::render($markup))->toThrow(ViewException::class, 'was removed; configure condition-label or action-label instead.');
 })->with(['before-length', 'after-length', 'label-gap', 'bridge-length', 'bridge-out-length', 'beforeLength', 'afterLength', 'labelGap', 'bridgeLength', 'bridgeOutLength']);
 
 it('keeps independently configured condition and action lengths in their own geometry', function () {
@@ -140,7 +144,7 @@ it('uses the closed path independently of WHILE and rejects incompatible return 
                 :anchor-start="['x' => '2rem', 'y' => '15rem']"
                 :anchor-return="['x' => '3rem', 'y' => '5rem']" />
         </x-translation-workbench::ui.tw-graph>
-    BLADE))->toThrow(\Illuminate\View\ViewException::class, 'same X axis');
+    BLADE))->toThrow(ViewException::class, 'same X axis');
 });
 
 it('documents two independently authored mirrored basic loops', function () {
@@ -173,7 +177,7 @@ it('documents two independently authored mirrored basic loops', function () {
 });
 
 it('loads WHILE basic lazily and returns to it from the reference', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->assertDontSee('id="idea-to-paper-while-basic-left"', false)
         ->call('openExample', 'flow.while.flow-while-basic')
         ->assertSet('tabs.flow_while', 'flow-while-basic')
@@ -279,7 +283,7 @@ it('saves two handmade mirrored multiple-action loops with the return after each
 });
 
 it('loads the saved multiple-action loops lazily and restores them from deep reference', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-multiple-actions')
         ->assertSet('tabs.flow_while', 'flow-while-multiple-actions')
         ->assertSee('id="idea-to-paper-while-multiple-left"', false)
@@ -333,8 +337,8 @@ it('colors only the WHILE action route and places TRUE at the selected existing 
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
     $element = fn ($suffix) => $xpath->query('//*[@data-tw-graph-path="loop.'.$suffix.'"]')->item(0);
-    $green = \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('green');
-    $cyan = \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('cyan');
+    $green = TranslationWorkbenchColorPalette::rgb('green');
+    $cyan = TranslationWorkbenchColorPalette::rgb('cyan');
     foreach (['true.arc-in', 'true.bridge', 'body.bridge.bridge-in', 'body.bridge.bridge-out', 'body.arc-out'] as $suffix) {
         expect($element($suffix)->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: '.$green.';');
     }
@@ -358,7 +362,7 @@ it('rejects an unknown TRUE label anchor rather than silently moving it', functi
         <x-translation-workbench::ui.tw-graph graph-id="invalid-label-anchor">
             <x-translation-workbench::ui.tw-graph.strang.flow-while id="loop" :true-label="['anchor' => 'unknown']" />
         </x-translation-workbench::ui.tw-graph>
-    BLADE))->toThrow(\Illuminate\View\ViewException::class, 'true-label.anchor must be bridge or condition');
+    BLADE))->toThrow(ViewException::class, 'true-label.anchor must be bridge or condition');
 });
 
 it('passes the explicit FALSE color to the exit stem and Dot without changing the condition', function ($side) {
@@ -371,8 +375,8 @@ it('passes the explicit FALSE color to the exit stem and Dot without changing th
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
-    $red = \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('red');
-    $cyan = \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('cyan');
+    $red = TranslationWorkbenchColorPalette::rgb('red');
+    $cyan = TranslationWorkbenchColorPalette::rgb('cyan');
     foreach (['false.stem', 'false.stem.node.end'] as $suffix) {
         $node = $xpath->query('//*[@data-tw-graph-path="loop.'.$suffix.'"]')->item(0);
         expect($node)->not->toBeNull();
@@ -419,7 +423,7 @@ it('saves independent left and right WHILE with IF examples with closed body ret
 });
 
 it('loads WHILE with IF lazily and restores it from deep reference', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-if')
         ->assertSet('tabs.flow_while', 'flow-while-if')
         ->assertSee('id="idea-to-paper-while-if-left"', false)
@@ -536,7 +540,7 @@ it('saves handmade mirrored nested WHILE examples with independent entry and ret
 });
 
 it('loads saved nested WHILE examples lazily and restores them from deep reference', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-nested')
         ->assertSet('tabs.flow_while', 'flow-while-nested')
         ->assertSee('id="idea-to-paper-while-nested-left"', false)
@@ -591,7 +595,7 @@ it('saves handmade mirrored independent inner WHILE examples with independent en
 });
 
 it('loads saved independent inner WHILE examples lazily and restores them from deep reference', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-independent')
         ->assertSet('tabs.flow_while', 'flow-while-independent')
         ->assertSee('id="idea-to-paper-while-independent-left"', false)
@@ -662,7 +666,7 @@ it('renders mirrored mixed-side loops with separate returns and two explicit cro
 });
 
 it('loads saved mixed-side WHILE examples lazily and restores them from deep reference', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-mixed')
         ->assertSet('tabs.flow_while', 'flow-while-mixed')
         ->assertSee('id="idea-to-paper-while-mixed-left"', false)
@@ -703,7 +707,7 @@ it('finalizes a group after inner FALSE and returns only after advancing the out
 ]);
 
 it('loads saved action-sequence WHILE examples lazily and restores them from deep reference', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-action-sequence')
         ->assertSet('tabs.flow_while', 'flow-while-action-sequence')
         ->assertSee('id="idea-to-paper-while-action-sequence-left"', false)
@@ -752,7 +756,7 @@ it('joins every SWITCH exit before advancing and returning to the enclosing WHIL
 ]);
 
 it('loads both saved WHILE with SWITCH examples and restores their reference link', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.while.flow-while-switch')
         ->assertSet('tabs.flow_while', 'flow-while-switch')
         ->assertSee('id="idea-to-paper-while-switch-left"', false)

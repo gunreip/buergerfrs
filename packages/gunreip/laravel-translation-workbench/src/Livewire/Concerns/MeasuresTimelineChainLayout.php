@@ -193,5 +193,4 @@ trait MeasuresTimelineChainLayout
         $state['extensionCompactionDone'] = true;
         $this->horizontalLabelLayout = $state;
     }
-
 }

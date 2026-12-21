@@ -27,6 +27,7 @@ final class TranslationTaskFilter
             $conditions[] = $prefix.'locale=?';
             $parameters[] = trim($locale);
         }
+
         return [implode(' AND ', $conditions), $parameters];
     }
 }

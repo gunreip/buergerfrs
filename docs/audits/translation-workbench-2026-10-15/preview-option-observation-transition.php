@@ -3,12 +3,13 @@
 // Read-only production preflight. No apply flag and no provider execution.
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchOptionObservationTransition;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchDynamicOptionCollector;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $review = json_decode(file_get_contents(__DIR__.'/option-detached-source-review.json'), true, flags: JSON_THROW_ON_ERROR);
 if ($review['plan_sha256'] !== hash_file('sha256', __DIR__.'/option-transition-plan.json')) {
     throw new RuntimeException('Detached source review is stale.');
@@ -49,6 +50,7 @@ if (DB::connection()->getDriverName() !== 'pgsql') {
 }
 $result = DB::transaction(function () use ($requests) {
     DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+
     return app(TranslationWorkbenchOptionObservationTransition::class)->process($requests);
 });
 $report = ['mode' => 'read_only_preparation_preview', 'review_sha256' => hash_file('sha256', __DIR__.'/option-detached-source-review.json'),

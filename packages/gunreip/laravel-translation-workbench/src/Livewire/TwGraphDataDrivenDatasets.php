@@ -8,7 +8,9 @@ use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class TwGraphDataDrivenDatasets extends Component
 {
@@ -29,17 +31,15 @@ class TwGraphDataDrivenDatasets extends Component
         1052 => 'Rekey source · ui.title.title',
     ];
 
-    use Concerns\SelectsTimelineChainDataset;
-
     use Concerns\MeasuresTimelineChainLayout;
-
-    use \Livewire\WithPagination;
+    use Concerns\SelectsTimelineChainDataset;
+    use WithPagination;
 
     public string $graphScope = 'chain';
 
     public ?int $graphFindingId = null;
 
-    #[\Livewire\Attributes\Locked]
+    #[Locked]
     public ?int $findingSelectionDatasetId = null;
 
     public function updatedGraphScope(): void
@@ -196,7 +196,7 @@ class TwGraphDataDrivenDatasets extends Component
     {
         $translationKey = (string) $mainRow['translation_key'];
         $trunk = ! empty($mainRow['root_key_id'])
-            ? 'key #' . $mainRow['root_key_id']
+            ? 'key #'.$mainRow['root_key_id']
             : __('No root key');
         $rows = collect();
 
@@ -208,8 +208,8 @@ class TwGraphDataDrivenDatasets extends Component
                 'branch' => __('Root'),
                 'translation_key' => $translationKey,
                 'event' => __('Current canonical root'),
-                        'dataset_source' => ['type' => 'dataset', 'id' => $mainRow['id']],
-                'state' => str((string) $mainRow['chain_type'])->headline() . ' / ' . str((string) $mainRow['chain_status'])->headline(),
+                'dataset_source' => ['type' => 'dataset', 'id' => $mainRow['id']],
+                'state' => str((string) $mainRow['chain_type'])->headline().' / '.str((string) $mainRow['chain_status'])->headline(),
                 'color' => $this->timelineGraphColor('root_event', 'green'),
                 'branch_color' => $this->timelineGraphColor('root_event', 'green'),
             ]);
@@ -226,7 +226,7 @@ class TwGraphDataDrivenDatasets extends Component
                     'branch' => __('Root key'),
                     'translation_key' => $translationKey,
                     'event' => __('Key created'),
-                        'dataset_source' => ['type' => 'key', 'id' => $key->id],
+                    'dataset_source' => ['type' => 'key', 'id' => $key->id],
                     'state' => (string) $key->status,
                     'color' => $this->timelineGraphColor('key_event', 'violet'),
                     'branch_color' => $this->timelineGraphColor('key_event', 'violet'),
@@ -271,10 +271,10 @@ class TwGraphDataDrivenDatasets extends Component
                 $rows->push([
                     'timestamp' => $finding->created_at,
                     'trunk' => $trunk,
-                    'branch' => 'finding #' . $finding->id,
+                    'branch' => 'finding #'.$finding->id,
                     'translation_key' => $translationKey,
                     'event' => __('translation-workbench.finding.finding_created'),
-                        'dataset_source' => ['type' => 'finding', 'id' => $finding->id],
+                    'dataset_source' => ['type' => 'finding', 'id' => $finding->id],
                     'state' => (string) $finding->status,
                     'color' => $this->timelineGraphColor('finding_event', 'sky'),
                     'branch_color' => $this->timelineGraphColor('finding_event', 'sky'),
@@ -291,11 +291,11 @@ class TwGraphDataDrivenDatasets extends Component
                     $rows->push([
                         'timestamp' => $langValue->updated_at ?: $langValue->created_at,
                         'trunk' => $trunk,
-                        'branch' => 'lang value #' . $langValue->id,
+                        'branch' => 'lang value #'.$langValue->id,
                         'translation_key' => $translationKey,
                         'event' => __('translation-workbench.value.lang_value'),
                         'dataset_source' => ['type' => 'lang-value', 'id' => $langValue->id],
-                        'state' => trim((string) $langValue->locale . ' / ' . (string) $langValue->status),
+                        'state' => trim((string) $langValue->locale.' / '.(string) $langValue->status),
                         'color' => $langValue->status === 'active'
                             ? $this->timelineGraphColor('lang_value_active_event', 'emerald')
                             : $this->timelineGraphColor('lang_value_inactive_event', 'zinc'),
@@ -311,7 +311,7 @@ class TwGraphDataDrivenDatasets extends Component
                 ->where('key_id', (int) $mainRow['root_key_id'])
                 ->when(
                     ! empty($mainRow['root_finding_id']),
-                    fn($query) => $query->where('finding_id', (int) $mainRow['root_finding_id']),
+                    fn ($query) => $query->where('finding_id', (int) $mainRow['root_finding_id']),
                 )
                 ->whereIn('decision', [
                     'translation_key_updated',
@@ -325,7 +325,7 @@ class TwGraphDataDrivenDatasets extends Component
                     $rows->push([
                         'timestamp' => $review->reviewed_at ?: $review->created_at,
                         'trunk' => $trunk,
-                        'branch' => 'review #' . $review->id,
+                        'branch' => 'review #'.$review->id,
                         'translation_key' => $translationKey,
                         'event' => str((string) $review->decision)->replace('_', ' ')->headline()->toString(),
                         'dataset_source' => ['type' => 'review', 'id' => $review->id],
@@ -337,8 +337,8 @@ class TwGraphDataDrivenDatasets extends Component
         }
 
         return $rows
-            ->filter(static fn(array $row): bool => filled($row['timestamp'] ?? null))
-            ->unique(static fn(array $row): string => implode('|', [
+            ->filter(static fn (array $row): bool => filled($row['timestamp'] ?? null))
+            ->unique(static fn (array $row): string => implode('|', [
                 (string) $row['timestamp'],
                 (string) $row['trunk'],
                 (string) $row['branch'],
@@ -361,7 +361,7 @@ class TwGraphDataDrivenDatasets extends Component
         }
 
         $translationKey = (string) $mainRow['translation_key'];
-        $trunk = 'key #' . $mainRow['root_key_id'];
+        $trunk = 'key #'.$mainRow['root_key_id'];
         $bulkReviews = Schema::hasTable('translation_workbench_reviews')
             ? DB::table('translation_workbench_reviews')
                 ->where('key_id', (int) $mainRow['root_key_id'])
@@ -374,8 +374,8 @@ class TwGraphDataDrivenDatasets extends Component
             ->flatMap(function (object $review): array {
                 $meta = $this->decodeJsonArray($review->meta ?? null);
                 $ids = collect($meta['selected_finding_ids'] ?? [])
-                    ->map(static fn(mixed $id): int => (int) $id)
-                    ->filter(static fn(int $id): bool => $id > 0)
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->filter(static fn (int $id): bool => $id > 0)
                     ->values()
                     ->all();
 
@@ -393,8 +393,8 @@ class TwGraphDataDrivenDatasets extends Component
             : collect();
 
         $edgeFindings = collect([
-            $findings->sortBy(fn(object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
-            $findings->sortByDesc(fn(object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
+            $findings->sortBy(fn (object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
+            $findings->sortByDesc(fn (object $finding): string => (string) ($finding->first_seen_at ?: $finding->created_at))->first(),
         ])
             ->filter()
             ->unique('id')
@@ -405,8 +405,8 @@ class TwGraphDataDrivenDatasets extends Component
         $bulkReviews->each(function (object $review) use ($bulkReviewByFindingId): void {
             $meta = $this->decodeJsonArray($review->meta ?? null);
             $ids = collect($meta['selected_finding_ids'] ?? [])
-                ->map(static fn(mixed $id): int => (int) $id)
-                ->filter(static fn(int $id): bool => $id > 0);
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->filter(static fn (int $id): bool => $id > 0);
 
             if (! empty($review->finding_id)) {
                 $ids->push((int) $review->finding_id);
@@ -423,10 +423,10 @@ class TwGraphDataDrivenDatasets extends Component
 
         $bulkOriginRows = $edgeFindings
             ->map(function (object $finding) use ($bulkReviewByFindingId, $translationKey, $trunk, $mainRow): array {
-                $root = 'finding #' . $finding->id;
+                $root = 'finding #'.$finding->id;
                 $literal = trim((string) ($finding->literal_text ?? $finding->literal_text_suggested ?? ''));
                 $source = trim((string) ($finding->source_path ?? ''));
-                $source .= ! empty($finding->source_line) ? ':' . (string) $finding->source_line : '';
+                $source .= ! empty($finding->source_line) ? ':'.(string) $finding->source_line : '';
                 $bulkReview = $bulkReviewByFindingId->get((int) $finding->id);
 
                 return [
@@ -445,17 +445,17 @@ class TwGraphDataDrivenDatasets extends Component
                     'last_root' => $root,
                     'last_origin_key' => (string) ($finding->suggested_key ?? ''),
                     'last_event' => __('Last single state before shared key'),
-                    'last_state' => $bulkReview ? ('review #' . $bulkReview->id) : __('No bulk review found'),
+                    'last_state' => $bulkReview ? ('review #'.$bulkReview->id) : __('No bulk review found'),
                     'last_color' => $bulkReview
                         ? $this->timelineGraphColor('review_event', 'amber')
                         : $this->timelineGraphColor('fallback', 'zinc'),
                 ];
             })
-            ->filter(static fn(array $row): bool => filled($row['first_timestamp'] ?? null) || filled($row['last_timestamp'] ?? null));
+            ->filter(static fn (array $row): bool => filled($row['first_timestamp'] ?? null) || filled($row['last_timestamp'] ?? null));
 
         return $bulkOriginRows
             ->merge($this->timelineChainSharedOriginRows($mainRow, $trunk))
-            ->unique(static fn(array $row): string => implode('|', [
+            ->unique(static fn (array $row): string => implode('|', [
                 (string) ($row['first_root'] ?? ''),
                 (string) ($row['first_origin_key'] ?? ''),
                 (string) ($row['last_state'] ?? ''),
@@ -469,7 +469,7 @@ class TwGraphDataDrivenDatasets extends Component
     {
         $translationKey = (string) ($mainRow['translation_key'] ?? '');
         $sharedCandidates = collect(data_get($mainRow, 'meta.shared_candidates', []))
-            ->filter(static fn(mixed $candidate): bool => is_array($candidate))
+            ->filter(static fn (mixed $candidate): bool => is_array($candidate))
             ->values();
 
         if ($sharedCandidates->isEmpty()) {
@@ -492,8 +492,8 @@ class TwGraphDataDrivenDatasets extends Component
                     $candidate['matched_translation_key'] ?? null,
                     $finding?->suggested_key ?? null,
                 ])
-                    ->map(static fn(mixed $key): string => trim((string) $key))
-                    ->first(static fn(string $key): bool => $key !== '' && $key !== $translationKey);
+                    ->map(static fn (mixed $key): string => trim((string) $key))
+                    ->first(static fn (string $key): bool => $key !== '' && $key !== $translationKey);
 
                 if (! filled($originKey)) {
                     return null;
@@ -501,7 +501,7 @@ class TwGraphDataDrivenDatasets extends Component
 
                 $literal = trim((string) ($finding?->literal_text ?? $finding?->literal_text_suggested ?? ''));
                 $source = trim((string) ($finding?->source_path ?? ''));
-                $source .= ! empty($finding?->source_line) ? ':' . (string) $finding->source_line : '';
+                $source .= ! empty($finding?->source_line) ? ':'.(string) $finding->source_line : '';
 
                 return [
                     'trunk' => $trunk,
@@ -511,17 +511,17 @@ class TwGraphDataDrivenDatasets extends Component
                     'first_timestamp' => $finding?->first_seen_at ?: $finding?->created_at ?: ($mainRow['first_seen_at'] ?? null),
                     'dataset_source' => $findingId > 0
                         ? ['type' => 'finding', 'id' => $findingId, 'dataset_id' => (int) $mainRow['id']]
-                        : (!empty($candidate['id']) ? ['type' => 'merge-group', 'id' => (int) $mainRow['id'], 'candidate_ids' => [(int) $candidate['id']]] : []),
-                    'first_root' => $findingId > 0 ? ('finding #' . $findingId) : ('candidate #' . (string) ($candidate['id'] ?? '?')),
+                        : (! empty($candidate['id']) ? ['type' => 'merge-group', 'id' => (int) $mainRow['id'], 'candidate_ids' => [(int) $candidate['id']]] : []),
+                    'first_root' => $findingId > 0 ? ('finding #'.$findingId) : ('candidate #'.(string) ($candidate['id'] ?? '?')),
                     'first_origin_key' => $originKey,
                     'first_event' => __('First seen as shared candidate origin'),
                     'first_state' => (string) ($finding?->status ?? $candidate['status'] ?? ''),
                     'first_color' => $this->timelineGraphColor('finding_event', 'sky'),
                     'last_timestamp' => $finding?->last_seen_at ?: $finding?->updated_at ?: ($mainRow['updated_at'] ?? null),
-                    'last_root' => 'key #' . (string) ($candidate['matched_key_id'] ?? $mainRow['root_key_id'] ?? '?'),
+                    'last_root' => 'key #'.(string) ($candidate['matched_key_id'] ?? $mainRow['root_key_id'] ?? '?'),
                     'last_origin_key' => $originKey,
                     'last_event' => __('Mapped to shared key'),
-                    'last_state' => 'candidate #' . (string) ($candidate['id'] ?? '?') . ' / ' . (string) ($candidate['status'] ?? ''),
+                    'last_state' => 'candidate #'.(string) ($candidate['id'] ?? '?').' / '.(string) ($candidate['status'] ?? ''),
                     'last_color' => $this->timelineGraphColor('merge', 'amber'),
                 ];
             })
@@ -532,8 +532,8 @@ class TwGraphDataDrivenDatasets extends Component
     private function timelineChainFindings(array $findingIds): Collection
     {
         $ids = collect($findingIds)
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values();
 
@@ -580,8 +580,8 @@ class TwGraphDataDrivenDatasets extends Component
     private function timelineGraphColor(string $key, string $fallback): string
     {
         return Defaults::dataDrivenString(
-            'colors.' . $key,
-            Defaults::graphString('colors.' . $key, $fallback),
+            'colors.'.$key,
+            Defaults::graphString('colors.'.$key, $fallback),
         );
     }
 }

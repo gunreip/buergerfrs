@@ -77,7 +77,7 @@ it('loads TRY CATCH lazily and restores its reference destination', function (st
 
 it('executes one documented handler and runs FINALLY after either handled outcome', function (string $variant, ?string $failure, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/try-catch/code-examples/try-catch-'.$variant.'.php');
-    $harness = '$failure = '.var_export($failure, true).';' . <<<'PHP_CODE'
+    $harness = '$failure = '.var_export($failure, true).';'.<<<'PHP_CODE'
 $events = [];
 class ValidationFailure extends RuntimeException {}
 class StorageFailure extends RuntimeException {}

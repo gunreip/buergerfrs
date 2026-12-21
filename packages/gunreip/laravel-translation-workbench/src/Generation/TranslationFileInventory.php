@@ -12,7 +12,7 @@ final class TranslationFileInventory
     public function inspect(string $root, PDO $db): array
     {
         $files = [];
-        if (!is_dir($root)) {
+        if (! is_dir($root)) {
             return $files;
         }
         [$recordedHashes, $lastSorts] = $this->recordedFileStates(realpath($root), $db);
@@ -38,6 +38,7 @@ final class TranslationFileInventory
             ];
         }
         usort($files, fn ($a, $b) => [$a['namespace'], $a['group'], $a['locale']] <=> [$b['namespace'], $b['group'], $b['locale']]);
+
         return $files;
     }
 
@@ -120,7 +121,7 @@ final class TranslationFileInventory
             }
             if ($usage !== null && $file['error'] === null) {
                 foreach ($file['entries'] as $entry) {
-                    if (!isset($usage[$this->fullKey($file['namespace'], $entry['key'])])) {
+                    if (! isset($usage[$this->fullKey($file['namespace'], $entry['key'])])) {
                         $discrepancy++;
                         break;
                     }
@@ -133,13 +134,13 @@ final class TranslationFileInventory
 
     private function scan(string $root): iterable
     {
-        if (!is_dir($root)) {
+        if (! is_dir($root)) {
             return;
         }
 
         $allowed = config('translation-workbench.allowed_first_translation_key_segments', []);
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
-            if (!$file->isFile() || $file->isLink() || !in_array($file->getExtension(), ['php', 'json'], true)) {
+            if (! $file->isFile() || $file->isLink() || ! in_array($file->getExtension(), ['php', 'json'], true)) {
                 continue;
             }
             $relative = substr($file->getPathname(), strlen(rtrim($root, '/')) + 1);
@@ -167,16 +168,17 @@ final class TranslationFileInventory
                         return (new BaselineValueReader)->phpFile($file->getPathname(), $locale, $group, $hash);
                     }
                     $values = json_decode(file_get_contents($file->getPathname()), true, flags: JSON_THROW_ON_ERROR);
-                    if (!is_array($values)) {
+                    if (! is_array($values)) {
                         throw new \RuntimeException('Expected a JSON translation object.');
                     }
                     $entries = [];
                     foreach ($values as $key => $value) {
-                        if (!is_string($value)) {
+                        if (! is_string($value)) {
                             throw new \RuntimeException('Expected string translation values.');
                         }
                         $entries[] = ['key' => (string) $key, 'value' => $value];
                     }
+
                     return $entries;
                 });
             } catch (Throwable $exception) {

@@ -45,7 +45,8 @@ it('builds source and active target lang value labels from available rows', func
         ->once()
         ->andReturnTrue();
 
-    $query = new class {
+    $query = new class
+    {
         public function whereIn(string $column, array $values): self
         {
             if ($column === 'id') {

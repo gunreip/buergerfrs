@@ -112,7 +112,7 @@ final class SourcePositionGroup
                 $line = (int) $capture['source_line'];
                 $column = (int) $capture['source_column'];
                 $expression = $capture['raw_expression'];
-                if ($lines === null || !isset($lines[$line - 1]) || $column < 1 || $expression === '') {
+                if ($lines === null || ! isset($lines[$line - 1]) || $column < 1 || $expression === '') {
                     continue;
                 }
                 $captured = implode("\n", array_slice($lines, $line - 1, substr_count($expression, "\n") + 1));

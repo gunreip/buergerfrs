@@ -1,4 +1,5 @@
 <?php
+
 $status = 'editable';
 $format = 'text';
 

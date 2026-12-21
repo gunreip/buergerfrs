@@ -6,6 +6,7 @@ namespace App\Livewire\Admin;
 
 use App\Livewire\Concerns\InteractsWithUserSettings;
 use App\Models\Person;
+use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
@@ -161,7 +162,7 @@ class PersonList extends Component
     /**
      * Build paginated list and summary data for rendering.
      *
-     * @return \Illuminate\Contracts\View\View
+     * @return View
      */
     public function render()
     {

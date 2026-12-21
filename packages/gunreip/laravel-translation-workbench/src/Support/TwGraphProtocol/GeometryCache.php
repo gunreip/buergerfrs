@@ -80,7 +80,7 @@ final class GeometryCache
 
         $written = file_put_contents(
             $this->path,
-            json_encode($protocol, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL,
+            json_encode($protocol, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL,
         );
 
         return $written !== false;

@@ -10,7 +10,9 @@ use RuntimeException;
 trait SelectsWorkflowLanguages
 {
     public array $reviewLocales = [];
+
     public array $publicationLocales = [];
+
     public bool $publicationSelectionOpen = false;
 
     #[Locked]
@@ -37,6 +39,7 @@ trait SelectsWorkflowLanguages
                 if ($this->sourceLanguageValue !== $captured) {
                     throw new RuntimeException(__('Save or discard all language draft changes before continuing.'));
                 }
+
                 continue;
             }
             $current = $code === $this->loadedLocale ? $this->context : $editor->inspect($this->selected, $code);
@@ -44,6 +47,7 @@ trait SelectsWorkflowLanguages
                 if (in_array($code, $this->selectedSubLanguages, true) && ($this->subLanguageValues[$code] ?? '') !== '') {
                     throw new RuntimeException(__('Save or discard all language draft changes before continuing.'));
                 }
+
                 continue;
             }
             if (($current['finding']['key_id'] ?? null) !== ($this->context['finding']['key_id'] ?? null)

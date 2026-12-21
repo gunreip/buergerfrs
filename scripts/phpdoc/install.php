@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-$targetDir = __DIR__ . '/../../tools/phpdoc';
-$targetFile = $targetDir . '/phpDocumentor.phar';
+$targetDir = __DIR__.'/../../tools/phpdoc';
+$targetFile = $targetDir.'/phpDocumentor.phar';
 $downloadUrl = 'https://phpdoc.org/phpDocumentor.phar';
 
 if (! is_dir($targetDir) && ! mkdir($targetDir, 0775, true) && ! is_dir($targetDir)) {

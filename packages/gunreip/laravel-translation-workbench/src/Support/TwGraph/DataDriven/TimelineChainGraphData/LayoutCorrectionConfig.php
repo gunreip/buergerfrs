@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData;
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Gunreip\TranslationWorkbench\Support\TwGraph\ElementIdentifier;
 use Illuminate\Support\Collection;
 
@@ -102,7 +103,7 @@ final class LayoutCorrectionConfig
     public static function maxTrunkPathNumber(array $corrections): int
     {
         return collect($corrections)
-            ->map(static fn(array $correction): ?int => self::trunkPathNumber((string) $correction['target']))
+            ->map(static fn (array $correction): ?int => self::trunkPathNumber((string) $correction['target']))
             ->filter()
             ->max() ?? 0;
     }
@@ -114,15 +115,15 @@ final class LayoutCorrectionConfig
     private static function normalizeFlatCorrections(array $entries): array
     {
         return collect($entries)
-            ->filter(static fn(mixed $entry): bool => is_array($entry))
-            ->map(static fn(array $entry): array => [
+            ->filter(static fn (mixed $entry): bool => is_array($entry))
+            ->map(static fn (array $entry): array => [
                 'target' => ElementIdentifier::normalize(data_get($entry, 'target', '')),
                 'prop' => self::previewPropName((string) data_get($entry, 'prop', '')),
                 'delta' => data_get($entry, 'delta'),
                 'value' => data_get($entry, 'value'),
                 'reason' => trim((string) data_get($entry, 'reason', '')),
             ])
-            ->filter(static fn(array $entry): bool => $entry['target'] !== ''
+            ->filter(static fn (array $entry): bool => $entry['target'] !== ''
                 && $entry['prop'] !== ''
                 && ($entry['delta'] !== null || $entry['value'] !== null))
             ->values()
@@ -144,7 +145,7 @@ final class LayoutCorrectionConfig
                 }
 
                 $corrections[] = [
-                    'target' => ElementIdentifier::normalize('strang.trunk.1.main.path.trunk.path' . (string) $pathNumber),
+                    'target' => ElementIdentifier::normalize('strang.trunk.1.main.path.trunk.path'.(string) $pathNumber),
                     'prop' => 'length',
                     'delta' => $delta,
                     'value' => null,
@@ -211,8 +212,8 @@ final class LayoutCorrectionConfig
     public static function appliedCorrections(array ...$previewGroups): array
     {
         return collect($previewGroups)
-            ->flatMap(static fn(array $previewGroup): Collection => collect($previewGroup))
-            ->flatMap(static fn(array $preview): array => (array) data_get($preview, 'layout.appliedCorrections', []))
+            ->flatMap(static fn (array $previewGroup): Collection => collect($previewGroup))
+            ->flatMap(static fn (array $preview): array => (array) data_get($preview, 'layout.appliedCorrections', []))
             ->values()
             ->all();
     }
@@ -305,7 +306,7 @@ final class LayoutCorrectionConfig
     {
         $formatted = rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.');
 
-        return ($formatted === '' ? '0' : $formatted) . 'rem';
+        return ($formatted === '' ? '0' : $formatted).'rem';
     }
 
     /**
@@ -330,9 +331,9 @@ final class LayoutCorrectionConfig
         return match ($prop) {
             'bridge_length',
             'extension_bridge_length',
-            'extension_bridge_continuations' => \Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString(
+            'extension_bridge_continuations' => Defaults::dataDrivenString(
                 'bridge_length',
-                \Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString('line_length', '4rem'),
+                Defaults::dataDrivenString('line_length', '4rem'),
             ),
             'stem_length',
             'entry_stem_length',
@@ -340,11 +341,11 @@ final class LayoutCorrectionConfig
             'extension_stem_length',
             'extension_stem_lengths',
             'extension_stem_continuations',
-            'stem_continuation' => \Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString(
+            'stem_continuation' => Defaults::dataDrivenString(
                 'stem_length',
-                \Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString('line_length', '4rem'),
+                Defaults::dataDrivenString('line_length', '4rem'),
             ),
-            default => \Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::dataDrivenString('line_length', '4rem'),
+            default => Defaults::dataDrivenString('line_length', '4rem'),
         };
     }
 
@@ -368,10 +369,10 @@ final class LayoutCorrectionConfig
         }
 
         return match (true) {
-            str_contains($component, 'merge') => ElementIdentifier::normalize('strang.merge-' . $side . '.' . $counter),
-            str_contains($component, 'branch') => ElementIdentifier::normalize('strang.branch-' . $side . '.' . $counter),
-            str_contains($component, 'rekey-source') => ElementIdentifier::normalize('strang.rekey-source-' . $side . '.' . $counter),
-            str_contains($component, 'rekey-target') => ElementIdentifier::normalize('strang.rekey-target-' . $side . '.' . $counter),
+            str_contains($component, 'merge') => ElementIdentifier::normalize('strang.merge-'.$side.'.'.$counter),
+            str_contains($component, 'branch') => ElementIdentifier::normalize('strang.branch-'.$side.'.'.$counter),
+            str_contains($component, 'rekey-source') => ElementIdentifier::normalize('strang.rekey-source-'.$side.'.'.$counter),
+            str_contains($component, 'rekey-target') => ElementIdentifier::normalize('strang.rekey-target-'.$side.'.'.$counter),
             default => '',
         };
     }

@@ -22,7 +22,7 @@ use RuntimeException;
  */
 class TranslationStatistics extends Component
 {
-    use WithPagination, WithoutUrlPagination;
+    use WithoutUrlPagination, WithPagination;
 
     #[Locked]
     public string $detailsLocale = '';

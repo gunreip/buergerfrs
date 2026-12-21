@@ -55,7 +55,7 @@ final class CorrectedSourceReconciler
                     || ! $contentValid || $row['source_context']['state'] !== 'confirmed_call') {
                     throw new RuntimeException('Rewrite evidence or active assignment changed');
                 }
-                $verified[$id] = [$old, $row, $transitionKey, $transitionMovement, !empty($transition['nested_update']) && $amended];
+                $verified[$id] = [$old, $row, $transitionKey, $transitionMovement, ! empty($transition['nested_update']) && $amended];
             }
             if ($confirmed !== []) {
                 if ($verified !== []) {

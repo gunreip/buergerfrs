@@ -3,6 +3,9 @@
 namespace Gunreip\TranslationWorkbench\Support;
 
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
+use Gunreip\TranslationWorkbench\Generation\SuggestedKeyAllocator;
+use Gunreip\TranslationWorkbench\Generation\TranslationKeySegments;
+use Gunreip\TranslationWorkbench\Scanner\SuggestedKeyFactory;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use PDO;
@@ -23,10 +26,10 @@ final class WorkbenchTestFixtures
         $scan = (string) Str::uuid();
         $q("INSERT INTO translation_workbench_scan_runs VALUES (?,'completed','{}',now())", [$scan]);
         $editor = new GenerationEditor($db, $root, $root.'/lang');
-        $fixtureGroup = \Gunreip\TranslationWorkbench\Generation\TranslationKeySegments::configured()->options([])[0]
+        $fixtureGroup = TranslationKeySegments::configured()->options([])[0]
             ?? throw new \RuntimeException('Configure at least one first translation-key segment before creating test fixtures.');
         $catalog = [];
-        $allocator = new \Gunreip\TranslationWorkbench\Generation\SuggestedKeyAllocator($db);
+        $allocator = new SuggestedKeyAllocator($db);
         $create = function (string $state, int $variant, ?int $predecessor = null) use ($q, $scan, $root, $allocator): int {
             $literal = match ($variant) {
                 1 => 'Save changes',
@@ -39,8 +42,9 @@ final class WorkbenchTestFixtures
             $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES (?) RETURNING id', [$path])->fetchColumn();
 
             $suggested = $predecessor === null
-                ? $allocator->allocate((new \Gunreip\TranslationWorkbench\Scanner\SuggestedKeyFactory)->forLiteral($literal, $path)->key)
+                ? $allocator->allocate((new SuggestedKeyFactory)->forLiteral($literal, $path)->key)
                 : $q('SELECT suggested_key FROM translation_workbench_findings WHERE id=?', [$predecessor])->fetchColumn();
+
             return (int) $q('INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance,predecessor_id) VALUES (?,?,2,6,?,?,?,?,?::jsonb,?) RETURNING id',
                 [$file, $scan, $expression, $literal, $literal, $suggested, json_encode(['ui_test' => true, 'case' => $state, 'variant' => $variant]), $predecessor])->fetchColumn();
         };

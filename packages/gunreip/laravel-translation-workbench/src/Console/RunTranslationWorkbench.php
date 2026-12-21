@@ -24,8 +24,12 @@ namespace Gunreip\TranslationWorkbench\Console;
 
 use Gunreip\TranslationWorkbench\Console\Concerns\ConfirmsTranslationWorkbenchTruncate;
 use Gunreip\TranslationWorkbench\Console\Concerns\WritesTranslationWorkbenchReports;
-use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineRunTracker;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineAccess;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineContext;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineProcess;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineRunTracker;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSourceFile;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -80,16 +84,17 @@ class RunTranslationWorkbench extends Command
 
     public function handle(): int
     {
-        $scanSession = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class);
+        $scanSession = app(TranslationWorkbenchScanSession::class);
         if ($scanSession->active()) {
             $this->components->error('A translation scan session is already active.');
+
             return self::FAILURE;
         }
         $id = $this->option('pipeline-run-id');
         $lock = null;
         if ($id !== null && ctype_digit((string) $id) && (int) $id > 0) {
             try {
-                $lock = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineProcess::class)->acquire((int) $id);
+                $lock = app(TranslationWorkbenchPipelineProcess::class)->acquire((int) $id);
             } catch (\RuntimeException $exception) {
                 $this->components->error($exception->getMessage());
 
@@ -101,7 +106,7 @@ class RunTranslationWorkbench extends Command
                 return self::FAILURE;
             }
         }
-        $context = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineContext::class);
+        $context = app(TranslationWorkbenchPipelineContext::class);
         $previousContext = $context->current();
         $context->replace(null);
         try {
@@ -180,7 +185,7 @@ class RunTranslationWorkbench extends Command
         }
 
         $this->components->info('Translation Workbench pipeline started.');
-        app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPipelineContext::class)->replace([
+        app(TranslationWorkbenchPipelineContext::class)->replace([
             'run_id' => $pipelineRun?->id,
             'origin' => $pipelineRun ? 'ui' : 'cli',
             'initiated_by_user_id' => $pipelineRun ? (int) $pipelineRun->options['user_id'] : null,
@@ -216,11 +221,11 @@ class RunTranslationWorkbench extends Command
             return self::FAILURE;
         }
 
-        $scanSession = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class);
+        $scanSession = app(TranslationWorkbenchScanSession::class);
         $scanSession->begin(
             $paths === null ? null : explode(',', $paths),
             array_values(array_unique([
-                ...\Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSourceFile::query()->pluck('path')->all(),
+                ...TranslationWorkbenchSourceFile::query()->pluck('path')->all(),
             ])),
             $pipelineRun?->id,
         );
@@ -236,7 +241,7 @@ class RunTranslationWorkbench extends Command
                     '--write' => true,
                     '--only-apply' => true,
                     '--suppress-dry-run-warning' => true,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -250,7 +255,7 @@ class RunTranslationWorkbench extends Command
                     '--truncate-foundation' => $truncateFoundation,
                     '--force-truncate' => $truncateFoundation && ! $dryRun,
                     '--mark-obsolete' => $markObsolete,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -265,7 +270,7 @@ class RunTranslationWorkbench extends Command
                     '--dry-run' => $dryRun,
                     '--truncate-lang-values' => $truncate,
                     '--force-truncate' => $truncate && ! $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -277,7 +282,7 @@ class RunTranslationWorkbench extends Command
                     '--paths' => $paths,
                     '--sync' => ! $dryRun,
                     '--dry-run' => $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -287,7 +292,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:detect-shared-key-candidates',
                 'arguments' => array_filter([
                     '--dry-run' => $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -298,7 +303,7 @@ class RunTranslationWorkbench extends Command
                 'arguments' => array_filter([
                     '--paths' => $paths,
                     '--source-locale' => $sourceLocale,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -310,7 +315,7 @@ class RunTranslationWorkbench extends Command
                     '--paths' => $paths,
                     '--source-locale' => $sourceLocale,
                     '--suppress-dry-run-warning' => true,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -320,7 +325,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:classify-dynamic-values',
                 'arguments' => array_filter([
                     '--dry-run' => $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -330,7 +335,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:resolve-unknown-dynamic-sources',
                 'arguments' => array_filter([
                     '--dry-run' => $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -340,7 +345,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:discover-dynamic-source-candidates',
                 'arguments' => array_filter([
                     '--dry-run' => $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -350,7 +355,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:classify-lang-node-types',
                 'arguments' => array_filter([
                     '--dry-run' => $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -362,7 +367,7 @@ class RunTranslationWorkbench extends Command
                     '--source-locale' => $sourceLocale,
                     '--sync' => ! $dryRun,
                     '--dry-run' => $dryRun,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -374,7 +379,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:export-lang-files',
                 'arguments' => array_filter([
                     '--write' => $writeLangFiles,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -394,7 +399,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:plan-code-updates',
                 'arguments' => array_filter([
                     '--paths' => $paths,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -404,7 +409,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:apply-code-updates',
                 'arguments' => array_filter([
                     '--paths' => $paths,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -415,7 +420,7 @@ class RunTranslationWorkbench extends Command
                 'arguments' => array_filter([
                     '--paths' => $paths,
                     '--write' => true,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -651,12 +656,12 @@ class RunTranslationWorkbench extends Command
             'summary' => $summary,
             'steps' => $steps,
             'raw_data' => $this->translationWorkbenchReportRawData(false),
-            'scan_run' => app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class)->manifest()['scan_run'] ?? null,
-            'scan_runs' => app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanSession::class)->references(),
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL);
+            'scan_run' => app(TranslationWorkbenchScanSession::class)->manifest()['scan_run'] ?? null,
+            'scan_runs' => app(TranslationWorkbenchScanSession::class)->references(),
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL);
         @chmod($path, 0666);
 
-        $this->line('JSON report: ' . $path);
+        $this->line('JSON report: '.$path);
     }
 
     private function nullableOption(string $name): ?string
@@ -687,7 +692,7 @@ class RunTranslationWorkbench extends Command
                 'arguments' => array_filter([
                     '--paths' => $paths,
                     '--mark-obsolete' => $markObsolete,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -708,7 +713,7 @@ class RunTranslationWorkbench extends Command
                 'arguments' => array_filter([
                     '--paths' => $paths,
                     '--sync' => true,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -727,7 +732,7 @@ class RunTranslationWorkbench extends Command
                 'arguments' => array_filter([
                     '--paths' => $paths,
                     '--source-locale' => $sourceLocale,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -739,7 +744,7 @@ class RunTranslationWorkbench extends Command
                     '--paths' => $paths,
                     '--source-locale' => $sourceLocale,
                     '--suppress-dry-run-warning' => true,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -830,7 +835,7 @@ class RunTranslationWorkbench extends Command
                 'command' => 'translation-workbench:plan-code-updates',
                 'arguments' => array_filter([
                     '--paths' => $paths,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -841,7 +846,7 @@ class RunTranslationWorkbench extends Command
                 'arguments' => array_filter([
                     '--paths' => $paths,
                     '--suppress-dry-run-warning' => true,
-                ], static fn(mixed $value): bool => $value !== null && $value !== false),
+                ], static fn (mixed $value): bool => $value !== null && $value !== false),
             ];
         }
 
@@ -881,6 +886,7 @@ class RunTranslationWorkbench extends Command
     {
         $path = $this->translationWorkbenchReportPath($commandName);
         $hash = File::exists($path) ? @hash_file('sha256', $path) : false;
+
         return $hash === false ? null : $hash;
     }
 
@@ -897,6 +903,7 @@ class RunTranslationWorkbench extends Command
         }
         $report = $this->pipelineCommandReportSnapshot($commandName);
         $report['used'] = (bool) ($report['readable'] ?? false);
+
         return $report;
     }
 
@@ -956,7 +963,7 @@ class RunTranslationWorkbench extends Command
                     return $key;
                 }
 
-                return $key . '=' . escapeshellarg((string) $value);
+                return $key.'='.escapeshellarg((string) $value);
             })
             ->implode(' ');
     }
@@ -977,8 +984,8 @@ class RunTranslationWorkbench extends Command
     private function activityOptionSnapshot(): array
     {
         return collect($this->options())
-            ->reject(static fn(mixed $value): bool => $value === null || $value === false || $value === '')
-            ->map(static fn(mixed $value): mixed => is_array($value) ? array_values($value) : $value)
+            ->reject(static fn (mixed $value): bool => $value === null || $value === false || $value === '')
+            ->map(static fn (mixed $value): mixed => is_array($value) ? array_values($value) : $value)
             ->all();
     }
 
@@ -989,7 +996,7 @@ class RunTranslationWorkbench extends Command
     private function activityStepsSnapshot(array $steps): array
     {
         return collect($steps)
-            ->map(fn(array $step, int $index): array => [
+            ->map(fn (array $step, int $index): array => [
                 'index' => $index + 1,
                 'label' => $step['label'],
                 'command' => $step['command'],
@@ -1006,7 +1013,7 @@ class RunTranslationWorkbench extends Command
     private function activityArgumentsSnapshot(array $arguments): array
     {
         return collect($arguments)
-            ->map(static fn(mixed $value): mixed => is_array($value) ? array_values($value) : $value)
+            ->map(static fn (mixed $value): mixed => is_array($value) ? array_values($value) : $value)
             ->all();
     }
 
@@ -1062,7 +1069,7 @@ class RunTranslationWorkbench extends Command
             ->append('.json')
             ->toString();
 
-        return storage_path('translation-workbench' . DIRECTORY_SEPARATOR . $filename);
+        return storage_path('translation-workbench'.DIRECTORY_SEPARATOR.$filename);
     }
 
     private function elapsedMilliseconds(float $startedAt): int

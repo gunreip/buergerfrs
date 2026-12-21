@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 $repoBase = base_path();
 
 $collectColumnValues = static function (string $table, string $column): array {
-    if (!Schema::hasTable($table) || !Schema::hasColumn($table, $column)) {
+    if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column)) {
         return [];
     }
 
@@ -71,7 +71,7 @@ $flatCountry = [];
 $circleLanguage = [];
 
 $scanByPrefix = static function (string $dir, string $prefix): array {
-    if (!is_dir($dir)) {
+    if (! is_dir($dir)) {
         return [];
     }
 
@@ -79,11 +79,11 @@ $scanByPrefix = static function (string $dir, string $prefix): array {
     $result = [];
 
     foreach ($entries as $entry) {
-        if (!str_ends_with($entry, '.svg')) {
+        if (! str_ends_with($entry, '.svg')) {
             continue;
         }
 
-        if (!str_starts_with($entry, $prefix)) {
+        if (! str_starts_with($entry, $prefix)) {
             continue;
         }
 
@@ -99,9 +99,9 @@ $scanByPrefix = static function (string $dir, string $prefix): array {
     return array_values(array_unique($result));
 };
 
-$circleCountry = $scanByPrefix($repoBase . '/vendor/outhebox/blade-flags/resources/svg-circle', 'circle-country-');
-$flatCountry = $scanByPrefix($repoBase . '/vendor/outhebox/blade-flags/resources/svg-flat', 'flat-country-');
-$circleLanguage = $scanByPrefix($repoBase . '/vendor/outhebox/blade-flags/resources/svg-circle', 'circle-language-');
+$circleCountry = $scanByPrefix($repoBase.'/vendor/outhebox/blade-flags/resources/svg-circle', 'circle-country-');
+$flatCountry = $scanByPrefix($repoBase.'/vendor/outhebox/blade-flags/resources/svg-flat', 'flat-country-');
+$circleLanguage = $scanByPrefix($repoBase.'/vendor/outhebox/blade-flags/resources/svg-circle', 'circle-language-');
 
 $countryAliases = (array) config('buergerfrs-flags.country_aliases', [
     'eu' => 'european_union',
@@ -112,7 +112,7 @@ $macroregionAliases = (array) config('buergerfrs-flags.macroregion_aliases', [])
 $numericRegionOverrides = (array) config('buergerfrs-flags.language_numeric_region_overrides', []);
 
 $languageDefaults = [];
-$languageMapPath = $repoBase . '/vendor/outhebox/blade-flags/config/language-countries.json';
+$languageMapPath = $repoBase.'/vendor/outhebox/blade-flags/config/language-countries.json';
 if (is_file($languageMapPath)) {
     $decoded = json_decode((string) file_get_contents($languageMapPath), true);
     if (is_array($decoded)) {
@@ -164,12 +164,12 @@ $analyzeCode = static function (string $code) use (
         $cc = strtolower($raw);
         $alias = $countryAliases[$cc] ?? $cc;
 
-        $candidates[] = 'flat-country-' . $cc;
-        $candidates[] = 'flat-country-' . $alias;
-        $candidates[] = 'country-' . $cc;
-        $candidates[] = 'country-' . $alias;
-        $candidates[] = 'circle-country-' . $cc;
-        $candidates[] = 'circle-country-' . $alias;
+        $candidates[] = 'flat-country-'.$cc;
+        $candidates[] = 'flat-country-'.$alias;
+        $candidates[] = 'country-'.$cc;
+        $candidates[] = 'country-'.$alias;
+        $candidates[] = 'circle-country-'.$cc;
+        $candidates[] = 'circle-country-'.$alias;
     } elseif (count($parts) >= 2) {
         if (preg_match('/^[0-9]{3}$/', $regionRaw) === 1) {
             $languageOverrides = (array) ($numericRegionOverrides[$lang] ?? []);
@@ -177,35 +177,35 @@ $analyzeCode = static function (string $code) use (
 
             if ($mappedCountry !== '') {
                 $resolvedMappedCountry = $resolveCountryToken($mappedCountry);
-                $candidates[] = 'circle-country-' . $mappedCountry;
-                $candidates[] = 'circle-country-' . $resolvedMappedCountry;
+                $candidates[] = 'circle-country-'.$mappedCountry;
+                $candidates[] = 'circle-country-'.$resolvedMappedCountry;
             }
         }
 
         if ($regionAlpha !== '') {
             $alias = $resolveCountryToken($regionAlpha);
-            $candidates[] = 'circle-country-' . $regionAlpha;
-            $candidates[] = 'circle-country-' . $alias;
+            $candidates[] = 'circle-country-'.$regionAlpha;
+            $candidates[] = 'circle-country-'.$alias;
         }
 
         if ($lang !== '' && $regionRaw !== '') {
-            $candidates[] = 'circle-language-' . $lang . '-' . $regionRaw;
+            $candidates[] = 'circle-language-'.$lang.'-'.$regionRaw;
         }
 
         if ($lang !== '') {
-            $candidates[] = 'circle-language-' . $lang;
+            $candidates[] = 'circle-language-'.$lang;
             $defaultCountry = strtolower((string) ($languageDefaults[$lang] ?? ''));
             if ($defaultCountry !== '') {
-                $candidates[] = 'circle-country-' . $defaultCountry;
+                $candidates[] = 'circle-country-'.$defaultCountry;
             }
         }
     } elseif ($lang !== '') {
-        $candidates[] = 'circle-country-' . $lang;
-        $candidates[] = 'circle-language-' . $lang;
+        $candidates[] = 'circle-country-'.$lang;
+        $candidates[] = 'circle-language-'.$lang;
 
         $defaultCountry = strtolower((string) ($languageDefaults[$lang] ?? ''));
         if ($defaultCountry !== '') {
-            $candidates[] = 'circle-country-' . $defaultCountry;
+            $candidates[] = 'circle-country-'.$defaultCountry;
         }
     }
 
@@ -277,4 +277,4 @@ $result = [
     ],
 ];
 
-echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL;

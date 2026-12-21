@@ -3,12 +3,13 @@
 // Explicit, reviewed historical-context repair. Default is a read-only plan; --apply requires its exact JSON file.
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Scanner\TranslationFingerprintFactory;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 
@@ -64,13 +65,14 @@ $build = static function () use ($path, $revision, $mapping): array {
 };
 
 if ($argc !== 1 && ($argc !== 3 || $argv[1] !== '--apply' || ! is_file($argv[2]))) {
-    fwrite(STDERR, "Usage: php ".$argv[0]." [--apply plan.json]\n");
+    fwrite(STDERR, 'Usage: php '.$argv[0]." [--apply plan.json]\n");
     exit(1);
 }
 
 if ($argc === 1) {
     $result = DB::transaction(function () use ($build) {
         DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+
         return $build();
     });
 } else {
@@ -97,6 +99,7 @@ if ($argc === 1) {
         if (hash_file('sha256', base_path($path)) !== $plan['current_sha256']) {
             throw new RuntimeException('Source changed during repair; all changes rolled back.');
         }
+
         return ['state' => 'applied', 'actions' => $results];
     });
 }

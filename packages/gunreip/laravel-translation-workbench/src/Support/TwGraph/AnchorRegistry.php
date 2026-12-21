@@ -118,7 +118,7 @@ final class AnchorRegistry
         $key = trim($key);
         $normalizedKey = ElementIdentifier::normalize($key);
         $strangKey = str_starts_with($normalizedKey, 'trunk.')
-            ? 'strang.' . $normalizedKey
+            ? 'strang.'.$normalizedKey
             : null;
 
         return array_values(array_unique(array_filter([

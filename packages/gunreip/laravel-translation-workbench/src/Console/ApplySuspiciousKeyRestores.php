@@ -89,15 +89,15 @@ class ApplySuspiciousKeyRestores extends Command
         $this->components->info($write
             ? 'Suspicious key restores applied.'
             : 'Suspicious key restore dry-run finished.');
-        $this->line('Reviewed restore decisions: ' . number_format((int) $report['summary']['reviewed_restore_decisions']));
-        $this->line('Would restore: ' . number_format((int) $report['summary']['would_restore']));
-        $this->line('Restored: ' . number_format((int) $report['summary']['restored']));
-        $this->line('Already restored: ' . number_format((int) $report['summary']['already_restored']));
-        $this->line('Stale source: ' . number_format((int) $report['summary']['stale_source']));
-        $this->line('Missing source lang value: ' . number_format((int) $report['summary']['missing_source_lang_value']));
-        $this->line('Timeline events created: ' . number_format((int) $report['summary']['timeline_events_created']));
-        $this->line('JSON report: ' . $reportPath);
-        $this->line('Patch report: ' . $diffPath);
+        $this->line('Reviewed restore decisions: '.number_format((int) $report['summary']['reviewed_restore_decisions']));
+        $this->line('Would restore: '.number_format((int) $report['summary']['would_restore']));
+        $this->line('Restored: '.number_format((int) $report['summary']['restored']));
+        $this->line('Already restored: '.number_format((int) $report['summary']['already_restored']));
+        $this->line('Stale source: '.number_format((int) $report['summary']['stale_source']));
+        $this->line('Missing source lang value: '.number_format((int) $report['summary']['missing_source_lang_value']));
+        $this->line('Timeline events created: '.number_format((int) $report['summary']['timeline_events_created']));
+        $this->line('JSON report: '.$reportPath);
+        $this->line('Patch report: '.$diffPath);
 
         if (! $write && ! (bool) $this->option('suppress-dry-run-warning')) {
             $this->warn('Dry run only: no source files were changed. Re-run with --write to restore reviewed suspicious keys.');
@@ -133,7 +133,7 @@ class ApplySuspiciousKeyRestores extends Command
         if ($paths !== []) {
             $query->where(function ($query) use ($paths): void {
                 foreach ($paths as $path) {
-                    $query->orWhere('meta->source_path', 'like', rtrim($path, '/') . '%');
+                    $query->orWhere('meta->source_path', 'like', rtrim($path, '/').'%');
                 }
             });
         }
@@ -332,7 +332,7 @@ class ApplySuspiciousKeyRestores extends Command
             default => '__',
         };
 
-        return $function . '(' . var_export($literal, true) . ')';
+        return $function.'('.var_export($literal, true).')';
     }
 
     private function matchedTranslationExpression(string $source, string $translationKey, mixed $sourceLine): ?string
@@ -343,10 +343,10 @@ class ApplySuspiciousKeyRestores extends Command
 
         $quotedKey = preg_quote($translationKey, '/');
         $patterns = [
-            '/__\s*\(\s*([\'"])' . $quotedKey . '\1\s*,?\s*\)/s',
-            '/trans\s*\(\s*([\'"])' . $quotedKey . '\1\s*,?\s*\)/s',
-            '/@lang\s*\(\s*([\'"])' . $quotedKey . '\1\s*,?\s*\)/s',
-            '/Lang::get\s*\(\s*([\'"])' . $quotedKey . '\1\s*,?\s*\)/s',
+            '/__\s*\(\s*([\'"])'.$quotedKey.'\1\s*,?\s*\)/s',
+            '/trans\s*\(\s*([\'"])'.$quotedKey.'\1\s*,?\s*\)/s',
+            '/@lang\s*\(\s*([\'"])'.$quotedKey.'\1\s*,?\s*\)/s',
+            '/Lang::get\s*\(\s*([\'"])'.$quotedKey.'\1\s*,?\s*\)/s',
         ];
         $matches = [];
 
@@ -558,8 +558,8 @@ class ApplySuspiciousKeyRestores extends Command
         }
 
         $lines = [
-            '--- a/' . $sourcePath,
-            '+++ b/' . $sourcePath,
+            '--- a/'.$sourcePath,
+            '+++ b/'.$sourcePath,
         ];
         $context = 3;
         $hunks = [];
@@ -581,29 +581,29 @@ class ApplySuspiciousKeyRestores extends Command
             $start = $hunk['start'];
             $end = $hunk['end'];
 
-            $lines[] = '@@ -' . ($start + 1) . ',' . ($end - $start + 1) . ' +' . ($start + 1) . ',' . ($end - $start + 1) . ' @@';
+            $lines[] = '@@ -'.($start + 1).','.($end - $start + 1).' +'.($start + 1).','.($end - $start + 1).' @@';
 
             for ($index = $start; $index <= $end; $index++) {
                 $oldLine = $oldLines[$index] ?? null;
                 $newLine = $newLines[$index] ?? null;
 
                 if ($oldLine === $newLine) {
-                    $lines[] = ' ' . $oldLine;
+                    $lines[] = ' '.$oldLine;
 
                     continue;
                 }
 
                 if ($oldLine !== null) {
-                    $lines[] = '-' . $oldLine;
+                    $lines[] = '-'.$oldLine;
                 }
 
                 if ($newLine !== null) {
-                    $lines[] = '+' . $newLine;
+                    $lines[] = '+'.$newLine;
                 }
             }
         }
 
-        return implode("\n", $lines) . "\n";
+        return implode("\n", $lines)."\n";
     }
 
     private function externalUnifiedDiffForFile(string $sourcePath, string $oldContent, string $newContent): ?string
@@ -626,9 +626,9 @@ class ApplySuspiciousKeyRestores extends Command
             'diff',
             '-u',
             '--label',
-            'a/' . $sourcePath,
+            'a/'.$sourcePath,
             '--label',
-            'b/' . $sourcePath,
+            'b/'.$sourcePath,
             $oldFile,
             $newFile,
         ];
@@ -668,7 +668,7 @@ class ApplySuspiciousKeyRestores extends Command
      */
     private function writeReport(array $report): string
     {
-        $path = storage_path('translation-workbench/' . Str::of((string) $this->getName())->replace(':', '-') . '.json');
+        $path = storage_path('translation-workbench/'.Str::of((string) $this->getName())->replace(':', '-').'.json');
         $directory = dirname($path);
 
         File::ensureDirectoryExists($directory);
@@ -681,7 +681,7 @@ class ApplySuspiciousKeyRestores extends Command
         File::put($path, json_encode([
             'command' => $this->getName(),
             ...$report,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL);
         @chmod($path, 0666);
 
         return $path;
@@ -692,7 +692,7 @@ class ApplySuspiciousKeyRestores extends Command
      */
     private function writeDiff(array $report): string
     {
-        $path = storage_path('translation-workbench/' . Str::of((string) $this->getName())->replace(':', '-') . '.patch');
+        $path = storage_path('translation-workbench/'.Str::of((string) $this->getName())->replace(':', '-').'.patch');
         $content = (string) ($report['diff']['content'] ?? '');
         $directory = dirname($path);
 
@@ -703,7 +703,7 @@ class ApplySuspiciousKeyRestores extends Command
             @unlink($path);
         }
 
-        File::put($path, $content === '' ? '' : rtrim($content) . PHP_EOL);
+        File::put($path, $content === '' ? '' : rtrim($content).PHP_EOL);
         @chmod($path, 0666);
 
         return $path;

@@ -6,6 +6,7 @@ use Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\ViewErrorBag;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -16,7 +17,7 @@ it('keeps the data driven datasets component stable when timeline tables are una
         ->with('translation_workbench_timeline_chains')
         ->andReturnFalse();
 
-    $component = new TwGraphDataDrivenDatasets();
+    $component = new TwGraphDataDrivenDatasets;
 
     $component->mount();
     $component->randomDataset();
@@ -25,7 +26,7 @@ it('keeps the data driven datasets component stable when timeline tables are una
 
     $view = $component->render();
     // Direct view rendering bypasses the middleware that normally supplies validation errors.
-    View::share('errors', new \Illuminate\Support\ViewErrorBag);
+    View::share('errors', new ViewErrorBag);
     $html = $view->render();
 
     expect($component->timelineChainId)->toBeNull()
@@ -83,7 +84,8 @@ it('selects a random timeline chain on mount and remembers it in dataset history
         ->with('translation_workbench_timeline_chains')
         ->once()
         ->ordered()
-        ->andReturn(new class {
+        ->andReturn(new class
+        {
             public function inRandomOrder(): self
             {
                 return $this;
@@ -101,7 +103,8 @@ it('selects a random timeline chain on mount and remembers it in dataset history
         ->with('translation_workbench_timeline_chains')
         ->once()
         ->ordered()
-        ->andReturn(new class {
+        ->andReturn(new class
+        {
             public function where(string $column, int $id): self
             {
                 expect($column)->toBe('id')
@@ -123,7 +126,7 @@ it('selects a random timeline chain on mount and remembers it in dataset history
             }
         });
 
-    $component = new TwGraphDataDrivenDatasets();
+    $component = new TwGraphDataDrivenDatasets;
 
     $component->mount();
 
@@ -144,7 +147,7 @@ it('keeps only the latest five dataset history entries and moves repeated select
     foreach (range(1, 6) as $id) {
         $rows[$id] = (object) [
             'id' => $id,
-            'translation_key' => 'ui.sample.' . $id,
+            'translation_key' => 'ui.sample.'.$id,
             'chain_type' => $id % 2 === 0 ? 'bulk' : 'single',
             'chain_status' => $id % 2 === 0 ? 'active' : 'inactive',
         ];
@@ -157,7 +160,8 @@ it('keeps only the latest five dataset history entries and moves repeated select
 
     DB::shouldReceive('table')
         ->with('translation_workbench_timeline_chains')
-        ->andReturnUsing(static fn() => new class($rows) {
+        ->andReturnUsing(static fn () => new class($rows)
+        {
             private int $id = 0;
 
             public function __construct(private readonly array $rows) {}
@@ -179,7 +183,7 @@ it('keeps only the latest five dataset history entries and moves repeated select
             }
         });
 
-    $component = new TwGraphDataDrivenDatasets();
+    $component = new TwGraphDataDrivenDatasets;
 
     foreach (range(1, 6) as $id) {
         $component->updatedSelectedHistoryId((string) $id);
@@ -205,7 +209,7 @@ it('ignores invalid history selections without changing the current dataset stat
         ->andReturnTrue()
         ->byDefault();
 
-    $component = new TwGraphDataDrivenDatasets();
+    $component = new TwGraphDataDrivenDatasets;
     $component->timelineChainId = 42;
     $component->selectedHistoryId = '42';
     $component->reloadTick = 3;
@@ -240,7 +244,8 @@ it('keeps random dataset reload deterministic when no random row exists', functi
     DB::shouldReceive('table')
         ->with('translation_workbench_timeline_chains')
         ->once()
-        ->andReturn(new class {
+        ->andReturn(new class
+        {
             public function inRandomOrder(): self
             {
                 return $this;
@@ -254,7 +259,7 @@ it('keeps random dataset reload deterministic when no random row exists', functi
             }
         });
 
-    $component = new TwGraphDataDrivenDatasets();
+    $component = new TwGraphDataDrivenDatasets;
     $component->timelineChainId = 42;
     $component->selectedHistoryId = '42';
     $component->datasetHistory = [

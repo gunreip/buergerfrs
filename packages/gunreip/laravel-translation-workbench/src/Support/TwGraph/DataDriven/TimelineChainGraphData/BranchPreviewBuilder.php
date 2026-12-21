@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData;
 
+use Gunreip\TranslationWorkbench\Support\DatasetLabelContext;
 use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Illuminate\Support\Collection;
-use Gunreip\TranslationWorkbench\Support\DatasetLabelContext;
 
 final class BranchPreviewBuilder
 {
@@ -22,7 +22,7 @@ final class BranchPreviewBuilder
     public static function previews(array $mergeOutcomes, array $trunkTimelineAnchors = []): array
     {
         $rows = collect($mergeOutcomes['rows'] ?? []);
-        if (!empty($mergeOutcomes['dataset_context_id'])) {
+        if (! empty($mergeOutcomes['dataset_context_id'])) {
             $rows = $rows->map(static fn (array $row): array => [...$row,
                 'dataset_source' => ['type' => 'finding', 'id' => $row['finding_id'] ?? null],
             ]);
@@ -45,14 +45,15 @@ final class BranchPreviewBuilder
             ->values()
             ->map(static function (array $branch, int $index) use ($mergeOutcomes): array {
                 $branch['component_counter'] = $index + 1;
-                $branch['id'] = 'strang.branch-' . (string) ($branch['side'] ?? 'left') . '.' . $branch['component_counter'];
+                $branch['id'] = 'strang.branch-'.(string) ($branch['side'] ?? 'left').'.'.$branch['component_counter'];
 
-                if (!empty($mergeOutcomes['dataset_context_id'])) {
+                if (! empty($mergeOutcomes['dataset_context_id'])) {
                     $source = ['type' => 'finding-group', 'id' => $mergeOutcomes['dataset_context_id'], 'ids' => $branch['source']['finding_ids'] ?? []];
                     foreach (['step', 'end_label'] as $key) {
                         $branch[$key] = DatasetLabelContext::labels($branch[$key] ?? [], $source);
                     }
                 }
+
                 return LabelWidth::preview($branch);
             })
             ->all();
@@ -105,7 +106,7 @@ final class BranchPreviewBuilder
         $stepLabel = array_values((array) ($spec['step_label'] ?? []));
         $componentCounterOffset = (int) ($spec['component_counter_offset'] ?? 0);
         $endedRows = $rows
-            ->filter(static fn(array $row): bool => (string) ($row['outcome_group'] ?? '') === $outcomeGroup)
+            ->filter(static fn (array $row): bool => (string) ($row['outcome_group'] ?? '') === $outcomeGroup)
             ->map(static function (array $row) use ($trunkTimelineAnchors): array {
                 $row['attach_to'] = self::attachToForRow($row, $trunkTimelineAnchors);
                 $row['anchor_y_rem'] = self::anchorYForAttachTo((string) $row['attach_to'], $trunkTimelineAnchors);
@@ -115,11 +116,11 @@ final class BranchPreviewBuilder
             ->values();
 
         return $endedRows
-            ->map(static fn(array $row, int $index): array => [
+            ->map(static fn (array $row, int $index): array => [
                 'row' => $row,
                 'side' => (string) ($row['side'] ?? ($index % 2 === 0 ? 'left' : 'right')),
             ])
-            ->groupBy(static fn(array $entry): string => $entry['side'] . '|' . (string) data_get($entry, 'row.attach_to', ''))
+            ->groupBy(static fn (array $entry): string => $entry['side'].'|'.(string) data_get($entry, 'row.attach_to', ''))
             ->values()
             ->map(static function (Collection $sideRows, int $groupIndex) use ($badgeColor, $componentCounterOffset, $endLabel, $outcomeGroup, $pathColor, $stepLabel): array {
                 $side = (string) data_get($sideRows->first(), 'side', 'left');
@@ -161,14 +162,14 @@ final class BranchPreviewBuilder
                     'stepLabel' => [
                         'text' => [
                             ...$stepLabel,
-                            $rows->count() . ' rows',
+                            $rows->count().' rows',
                         ],
                         'badgeColor' => $badgeColor,
                     ],
                 ];
 
                 return [
-                    'component' => 'tw-graph.strang.branch-' . $side,
+                    'component' => 'tw-graph.strang.branch-'.$side,
                     'side' => $side,
                     'component_counter' => $componentCounterOffset + $groupIndex + 1,
                     'color' => $pathColor,
@@ -181,7 +182,7 @@ final class BranchPreviewBuilder
                     'end_label' => [
                         'text' => [
                             ...$endLabel,
-                            $rows->count() . ' rows',
+                            $rows->count().' rows',
                         ],
                         'side' => 'top',
                         'offset' => self::defaultLabelOffset(),
@@ -226,7 +227,7 @@ final class BranchPreviewBuilder
         $bridgeLength = $spec['bridge_length'] ?? null;
         $stemLength = $spec['stem_length'] ?? null;
         $extensionRows = $rows
-            ->filter(static fn(array $row): bool => (string) ($row['outcome_group'] ?? '') === $outcomeGroup)
+            ->filter(static fn (array $row): bool => (string) ($row['outcome_group'] ?? '') === $outcomeGroup)
             ->values();
 
         if ($extensionRows->isEmpty()) {
@@ -242,7 +243,7 @@ final class BranchPreviewBuilder
 
             $labelSide = $side === 'left' ? 'left' : 'right';
             $sideRows = $extensionRows
-                ->filter(static fn(array $row, int $index): bool => ($index % 2 === 0 ? 'left' : 'right') === $side)
+                ->filter(static fn (array $row, int $index): bool => ($index % 2 === 0 ? 'left' : 'right') === $side)
                 ->values();
 
             if ($sideRows->isEmpty()) {
@@ -253,7 +254,7 @@ final class BranchPreviewBuilder
             $existingExtensions[$attachTo] = [
                 ...((array) ($existingExtensions[$attachTo] ?? [])),
                 ...$sideRows
-                    ->mapWithKeys(static fn(array $row, int $index): array => [
+                    ->mapWithKeys(static fn (array $row, int $index): array => [
                         $index + 1 => [
                             'color' => $color,
                             'step' => [
@@ -309,7 +310,7 @@ final class BranchPreviewBuilder
         $timestamp = LabelFormatter::graphTimestampLabel($row['last_seen_at'] ?? $row['first_seen_at'] ?? null);
 
         return array_values(array_filter([
-            'finding ID #' . (string) ($findingId ?: '?'),
+            'finding ID #'.(string) ($findingId ?: '?'),
             $originKeyLabel,
             $timestamp,
         ]));
@@ -335,24 +336,24 @@ final class BranchPreviewBuilder
         }
 
         $anchors = collect($trunkTimelineAnchors)
-            ->filter(static fn(array $anchor): bool => filled($anchor['anchor'] ?? null))
-            ->map(static fn(array $anchor): array => [
+            ->filter(static fn (array $anchor): bool => filled($anchor['anchor'] ?? null))
+            ->map(static fn (array $anchor): array => [
                 ...$anchor,
                 '_timestamp_value' => self::timestampValue($anchor['timestamp'] ?? null),
             ])
-            ->filter(static fn(array $anchor): bool => ($anchor['_timestamp_value'] ?? null) !== null);
+            ->filter(static fn (array $anchor): bool => ($anchor['_timestamp_value'] ?? null) !== null);
         $anchor = null;
 
         if ((string) ($row['outcome_group'] ?? '') === 'ended before target') {
             $anchor = $anchors
-                ->filter(static fn(array $anchor): bool => (string) ($anchor['event'] ?? '') === 'translation_key_updated')
-                ->filter(static fn(array $anchor): bool => (int) $anchor['_timestamp_value'] <= $rowTimestamp)
+                ->filter(static fn (array $anchor): bool => (string) ($anchor['event'] ?? '') === 'translation_key_updated')
+                ->filter(static fn (array $anchor): bool => (int) $anchor['_timestamp_value'] <= $rowTimestamp)
                 ->sortByDesc('_timestamp_value')
                 ->first();
         }
 
         $anchor ??= $anchors
-            ->filter(static fn(array $anchor): bool => (int) $anchor['_timestamp_value'] <= $rowTimestamp)
+            ->filter(static fn (array $anchor): bool => (int) $anchor['_timestamp_value'] <= $rowTimestamp)
             ->sortByDesc('_timestamp_value')
             ->first();
 
@@ -367,7 +368,7 @@ final class BranchPreviewBuilder
     private static function anchorYForAttachTo(string $attachTo, array $trunkTimelineAnchors): ?float
     {
         $anchor = collect($trunkTimelineAnchors)
-            ->first(static fn(array $anchor): bool => (string) ($anchor['anchor'] ?? '') === $attachTo);
+            ->first(static fn (array $anchor): bool => (string) ($anchor['anchor'] ?? '') === $attachTo);
 
         return is_array($anchor) && is_numeric($anchor['y_rem'] ?? null)
             ? (float) $anchor['y_rem']
@@ -409,12 +410,12 @@ final class BranchPreviewBuilder
 
     private static function rem(float $value): string
     {
-        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . 'rem';
+        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.').'rem';
     }
 
     private static function color(string $key, string $fallback): string
     {
-        return Defaults::dataDrivenString('colors.' . $key, Defaults::graphString('colors.' . $key, $fallback));
+        return Defaults::dataDrivenString('colors.'.$key, Defaults::graphString('colors.'.$key, $fallback));
     }
 
     private static function defaultLabelOffset(): string

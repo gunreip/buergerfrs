@@ -22,7 +22,9 @@ class TranslationWorkbenchCodeUpdateTransition
             $finding = $active[$event->finding_id];
             if (($new['replacement_scope'] ?? null) !== 'single_verified_source_position' || empty($new['source_hash'])
                 || ($old['raw_expression'] ?? null) !== $finding->raw_expression
-                || ($new['new_expression'] ?? null) === $finding->raw_expression) { continue; }
+                || ($new['new_expression'] ?? null) === $finding->raw_expression) {
+                continue;
+            }
             $key = TranslationWorkbenchKey::find($event->key_id);
             $candidates = $items->filter(fn ($item) => $item->rawExpression === ($new['new_expression'] ?? null)
                 && $item->translationKey === ($new['translation_key'] ?? null)
@@ -34,25 +36,35 @@ class TranslationWorkbenchCodeUpdateTransition
             if (! is_file(base_path($path)) || hash_file('sha256', base_path($path)) !== $new['source_hash']
                 || ($new['source_path'] ?? null) !== $path || ! $key || $key->status === 'obsolete'
                 || $key->translation_key !== ($new['translation_key'] ?? null) || $links !== [$key->id]
-                || $candidates->count() !== 1) { $this->fail($finding->id); }
+                || $candidates->count() !== 1) {
+                $this->fail($finding->id);
+            }
             $item = $candidates->first();
             if (isset($matches[$item->sourceSignature]) || $active->contains(fn ($other) => $other->id !== $finding->id
-                && $other->source_signature === $item->sourceSignature)) { $this->fail($finding->id); }
+                && $other->source_signature === $item->sourceSignature)) {
+                $this->fail($finding->id);
+            }
             $matches[$item->sourceSignature] = ['state' => 'code_updated', 'finding_ids' => [$finding->id],
                 'source_signature' => $item->sourceSignature, 'event_id' => $event->id, 'key_id' => $key->id];
         }
+
         return $matches;
     }
 
     public function assignedKey(TranslationWorkbenchFinding $finding, object $item): ?TranslationWorkbenchKey
     {
         $assignment = $finding->meta['code_update_assignment'] ?? null;
-        if (! $assignment) { return null; }
+        if (! $assignment) {
+            return null;
+        }
         $key = TranslationWorkbenchKey::find($assignment['key_id']);
         $links = DB::table('translation_workbench_key_findings')->where('finding_id', $finding->id)->where('status', 'active')->pluck('key_id')->all();
         if (! $key || $key->status === 'obsolete' || $links !== [$key->id]
             || $key->translation_key !== $assignment['translation_key'] || $item->translationKey !== $assignment['translation_key']
-            || $item->expressionFingerprint !== $assignment['expression_fingerprint']) { $this->fail($finding->id); }
+            || $item->expressionFingerprint !== $assignment['expression_fingerprint']) {
+            $this->fail($finding->id);
+        }
+
         return $key;
     }
 

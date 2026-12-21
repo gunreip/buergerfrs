@@ -40,6 +40,7 @@ final class ComponentRegion
             if ($resolvedId !== '') {
                 self::$current['resolvedId'] = $resolvedId;
             }
+
             return null;
         }
 

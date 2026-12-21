@@ -1,15 +1,20 @@
 <?php
+
 // Read-only counterfactual: compare actual UI rows with only currently bound confirmed links.
-use Illuminate\Support\Facades\DB;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 try {
     DB::beginTransaction();
     DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    $strict = new class extends TranslationWorkbenchDynamicOptions {
-        public function linkedRuntimeSourceIdsForFinding(object $selectedFinding): array {
+    $strict = new class extends TranslationWorkbenchDynamicOptions
+    {
+        public function linkedRuntimeSourceIdsForFinding(object $selectedFinding): array
+        {
             return DB::table('translation_workbench_dynamic_source_candidates as c')
                 ->join('translation_workbench_findings as f', 'f.id', '=', 'c.finding_id')
                 ->join('translation_workbench_source_files as sf', 'sf.id', '=', 'f.source_file_id')
@@ -46,10 +51,17 @@ try {
         $before = json_decode(file_get_contents(__DIR__.'/confirmed-runtime-impact.json'), true, flags: JSON_THROW_ON_ERROR);
         $old = array_column($before['targets'], 'current_sha256', 'finding_id');
         $new = array_column($rows, 'current_sha256', 'finding_id');
-        if ($old !== $new) { throw new RuntimeException('Actual UI rows differ from the pre-change baseline'); }
+        if ($old !== $new) {
+            throw new RuntimeException('Actual UI rows differ from the pre-change baseline');
+        }
         $report['mode'] = 'read_only_post_change_verification';
         $report['baseline_ui_unchanged'] = true;
     }
     file_put_contents(__DIR__.'/confirmed-runtime-impact'.($after ? '-after' : '').'.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode(['mode' => $report['mode'], 'summary' => $report['summary'], 'baseline_ui_unchanged' => $report['baseline_ui_unchanged'] ?? null]).PHP_EOL;
-} catch (Throwable $e) { if (DB::transactionLevel()) { DB::rollBack(); } fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    if (DB::transactionLevel()) {
+        DB::rollBack();
+    } fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

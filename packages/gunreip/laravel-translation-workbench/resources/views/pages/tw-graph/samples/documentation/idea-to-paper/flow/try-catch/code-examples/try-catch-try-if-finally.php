@@ -1,4 +1,5 @@
 <?php
+
 try {
     if ($usePrimary) {
         performPrimary();

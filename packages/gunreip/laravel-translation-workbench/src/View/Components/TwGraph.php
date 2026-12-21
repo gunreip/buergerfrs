@@ -2,7 +2,10 @@
 
 namespace Gunreip\TranslationWorkbench\View\Components;
 
+use Gunreip\TranslationWorkbench\Support\TwGraph\CalculatedLengths;
 use Gunreip\TranslationWorkbench\Support\TwGraph\CanvasDiagnostics;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
+use Gunreip\TranslationWorkbench\Support\TwGraph\DevNodeCounters;
 use Gunreip\TranslationWorkbench\Support\TwGraph\LayoutIssues;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -13,9 +16,9 @@ final class TwGraph extends Component
 
     public readonly LayoutIssues $twGraphLayoutIssues;
 
-    public readonly \Gunreip\TranslationWorkbench\Support\TwGraph\CalculatedLengths $twGraphCalculatedLengths;
+    public readonly CalculatedLengths $twGraphCalculatedLengths;
 
-    public readonly \Gunreip\TranslationWorkbench\Support\TwGraph\DevNodeCounters $twGraphNodeCounters;
+    public readonly DevNodeCounters $twGraphNodeCounters;
 
     public function __construct(
         public mixed $protocol = [],
@@ -41,9 +44,9 @@ final class TwGraph extends Component
     ) {
         // Available while Blade renders the slot, before the canvas view itself.
         $this->twGraphDiagnostics = new CanvasDiagnostics($dev, $coordinates);
-        $this->twGraphNodeCounters = new \Gunreip\TranslationWorkbench\Support\TwGraph\DevNodeCounters(\Gunreip\TranslationWorkbench\Support\TwGraph\Defaults::bool($devCounterAuto));
+        $this->twGraphNodeCounters = new DevNodeCounters(Defaults::bool($devCounterAuto));
         $this->twGraphLayoutIssues = new LayoutIssues;
-        $this->twGraphCalculatedLengths = new \Gunreip\TranslationWorkbench\Support\TwGraph\CalculatedLengths;
+        $this->twGraphCalculatedLengths = new CalculatedLengths;
     }
 
     public function render(): View

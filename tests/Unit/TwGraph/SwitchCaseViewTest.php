@@ -6,6 +6,7 @@ use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\RootIdentifier;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -22,12 +23,12 @@ it('aligns switch case outputs and skips subsequent actions on the return rail',
             />
         </x-translation-workbench::ui.tw-graph>
     BLADE, compact('side', 'direction'));
-    $get = fn ($id) => AnchorRegistry::get('switch-test', 'status.' . $id);
+    $get = fn ($id) => AnchorRegistry::get('switch-test', 'status.'.$id);
     $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn ($value) => $evaluate->invoke(null, $value);
     foreach (['draft' => 'published', 'published' => 'default'] as $key => $next) {
         foreach (['x', 'y'] as $axis) {
-            expect($number($get('case.' . $key . '.return.anchorNode-end')[$axis]))->toBe($number($get('case.' . $next . '.anchorNode-end')[$axis]));
+            expect($number($get('case.'.$key.'.return.anchorNode-end')[$axis]))->toBe($number($get('case.'.$next.'.anchorNode-end')[$axis]));
         }
     }
     foreach (['x', 'y'] as $axis) {
@@ -47,7 +48,7 @@ it('aligns switch case outputs and skips subsequent actions on the return rail',
     expect($number($get('case.draft.entries.draft.anchorNode-end')['y']))
         ->not->toBe($number($get('case.draft.entries.review.anchorNode-end')['y']));
     foreach (['CASE draft' => 'left', 'CASE published' => 'right'] as $text => $align) {
-        expect($xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-text-line") and normalize-space(.)="' . $text . '"]/ancestor::*[contains(@style, "text-align: ' . $align . '")]')->length)->toBe(1);
+        expect($xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-text-line") and normalize-space(.)="'.$text.'"]/ancestor::*[contains(@style, "text-align: '.$align.'")]')->length)->toBe(1);
     }
     expect(RootIdentifier::tooltipSuffix())->toBe('');
 })->with(['left', 'right'])->with(['bottom-top', 'top-bottom']);
@@ -88,7 +89,6 @@ it('renders mixed switch sides with explicit bridge jumps and independent return
     ['flow-switch-case-two-nested-3', 'two-nested-3'],
 ]);
 
-
 it('resolves each switch entry stem independently with explicit first-case precedence', function (?string $expressionStem, ?string $firstStem, string $expectedFirst, string $direction): void {
     $expression = ['text' => ['SWITCH status'], 'stemLength' => $expressionStem];
     $cases = [
@@ -105,11 +105,11 @@ it('resolves each switch entry stem independently with explicit first-case prece
             />
         </x-translation-workbench::ui.tw-graph>
     BLADE, compact('expression', 'cases', 'direction'));
-    $get = fn ($id) => AnchorRegistry::get('switch-lengths', 'lengths.' . $id);
+    $get = fn ($id) => AnchorRegistry::get('switch-lengths', 'lengths.'.$id);
     $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $previous = $get('expression.anchorNode-end');
     foreach (['first' => $expectedFirst, 'second' => '6rem', 'third' => '9rem', 'default' => '7rem'] as $key => $length) {
-        $end = $get('case.' . $key . '.entry.anchorNode-end');
+        $end = $get('case.'.$key.'.entry.anchorNode-end');
         $distance = $evaluate->invoke(null, $end['y']) - $evaluate->invoke(null, $previous['y']);
         expect($distance)->toBe(($direction === 'bottom-top' ? 1 : -1) * $evaluate->invoke(null, $length));
         $previous = $end;
@@ -132,11 +132,11 @@ it('keeps both saved switch orientations handmade with language examples below t
     $xpath = new DOMXPath($dom);
     expect($xpath->query('//pre/code')->length)->toBe(8);
     foreach (['', '-right'] as $suffix) {
-        $canvas = $xpath->query('//*[@id="idea-to-paper-flow-switch-case-default' . $suffix . '"]')->item(0);
+        $canvas = $xpath->query('//*[@id="idea-to-paper-flow-switch-case-default'.$suffix.'"]')->item(0);
         expect($canvas)->not->toBeNull();
         expect($canvas->textContent)->toContain('CASE draft', 'CASE published', 'DEFAULT', 'Continue process');
         expect($canvas->textContent)->not->toContain(':cases=', '{--');
-        $output = AnchorRegistry::get('idea-to-paper-flow-switch-case-default' . $suffix, 'literature.switch.1.basic' . $suffix . '.status.anchorNode-end');
+        $output = AnchorRegistry::get('idea-to-paper-flow-switch-case-default'.$suffix, 'literature.switch.1.basic'.$suffix.'.status.anchorNode-end');
         expect($output)->not->toBeNull();
     }
 });
@@ -165,7 +165,7 @@ it('customizes switch exit and default annotations independently of actions', fu
     expect($dom->textContent)->toContain('First action', 'Second action', 'Fallback action', 'Leave case', 'No matching case', 'Continue here');
     expect($dom->textContent)->not->toContain('DEFAULT', 'END SWITCH', 'BREAK');
     foreach (['Leave case' => 'right', 'No matching case' => 'left', 'Continue here' => 'right'] as $text => $align) {
-        expect($xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-text-line") and normalize-space(.)="' . $text . '"]/ancestor::*[contains(@style, "text-align: ' . $align . '")]')->length)->toBe(1);
+        expect($xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-text-line") and normalize-space(.)="'.$text.'"]/ancestor::*[contains(@style, "text-align: '.$align.'")]')->length)->toBe(1);
     }
     expect($xpath->query('//*[normalize-space(.)="Leave case" and contains(@class, "w-96")]')->length)->toBe(1);
     expect(AnchorRegistry::get('switch-labels', 'labels.anchorNode-end'))->not->toBeNull();
@@ -239,7 +239,7 @@ it('rejects explicit case entry spacing below three rem', function (): void {
                 :cases="[['key' => 'group', 'entryStemLength' => '2.9rem', 'entries' => [['key' => 'a'], ['key' => 'b']]]]"
             />
         </x-translation-workbench::ui.tw-graph>
-    BLADE))->toThrow(\Illuminate\View\ViewException::class, 'entryStemLength must resolve to at least 3rem');
+    BLADE))->toThrow(ViewException::class, 'entryStemLength must resolve to at least 3rem');
 });
 
 it('opens ordinary and grouped cases for an explicit nested return in either orientation', function (string $side, string $direction, bool $grouped): void {
@@ -295,7 +295,6 @@ it('keeps the saved nested switch examples handmade and connected on both sides'
         expect($get('outer.anchorNode-end')['returnColor'])->toBe('amber');
     }
 });
-
 
 it('routes unmatched values through a plain bypass when DEFAULT is disabled', function (string $side, string $direction, bool $grouped): void {
     $entries = $grouped ? [['key' => 'a'], ['key' => 'b'], ['key' => 'c']] : [];
@@ -367,6 +366,7 @@ it('connects fall-through to subsequent actions while keeping the break rail sep
         }
         $layer = static function (DOMElement $element): int {
             preg_match('/--tw-graph-protocol-z-index:\s*(-?\d+)/', $element->getAttribute('style'), $matches);
+
             return (int) $matches[1];
         };
         expect($layer($join))->toBeLessThan($layer($bridge));

@@ -2,6 +2,8 @@
 
 namespace Gunreip\TranslationWorkbench\Support\TwGraph;
 
+use Illuminate\Support\Str;
+
 /** Explicit provenance from geometry producers, scoped to one canvas. */
 final class CalculatedLengths
 {
@@ -12,7 +14,7 @@ final class CalculatedLengths
         array_walk_recursive($inputs, static function (&$input): void {
             if (is_string($input) && str_contains($input, 'calc(')) {
                 $resolved = BoundsRegistry::evaluateRemExpression($input);
-                $input = $resolved === null ? \Illuminate\Support\Str::limit($input, 160) : round($resolved, 4).'rem';
+                $input = $resolved === null ? Str::limit($input, 160) : round($resolved, 4).'rem';
             }
         });
         $default ??= $this->lengths[$id]['default'] ?? null;

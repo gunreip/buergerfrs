@@ -3,8 +3,11 @@
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDatasetDetails;
 use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\FindingEventLabel;
+use Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ViewErrorBag;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -19,7 +22,9 @@ beforeEach(function () {
             $table->text($column)->nullable();
         }
     });
-    Schema::create('translation_workbench_findings', function ($table) { $table->id(); });
+    Schema::create('translation_workbench_findings', function ($table) {
+        $table->id();
+    });
     Schema::create('translation_workbench_timeline_events', function ($table) {
         $table->id();
         $table->integer('finding_id');
@@ -54,7 +59,7 @@ it('shows current finding events only and paginates without losing older history
         ->and($data['rootRows'])->toBe([])->and($data['originRows'])->toBe([]);
     $html = view('translation-workbench::livewire.tw-graph.data-driven.finding-graph', [...$data, 'reloadTick' => 0])->render();
     expect($html)->toContain('Finding #891', 'Key #1236', 'finding-history.event-1')->not->toContain('<x-translation-workbench');
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $host = $component->render()->with('graphScope', 'finding')->render();
     expect($host)->toContain('wire:model.live="graphScope"', 'Finding history', 'data-flux-callout');
     $component->setPage(2, 'findingEventsPage');
@@ -67,7 +72,7 @@ it('allows current finding event details absent from the old snapshot but reject
     $details->findingId = 891;
     $details->openDetails(['type' => 'event', 'id' => 22]);
     expect($details->record['id'])->toBe(22);
-    expect(fn () => $details->openDetails(['type' => 'event', 'id' => 99]))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => $details->openDetails(['type' => 'event', 'id' => 99]))->toThrow(HttpException::class);
 });
 
 it('labels recorded identity and assignment changes without inventing a new finding identity', function () {
@@ -88,7 +93,7 @@ it('preserves a searched member finding on refresh and resets it when the datase
 });
 
 it('shows a key ID alongside Key created without changing the event title', function () {
-    $method = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData\RenderPreviewBuilder::class, 'regularEventLabelItems');
+    $method = new ReflectionMethod(RenderPreviewBuilder::class, 'regularEventLabelItems');
     $items = $method->invoke(null, collect([['event' => 'Key created', 'dataset_source' => ['type' => 'key', 'id' => 1236], '_timestamp_group' => 'now', 'state' => 'active']]));
     expect($items[0]['labels'][0]['text'])->toContain('Key created', 'Key #1236');
 });

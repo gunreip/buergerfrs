@@ -13,6 +13,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Throwable;
@@ -101,10 +102,10 @@ class CleanupStaleDynamicTranslationKeys extends Command
         );
 
         $this->newLine();
-        $this->components->info(($apply ? 'Applied' : 'Dry run') . ' stale dynamic key cleanup.');
+        $this->components->info(($apply ? 'Applied' : 'Dry run').' stale dynamic key cleanup.');
         $this->table(
             ['Action', 'Count'],
-            collect($summary)->map(fn(int $count, string $action): array => [$action, $count])->values()->all(),
+            collect($summary)->map(fn (int $count, string $action): array => [$action, $count])->values()->all(),
         );
 
         if (! $apply) {
@@ -213,14 +214,14 @@ class CleanupStaleDynamicTranslationKeys extends Command
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    private function currentScanItems(): \Illuminate\Support\Collection
+    private function currentScanItems(): Collection
     {
         $path = base_path('storage/audits/translations/dynamic/items.json');
 
         if (! File::isFile($path)) {
-            $this->warn('Current dynamic scan file is missing: ' . $this->relativePath($path));
+            $this->warn('Current dynamic scan file is missing: '.$this->relativePath($path));
             $this->warn('Run project:build or translations:sync-dynamic-keys before applying cleanup decisions.');
 
             return collect();
@@ -248,14 +249,14 @@ class CleanupStaleDynamicTranslationKeys extends Command
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<string, array<string, mixed>>  $currentItemsByFingerprint
-     * @param  \Illuminate\Support\Collection<string, array<string, mixed>>  $currentItemsBySignature
+     * @param  Collection<string, array<string, mixed>>  $currentItemsByFingerprint
+     * @param  Collection<string, array<string, mixed>>  $currentItemsBySignature
      * @return array<string, mixed>|null
      */
     private function currentScanItemForKey(
         TranslationKey $translationKey,
-        \Illuminate\Support\Collection $currentItemsByFingerprint,
-        \Illuminate\Support\Collection $currentItemsBySignature,
+        Collection $currentItemsByFingerprint,
+        Collection $currentItemsBySignature,
     ): ?array {
         $byFingerprint = $currentItemsByFingerprint->get((string) $translationKey->fingerprint);
 
@@ -326,6 +327,6 @@ class CleanupStaleDynamicTranslationKeys extends Command
 
     private function relativePath(string $path): string
     {
-        return str($path)->replace(base_path() . DIRECTORY_SEPARATOR, '')->toString();
+        return str($path)->replace(base_path().DIRECTORY_SEPARATOR, '')->toString();
     }
 }

@@ -1,12 +1,15 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding;
+use Illuminate\Contracts\Console\Kernel;
+
 // Source-file inspection only. No provider invocation, scan synchronization or DB access.
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $history = json_decode(file_get_contents(__DIR__.'/historical-value-evidence.json'), true, flags: JSON_THROW_ON_ERROR);
-$inspector = new Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchOptionViewBinding;
+$inspector = new TranslationWorkbenchOptionViewBinding;
 $rows = [];
 foreach ($history['unassigned_entries'] as $group) {
     $references = [];

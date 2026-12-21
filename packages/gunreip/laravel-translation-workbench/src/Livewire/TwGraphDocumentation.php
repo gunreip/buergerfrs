@@ -2,10 +2,10 @@
 
 namespace Gunreip\TranslationWorkbench\Livewire;
 
-use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Url;
-use Livewire\Attributes\Locked;
 use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\DocumentationLinks;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -60,7 +60,6 @@ class TwGraphDocumentation extends Component
 
     public string $inventoryRoot = '';
 
-
     public string $inventorySource = '';
 
     #[Locked]
@@ -104,7 +103,7 @@ class TwGraphDocumentation extends Component
 
     public function returnToExample(): void
     {
-        if ($this->referenceOrigin === null || !isset(DocumentationLinks::EXAMPLES[$this->referenceOrigin])) {
+        if ($this->referenceOrigin === null || ! isset(DocumentationLinks::EXAMPLES[$this->referenceOrigin])) {
             return;
         }
         $this->tabs = $this->referenceOriginTabs;

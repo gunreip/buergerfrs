@@ -1,4 +1,5 @@
 <?php
+
 function demonstrateThrow(array &$events): void
 {
     try {

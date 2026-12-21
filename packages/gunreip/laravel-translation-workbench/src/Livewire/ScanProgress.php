@@ -28,6 +28,7 @@ class ScanProgress extends Component
         $next = ['state' => $status['state'], 'progress' => ['steps' => $status['progress']['steps'] ?? []]];
         if ($next === $this->scanWorkflow) {
             $this->skipRender();
+
             return;
         }
 

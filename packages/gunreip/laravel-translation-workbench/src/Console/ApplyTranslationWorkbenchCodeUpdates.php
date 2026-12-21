@@ -41,16 +41,16 @@ class ApplyTranslationWorkbenchCodeUpdates extends Command
         $this->components->info($write
             ? 'Translation Workbench code updates applied.'
             : 'Translation Workbench code update dry-run finished.');
-        $this->line('Planned safe updates: ' . number_format((int) $summary['planned_safe_updates']));
-        $this->line('Would apply: ' . number_format((int) $summary['would_apply']));
-        $this->line('Applied: ' . number_format((int) $summary['applied']));
-        $this->line('Skipped: ' . number_format((int) $summary['skipped']));
-        $this->line('Stale source: ' . number_format((int) $summary['stale_source']));
-        $this->line('Duplicate expressions: ' . number_format((int) $summary['duplicate_expression']));
-        $this->line('Reviewed duplicates: ' . number_format((int) ($summary['duplicate_reviewed'] ?? 0)));
-        $this->line('Timeline events created: ' . number_format((int) ($summary['timeline_events_created'] ?? 0)));
-        $this->line('JSON report: ' . $reportPath);
-        $this->line('Patch report: ' . $diffPath);
+        $this->line('Planned safe updates: '.number_format((int) $summary['planned_safe_updates']));
+        $this->line('Would apply: '.number_format((int) $summary['would_apply']));
+        $this->line('Applied: '.number_format((int) $summary['applied']));
+        $this->line('Skipped: '.number_format((int) $summary['skipped']));
+        $this->line('Stale source: '.number_format((int) $summary['stale_source']));
+        $this->line('Duplicate expressions: '.number_format((int) $summary['duplicate_expression']));
+        $this->line('Reviewed duplicates: '.number_format((int) ($summary['duplicate_reviewed'] ?? 0)));
+        $this->line('Timeline events created: '.number_format((int) ($summary['timeline_events_created'] ?? 0)));
+        $this->line('JSON report: '.$reportPath);
+        $this->line('Patch report: '.$diffPath);
 
         if (! $write && ! (bool) $this->option('suppress-dry-run-warning')) {
             $this->warn('Dry run only: no source files were changed. Re-run with --write to apply safe updates.');
@@ -71,7 +71,7 @@ class ApplyTranslationWorkbenchCodeUpdates extends Command
         }
 
         return collect(explode(',', $paths))
-            ->map(static fn(string $path): string => trim(str_replace('\\', '/', $path)))
+            ->map(static fn (string $path): string => trim(str_replace('\\', '/', $path)))
             ->filter()
             ->values()
             ->all();
@@ -93,7 +93,7 @@ class ApplyTranslationWorkbenchCodeUpdates extends Command
      */
     private function writeReport(array $report): string
     {
-        $path = storage_path('translation-workbench/' . Str::of((string) $this->getName())->replace(':', '-') . '.json');
+        $path = storage_path('translation-workbench/'.Str::of((string) $this->getName())->replace(':', '-').'.json');
         $directory = dirname($path);
 
         File::ensureDirectoryExists($directory);
@@ -106,7 +106,7 @@ class ApplyTranslationWorkbenchCodeUpdates extends Command
         File::put($path, json_encode([
             'command' => $this->getName(),
             ...$report,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL);
         @chmod($path, 0666);
 
         return $path;
@@ -117,7 +117,7 @@ class ApplyTranslationWorkbenchCodeUpdates extends Command
      */
     private function writeDiff(array $report): string
     {
-        $path = storage_path('translation-workbench/' . Str::of((string) $this->getName())->replace(':', '-') . '.patch');
+        $path = storage_path('translation-workbench/'.Str::of((string) $this->getName())->replace(':', '-').'.patch');
         $content = (string) ($report['diff']['content'] ?? '');
         $directory = dirname($path);
 
@@ -128,7 +128,7 @@ class ApplyTranslationWorkbenchCodeUpdates extends Command
             @unlink($path);
         }
 
-        File::put($path, $content === '' ? '' : rtrim($content) . PHP_EOL);
+        File::put($path, $content === '' ? '' : rtrim($content).PHP_EOL);
         @chmod($path, 0666);
 
         return $path;

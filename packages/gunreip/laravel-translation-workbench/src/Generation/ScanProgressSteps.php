@@ -28,6 +28,7 @@ final class ScanProgressSteps
         }
         $percent = $total > 0 ? (int) floor(100 * $done / $total) : 100;
         $this->steps[$index]['percent'] = max($this->steps[$index]['percent'], min(100, max(0, $percent)));
+
         return $this->steps;
     }
 
@@ -36,8 +37,11 @@ final class ScanProgressSteps
         $index = array_key_last($this->steps);
         if ($index !== null) {
             $this->steps[$index]['status'] = $successful ? 'completed' : 'failed';
-            if ($successful) $this->steps[$index]['percent'] = 100;
+            if ($successful) {
+                $this->steps[$index]['percent'] = 100;
+            }
         }
+
         return $this->steps;
     }
 }

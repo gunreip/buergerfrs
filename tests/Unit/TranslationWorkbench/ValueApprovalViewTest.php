@@ -1,12 +1,14 @@
 <?php
 
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 it('renders the stored revision approval preview with escaped values and explicit status', function (string $state) {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.modal-value-approval")', [
         'valueApprovalRows' => [[
             'snapshot' => ['kind' => 'option', 'value_id' => 1, 'locale' => 'de', 'value_revision' => 3,
@@ -22,7 +24,7 @@ it('renders the stored revision approval preview with escaped values and explici
 })->with(['unapproved', 'approved', 'changed']);
 
 it('renders publication comparisons with old and new values without executable markup', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.modal-value-approval")', [
         'valueApprovalRows' => [],
         'valuePublicationPreview' => [
@@ -39,7 +41,7 @@ it('renders publication comparisons with old and new values without executable m
 });
 
 it('renders publication recovery status and escapes errors and paths', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.modal-value-approval")', [
         'valueApprovalRows' => [],
         'valuePublicationRuns' => [[
@@ -54,7 +56,7 @@ it('renders publication recovery status and escapes errors and paths', function 
 });
 
 it('shows explicit publication closure consequences and escapes its reason', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.modal-value-approval")', [
         'valueApprovalRows' => [],
         'valuePublicationRuns' => [[
@@ -67,7 +69,6 @@ it('shows explicit publication closure consequences and escapes its reason', fun
         '&lt;script&gt;reason&lt;/script&gt;', 'Files stay exactly as they are', 'Keep files and close this attempt')
         ->not->toContain('<script>reason</script>', 'resumeValuePublication(0)');
 });
-
 
 it('shows a root scalar key error and hides it for nested leaves', function () {
     $html = view('translation-workbench::livewire.entries.review.root-scalar-warning', ['structureKey' => 'ui.type'])->render();
@@ -93,7 +94,7 @@ it('renders the read-only publication comparison with escaped values and no appr
 });
 
 it('renders key conflict assignments and escapes stored texts and paths', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.key-conflict-inspection")', [
         'keyConflictInspection' => ['source' => 'ui.old.leaf', 'target' => 'ui.new.leaf', 'groups' => [[
             'key' => 'ui.old.leaf', 'owners' => [
@@ -112,7 +113,7 @@ it('renders key conflict assignments and escapes stored texts and paths', functi
 });
 
 it('renders source assignments with key and finding identifiers and escaped paths', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.key-sources")', [
         'translationKeyFindingId' => 12,
         'translationKeySources' => [
@@ -124,9 +125,8 @@ it('renders source assignments with key and finding identifiers and escaped path
         ->not->toContain('views/<script>.blade.php');
 });
 
-
 it('renders executable link visibility conditions for the inactive links toggle', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.key-conflict-inspection")', [
         'keyConflictInspection' => ['source' => 'ui.example.title', 'target' => 'ui.example.title', 'groups' => [[
             'key' => 'ui.example.title', 'owners' => [], 'values' => [],
@@ -141,7 +141,7 @@ it('renders executable link visibility conditions for the inactive links toggle'
 });
 
 it('renders the explicit finding choice separately from the read-only key tables', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.key-finding-assignment")', [
         'keyConflictInspection' => ['source' => 'ui.shared.title', 'target' => 'ui.shared.title', 'groups' => [],
             'assignment' => ['finding_id' => 42, 'literal_text' => '<script>Original literal</script>', 'proof' => 'server-proof', 'keys' => [
@@ -162,7 +162,7 @@ it('renders the explicit finding choice separately from the read-only key tables
 });
 
 it('shows a saved finding assignment after the choice controls disappear', function (bool $active) {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.key-conflict-inspection")', [
         'keyConflictInspection' => ['source' => 'ui.shared.title', 'target' => 'ui.shared.title', 'groups' => [], 'assignment' => null,
             'assignment_decision' => ['finding_id' => 42, 'key_id' => 8, 'review_id' => 12, 'reviewed_at' => '2026-10-18 11:00:00', 'active' => $active]],
@@ -173,7 +173,7 @@ it('shows a saved finding assignment after the choice controls disappear', funct
 })->with([true, false]);
 
 it('shows explicit unused key retirement with affected finding ids but no proof in html', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.key-conflict-inspection")', [
         'keyConflictInspection' => ['source' => 'ui.shared.title', 'target' => 'ui.shared.title', 'groups' => [],
             'retirements' => [['key_id' => 7, 'target_id' => 8, 'finding_ids' => [42, 43], 'proof' => 'secret-proof']]],
@@ -183,7 +183,7 @@ it('shows explicit unused key retirement with affected finding ids but no proof 
 });
 
 it('renders blocked task separation without an action and with escaped sources', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = view('translation-workbench::livewire.entries.review.key-separation-preview', ['separation' => [
         'key_id' => 7, 'source' => 'ui.shared.title', 'target' => 'ui.separate.title', 'remaining_owner_ids' => [8, 9],
         'findings' => [['id' => 42, 'path' => '<script>source</script>', 'source_line' => 12, 'status' => 'active']],
@@ -195,7 +195,7 @@ it('renders blocked task separation without an action and with escaped sources',
 });
 
 it('offers an explicit task separation confirmation without exposing its proof', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = view('translation-workbench::livewire.entries.review.key-separation-preview', ['separation' => [
         'key_id' => 7, 'source' => 'ui.shared.title', 'target' => 'ui.separate.title', 'remaining_owner_ids' => [8],
         'findings' => [], 'shared_values' => [], 'issues' => [], 'proof' => 'secret-proof',
@@ -204,9 +204,8 @@ it('offers an explicit task separation confirmation without exposing its proof',
         ->not->toContain('secret-proof');
 });
 
-
 it('explains and disables publication when the preview has no changes', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.modal-value-approval")', [
         'valueApprovalRows' => [],
         'valuePublicationPreview' => [
@@ -217,29 +216,28 @@ it('explains and disables publication when the preview has no changes', function
         ],
     ]);
     expect($html)->toContain('No new or changed translations to publish.');
-    $dom = new \DOMDocument;
+    $dom = new DOMDocument;
     @$dom->loadHTML($html);
-    $buttons = (new \DOMXPath($dom))->query('//button[@*[name()="wire:click"]="publishValuePublication"]');
+    $buttons = (new DOMXPath($dom))->query('//button[@*[name()="wire:click"]="publishValuePublication"]');
     expect($buttons->length)->toBe(1)
         ->and($buttons->item(0)->hasAttribute('disabled'))->toBeTrue();
 });
 
-
 it('renders finding assignment confirmation in a Flux modal without a native confirm dialog', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.modal-key-assignment-confirm")', [
         'pendingKeyAssignment' => ['finding_id' => 42, 'key_id' => 7, 'suggested_key' => '<script>key</script>'],
     ]);
     expect($html)->toContain('data-flux-modal', 'Finding #42', 'Key #7', '&lt;script&gt;key&lt;/script&gt;', 'wire:click="confirmFindingKeyAssignment"', 'Cancel')
         ->not->toContain('wire:confirm', '<script>key</script>');
-    $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $dom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
     $overlay = $dom->querySelector('dialog > [data-workbench-modal-loading]');
     expect($overlay->getAttribute('wire:target'))->toBe('confirmFindingKeyAssignment')
         ->and(trim($overlay->querySelector('[data-flux-text]')->textContent))->toBe(__('Saving translation key assignment …'));
 });
 
 it('keeps the confirmation and timeline modal identities separate when rendered together', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = Blade::render('@include("translation-workbench::livewire.entries.review.modal-key-assignment-confirm") @include("translation-workbench::livewire.entries.modal-timeline")', [
         'pendingKeyAssignment' => ['finding_id' => 42, 'key_id' => 7, 'suggested_key' => 'ui.example.key'],
         'timelineFinding' => null, 'timelineEvents' => collect(),
@@ -264,7 +262,7 @@ it('keeps key table warnings compact with full explanations in Flux tooltips', f
 });
 
 it('renders a distinct Flux ownership modal with explicit choices and escaped original literals', function () {
-    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = view('translation-workbench::livewire.entries.review.modal-key-ownership', [
         'keyOwnershipPlan' => ['text' => 'ui.shared.title', 'same_literals' => false,
             'owners' => [['id' => 10, 'suggested_key' => 'ui.first.title', 'review_status' => 'reviewed'], ['id' => 11, 'suggested_key' => 'ui.second.title', 'review_status' => 'pending']],

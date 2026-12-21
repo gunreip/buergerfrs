@@ -90,7 +90,7 @@ it('loads each TRY context lazily and restores it from deep reference', function
 
 it('executes the documented TRY scope with failures and empty inputs', function (string $variant, array $input, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/try-catch/code-examples/try-catch-'.$variant.'.php');
-    $harness = '$input = '.var_export($input, true).';' . <<<'PHP_CODE'
+    $harness = '$input = '.var_export($input, true).';'.<<<'PHP_CODE'
 $events = [];
 $enabled = $input['enabled'] ?? true;
 $usePrimary = $input['primary'] ?? true;

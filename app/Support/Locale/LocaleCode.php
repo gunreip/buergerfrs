@@ -82,7 +82,7 @@ class LocaleCode
                 continue;
             }
 
-            $variant = $variant === null ? $part : $variant . '-' . $part;
+            $variant = $variant === null ? $part : $variant.'-'.$part;
         }
 
         return [

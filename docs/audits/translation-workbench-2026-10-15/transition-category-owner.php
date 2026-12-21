@@ -1,24 +1,33 @@
 <?php
+
 // Bounded reviewed source transition through existing Foundation methods. Default: rollback rehearsal.
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFoundationSyncer;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 $apply = in_array('--apply', $argv, true);
 umask(0077);
 $path = 'resources/views/components/management/people/edit-person/sections/⚡documents.blade.php';
 $owner = 'management.people.edit_person.sections.documents.document_category_options';
-$require = function (bool $ok, string $message): void { if (! $ok) { throw new RuntimeException($message); } };
+$require = function (bool $ok, string $message): void {
+    if (! $ok) {
+        throw new RuntimeException($message);
+    }
+};
 $tables = ['source_files', 'findings', 'keys', 'key_findings', 'option_discoveries', 'dynamic_sources', 'dynamic_source_values',
     'dynamic_source_candidates', 'dynamic_key_values', 'key_values', 'lang_values', 'reviews', 'timeline_events'];
 $snapshot = function () use ($tables) {
     $data = [];
-    foreach ($tables as $table) { $data[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->mapWithKeys(fn ($r) => [$r->id => (array) $r])->all(); }
+    foreach ($tables as $table) {
+        $data[$table] = DB::table('translation_workbench_'.$table)->orderBy('id')->get()->mapWithKeys(fn ($r) => [$r->id => (array) $r])->all();
+    }
+
     return $data;
 };
 try {
@@ -73,7 +82,9 @@ try {
             $require(isset($after[$table][$id]), 'Deleted row '.$table.':'.$id);
             $fields = array_keys(array_filter($after[$table][$id], fn ($v, $k) => $v !== $row[$k], ARRAY_FILTER_USE_BOTH));
             $require(array_diff($fields, $allowed[$table][$id] ?? []) === [], 'Unreviewed change '.$table.':'.$id.' '.implode(',', $fields));
-            if ($fields !== []) { $changes[$table][$id] = $fields; }
+            if ($fields !== []) {
+                $changes[$table][$id] = $fields;
+            }
         }
         foreach (array_diff_key($after[$table], $rows) as $id => $row) {
             $valid = match ($table) {
@@ -90,7 +101,16 @@ try {
         'file_hash' => $manifest['file_hashes'][$path], 'old_finding_id' => 2145, 'new_finding_id' => $new->id,
         'owner_key_id' => 3267, 'changes' => $changes, 'reconciliation' => $reconciliation,
         'retained_tables' => ['dynamic_sources', 'dynamic_source_values', 'dynamic_source_candidates', 'dynamic_key_values', 'key_values', 'lang_values', 'reviews', 'option_discoveries']];
-    if ($apply) { DB::commit(); } else { DB::rollBack(); }
+    if ($apply) {
+        DB::commit();
+    } else {
+        DB::rollBack();
+    }
     file_put_contents(__DIR__.'/category-owner-'.($apply ? 'applied' : 'rehearsal').'.json', json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode(['mode' => $report['mode'], 'new_finding_id' => $new->id, 'reconciliation' => $reconciliation]).PHP_EOL;
-} catch (Throwable $e) { if (DB::transactionLevel()) { DB::rollBack(); } fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    if (DB::transactionLevel()) {
+        DB::rollBack();
+    } fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

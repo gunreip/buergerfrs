@@ -6,6 +6,7 @@ namespace App\Livewire\Account;
 
 use App\Models\User;
 use Flux\Flux;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -81,7 +82,7 @@ class Preferences extends Component
     /**
      * Render preferences form.
      *
-     * @return \Illuminate\Contracts\View\View
+     * @return View
      */
     public function render()
     {

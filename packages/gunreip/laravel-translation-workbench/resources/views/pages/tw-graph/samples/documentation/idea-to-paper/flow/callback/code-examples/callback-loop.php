@@ -1,4 +1,5 @@
 <?php
+
 function addOne(int $value): int
 {
     return $value + 1;
@@ -11,6 +12,7 @@ function mapEach(array $items, callable $callback): array
         $result = $callback($item);
         $results[] = $result;
     }
+
     return $results;
 }
 

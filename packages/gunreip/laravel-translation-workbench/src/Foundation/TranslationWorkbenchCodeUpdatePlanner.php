@@ -5,6 +5,7 @@ namespace Gunreip\TranslationWorkbench\Foundation;
 use App\Models\Locale;
 use App\Settings\AppGeneralSettings;
 use App\Support\Locale\LocaleCode;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -12,14 +13,14 @@ class TranslationWorkbenchCodeUpdatePlanner
 {
     /**
      * @param  array<int, string>  $paths
-     * @param  array<int, string>  $keys Exact translation keys; empty means unrestricted.
+     * @param  array<int, string>  $keys  Exact translation keys; empty means unrestricted.
      * @return array<string, mixed>
      */
     public function plan(array $paths = [], ?int $limit = null, array $keys = []): array
     {
         $rows = $this->reviewedFindingRows($paths, $limit, $keys);
         $updates = collect($rows)
-            ->map(fn(object $row): array => $this->planRow($row))
+            ->map(fn (object $row): array => $this->planRow($row))
             ->values();
 
         return [
@@ -77,7 +78,7 @@ class TranslationWorkbenchCodeUpdatePlanner
             ->when($paths !== [], function ($query) use ($paths): void {
                 $query->where(function ($query) use ($paths): void {
                     foreach ($paths as $path) {
-                        $query->orWhere('source_files.path', 'like', rtrim($path, '/') . '/%')
+                        $query->orWhere('source_files.path', 'like', rtrim($path, '/').'/%')
                             ->orWhere('source_files.path', $path);
                     }
                 });
@@ -180,7 +181,7 @@ class TranslationWorkbenchCodeUpdatePlanner
 
         $source = (string) File::get($sourcePath);
 
-        $calls = app(\Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class)->activeSourceCalls($source, $rawExpression);
+        $calls = app(TranslationWorkbenchScanner::class)->activeSourceCalls($source, $rawExpression);
         if ($calls === []) {
             return [
                 ...$base,
@@ -249,7 +250,7 @@ class TranslationWorkbenchCodeUpdatePlanner
             ->whereNotNull('value')
             ->whereIn('locale', [$sourceLocale, $targetLocale])
             ->pluck('locale')
-            ->map(static fn(mixed $locale): string => LocaleCode::normalize((string) $locale))
+            ->map(static fn (mixed $locale): string => LocaleCode::normalize((string) $locale))
             ->unique()
             ->values();
 
@@ -324,10 +325,10 @@ class TranslationWorkbenchCodeUpdatePlanner
             return $rawExpression;
         }
 
-        $escapedKey = str_replace(['\\', $quote], ['\\\\', '\\' . $quote], $translationKey);
+        $escapedKey = str_replace(['\\', $quote], ['\\\\', '\\'.$quote], $translationKey);
 
         return substr($rawExpression, 0, $valueOffset)
-            . $escapedKey
-            . substr($rawExpression, $valueOffset + strlen($value));
+            .$escapedKey
+            .substr($rawExpression, $valueOffset + strlen($value));
     }
 }

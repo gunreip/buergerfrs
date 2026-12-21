@@ -23,7 +23,7 @@ class ApplyAppLocale
 
             $availableLocales = array_values(array_filter(
                 $settings->availableLocales,
-                static fn(mixed $locale): bool => is_string($locale) && $locale !== ''
+                static fn (mixed $locale): bool => is_string($locale) && $locale !== ''
             ));
 
             $locale = in_array($settings->locale, $availableLocales, true)

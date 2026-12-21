@@ -41,6 +41,7 @@ class TranslationWorkbenchKeyConflictInspector
         if (app(TranslationWorkbenchLangNodeClassifier::class)->reviewCandidate($target, $keyId)['is_blocked']) {
             $issues[] = __('The target is a container path and cannot be used as a scalar translation key.');
         }
+
         return ['key_id' => $keyId, 'source' => $source, 'target' => $target,
             'remaining_owner_ids' => array_values(array_diff(array_column($group['owners'], 'id'), [$keyId])),
             'findings' => $links->all(), 'shared_values' => $group['values'], 'issues' => $issues];

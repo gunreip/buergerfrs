@@ -1,4 +1,5 @@
 <?php
+
 function firstPositive(array $groups): int
 {
     $groupIndex = 0;
@@ -14,5 +15,6 @@ function firstPositive(array $groups): int
         }
         $groupIndex++;
     }
+
     return 0;
 }

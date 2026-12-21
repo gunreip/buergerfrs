@@ -1,4 +1,5 @@
 <?php
+
 prepareOperation();
 do {
     $result = performAction();

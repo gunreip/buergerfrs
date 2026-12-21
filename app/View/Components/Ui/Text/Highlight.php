@@ -74,6 +74,7 @@ class Highlight extends Component
     public static function pattern(string $search, bool $caseSensitive = false, bool $wholeWord = false): string
     {
         $literal = preg_quote($search, '/');
+
         return '/'.($wholeWord ? '(?<![\p{L}\p{N}])'.$literal.'(?![\p{L}\p{N}])' : $literal).'/'.($caseSensitive ? 'u' : 'iu');
     }
 

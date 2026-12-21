@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette;
+use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
@@ -733,8 +736,8 @@ it('renders stem-compressed with proportional split when anchor end is configure
     }
     foreach (['before' => ['0rem', '3rem'], 'dotted' => ['3rem', '6rem'], 'after' => ['9rem', '3rem']] as $part => [$y, $height]) {
         $rect = $rects['segment.compressed.test.stem.'.$part];
-        expect(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::evaluateRemExpression($rect['y']))->toBe((float) $y)
-            ->and(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::evaluateRemExpression($rect['height']))->toBe((float) $height);
+        expect(BoundsRegistry::evaluateRemExpression($rect['y']))->toBe((float) $y)
+            ->and(BoundsRegistry::evaluateRemExpression($rect['height']))->toBe((float) $height);
     }
 });
 
@@ -973,7 +976,7 @@ it('bounds label bridges using the rendered text box instead of a fixed line hei
 ]);
 
 it('routes a question into true and false action bridges with attachable final arcs', function (string $direction, string $side, float $questionY, float $outgoingY, float $outgoingX, string $stemLength = '8rem'): void {
-    $graphId = 'binary-decision-' . $direction . '-' . $side;
+    $graphId = 'binary-decision-'.$direction.'-'.$side;
     $html = Blade::render(<<<'BLADE'
         <x-translation-workbench::ui.tw-graph :graph-id="$graphId" :dev="true">
             <x-translation-workbench::ui.tw-graph.strang.flow-if-else
@@ -1004,13 +1007,13 @@ it('routes a question into true and false action bridges with attachable final a
         </x-translation-workbench::ui.tw-graph>
     BLADE, compact('graphId', 'direction', 'side', 'stemLength'));
 
-    $anchor = fn(string $name): ?array => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get($graphId, $name);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
-    $number = fn(string $expression): float => $evaluate->invoke(null, $expression);
+    $anchor = fn (string $name): ?array => AnchorRegistry::get($graphId, $name);
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
+    $number = fn (string $expression): float => $evaluate->invoke(null, $expression);
     $junction = $anchor('binary.decision.anchorNode-decision');
     $true = $anchor('binary.decision.anchorNode-true');
     $false = $anchor('binary.decision.anchorNode-false');
-    $document = new DOMDocument();
+    $document = new DOMDocument;
     @$document->loadHTML($html);
     $sharedNodes = 0;
     foreach ((new DOMXPath($document))->query('//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-node ")]') as $node) {
@@ -1026,9 +1029,9 @@ it('routes a question into true and false action bridges with attachable final a
     expect($html)->toMatch('/binary\.decision\.true\.arc2-[a-z-]+\.end\.joint-arrow/');
     $trueExitArrows = (new DOMXPath($document))->query('//*[starts-with(@data-tw-graph-path, "binary.decision.true.arc2-") and contains(@data-tw-graph-path, ".end.joint-arrow")]');
     expect($trueExitArrows)->toHaveCount(1);
-    expect($trueExitArrows->item(0)->getAttribute('class'))->toContain('tw-graph-protocol-primitive-joint-arrow-' . ($direction === 'top-bottom' ? 'bottom' : 'top'));
+    expect($trueExitArrows->item(0)->getAttribute('class'))->toContain('tw-graph-protocol-primitive-joint-arrow-'.($direction === 'top-bottom' ? 'bottom' : 'top'));
     foreach (['true', 'false'] as $branch) {
-        $stems = (new DOMXPath($document))->query('//*[@data-tw-graph-path="binary.decision.' . $branch . '.stem"]');
+        $stems = (new DOMXPath($document))->query('//*[@data-tw-graph-path="binary.decision.'.$branch.'.stem"]');
         expect($stems)->toHaveCount(1);
         expect($stems->item(0)->getAttribute('class'))->not->toContain('tw-graph-protocol-primitive-line-start');
     }
@@ -1065,14 +1068,14 @@ it('keeps chain continuation aligned with the rendered sideways radius', functio
         </x-translation-workbench::ui.tw-graph>
     BLADE, compact('direction', 'side', 'override'));
 
-    $sideways = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('chain-radius-test', 'radius.sideways.anchorNode-end');
-    $document = new DOMDocument();
+    $sideways = AnchorRegistry::get('chain-radius-test', 'radius.sideways.anchorNode-end');
+    $document = new DOMDocument;
     @$document->loadHTML($html);
     $line = (new DOMXPath($document))->query('//*[@data-tw-graph-path="radius.end"]')->item(0);
     expect($line)->not->toBeNull();
     preg_match('/--tw-graph-protocol-start-x: ([^;]+);/', $line->getAttribute('style'), $entryX);
     preg_match('/--tw-graph-protocol-start-y: ([^;]+);/', $line->getAttribute('style'), $entryY);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
     $radius = $override === null ? 2.0 : 3.0;
     expect($number($sideways['x']))->toBe(($side === 'left' ? -1 : 1) * (6.0 + 2 * $radius))
@@ -1112,9 +1115,9 @@ it('renders ternary values with separate branch information and an attachable re
     BLADE, compact('side', 'direction'));
     expect($html)->toContain('$name !== null?', '$name', 'Unknown', 'Fallback', 'True', 'False', '$label = result');
     expect($html)->toContain('ternary.expression.true.anchorNode-end.label-', 'ternary.expression.false.stem.label.');
-    $end = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('ternary-test', 'ternary.expression.anchorNode-end');
-    $assignment = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('ternary-test', 'ternary.assignment.anchorNode-end');
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $end = AnchorRegistry::get('ternary-test', 'ternary.expression.anchorNode-end');
+    $assignment = AnchorRegistry::get('ternary-test', 'ternary.assignment.anchorNode-end');
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
     expect($number($assignment['x']))->toBe($number($end['x']))
         ->and($number($assignment['y']))->toBe($number($end['y']) + ($direction === 'bottom-top' ? 4.0 : -4.0));
@@ -1133,9 +1136,10 @@ it('forwards ternary dimensions to the shared route geometry', function (string 
                 />
             </x-translation-workbench::ui.tw-graph>
         BLADE, compact('overrides'));
-        $question = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('ternary-dimensions', 'dimension.expression.question.anchorNode-end');
-        $end = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('ternary-dimensions', 'dimension.expression.anchorNode-end');
-        $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+        $question = AnchorRegistry::get('ternary-dimensions', 'dimension.expression.question.anchorNode-end');
+        $end = AnchorRegistry::get('ternary-dimensions', 'dimension.expression.anchorNode-end');
+        $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
+
         return [$evaluate->invoke(null, $question['y']), $evaluate->invoke(null, $end['y'])];
     };
     $baseline = $render([]);
@@ -1162,7 +1166,7 @@ it('renders counters at both ternary branch dots and the common output only in D
         'counted.ternary.false.stem.node.end' => '2',
         'counted.ternary.false.arc2-south-west.node.end' => '3',
     ] as $id => $counter) {
-        $nodes = $xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-dev-node-counter") and @data-tw-graph-path="' . $id . '"]');
+        $nodes = $xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-dev-node-counter") and @data-tw-graph-path="'.$id.'"]');
         expect($nodes->length)->toBe($dev ? 1 : 0);
         if ($dev) {
             expect(trim($nodes->item(0)->textContent))->toBe($counter);
@@ -1191,9 +1195,9 @@ it('routes a simple IF around its action with a plain full width bypass', functi
     expect($xpath->query('//*[@data-tw-graph-path="simple.if.false.bridge1"]')->length)->toBe(1);
     expect($xpath->query('//*[@data-tw-graph-path="simple.if.true.bridge1.label.center.1"]')->length)->toBe(1);
     expect($html)->not->toContain('simple.if.false.bridge1.label.center.1');
-    $trueEnd = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('simple-if-test', 'simple.if.true.stem.anchorNode-end');
-    $commonEnd = \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('simple-if-test', 'simple.if.anchorNode-end');
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $trueEnd = AnchorRegistry::get('simple-if-test', 'simple.if.true.stem.anchorNode-end');
+    $commonEnd = AnchorRegistry::get('simple-if-test', 'simple.if.anchorNode-end');
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     foreach (['x', 'y'] as $axis) {
         expect($evaluate->invoke(null, $trueEnd[$axis]))->toBe($evaluate->invoke(null, $commonEnd[$axis]));
     }
@@ -1224,8 +1228,8 @@ it('wires ELSEIF only after the first False output and joins all three routes', 
             />
         </x-translation-workbench::ui.tw-graph>
     BLADE, compact('side', 'direction', 'width', 'falseLabel'));
-    $anchor = fn (string $suffix) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('elseif-test', 'checked.elseif.' . $suffix);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $anchor = fn (string $suffix) => AnchorRegistry::get('elseif-test', 'checked.elseif.'.$suffix);
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
@@ -1233,7 +1237,7 @@ it('wires ELSEIF only after the first False output and joins all three routes', 
     $before = $xpath->query('//*[@data-tw-graph-path="checked.elseif.elseif.question.stem.before"]')->item(0);
     expect($before)->not->toBeNull();
     foreach (['x', 'y'] as $axis) {
-        preg_match('/--tw-graph-protocol-start-' . $axis . ': ([^;]+);/', $before->getAttribute('style'), $coordinate);
+        preg_match('/--tw-graph-protocol-start-'.$axis.': ([^;]+);/', $before->getAttribute('style'), $coordinate);
         expect($number($coordinate[1]))->toBe($number($anchor('question.anchorNode-end')[$axis]));
         expect($number($anchor('true.stem.anchorNode-end')[$axis]))->toBe($number($anchor('elseif.true.anchorNode-end')[$axis]));
         expect($number($anchor('elseif.true.stem.anchorNode-end')[$axis]))->toBe($number($anchor('anchorNode-end')[$axis]));
@@ -1273,7 +1277,7 @@ it('applies false label color to the entire lane with or without a text label', 
     foreach ($lines as $line) {
         $colorVariable = str_ends_with($line->getAttribute('data-tw-graph-path'), '.bridge1.bridge-out')
             ? '--tw-graph-protocol-local-to-color-rgb: ' : '--tw-graph-protocol-local-color-rgb: ';
-        expect($line->getAttribute('style'))->toContain($colorVariable . \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb('zinc'));
+        expect($line->getAttribute('style'))->toContain($colorVariable.TranslationWorkbenchColorPalette::rgb('zinc'));
     }
     $labels = $xpath->query('//*[@data-tw-graph-path="colored.if.false.bridge1.label.center.1"]');
     expect($labels->length)->toBe($withText ? 1 : 0);
@@ -1283,8 +1287,8 @@ it('applies false label color to the entire lane with or without a text label', 
     } else {
         expect($xpath->query('//*[@data-tw-graph-path="colored.if.false.bridge1"]')->length)->toBe(1);
     }
-    $get = fn (string $name) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('false-lane-test', 'colored.if.' . $name);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $get = fn (string $name) => AnchorRegistry::get('false-lane-test', 'colored.if.'.$name);
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     foreach (['x', 'y'] as $axis) {
         expect($evaluate->invoke(null, $get('true.stem.anchorNode-end')[$axis]))->toBe($evaluate->invoke(null, $get('anchorNode-end')[$axis]));
     }
@@ -1322,9 +1326,9 @@ it('keeps true and ELSEIF route colors independent from their badges and false l
         'color.elseif.elseif.true.stem' => 'green',
         'color.elseif.elseif.false.stem' => 'zinc',
     ] as $id => $color) {
-        $nodes = $xpath->query('//*[@data-tw-graph-path="' . $id . '"]');
+        $nodes = $xpath->query('//*[@data-tw-graph-path="'.$id.'"]');
         expect($nodes->length)->toBe(1);
-        expect($nodes->item(0)->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: ' . \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb($color));
+        expect($nodes->item(0)->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: '.TranslationWorkbenchColorPalette::rgb($color));
     }
     expect($html)->toContain('text-amber-700');
 });
@@ -1333,10 +1337,10 @@ it('connects every multi ELSEIF test only to the preceding False output', functi
     $branches = [];
     for ($i = 1; $i <= $count; $i++) {
         $branches[] = [
-            'key' => 'branch-' . $i,
-            'beforeLength' => ($i + 5) . 'rem',
-            'conditionLabel' => ['text' => ['ELSEIF ' . $i . '?'], 'color' => $i % 2 ? 'violet' : 'blue'],
-            'actionLabel' => ['text' => ['Action ' . $i, 'Next line'], 'width' => $i % 2 ? 'long' : 'half', 'color' => 'amber'],
+            'key' => 'branch-'.$i,
+            'beforeLength' => ($i + 5).'rem',
+            'conditionLabel' => ['text' => ['ELSEIF '.$i.'?'], 'color' => $i % 2 ? 'violet' : 'blue'],
+            'actionLabel' => ['text' => ['Action '.$i, 'Next line'], 'width' => $i % 2 ? 'long' : 'half', 'color' => 'amber'],
         ];
     }
     $html = Blade::render(<<<'BLADE'
@@ -1352,54 +1356,54 @@ it('connects every multi ELSEIF test only to the preceding False output', functi
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
-    $anchor = fn (string $id) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('multi-test', $id);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $anchor = fn (string $id) => AnchorRegistry::get('multi-test', $id);
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
-    $returnRgb = \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb($firstColor ?? 'zinc');
+    $returnRgb = TranslationWorkbenchColorPalette::rgb($firstColor ?? 'zinc');
     $stems = $xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-line") and contains(@data-tw-graph-path, ".true.stem") and not(contains(@data-tw-graph-path, ".node."))]');
     expect($stems->length)->toBe($count + 1);
     foreach ($stems as $stem) {
-        expect($stem->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: ' . $returnRgb);
+        expect($stem->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: '.$returnRgb);
     }
     $previous = 'multi.if';
     for ($i = 1; $i <= $count; $i++) {
-        $current = 'multi.elseif.branch-' . $i;
-        $before = $xpath->query('//*[@data-tw-graph-path="' . $current . '.question.stem.before"]')->item(0);
+        $current = 'multi.elseif.branch-'.$i;
+        $before = $xpath->query('//*[@data-tw-graph-path="'.$current.'.question.stem.before"]')->item(0);
         expect($before)->not->toBeNull();
-        $rgb = fn (string $color) => \Gunreip\TranslationWorkbench\Support\TranslationWorkbenchColorPalette::rgb($color);
-        expect($before->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: ' . $rgb($i === 1 ? 'zinc' : (($i - 1) % 2 ? 'violet' : 'blue')));
-        $after = $xpath->query('//*[@data-tw-graph-path="' . $current . '.question.stem.after"]')->item(0);
-        expect($after->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: ' . $rgb($i % 2 ? 'violet' : 'blue'));
-        $dot = $xpath->query('//*[@data-tw-graph-path="' . $previous . '.question.stem.after.node.end" and contains(@class, "tw-graph-protocol-primitive-node")]')->item(0);
+        $rgb = fn (string $color) => TranslationWorkbenchColorPalette::rgb($color);
+        expect($before->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: '.$rgb($i === 1 ? 'zinc' : (($i - 1) % 2 ? 'violet' : 'blue')));
+        $after = $xpath->query('//*[@data-tw-graph-path="'.$current.'.question.stem.after"]')->item(0);
+        expect($after->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: '.$rgb($i % 2 ? 'violet' : 'blue'));
+        $dot = $xpath->query('//*[@data-tw-graph-path="'.$previous.'.question.stem.after.node.end" and contains(@class, "tw-graph-protocol-primitive-node")]')->item(0);
         expect($dot)->not->toBeNull();
         expect($dot->getAttribute('style'))->toContain('--tw-graph-protocol-z-index: 21');
         expect($before->getAttribute('style'))->toContain('--tw-graph-protocol-z-index: 20');
 
         foreach (['x', 'y'] as $axis) {
-            preg_match('/--tw-graph-protocol-start-' . $axis . ': ([^;]+);/', $before->getAttribute('style'), $coordinate);
-            expect($number($coordinate[1]))->toBe($number($anchor($previous . '.question.anchorNode-end')[$axis]));
-            expect($number($anchor($previous . '.true.stem.anchorNode-end')[$axis]))->toBe($number($anchor($current . '.true.anchorNode-end')[$axis]));
+            preg_match('/--tw-graph-protocol-start-'.$axis.': ([^;]+);/', $before->getAttribute('style'), $coordinate);
+            expect($number($coordinate[1]))->toBe($number($anchor($previous.'.question.anchorNode-end')[$axis]));
+            expect($number($anchor($previous.'.true.stem.anchorNode-end')[$axis]))->toBe($number($anchor($current.'.true.anchorNode-end')[$axis]));
         }
         $arcName = $side === 'left' ? 'south-west' : 'south-east';
         if ($direction === 'bottom-top') {
-            $arc = $xpath->query('//*[@data-tw-graph-path="' . $current . '.true.arc2-' . $arcName . '"]')->item(0);
+            $arc = $xpath->query('//*[@data-tw-graph-path="'.$current.'.true.arc2-'.$arcName.'"]')->item(0);
             expect($arc)->not->toBeNull();
-            expect($arc->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: ' . $rgb('amber'));
-            $actionDot = $xpath->query('//*[@data-tw-graph-path="' . $current . '.true.arc2-' . $arcName . '.node.end" and contains(@class, "tw-graph-protocol-primitive-node")]')->item(0);
+            expect($arc->getAttribute('style'))->toContain('--tw-graph-protocol-local-color-rgb: '.$rgb('amber'));
+            $actionDot = $xpath->query('//*[@data-tw-graph-path="'.$current.'.true.arc2-'.$arcName.'.node.end" and contains(@class, "tw-graph-protocol-primitive-node")]')->item(0);
             expect($actionDot)->not->toBeNull();
             expect($actionDot->getAttribute('style'))
-                ->toContain('--tw-graph-protocol-local-color-rgb: ' . $rgb('amber'))
+                ->toContain('--tw-graph-protocol-local-color-rgb: '.$rgb('amber'))
                 ->toContain('--tw-graph-protocol-z-index: 21');
 
         }
         $previous = $current;
     }
     foreach (['x', 'y'] as $axis) {
-        expect($number($anchor($previous . '.true.stem.anchorNode-end')[$axis]))->toBe($number($anchor('multi.anchorNode-end')[$axis]));
+        expect($number($anchor($previous.'.true.stem.anchorNode-end')[$axis]))->toBe($number($anchor('multi.anchorNode-end')[$axis]));
     }
-    expect($xpath->query('//*[@data-tw-graph-path="' . $previous . '.false.bridge1"]')->length)->toBe(1);
-    expect($html)->not->toContain($previous . '.false.bridge1.label.center.1');
-    $counter = $xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-dev-node-counter") and @data-tw-graph-path="' . $previous . '.false.stem.node.end"]')->item(0);
+    expect($xpath->query('//*[@data-tw-graph-path="'.$previous.'.false.bridge1"]')->length)->toBe(1);
+    expect($html)->not->toContain($previous.'.false.bridge1.label.center.1');
+    $counter = $xpath->query('//*[contains(@class, "tw-graph-protocol-primitive-dev-node-counter") and @data-tw-graph-path="'.$previous.'.false.stem.node.end"]')->item(0);
     expect(trim($counter->textContent))->toBe((string) ($count * 2 + 3));
 })->with([[1, 'left', 'bottom-top', null], [3, 'right', 'bottom-top', 'green'], [3, 'left', 'top-bottom', 'rose'], [5, 'right', 'top-bottom', null]]);
 
@@ -1408,9 +1412,8 @@ it('rejects empty multi ELSEIF definitions and duplicate branch keys', function 
         <x-translation-workbench::ui.tw-graph>
             <x-translation-workbench::ui.tw-graph.strang.flow-if-elseif-multi :elseifs="$branches" />
         </x-translation-workbench::ui.tw-graph>
-    BLADE, ['branches' => $branches]))->toThrow(\Exception::class, $message);
+    BLADE, ['branches' => $branches]))->toThrow(Exception::class, $message);
 })->with([[[], 'requires at least one'], [[['key' => 'same'], ['key' => 'same']], 'keys must be nonempty and unique']]);
-
 
 it('requires exactly one structured elseifs entry for the single ELSEIF variant', function (mixed $elseifs): void {
     expect(fn () => Blade::render(<<<'BLADE'
@@ -1446,8 +1449,8 @@ it('passes DEV mode to action node and question label bounding boxes', function 
         'label-boxes.multi.elseif.changes.true.anchorNode-end.label-2',
         'label-boxes.multi.elseif.sources.question.label',
     ] as $id) {
-        expect($xpath->query('//*[@data-tw-graph-path="' . $id . '"]')->length)->toBe(1);
-        expect($xpath->query('//*[@data-tw-graph-path="' . $id . '"]/*[@data-tw-graph-dev-box="' . $id . '.dev-box"]')->length)->toBe($dev ? 1 : 0);
+        expect($xpath->query('//*[@data-tw-graph-path="'.$id.'"]')->length)->toBe(1);
+        expect($xpath->query('//*[@data-tw-graph-path="'.$id.'"]/*[@data-tw-graph-dev-box="'.$id.'.dev-box"]')->length)->toBe($dev ? 1 : 0);
     }
 })->with([true, false]);
 
@@ -1473,11 +1476,11 @@ it('leaves configured action returns open while publishing their join anchors', 
         default => ['open'],
     };
     foreach ($prefixes as $prefix) {
-        expect($xpath->query('//*[@data-tw-graph-path="' . $prefix . '.true.stem"]')->length)->toBe(0);
-        expect(\Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('open-return', $prefix . '.true.anchorNode-end'))->not->toBeNull();
-        expect(\Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('open-return', $prefix . '.true.anchorNode-return'))->not->toBeNull();
+        expect($xpath->query('//*[@data-tw-graph-path="'.$prefix.'.true.stem"]')->length)->toBe(0);
+        expect(AnchorRegistry::get('open-return', $prefix.'.true.anchorNode-end'))->not->toBeNull();
+        expect(AnchorRegistry::get('open-return', $prefix.'.true.anchorNode-return'))->not->toBeNull();
     }
-    expect(\Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('open-return', 'open.anchorNode-end'))->not->toBeNull();
+    expect(AnchorRegistry::get('open-return', 'open.anchorNode-end'))->not->toBeNull();
 })->with(['flow-if', 'flow-if-else', 'flow-if-elseif', 'flow-if-elseif-multi'])
     ->with(['left', 'right'])->with(['bottom-top', 'top-bottom']);
 
@@ -1504,9 +1507,9 @@ it('honors local if-end stem length across IF variants and keeps their outputs j
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
-    $stem = $xpath->query('//*[@data-tw-graph-path="' . $prefix . '.false.stem"]')->item(0);
+    $stem = $xpath->query('//*[@data-tw-graph-path="'.$prefix.'.false.stem"]')->item(0);
     preg_match('/--tw-graph-protocol-local-length: ([^;]+);/', $stem->getAttribute('style'), $match);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
     $actual = $number($match[1]);
     if ($length === '0rem') {
@@ -1514,7 +1517,7 @@ it('honors local if-end stem length across IF variants and keeps their outputs j
     } else {
         expect($actual)->toBe($length === null ? 8.0 : 12.0);
     }
-    $get = fn (string $suffix) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('local-end-stem', $prefix . '.' . $suffix);
+    $get = fn (string $suffix) => AnchorRegistry::get('local-end-stem', $prefix.'.'.$suffix);
     foreach (['x', 'y'] as $axis) {
         expect($number($get('true.stem.anchorNode-end')[$axis]))->toBe($number($get('anchorNode-end')[$axis]));
     }
@@ -1534,8 +1537,8 @@ it('keeps earlier actions off a later open ELSEIF output in either orientation',
             />
         </x-translation-workbench::ui.tw-graph>
     BLADE, compact('side', 'direction', 'lastOpen'));
-    $get = fn (string $suffix) => \Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry::get('later-nested', 'outer.' . $suffix);
-    $evaluate = new ReflectionMethod(\Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry::class, 'evaluateRemExpression');
+    $get = fn (string $suffix) => AnchorRegistry::get('later-nested', 'outer.'.$suffix);
+    $evaluate = new ReflectionMethod(BoundsRegistry::class, 'evaluateRemExpression');
     $number = fn (string $value): float => $evaluate->invoke(null, $value);
     $target = $get($lastOpen ? 'anchorNode-end' : 'elseif.last.true.anchorNode-end');
     foreach (['x', 'y'] as $axis) {
@@ -1546,7 +1549,6 @@ it('keeps earlier actions off a later open ELSEIF output in either orientation',
     expect($offset)->toBe($side === 'left' ? -9.0 : 9.0);
     expect($html)->not->toContain('data-tw-graph-path="outer.elseif.nested.true.stem"');
 })->with(['left', 'right'])->with(['bottom-top', 'top-bottom'])->with([false, true]);
-
 
 it('centers flow start labels by default in both vertical directions', function (string $direction, string $side): void {
     $html = Blade::render(<<<'BLADE'

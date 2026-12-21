@@ -3,6 +3,7 @@
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\DocumentationLinks;
 use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource;
 use Livewire\Livewire;
 use Symfony\Component\Process\Process;
@@ -16,6 +17,7 @@ it('connects THROW to CATCH and then to normal continuation', function () {
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-throw-catch-left', 'literature.throw.caught.left.'.$suffix);
         expect($anchor)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     $raised = $point('raise.anchorNode-end');
@@ -103,6 +105,7 @@ it('connects the helper throw directly to the outer handler with consecutive cou
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-throw-propagation-left', 'literature.throw.propagation.left.'.$suffix);
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('inner.anchorNode-end')[1])->toBeGreaterThan($point('try.anchorNode-end')[1]);
@@ -202,7 +205,6 @@ it('mirrors saved rethrow and supports its lazy reference round trip', function 
         ->assertSet('tabs.flow_throw', 'flow-throw-rethrow');
 });
 
-
 it('executes FINALLY once before the pending exception reaches the outer handler', function () {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/throw/code-examples/throw-finally.php');
     $process = new Process([PHP_BINARY, '-r', substr(file_get_contents($path), 5).';$events=[];demonstrateFinally($events);echo json_encode($events);']);
@@ -237,7 +239,6 @@ it('places FINALLY between RETHROW and the outer CATCH', function () {
     expect(ExampleSource::fromView($view)->example('throw-finally-left-example'))->toContain('literature.throw.finally.left.inner-catch', 'literature.throw.finally.left.rethrow');
 });
 
-
 it('mirrors saved FINALLY propagation and supports its lazy reference round trip', function () {
     $html = view('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.flow.throw.flow-throw-finally')->render();
     expect($html)->not->toContain('data-tw-graph-layout-issues');
@@ -261,8 +262,6 @@ it('mirrors saved FINALLY propagation and supports its lazy reference round trip
         ->assertSet('tabs.flow_throw', 'flow-throw-finally');
 });
 
-
-
 it('cancels the pending return when FINALLY throws and leaves the caller assignment unchanged', function () {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/throw/code-examples/throw-finally-return.php');
     $process = new Process([PHP_BINARY, '-r', substr(file_get_contents($path), 5).';$events=[];$result=demonstrateFinallyThrow($events);echo json_encode([$result,$events]);']);
@@ -276,6 +275,7 @@ it('connects the pending RETURN to cleanup and the cleanup exception handler', f
     $point = function ($part) {
         $anchor = AnchorRegistry::get('idea-to-paper-throw-finally-return-left', 'literature.throw.finally-return.left.'.$part.'.anchorNode-end');
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('finally')[1])->toBeGreaterThan($point('pending-return')[1]);
@@ -318,9 +318,6 @@ it('mirrors saved FINALLY return replacement and supports its lazy reference rou
         ->assertSet('tabs.flow_throw', 'flow-throw-finally-return');
 });
 
-
-
-
 it('propagates the cleanup exception and retains the original as its previous exception', function () {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/throw/code-examples/throw-finally-exception.php');
     $code = substr(file_get_contents($path), 5).';$events=[];$error=demonstrateReplacement($events);echo json_encode([$events,get_class($error),$error->getMessage(),get_class($error->getPrevious()),$error->getPrevious()->getMessage()]);';
@@ -338,6 +335,7 @@ it('connects the original failure to cleanup and the replacement exception handl
     $point = function ($part) {
         $anchor = AnchorRegistry::get('idea-to-paper-throw-finally-exception-left', 'literature.throw.finally-exception.left.'.$part.'.anchorNode-end');
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('finally')[1])->toBeGreaterThan($point('original-error')[1]);
@@ -356,7 +354,6 @@ it('connects the original failure to cleanup and the replacement exception handl
     expect($numbers)->toBe(range(1, 7));
     expect(ExampleSource::fromView($view)->example('throw-finally-exception-left-example'))->toContain('literature.throw.finally-exception.left.original-error', 'Replace original exception');
 });
-
 
 it('mirrors saved FINALLY exception replacement and supports its lazy reference round trip', function () {
     $html = view('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.flow.throw.flow-throw-finally-exception')->render();
@@ -387,6 +384,7 @@ it('connects FINALLY RETURN to the caller without entering CATCH', function () {
     $point = function ($part) {
         $anchor = AnchorRegistry::get('idea-to-paper-throw-return-finally-left', 'literature.throw.return-finally.left.'.$part.'.anchorNode-end');
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('finally')[1])->toBeGreaterThan($point('original-error')[1]);
@@ -517,6 +515,7 @@ it('joins the outer CATCH to the normal loop exit without returning to iteration
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-throw-foreach-left', 'literature.throw.foreach.left.'.$suffix);
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('failure-join.anchorNode-end'))->toEqual($point('normal-exit.anchorNode-end'));
@@ -581,6 +580,7 @@ it('returns the joined per-item outcomes to FOREACH instead of leaving the loop'
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-throw-foreach-catch-left', 'literature.throw.foreach-catch.left.'.$suffix);
         expect($anchor)->not->toBeNull();
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     expect($point('body-return.anchorNode-end'))->toEqual($point('loop.anchorNode-return'));
@@ -619,7 +619,7 @@ it('mirrors saved CATCH inside FOREACH and supports its lazy reference round tri
 
 it('keeps the completed THROW laboratory out of navigation while retaining its source', function () {
     expect((new ReflectionClass(TwGraphDocumentation::class))->getConstant('TABS')['flow_throw'])->not->toContain('flow-throw-test');
-    expect((\Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\DocumentationLinks::EXAMPLES['flow.throw.flow-throw-test'] ?? null))->toBeNull();
+    expect((DocumentationLinks::EXAMPLES['flow.throw.flow-throw-test'] ?? null))->toBeNull();
     expect(view()->exists('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.flow.throw.flow-throw-test'))->toBeTrue();
     Livewire::test(TwGraphDocumentation::class)
         ->call('openExample', 'flow.throw.flow-throw-foreach-catch')

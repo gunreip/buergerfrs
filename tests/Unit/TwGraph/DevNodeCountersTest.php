@@ -10,6 +10,7 @@ function devCounterLabels(string $html): array
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
+
     return array_map(fn ($node) => trim($node->textContent), iterator_to_array($xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " tw-graph-protocol-primitive-dev-node-counter ")]')));
 }
 

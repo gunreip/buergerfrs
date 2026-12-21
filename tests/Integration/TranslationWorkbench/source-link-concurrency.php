@@ -3,8 +3,27 @@
 // Explicit integration runner: php tests/Integration/TranslationWorkbench/source-link-concurrency.php
 // Creates its own PostgreSQL cluster; never reads application DB connection credentials.
 use App\Models\User;
+use App\Settings\AppGeneralSettings;
+use Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues;
+use Gunreip\TranslationWorkbench\Console\DetectSharedKeyCandidates;
+use Gunreip\TranslationWorkbench\Console\DiscoverDynamicSourceCandidates;
+use Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchBulkKeyWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicSourceLinkWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarEditor;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSharedLiteralCandidates;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTranslationWriter;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -35,13 +54,13 @@ if ($mode === 'launch') {
         (new Process([$bin.'/createdb', '-h', $directory.'/socket', '-U', 'workbench_test', 'workbench_concurrency_test']))->mustRun();
         $test = new Process([PHP_BINARY, __FILE__, 'run', $directory]);
         $test->setTimeout(90);
-        $test->mustRun(static fn ($type, $buffer) => print($buffer));
+        $test->mustRun(static fn ($type, $buffer) => print ($buffer));
     } finally {
         if ($started) {
             (new Process([$bin.'/pg_ctl', '-D', $directory.'/data', '-m', 'immediate', '-w', 'stop']))->mustRun();
         }
         // Only the unique directory created by this invocation is removed.
-        (new Illuminate\Filesystem\Filesystem)->deleteDirectory($directory);
+        (new Filesystem)->deleteDirectory($directory);
     }
     exit;
 }
@@ -61,7 +80,7 @@ foreach (['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => 
     $_ENV[$name] = $_SERVER[$name] = $value;
 }
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 config(['database.default' => 'workbench_concurrency_test', 'database.connections.workbench_concurrency_test' => [
     'driver' => 'pgsql', 'host' => $directory.'/socket', 'port' => 5432,
     'database' => 'workbench_concurrency_test', 'username' => 'workbench_test', 'password' => '',
@@ -77,12 +96,14 @@ Auth::setUser($actor);
 // Publication checks also use only runner-owned files and isolated settings.
 app()->useLangPath($directory.'/lang');
 app()->useStoragePath($directory.'/storage');
-if (! is_dir($directory.'/lang')) { mkdir($directory.'/lang', 0700); }
-$settings = (new ReflectionClass(\App\Settings\AppGeneralSettings::class))->newInstanceWithoutConstructor();
+if (! is_dir($directory.'/lang')) {
+    mkdir($directory.'/lang', 0700);
+}
+$settings = (new ReflectionClass(AppGeneralSettings::class))->newInstanceWithoutConstructor();
 $settings->locale = 'de';
 $settings->availableLocales = ['en', 'de'];
 $settings->addedPrimaryLocales = [];
-app()->instance(\App\Settings\AppGeneralSettings::class, $settings);
+app()->instance(AppGeneralSettings::class, $settings);
 $writer = app(TranslationWorkbenchDynamicSourceLinkWriter::class);
 
 if ($mode === 'worker') {
@@ -91,57 +112,65 @@ if ($mode === 'worker') {
     flush();
     if (($payload['kind'] ?? null) === 'publication-verify') {
         try {
-            app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class)->verify(
+            app(TranslationWorkbenchPublicationPreview::class)->verify(
                 'scalar', $payload['keyId'], $payload['findingId'], ['de'], $payload['fingerprint'],
             );
             echo "publication-current\n";
         } catch (ValidationException $exception) {
-            if (! str_contains($exception->getMessage(), 'publication preview is out of date')) { throw $exception; }
+            if (! str_contains($exception->getMessage(), 'publication preview is out of date')) {
+                throw $exception;
+            }
             echo "publication-stale\n";
         }
         exit;
     }
     if (($payload['kind'] ?? null) === 'value-approval') {
         try {
-            app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class)->approve(
+            app(TranslationWorkbenchValueApproval::class)->approve(
                 $payload['valueKind'], $payload['valueId'], $payload['keyId'], $payload['findingId'], $payload['fingerprint'],
             );
             echo "value-approved\n";
         } catch (ValidationException $exception) {
-            if (! str_contains($exception->getMessage(), 'translation changed after the approval preview')) { throw $exception; }
+            if (! str_contains($exception->getMessage(), 'translation changed after the approval preview')) {
+                throw $exception;
+            }
             echo "approval-stale-preview\n";
         }
         exit;
     }
     if (in_array($payload['kind'] ?? null, ['scalar-preview-writer', 'dynamic-preview-writer'], true)) {
-        $locales = Mockery::mock(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales::class);
+        $locales = Mockery::mock(TranslationWorkbenchEditorLocales::class);
         $locales->shouldReceive('resolve')->andReturn(['source' => 'en', 'active' => 'de', 'sub' => []]);
-        app()->instance(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales::class, $locales);
+        app()->instance(TranslationWorkbenchEditorLocales::class, $locales);
         if ($payload['kind'] === 'dynamic-preview-writer') {
             try {
-                app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor::class)->save(
+                app(TranslationWorkbenchDynamicEditor::class)->save(
                     $payload['keyId'], $payload['findingId'], [], ['v_'.sha1('draft') => 'Intentional option edit'], $payload['fingerprint'],
                 );
                 echo "dynamic-saved\n";
             } catch (ValidationException $exception) {
-                if (! str_contains($exception->getMessage(), 'options or translations changed')) { throw $exception; }
+                if (! str_contains($exception->getMessage(), 'options or translations changed')) {
+                    throw $exception;
+                }
                 echo "dynamic-stale-preview\n";
             }
             exit;
         }
         try {
-            app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarEditor::class)->savePreview(
+            app(TranslationWorkbenchScalarEditor::class)->savePreview(
                 $payload['keyId'], $payload['findingId'], [['locale' => 'de', 'value' => 'Intentional editor value']], $payload['fingerprint'],
             );
             echo "scalar-saved\n";
         } catch (ValidationException $exception) {
-            if (! str_contains($exception->getMessage(), 'translation changed after opening')) { throw $exception; }
+            if (! str_contains($exception->getMessage(), 'translation changed after opening')) {
+                throw $exception;
+            }
             echo "scalar-stale-preview\n";
         }
         exit;
     }
     if (($payload['kind'] ?? null) === 'candidate-discovery') {
-        $command = app(\Gunreip\TranslationWorkbench\Console\DiscoverDynamicSourceCandidates::class);
+        $command = app(DiscoverDynamicSourceCandidates::class);
         echo (new ReflectionMethod($command, 'syncCandidate'))->invoke($command, (object) $payload['source'], $payload['candidate'])."\n";
         exit;
     }
@@ -162,10 +191,12 @@ if ($mode === 'worker') {
     }
     if (($payload['kind'] ?? null) === 'bulk-writer') {
         try {
-            $result = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchBulkKeyWriter::class)
+            $result = app(TranslationWorkbenchBulkKeyWriter::class)
                 ->equalize($payload['ids'], $payload['target'] ?? 'ui.shared.concurrent', $payload['fingerprint'] ?? null);
         } catch (ValidationException $exception) {
-            if (! str_contains($exception->getMessage(), 'selection changed after the preview')) { throw $exception; }
+            if (! str_contains($exception->getMessage(), 'selection changed after the preview')) {
+                throw $exception;
+            }
             echo "bulk-stale-preview\n";
             exit;
         }
@@ -173,14 +204,14 @@ if ($mode === 'worker') {
         exit;
     }
     if (($payload['kind'] ?? null) === 'shared-detector') {
-        $command = app(\Gunreip\TranslationWorkbench\Console\DetectSharedKeyCandidates::class);
+        $command = app(DetectSharedKeyCandidates::class);
         $result = DB::transaction(fn () => (new ReflectionMethod($command, 'detect'))->invoke($command, false));
         echo 'shared-groups:'.$result[1]['shared_decision_groups']."\n";
         exit;
     }
     if (($payload['kind'] ?? null) === 'inventory-reader') {
         DB::transaction(function () use ($payload): void {
-            $command = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+            $command = app(ClassifyDynamicValues::class);
             (new ReflectionMethod($command, 'lockDiscoveryInventory'))->invoke($command);
             echo DB::table('translation_workbench_option_discoveries')->where('fingerprint', $payload['fingerprint'])->exists()
                 ? "present\n" : "absent\n";
@@ -188,7 +219,7 @@ if ($mode === 'worker') {
         exit;
     }
     if (($payload['kind'] ?? null) === 'retirement') {
-        $command = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+        $command = app(ClassifyDynamicValues::class);
         $initial = collect($payload['initial'])->map(fn (array $source): object => (object) $source);
         try {
             DB::transaction(fn () => (new ReflectionMethod($command, 'obsoleteUnseenSources'))->invoke($command, [], $initial));
@@ -202,7 +233,7 @@ if ($mode === 'worker') {
         exit;
     }
     if (($payload['kind'] ?? null) === 'classifier') {
-        $command = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+        $command = app(ClassifyDynamicValues::class);
         try {
             DB::transaction(fn () => (new ReflectionMethod($command, 'lockClassificationInput'))
                 ->invoke($command, (object) $payload['row'], $payload['classifications']));
@@ -216,7 +247,7 @@ if ($mode === 'worker') {
         exit;
     }
     if (($payload['kind'] ?? null) === 'discovery') {
-        $command = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+        $command = app(ResolveUnknownDynamicSources::class);
         try {
             (new ReflectionMethod($command, 'resolveDiscoverySource'))->invoke($command, (object) $payload['source'], (object) $payload['discovery']);
             echo "accepted\n";
@@ -235,7 +266,7 @@ if ($mode === 'worker') {
         $consumer = (object) $payload['related'];
         $consumer->key_suggested_key = 'ui.fixture';
         $consumer->finding_suggested_key = 'ui.fixture';
-        $command = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+        $command = app(ResolveUnknownDynamicSources::class);
         $summary = (new ReflectionMethod($command, 'syncRuntimeSourceLink'))->invoke($command, (object) $payload['runtime'][0], $consumer);
         if ($summary['runtime_source_links_unchanged'] !== 1 || $summary['timeline_events_created'] !== 0) {
             throw new RuntimeException('Resolver did not preserve the concurrent review.');
@@ -255,7 +286,11 @@ if ($mode === 'worker') {
     exit;
 }
 
-Schema::create('users', function (Blueprint $table) { $table->id(); $table->json('settings')->nullable(); $table->timestamps(); });
+Schema::create('users', function (Blueprint $table) {
+    $table->id();
+    $table->json('settings')->nullable();
+    $table->timestamps();
+});
 DB::table('users')->insert(['id' => 1]);
 Schema::create('languages', fn (Blueprint $table) => $table->id());
 Schema::create('countries', fn (Blueprint $table) => $table->id());
@@ -280,7 +315,11 @@ foreach (['runtime_options', 'runtime_db_options', 'collection'] as $type) {
 $runtime = array_slice($sources, 0, 2);
 $related = $sources[2];
 $finding = (object) ['id' => $findingId, 'key_id' => $keyId, 'suggested_key' => 'ui.fixture', 'dynamic_scope' => null];
-$assert = static function (bool $condition, string $message): void { if (! $condition) { throw new RuntimeException($message); } };
+$assert = static function (bool $condition, string $message): void {
+    if (! $condition) {
+        throw new RuntimeException($message);
+    }
+};
 $counts = static fn () => [DB::table('translation_workbench_reviews')->count(), DB::table('translation_workbench_timeline_events')->count()];
 $waitForPostgresLock = static function (Process $worker) use ($assert): void {
     $deadline = microtime(true) + 8;
@@ -292,7 +331,10 @@ $waitForPostgresLock = static function (Process $worker) use ($assert): void {
             // Avoid reusing a statistics snapshot inside this transaction.
             DB::select('SELECT pg_stat_clear_snapshot()');
             $state = DB::selectOne('SELECT wait_event_type FROM pg_stat_activity WHERE pid = ?', [$pid]);
-            if ($state?->wait_event_type === 'Lock') { $waited = true; break; }
+            if ($state?->wait_event_type === 'Lock') {
+                $waited = true;
+                break;
+            }
         }
         usleep(20000);
     }
@@ -326,12 +368,16 @@ foreach ([['confirm', true, false], ['unlink', true, false], ['confirm', false, 
         $assert(DB::table('translation_workbench_dynamic_source_candidates')->where('status', $expected)->count() === 2, 'Unexpected final link status.');
         echo json_encode(['action' => $action, 'result' => 'passed', 'lock_wait_observed' => true, 'first_transaction' => $commit ? 'committed' : 'rolled_back', 'second_writer' => $outcome, 'reviews_added' => 1, 'events_added' => 1])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
     }
 }
 
-$command = app(\Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources::class);
+$command = app(ResolveUnknownDynamicSources::class);
 $resolve = new ReflectionMethod($command, 'resolveDiscoverySource');
 foreach ([['resolve', true], ['resolve', false], ['change_discovery', true], ['change_discovery', false],
     ['retire_finding', true], ['retire_finding', false], ['retire_file', true], ['retire_file', false],
@@ -418,12 +464,16 @@ foreach ([['resolve', true], ['resolve', false], ['change_discovery', true], ['c
         echo json_encode(['action' => $operation, 'result' => 'passed', 'lock_wait_observed' => true,
             'first_transaction' => $commit ? 'committed' : 'rolled_back', 'second_writer' => $outcome, 'events_added' => $resolved ? 1 : 0])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
     }
 }
 
-$classifier = app(\Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues::class);
+$classifier = app(ClassifyDynamicValues::class);
 foreach (['finding', 'file', 'key', 'link', 'discovery'] as $target) {
     foreach ([true, false] as $commit) {
         $identity = 'classifier-'.$target.'-'.($commit ? 'commit' : 'rollback');
@@ -471,8 +521,12 @@ foreach (['finding', 'file', 'key', 'link', 'discovery'] as $target) {
             $assert($counts() === $before, 'Input validation unexpectedly wrote history.');
             echo json_encode(['action' => $identity, 'result' => 'passed', 'lock_wait_observed' => true, 'second_writer' => $outcome])."\n";
         } finally {
-            if (DB::transactionLevel()) { DB::rollBack(); }
-            if ($worker?->isRunning()) { $worker->stop(); }
+            if (DB::transactionLevel()) {
+                DB::rollBack();
+            }
+            if ($worker?->isRunning()) {
+                $worker->stop();
+            }
         }
 
         $sourceId = DB::table('translation_workbench_dynamic_sources')->insertGetId([
@@ -507,8 +561,12 @@ foreach (['finding', 'file', 'key', 'link', 'discovery'] as $target) {
             }
             echo json_encode(['action' => 'retirement-'.$identity, 'result' => 'passed', 'lock_wait_observed' => true, 'second_writer' => $outcome])."\n";
         } finally {
-            if (DB::transactionLevel()) { DB::rollBack(); }
-            if ($worker?->isRunning()) { $worker->stop(); }
+            if (DB::transactionLevel()) {
+                DB::rollBack();
+            }
+            if ($worker?->isRunning()) {
+                $worker->stop();
+            }
         }
     }
 }
@@ -546,8 +604,12 @@ foreach (['insert', 'update', 'delete'] as $operation) {
             }
             echo json_encode(['action' => 'inventory-'.$operation, 'result' => 'passed', 'lock_wait_observed' => true, 'classifier_transaction' => $commit ? 'committed' : 'rolled_back'])."\n";
         } finally {
-            if (DB::transactionLevel()) { DB::rollBack(); }
-            if ($worker?->isRunning()) { $worker->stop(); }
+            if (DB::transactionLevel()) {
+                DB::rollBack();
+            }
+            if ($worker?->isRunning()) {
+                $worker->stop();
+            }
         }
     }
 }
@@ -575,12 +637,16 @@ foreach ([true, false] as $commit) {
         $assert(in_array($commit ? 'present' : 'absent', explode("\n", trim($worker->getOutput())), true), 'Classifier did not see the completed discovery transaction.');
         echo json_encode(['action' => 'inventory-existing-writer', 'result' => 'passed', 'lock_wait_observed' => true, 'discovery_transaction' => $commit ? 'committed' : 'rolled_back'])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
     }
 }
 
-$candidateCommand = app(\Gunreip\TranslationWorkbench\Console\DiscoverDynamicSourceCandidates::class);
+$candidateCommand = app(DiscoverDynamicSourceCandidates::class);
 foreach (['confirmed', 'rejected'] as $review) {
     foreach ([true, false] as $commit) {
         $sourceId = DB::table('translation_workbench_dynamic_sources')->insertGetId([
@@ -590,7 +656,9 @@ foreach (['confirmed', 'rejected'] as $review) {
         ]);
         $source = DB::table('translation_workbench_dynamic_sources')->find($sourceId);
         $source->dynamic_source_id = $sourceId;
-        foreach (['translation_key', 'key_suggested_key', 'finding_suggested_key', 'found_translation_key', 'existing_key'] as $alias) { $source->{$alias} = null; }
+        foreach (['translation_key', 'key_suggested_key', 'finding_suggested_key', 'found_translation_key', 'existing_key'] as $alias) {
+            $source->{$alias} = null;
+        }
         $candidate = (new ReflectionMethod($candidateCommand, 'candidatesForSource'))->invoke($candidateCommand, $source)[0];
         (new ReflectionMethod($candidateCommand, 'syncCandidate'))->invoke($candidateCommand, $source, $candidate);
         $candidateId = DB::table('translation_workbench_dynamic_source_candidates')->where('dynamic_source_id', $sourceId)->value('id');
@@ -619,8 +687,12 @@ foreach (['confirmed', 'rejected'] as $review) {
             $assert($counts() === [$before[0], $before[1] + ($commit ? 0 : 1)], 'Incorrect candidate history count.');
             echo json_encode(['action' => 'candidate-'.$review, 'result' => 'passed', 'lock_wait_observed' => true, 'review_transaction' => $commit ? 'committed' : 'rolled_back'])."\n";
         } finally {
-            if (DB::transactionLevel()) { DB::rollBack(); }
-            if ($worker?->isRunning()) { $worker->stop(); }
+            if (DB::transactionLevel()) {
+                DB::rollBack();
+            }
+            if ($worker?->isRunning()) {
+                $worker->stop();
+            }
         }
     }
 }
@@ -645,7 +717,7 @@ for ($index = 1; $index <= 2; $index++) {
         'meta' => json_encode(['normalized_literal' => 'native shared snapshot']), 'reviewed_at' => now(),
     ]);
 }
-$sharedCommand = app(\Gunreip\TranslationWorkbench\Console\DetectSharedKeyCandidates::class);
+$sharedCommand = app(DetectSharedKeyCandidates::class);
 $readShared = fn () => (new ReflectionMethod($sharedCommand, 'sharedDecisionGroups'))->invoke($sharedCommand)
     ->where('normalized_literal', 'native shared snapshot');
 $assert($readShared()->count() === 1, 'PostgreSQL did not match the valid shared review snapshot.');
@@ -691,8 +763,12 @@ foreach ([
             }
             echo json_encode(['action' => 'shared-input-'.$suffix, 'result' => 'passed', 'lock_wait_observed' => true, 'detector_transaction' => $commit ? 'committed' : 'rolled_back'])."\n";
         } finally {
-            if (DB::transactionLevel()) { DB::rollBack(); }
-            if ($worker?->isRunning()) { $worker->stop(); }
+            if (DB::transactionLevel()) {
+                DB::rollBack();
+            }
+            if ($worker?->isRunning()) {
+                $worker->stop();
+            }
             DB::table($table)->where('id', $id)->update($original);
         }
     }
@@ -716,8 +792,12 @@ foreach ([true, false] as $commit) {
         $assert(str_contains($worker->getOutput(), 'shared-groups:'.($commit ? '0' : '1')), 'Shared detector used an outdated input plan: '.$worker->getOutput());
         echo json_encode(['action' => 'shared-existing-writer', 'result' => 'passed', 'lock_wait_observed' => true, 'writer_transaction' => $commit ? 'committed' : 'rolled_back'])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
         DB::table('translation_workbench_keys')->where('id', $sharedKeyId)->update(['status' => 'open']);
     }
 }
@@ -727,7 +807,7 @@ $literalFindings = DB::table('translation_workbench_findings')->where('literal_t
 foreach ($literalFindings as $index => $finding) {
     DB::table('translation_workbench_findings')->where('id', $finding->id)->update(['suggested_key' => 'ui.snapshot.'.($index + 1)]);
 }
-$readLiteralGroups = fn () => app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchSharedLiteralCandidates::class)
+$readLiteralGroups = fn () => app(TranslationWorkbenchSharedLiteralCandidates::class)
     ->groups()->get()->where('bulk_literal', 'native shared snapshot');
 $assert($readLiteralGroups()->count() === 1, 'Native shared literal group missing.');
 $assert((int) $readLiteralGroups()->sole()->suggested_key_count === 2, 'Native distinct SuggestedKey count incorrect.');
@@ -736,7 +816,7 @@ $assert($readLiteralGroups()->isEmpty(), 'Repeated identical SuggestedKeys incor
 echo json_encode(['action' => 'shared-literal-eligibility', 'result' => 'passed', 'parallel' => false])."\n";
 
 // Bulk UI target validation must compare the review JSON with the current assignment.
-$bulkWriter = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchBulkKeyWriter::class);
+$bulkWriter = app(TranslationWorkbenchBulkKeyWriter::class);
 $readBulkTarget = fn () => (new ReflectionMethod($bulkWriter, 'existingBulkSharedKeyForLiteral'))
     ->invoke($bulkWriter, 'native shared snapshot', []);
 $assert(($readBulkTarget()['translation_key'] ?? null) === 'ui.shared.snapshot', 'Native bulk target missing despite matching review.');
@@ -774,8 +854,12 @@ foreach ([
             }
             echo json_encode(['action' => 'bulk-input-'.$suffix, 'result' => 'passed', 'lock_wait_observed' => true, 'committed' => $commit])."\n";
         } finally {
-            if (DB::transactionLevel()) { DB::rollBack(); }
-            if ($worker?->isRunning()) { $worker->stop(); }
+            if (DB::transactionLevel()) {
+                DB::rollBack();
+            }
+            if ($worker?->isRunning()) {
+                $worker->stop();
+            }
             DB::table($table)->where('id', $id)->update($original);
         }
     }
@@ -798,8 +882,12 @@ foreach ([true, false] as $commit) {
         $assert(str_contains($worker->getOutput(), 'bulk-updated:'.($commit ? '0' : '2')), 'Bulk writer used stale source state: '.$worker->getOutput());
         echo json_encode(['action' => 'bulk-existing-writer', 'result' => 'passed', 'lock_wait_observed' => true, 'committed' => $commit])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
         DB::table('translation_workbench_findings')->where('id', $sharedFindingId)->update(['status' => 'active']);
     }
 }
@@ -824,17 +912,21 @@ foreach ([true, false] as $commit) {
         $assert(str_contains($worker->getOutput(), $commit ? 'bulk-stale-preview' : 'bulk-updated:2'), 'Bulk preview was not checked after waiting: '.$worker->getOutput());
         echo json_encode(['action' => 'bulk-preview-existing-writer', 'result' => 'passed', 'lock_wait_observed' => true, 'committed' => $commit])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
         DB::table('translation_workbench_findings')->whereIn('id', $ids)->update(['literal_text' => 'Native shared snapshot']);
     }
 }
 
-$scalarEditor = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchScalarEditor::class);
+$scalarEditor = app(TranslationWorkbenchScalarEditor::class);
 $keyId = $sharedKeyId;
 $findingId = $sharedFindingId;
 $translationKey = DB::table('translation_workbench_keys')->where('id', $keyId)->value('translation_key');
-$parts = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTranslationWriter::class)->keyParts($translationKey);
+$parts = app(TranslationWorkbenchTranslationWriter::class)->keyParts($translationKey);
 $valueId = DB::table('translation_workbench_lang_values')->insertGetId([
     'locale' => 'de', 'namespace' => $parts['namespace'], 'lang_key' => $parts['lang_key'],
     'translation_key' => $translationKey, 'value' => 'Original preview', 'status' => 'active',
@@ -859,16 +951,20 @@ foreach ([true, false] as $commit) {
         $assert(DB::table('translation_workbench_lang_values')->where('id', $valueId)->value('value') === ($commit ? 'Newer stored value' : 'Intentional editor value'), 'Scalar writer lost a value.');
         echo json_encode(['action' => 'scalar-preview-existing-writer', 'result' => 'passed', 'lock_wait_observed' => true, 'committed' => $commit])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
         DB::table('translation_workbench_lang_values')->where('id', $valueId)->update(['value' => 'Original preview']);
     }
 }
 
-$locales = Mockery::mock(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales::class);
+$locales = Mockery::mock(TranslationWorkbenchEditorLocales::class);
 $locales->shouldReceive('resolve')->andReturn(['source' => 'en', 'active' => 'de', 'sub' => []]);
-app()->instance(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales::class, $locales);
-$dynamicEditor = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicEditor::class);
+app()->instance(TranslationWorkbenchEditorLocales::class, $locales);
+$dynamicEditor = app(TranslationWorkbenchDynamicEditor::class);
 $optionId = DB::table('translation_workbench_dynamic_key_values')->insertGetId([
     'key_id' => $keyId, 'value_key' => 'draft', 'locale' => 'de', 'value' => 'Original option',
     'native_label' => 'Draft', 'status' => 'active', 'source' => 'test',
@@ -892,8 +988,12 @@ foreach ([true, false] as $commit) {
         $assert(DB::table('translation_workbench_dynamic_key_values')->where('id', $optionId)->value('value') === ($commit ? 'Newer option value' : 'Intentional option edit'), 'Dynamic writer lost an option value.');
         echo json_encode(['action' => 'dynamic-preview-existing-writer', 'result' => 'passed', 'lock_wait_observed' => true, 'committed' => $commit])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
         DB::table('translation_workbench_dynamic_key_values')->where('id', $optionId)->update(['value' => 'Original option']);
     }
 }
@@ -914,7 +1014,7 @@ foreach (['scalar', 'option'] as $valueKind) {
         ? ['namespace' => 'ui', 'lang_key' => 'approval.'.$valueKind, 'translation_key' => 'ui.approval.'.$valueKind, 'source_path' => 'lang/de/ui.php']
         : ['key_id' => $keyId, 'value_key' => 'draft'];
     $valueId = DB::table($table)->insertGetId($attributes);
-    $approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+    $approval = app(TranslationWorkbenchValueApproval::class);
     $preview = $approval->preview($valueKind, $valueId, $keyId, $findingId);
     $approval->approve($valueKind, $valueId, $keyId, $findingId, $preview['fingerprint']);
     DB::table($table)->where('id', $valueId)->update(['value' => 'Intermediate text']);
@@ -943,8 +1043,12 @@ foreach (['scalar', 'option'] as $valueKind) {
             $assert($approval->isApproved($valueKind, $valueId, $keyId, $findingId) === ! $commit, 'Approval validity does not match committed revision.');
             echo json_encode(['action' => 'value-approval-'.$valueKind, 'result' => 'passed', 'lock_wait_observed' => true, 'committed' => $commit])."\n";
         } finally {
-            if (DB::transactionLevel()) { DB::rollBack(); }
-            if ($worker?->isRunning()) { $worker->stop(); }
+            if (DB::transactionLevel()) {
+                DB::rollBack();
+            }
+            if ($worker?->isRunning()) {
+                $worker->stop();
+            }
             DB::table($table)->where('id', $valueId)->update(['value' => 'Original approved text']);
         }
     }
@@ -954,7 +1058,7 @@ $keyId = (int) DB::table('translation_workbench_keys')->where('translation_key',
 $findingId = (int) DB::table('translation_workbench_key_findings')->where('key_id', $keyId)->value('finding_id');
 $valueId = (int) DB::table('translation_workbench_lang_values')->where('translation_key', 'ui.approval.scalar')->value('id');
 foreach ([true, false] as $commit) {
-    $publication = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
+    $publication = app(TranslationWorkbenchPublicationPreview::class);
     $fingerprint = $publication->preview('scalar', $keyId, $findingId, ['de'])['fingerprint'];
     $kind = 'publication-verify';
     file_put_contents($directory.'/payload.json', json_encode(compact('kind', 'keyId', 'findingId', 'fingerprint'), JSON_THROW_ON_ERROR));
@@ -972,18 +1076,22 @@ foreach ([true, false] as $commit) {
         $assert(str_contains($worker->getOutput(), $commit ? 'publication-stale' : 'publication-current'), 'Unexpected publication verification: '.$worker->getOutput());
         echo json_encode(['action' => 'publication-verify', 'result' => 'passed', 'lock_wait_observed' => true, 'committed' => $commit])."\n";
     } finally {
-        if (DB::transactionLevel()) { DB::rollBack(); }
-        if ($worker?->isRunning()) { $worker->stop(); }
+        if (DB::transactionLevel()) {
+            DB::rollBack();
+        }
+        if ($worker?->isRunning()) {
+            $worker->stop();
+        }
         DB::table('translation_workbench_lang_values')->where('id', $valueId)->update(['value' => 'Original approved text']);
     }
 }
 
-$approval = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchValueApproval::class);
+$approval = app(TranslationWorkbenchValueApproval::class);
 $approved = $approval->preview('scalar', $valueId, $keyId, $findingId);
 $approval->approve('scalar', $valueId, $keyId, $findingId, $approved['fingerprint']);
-$publication = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationPreview::class);
+$publication = app(TranslationWorkbenchPublicationPreview::class);
 $plan = $publication->preview('scalar', $keyId, $findingId, ['de']);
-$runner = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner::class);
+$runner = app(TranslationWorkbenchPublicationRunner::class);
 $result = $runner->publish('scalar', $keyId, $findingId, ['de'], $plan['fingerprint']);
 $assert($result['state'] === 'complete', 'Publication did not complete.');
 $events = DB::table('translation_workbench_timeline_events')->count();
@@ -996,7 +1104,8 @@ DB::table('translation_workbench_lang_values')->where('id', $valueId)->update(['
 $approved = $approval->preview('scalar', $valueId, $keyId, $findingId);
 $approval->approve('scalar', $valueId, $keyId, $findingId, $approved['fingerprint']);
 $plan = $publication->preview('scalar', $keyId, $findingId, ['de']);
-$failingRunner = new class($publication, app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchLangFileExporter::class)) extends \Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchPublicationRunner {
+$failingRunner = new class($publication, app(TranslationWorkbenchLangFileExporter::class)) extends TranslationWorkbenchPublicationRunner
+{
     protected function replaceFile(string $path, string $contents, ?string $expectedHash): void
     {
         throw new RuntimeException('Native closure fixture write failure');
@@ -1018,7 +1127,8 @@ $assert(DB::table('translation_workbench_reviews')->where('decision', 'publicati
 try {
     $runner->resume($interrupted['id'], $context);
     throw new LogicException('Closed publication resumed.');
-} catch (\Illuminate\Validation\ValidationException) {}
+} catch (ValidationException) {
+}
 $fresh = $publication->preview('scalar', $keyId, $findingId, ['de']);
 $assert($runner->publish('scalar', $keyId, $findingId, ['de'], $fresh['fingerprint'])['state'] === 'complete', 'Closure did not release overlapping scope.');
 echo json_encode(['action' => 'publication-close-and-replan', 'result' => 'passed'])."\n";
@@ -1026,7 +1136,7 @@ echo json_encode(['action' => 'publication-close-and-replan', 'result' => 'passe
 // Archive/current signatures coexist; a second current owner is rejected by PostgreSQL itself.
 DB::beginTransaction();
 try {
-    $prototype = \Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding::query()->firstOrFail();
+    $prototype = TranslationWorkbenchFinding::query()->firstOrFail();
     $archive = $prototype->replicate();
     $archive->source_signature = hash('sha256', 'archive-signature-integration-'.bin2hex(random_bytes(8)));
     $archive->status = 'obsolete';
@@ -1040,7 +1150,7 @@ try {
             $duplicate = $current->replicate();
             $duplicate->save();
         });
-    } catch (\Illuminate\Database\QueryException $exception) {
+    } catch (QueryException $exception) {
         $rejected = $exception->getCode() === '23505';
     }
     if (! $rejected || $archive->fresh()->status !== 'obsolete') {

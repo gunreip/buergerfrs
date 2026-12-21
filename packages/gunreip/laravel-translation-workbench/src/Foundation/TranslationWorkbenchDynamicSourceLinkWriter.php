@@ -7,6 +7,7 @@ use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchReview;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Persists resolved dynamic-source links and their history atomically.
@@ -170,7 +171,7 @@ class TranslationWorkbenchDynamicSourceLinkWriter
     private function requireCurrentLinks(array $runtimeSourceIds, int $relatedSourceId, array $expectedLinks): void
     {
         if ($this->linkSnapshot($runtimeSourceIds, $relatedSourceId, true) !== $expectedLinks) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'dynamicSourceLinkRelatedSourceId' => __('The links have changed since the source review. Close and reopen the confirmation before saving.'),
             ]);
         }
@@ -180,7 +181,7 @@ class TranslationWorkbenchDynamicSourceLinkWriter
     private function currentSource(array $preview, bool $runtime): array
     {
         $invalid = static function (): never {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'dynamicSourceLinkRelatedSourceId' => __('The source values or provenance have changed. Refresh the source review before confirming.'),
             ]);
         };
@@ -197,7 +198,9 @@ class TranslationWorkbenchDynamicSourceLinkWriter
                 $actual = $displayText($actual);
                 $shown = $displayText($shown);
             }
-            if ($shown !== $actual) { $invalid(); }
+            if ($shown !== $actual) {
+                $invalid();
+            }
         }
         $values = DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $source->id)
             ->where('status', '<>', 'obsolete')->orderBy('value_key')->lockForUpdate()
@@ -205,9 +208,13 @@ class TranslationWorkbenchDynamicSourceLinkWriter
         $normalize = static fn (array $rows) => collect($rows)->map(fn ($row) => [
             'value_key' => (string) $row['value_key'], 'native_label' => $displayText($row['native_label']), 'status' => $row['status'],
         ])->sortBy('value_key')->values()->all();
-        if ($normalize($values) !== $normalize($preview['values'] ?? [])) { $invalid(); }
+        if ($normalize($values) !== $normalize($preview['values'] ?? [])) {
+            $invalid();
+        }
         $key = $source->key_id ? TranslationWorkbenchKey::find($source->key_id) : null;
-        if ($key?->status === 'obsolete') { $invalid(); }
+        if ($key?->status === 'obsolete') {
+            $invalid();
+        }
 
         return [...(array) $source, 'suggested_key' => $key?->suggested_key, 'values' => $values, 'values_count' => count($values)];
     }
@@ -216,7 +223,7 @@ class TranslationWorkbenchDynamicSourceLinkWriter
     private function consumerOwner(array $relatedSource): array
     {
         $invalid = static function (): never {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'dynamicSourceLinkRelatedSourceId' => __('The source assignment has changed or is no longer active. Refresh the source review before confirming.'),
             ]);
         };
@@ -288,7 +295,7 @@ class TranslationWorkbenchDynamicSourceLinkWriter
 
             foreach ($candidates as $candidate) {
                 if ($candidate->key_id !== $consumerKey || $candidate->finding_id !== $consumerFinding) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'dynamicSourceLinkRelatedSourceId' => __('The link ownership has changed. Reopen the source review before removing links.'),
                     ]);
                 }

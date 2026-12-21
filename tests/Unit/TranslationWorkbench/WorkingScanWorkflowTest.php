@@ -1,13 +1,19 @@
 <?php
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
+use Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+use Gunreip\TranslationWorkbench\Generation\ScanProgressSteps;
 use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
 use Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -79,12 +85,12 @@ it('saves a direct background scan under the ID used to track its results', func
 
 it('reports file-based scan progress without changing the reconciliation plan', function () {
     $directory = storage_path('framework/testing/scan-progress-'.uniqid());
-    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    File::ensureDirectoryExists($directory);
     try {
         file_put_contents($directory.'/one.blade.php', "{{ __('First literal') }}");
         file_put_contents($directory.'/two.blade.php', "{{ __('Second literal') }}");
-        $scanner = app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
-        $plan = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+        $scanner = app(TranslationWorkbenchScanner::class);
+        $plan = new CompleteRescanPlan;
         config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
         $scope = substr($directory, strlen(base_path()) + 1);
         $expected = $plan->build($scanner, [$scope], []);
@@ -98,12 +104,12 @@ it('reports file-based scan progress without changing the reconciliation plan', 
                 ['comparing', 2, 5], ['comparing', 3, 5], ['comparing', 4, 5],
             ]);
     } finally {
-        Illuminate\Support\Facades\File::deleteDirectory($directory);
+        File::deleteDirectory($directory);
     }
 });
 
 it('keeps completed scan steps when another pass repeats the same phases', function () {
-    $progress = new Gunreip\TranslationWorkbench\Generation\ScanProgressSteps;
+    $progress = new ScanProgressSteps;
     expect($progress->advance('scanning', 2, 9)[0]['percent'])->toBe(50);
     $steps = $progress->advance('comparing', 5, 9);
     expect($steps[0])->toMatchArray(['percent' => 100, 'status' => 'completed'])
@@ -120,10 +126,10 @@ it('keeps completed scan steps when another pass repeats the same phases', funct
 });
 
 it('renders separate completed and running progress bars in the scan modal', function () {
-    view()->share('errors', new Illuminate\Support\ViewErrorBag);
+    view()->share('errors', new ViewErrorBag);
     $html = view('translation-workbench::livewire.translation-workbench.modals.run-scan', [
         'scanPositionFinding' => null, 'scanWorkflowOpen' => true, 'scanWorkflowId' => 'test-run', 'testToken' => '',
-        'errors' => new Illuminate\Support\ViewErrorBag,
+        'errors' => new ViewErrorBag,
         'scanStorage' => ['scans' => 3, 'confirmations' => 42, 'snapshot_bytes' => 2048, 'result_bytes' => 1024, 'cache' => ['supported' => true, 'bytes' => 512, 'expired' => 2]],
         'scanWorkflow' => ['state' => 'scanning', 'progress' => ['steps' => [
             ['phase' => 'scanning', 'percent' => 100, 'status' => 'completed'],
@@ -187,7 +193,7 @@ it('serves still-matching resolved and ambiguous scan positions to the replaceme
 
 it('previews individual positions while preserving a file with an unresolved dynamic call', function () {
     $directory = storage_path('framework/testing/scan-position-'.uniqid());
-    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    File::ensureDirectoryExists($directory);
     try {
         $path = substr($directory, strlen(base_path()) + 1).'/file.blade.php';
         file_put_contents(base_path($path), "{{ __('Reason') }}\n{{ __('Reason') }}\n{{ __('Lang key') }}\n{{ __('Lang key') }}\n{{ __(\$key) }}\n{{ __('Open') }}\n{{ __('New') }}\n{{ __('New') }}");
@@ -196,12 +202,12 @@ it('previews individual positions while preserving a file with an unresolved dyn
         foreach ([[642, 11, "__('Reason')"], [21312, 2, "__('Reason')"], [639, 1, "__('Lang key')"], [700, 10, "__('Open')"]] as [$id, $line, $raw]) {
             $old[] = ['id' => $id, 'source_line' => $line, 'source_column' => 4, 'raw_expression' => $raw, 'path' => $path];
         }
-        $file = (new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan)
-            ->build(app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class), [$path], $old)['files'][$path];
+        $file = (new CompleteRescanPlan)
+            ->build(app(TranslationWorkbenchScanner::class), [$path], $old)['files'][$path];
         expect($file['state'])->toBe('review')->and(array_column($file['moved'], 'predecessor'))->toBe([700])
             ->and(array_column($file['created'], 'source_line'))->toBe([7, 8])->and($file['confirmed'])->toBe([21312])
             ->and($file['preserved'])->toBe([642, 639])
-            ->and($file['position_preview'][642])->toMatchArray(['state'=>'unique_move', 'from'=>'11:4', 'to'=>'1:4'])
+            ->and($file['position_preview'][642])->toMatchArray(['state' => 'unique_move', 'from' => '11:4', 'to' => '1:4'])
             ->and($file['position_preview'][21312]['state'])->toBe('unchanged')
             ->and($file['position_preview'][639]['reason'])->toBe('ambiguous');
         config(['cache.default' => 'array']);
@@ -209,25 +215,25 @@ it('previews individual positions while preserving a file with an unresolved dyn
         $run = (string) Str::uuid();
         $coordinator->store($run, ['actor' => 7, 'state' => 'preview_ready', 'preview' => [
             'request' => ['plan' => ['files' => [$path => $file]]],
-            'counts' => array_fill_keys(['confirmed','created','moved','removed','review_files','outside_scope_files','suggested_keys_initialized','usage_decisions'], 0),
+            'counts' => array_fill_keys(['confirmed', 'created', 'moved', 'removed', 'review_files', 'outside_scope_files', 'suggested_keys_initialized', 'usage_decisions'], 0),
         ]]);
         $status = $coordinator->status($run, 7);
         $observations = $coordinator->positionPreview($run, 7, $path);
         expect($status['preview']['position_files'])->toBe([$path])->and($observations)->toBe($file['position_preview']);
-        view()->share('errors', new Illuminate\Support\ViewErrorBag);
+        view()->share('errors', new ViewErrorBag);
         $html = view('translation-workbench::livewire.translation-workbench.modals.run-scan', [
             'scanPositionFinding' => null, 'scanWorkflowOpen' => true, 'scanWorkflowId' => $run, 'scanWorkflow' => $status, 'scanStorage' => [], 'testToken' => '',
-            'scanPositionRows' => new Illuminate\Pagination\LengthAwarePaginator($observations, 3, 25, 1, ['pageName' => 'scanPositionPage']),
+            'scanPositionRows' => new LengthAwarePaginator($observations, 3, 25, 1, ['pageName' => 'scanPositionPage']),
         ])->render();
         expect($html)->toContain('#642', '11:4', '1:4', 'Unique move', 'Decision required', 'Unchanged');
     } finally {
-        Illuminate\Support\Facades\File::deleteDirectory($directory);
+        File::deleteDirectory($directory);
     }
 });
 
 it('uses two matching neighbours to free an occupied move and retains its evidence', function () {
     $directory = storage_path('framework/testing/scan-neighbours-'.uniqid());
-    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    File::ensureDirectoryExists($directory);
     try {
         $path = substr($directory, strlen(base_path()) + 1).'/calls.blade.php';
         $calls = ['Before', 'Label', 'Blocking', 'Reason', 'Before', 'Label', 'Old'];
@@ -239,8 +245,8 @@ it('uses two matching neighbours to free an occupied move and retains its eviden
                 'capture_hash' => 'original', 'previous_id' => $id - 1, 'next_id' => $id + 1,
                 'previous_expression' => $prev ? "__('".$prev."')" : null, 'next_expression' => $next ? "__('".$next."')" : null];
         }
-        $scan = fn ($findings) => (new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan)
-            ->build(app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class), [$path], $findings)['files'][$path];
+        $scan = fn ($findings) => (new CompleteRescanPlan)
+            ->build(app(TranslationWorkbenchScanner::class), [$path], $findings)['files'][$path];
         $moves = array_column($scan($old)['moved'], null, 'predecessor');
         expect($moves[639]['evidence'])->toMatchArray(['from' => '4:4', 'to' => '2:4', 'previous_finding' => 638, 'next_finding' => 640])
             ->and($moves[657]['evidence']['to'])->toBe('6:4')
@@ -254,13 +260,13 @@ it('uses two matching neighbours to free an occupied move and retains its eviden
         $unresolved = $scan($old);
         expect($unresolved['moved'])->toBe([])->and($unresolved['position_preview'][642]['reason'])->toBe('occupied_destination');
     } finally {
-        Illuminate\Support\Facades\File::deleteDirectory($directory);
+        File::deleteDirectory($directory);
     }
 });
 
 it('distinguishes displaced Blade echoes that share both neighbours by unique preserved columns', function () {
     $directory = storage_path('framework/testing/scan-neighbour-columns-'.uniqid());
-    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    File::ensureDirectoryExists($directory);
     try {
         config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
         $path = substr($directory, strlen(base_path()) + 1).'/timeline.blade.php';
@@ -278,8 +284,8 @@ it('distinguishes displaced Blade echoes that share both neighbours by unique pr
                 'capture_hash' => hash('sha256', 'shared original source'), 'previous_id' => $id + 10, 'next_id' => $id + 20,
                 'previous_expression' => "__('Complete')", 'next_expression' => "__('Pending')"];
         }
-        $scanner = app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
-        $planner = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+        $scanner = app(TranslationWorkbenchScanner::class);
+        $planner = new CompleteRescanPlan;
         file_put_contents(base_path($path), implode("\n", $lines));
         $file = $planner->build($scanner, [$path], $old)['files'][$path];
         expect(array_column($file['moved'], 'predecessor'))->toBe([3, 4])
@@ -302,13 +308,13 @@ it('distinguishes displaced Blade echoes that share both neighbours by unique pr
         $ambiguous = $planner->build($scanner, [$path], $old)['files'][$path];
         expect($ambiguous['moved'])->toBe([])->and($ambiguous['preserved'])->toBe([3, 4]);
     } finally {
-        Illuminate\Support\Facades\File::deleteDirectory($directory);
+        File::deleteDirectory($directory);
     }
 });
 
 it('pairs repeated moved calls by their distinct captured Blade contexts', function (string $context, string $markup) {
     $directory = storage_path('framework/testing/scan-blade-context-'.uniqid());
-    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    File::ensureDirectoryExists($directory);
     try {
         $path = substr($directory, strlen(base_path()) + 1).'/file.blade.php';
         file_put_contents(base_path($path), $markup."\n{{ __('Compare source') }}");
@@ -318,8 +324,8 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
             $old[] = ['id' => $index + 1, 'source_line' => 10 + $index, 'source_column' => 4,
                 'raw_expression' => "__('Compare source')", 'path' => $path, 'captured_context' => $role];
         }
-        $scanner = app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
-        $planner = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+        $scanner = app(TranslationWorkbenchScanner::class);
+        $planner = new CompleteRescanPlan;
         $moves = $planner->build($scanner, [$path], $old)['files'][$path]['moved'];
         expect(array_column(array_column($moves, 'capture'), 'source_line'))->toBe([2, 1])
             ->and(array_column(array_column($moves, 'evidence'), 'method'))->toBe(['blade_context', 'blade_context'])
@@ -333,7 +339,7 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
         expect($file['moved'])->toBe([])->and($file['removed'])->toBe([])
             ->and($file['created'])->toBe([])->and($file['preserved'])->toBe([1, 2]);
     } finally {
-        Illuminate\Support\Facades\File::deleteDirectory($directory);
+        File::deleteDirectory($directory);
     }
 })->with([
     'bound attribute' => ['blade_bound_attribute', "<x-example :heading=\"__('Compare source')\" />"],
@@ -342,7 +348,7 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
 
 it('matches placeholders to their fields when identical calls swap positions', function () {
     $directory = storage_path('framework/testing/scan-bindings-'.uniqid());
-    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    File::ensureDirectoryExists($directory);
     try {
         config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
         $path = substr($directory, strlen(base_path()) + 1).'/fields.blade.php';
@@ -357,8 +363,8 @@ it('matches placeholders to their fields when identical calls swap positions', f
                 'raw_expression' => $call, 'captured_context' => 'blade_bound_attribute',
                 'blade_attribute' => ['name' => ':placeholder', 'model' => $model]];
         }
-        $scanner = app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
-        $planner = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+        $scanner = app(TranslationWorkbenchScanner::class);
+        $planner = new CompleteRescanPlan;
         file_put_contents(base_path($path), $second."\n".$first);
         $file = $planner->build($scanner, [$path], $old, historicalCaptures: fn () => throw new LogicException('Git evidence was not needed'))['files'][$path];
         expect($file['confirmed'])->toBe([])->and($file['created'])->toBe([])
@@ -370,18 +376,18 @@ it('matches placeholders to their fields when identical calls swap positions', f
         expect($file['moved'])->toBe([])->and($file['created'])->toBe([])
             ->and($file['position_preview'][1]['reason'])->toBe('ambiguous');
     } finally {
-        Illuminate\Support\Facades\File::deleteDirectory($directory);
+        File::deleteDirectory($directory);
     }
 });
 
 it('reconciles repeated moved calls only with unique matching source windows', function () {
     $directory = storage_path('framework/testing/scan-windows-'.uniqid());
-    Illuminate\Support\Facades\File::ensureDirectoryExists($directory);
+    File::ensureDirectoryExists($directory);
     try {
         $path = substr($directory, strlen(base_path()) + 1).'/table.blade.php';
         $lines = [];
         $old = [];
-        $planner = new Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+        $planner = new CompleteRescanPlan;
         foreach (['header', 'body', 'footer'] as $index => $section) {
             array_push($lines, "<section id=\"$section\">", "{{ __('Same') }}", '</section>');
             $old[] = ['id' => $index + 1, 'path' => $path, 'source_line' => count($lines) + 10,
@@ -389,7 +395,7 @@ it('reconciles repeated moved calls only with unique matching source windows', f
                 'source_window' => $planner::sourceWindow($lines, count($lines) - 1, 4)];
         }
         config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
-        $scanner = app(Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner::class);
+        $scanner = app(TranslationWorkbenchScanner::class);
         file_put_contents(base_path($path), implode("\n", $lines));
         $moves = $planner->build($scanner, [$path], $old)['files'][$path]['moved'];
         expect(array_column(array_column($moves, 'capture'), 'source_line'))->toBe([2, 5, 8])
@@ -410,6 +416,6 @@ it('reconciles repeated moved calls only with unique matching source windows', f
         file_put_contents(base_path($path), implode("\n", $lines));
         expect($planner->build($scanner, [$path], $old)['files'][$path]['moved'])->toBe([]);
     } finally {
-        Illuminate\Support\Facades\File::deleteDirectory($directory);
+        File::deleteDirectory($directory);
     }
 });

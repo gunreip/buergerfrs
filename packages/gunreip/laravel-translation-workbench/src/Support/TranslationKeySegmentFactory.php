@@ -25,8 +25,8 @@ class TranslationKeySegmentFactory
     public function fromKey(?string $key): array
     {
         $segments = collect(explode('.', trim((string) $key, '.')))
-            ->map(static fn(string $segment): string => trim($segment))
-            ->filter(static fn(string $segment): bool => $segment !== '')
+            ->map(static fn (string $segment): string => trim($segment))
+            ->filter(static fn (string $segment): bool => $segment !== '')
             ->values();
 
         $keySegments = $segments->slice(2)->values();

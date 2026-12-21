@@ -1,4 +1,5 @@
 <?php
+
 function validateInput(array &$events): void
 {
     $events[] = 'inner';

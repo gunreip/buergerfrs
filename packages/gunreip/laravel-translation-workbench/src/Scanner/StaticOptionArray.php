@@ -33,6 +33,7 @@ class StaticOptionArray
                 return [];
             }
         }
+
         return $options;
     }
 
@@ -50,12 +51,13 @@ class StaticOptionArray
         $quoted = $token[1];
         $value = substr($quoted, 1, -1);
         if ($quoted[0] === "'") {
-            return str_replace(["\\\\", "\\'"], ["\\", "'"], $value);
+            return str_replace(['\\\\', "\\'"], ['\\', "'"], $value);
         }
         // Unsupported escapes must not silently change a translation's raw text.
         if (str_contains($value, '\\u{')) {
             return null;
         }
+
         return preg_replace_callback('/\\\\(?:[nrtvef\\\\"$]|[0-7]{1,3}|x[0-9a-fA-F]{1,2})/',
             static fn (array $match): string => $match[0] === '\\$' ? '$' : stripcslashes($match[0]), $value);
     }
@@ -107,15 +109,26 @@ class StaticOptionArray
             }
             if (! $insideClass && $declaredNamespace === $namespace && is_array($tokens[$i]) && $tokens[$i][0] === T_CLASS
                 && is_array($tokens[$i + 1]) && $tokens[$i + 1][0] === T_STRING && $tokens[$i + 1][1] === $shortName) {
-                while ($i < count($tokens) && $tokens[$i] !== '{') { $i++; }
+                while ($i < count($tokens) && $tokens[$i] !== '{') {
+                    $i++;
+                }
                 $insideClass = true;
                 $depth = 1;
+
                 continue;
             }
-            if (! $insideClass) { continue; }
-            if ($tokens[$i] === '{') { $depth++; }
-            if ($tokens[$i] === '}') { $depth--; }
-            if ($depth === 0) { break; }
+            if (! $insideClass) {
+                continue;
+            }
+            if ($tokens[$i] === '{') {
+                $depth++;
+            }
+            if ($tokens[$i] === '}') {
+                $depth--;
+            }
+            if ($depth === 0) {
+                break;
+            }
             if ($depth === 1 && is_array($tokens[$i]) && $tokens[$i][0] === T_PUBLIC
                 && is_array($tokens[$i + 1]) && $tokens[$i + 1][0] === T_CONST
                 && is_array($tokens[$i + 2]) && $tokens[$i + 2][1] === $name
@@ -123,6 +136,7 @@ class StaticOptionArray
                 $matches[] = $this->literal($tokens[$i + 4]);
             }
         }
+
         return count($matches) === 1 ? $matches[0] : null;
     }
 }

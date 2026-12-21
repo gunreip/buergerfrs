@@ -56,8 +56,7 @@ it('keeps the current dataset when the requested ID does not exist', function ()
 
     expect($component->timelineChainId)->toBe(910)
         ->and($component->reloadTick)->toBe(0)
-        ->and(collect(\Livewire\store($component)->get('dispatched', []))->contains(fn ($event) =>
-            $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue();
+        ->and(collect(\Livewire\store($component)->get('dispatched', []))->contains(fn ($event) => $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue();
 });
 
 it('rejects invalid dataset IDs before changing the selection', function (string $input) {
@@ -121,10 +120,8 @@ it('keeps the raw table visible if a requested timeline row no longer exists', f
 
     expect($host->timelineChainTab)->toBe('raw-data')
         ->and($host->timelineChainPreviewId)->toBe('auto')
-        ->and(collect(\Livewire\store($host)->get('dispatched', []))->contains(fn ($event) =>
-            $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue();
+        ->and(collect(\Livewire\store($host)->get('dispatched', []))->contains(fn ($event) => $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue();
 });
-
 
 it('resolves explicitly typed finding and key IDs without confusing dataset IDs', function (string $type, string $scenario) {
     if (! in_array('sqlite', PDO::getAvailableDrivers(), true)) {
@@ -165,8 +162,7 @@ it('resolves explicitly typed finding and key IDs without confusing dataset IDs'
         $component->loadDataset();
         if (in_array($scenario, ['missing', 'ambiguous'], true)) {
             expect($component->timelineChainId)->toBe(891)
-                ->and(collect(\Livewire\store($component)->get('dispatched', []))->contains(fn ($event) =>
-            $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue()
+                ->and(collect(\Livewire\store($component)->get('dispatched', []))->contains(fn ($event) => $event->serialize()['name'] === 'toast-show' && $event->serialize()['params']['dataset']['variant'] === 'danger'))->toBeTrue()
                 ->and($component->reloadTick)->toBe(0);
         } else {
             expect($component->timelineChainId)->toBe(252)

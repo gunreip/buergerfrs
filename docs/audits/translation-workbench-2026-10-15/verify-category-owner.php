@@ -1,11 +1,18 @@
 <?php
+
 // Independent post-commit verification; PostgreSQL READ ONLY, no application writers.
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = require $root.'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-$require = function (bool $ok, string $message): void { if (! $ok) { throw new RuntimeException($message); } };
+$app->make(Kernel::class)->bootstrap();
+$require = function (bool $ok, string $message): void {
+    if (! $ok) {
+        throw new RuntimeException($message);
+    }
+};
 try {
     $report = json_decode(file_get_contents(__DIR__.'/category-owner-applied.json'), true, flags: JSON_THROW_ON_ERROR);
     $before = json_decode(file_get_contents($report['backup']), true, flags: JSON_THROW_ON_ERROR);
@@ -25,9 +32,13 @@ try {
         $require(DB::table('translation_workbench_keys')->where('id', 3188)->value('status') === 'obsolete', 'Old key not historical');
         $require((array) DB::table('translation_workbench_keys')->find(3267) === $before['keys'][3267], 'Current key changed');
         $require(hash_file('sha256', base_path($report['source_path'])) === $report['file_hash'], 'Source changed');
+
         return ['mode' => 'read_only_verified', 'new_finding_id' => $new->id, 'owner_key_id' => 3267,
             'retained_tables' => $report['retained_tables'], 'source_hash_verified' => true];
     });
     file_put_contents(__DIR__.'/category-owner-verified.json', json_encode($result, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode($result).PHP_EOL;
-} catch (Throwable $e) { fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

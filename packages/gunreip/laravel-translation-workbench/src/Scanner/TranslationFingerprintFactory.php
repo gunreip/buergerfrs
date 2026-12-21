@@ -16,7 +16,7 @@ class TranslationFingerprintFactory
     public function signature(array $parts): string
     {
         return hash('sha256', implode('|', array_map(
-            static fn(mixed $part): string => is_scalar($part) || $part === null
+            static fn (mixed $part): string => is_scalar($part) || $part === null
                 ? (string) $part
                 : json_encode($part, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             $parts,

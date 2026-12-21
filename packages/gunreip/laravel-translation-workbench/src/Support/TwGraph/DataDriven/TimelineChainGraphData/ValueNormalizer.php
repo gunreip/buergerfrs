@@ -12,8 +12,8 @@ final class ValueNormalizer
     public static function integerList(mixed $value): array
     {
         return collect(is_array($value) ? $value : [])
-            ->map(static fn(mixed $id): int => (int) $id)
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values()
             ->all();

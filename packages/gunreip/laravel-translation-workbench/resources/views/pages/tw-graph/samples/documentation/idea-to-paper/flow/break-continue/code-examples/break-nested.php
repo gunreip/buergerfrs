@@ -1,4 +1,5 @@
 <?php
+
 $groups = loadGroups();
 $groupIndex = 0;
 while ($groupIndex < count($groups)) {
@@ -7,7 +8,7 @@ while ($groupIndex < count($groups)) {
     while ($itemIndex < count($items)) {
         $item = $items[$itemIndex];
         $itemIndex++;
-        if (!mayProcess($item)) {
+        if (! mayProcess($item)) {
             break; // Only the inner WHILE.
         }
         processItem($item);

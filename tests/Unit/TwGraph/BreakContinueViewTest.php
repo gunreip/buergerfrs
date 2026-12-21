@@ -3,6 +3,9 @@
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\DocumentationLinks;
+use Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource;
+use Illuminate\Support\Facades\Blade;
 use Livewire\Livewire;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -15,6 +18,7 @@ it('connects BREAK outside WHILE and only the successful action back to the cond
     $point = function ($suffix) {
         $a = AnchorRegistry::get('idea-to-paper-break-while-left', 'literature.break.while.left.'.$suffix);
         expect($a)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('body-return.anchorNode-start'))->toBe($point('decision.true.anchorNode-end'));
@@ -50,7 +54,7 @@ it('loads BREAK lazily and returns from its component reference', function () {
 
 it('executes the documented BREAK without processing later items', function (array $items, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/code-examples/break-while.php');
-    $harness = '$items = '.var_export($items, true).';' . <<<'HARNESS'
+    $harness = '$items = '.var_export($items, true).';'.<<<'HARNESS'
 $events = [];
 function loadItems() { return $GLOBALS['items']; }
 function mayProcess($item) { $GLOBALS['events'][] = 'check:'.$item; return $item !== 'stop'; }
@@ -75,6 +79,7 @@ it('preserves the saved BREAK example with mirrored independent previews', funct
         $point = function ($suffix) use ($side) {
             $a = AnchorRegistry::get('idea-to-paper-break-while-'.$side, 'literature.break.while.'.$side.'.'.$suffix);
             expect($a)->not->toBeNull($suffix);
+
             return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
         };
         expect($point('body-return.anchorNode-end'))->toBe($point('loop.anchorNode-return'));
@@ -90,6 +95,7 @@ it('routes FOR CONTINUE through the update before rechecking the condition', fun
     $point = function ($suffix) {
         $a = AnchorRegistry::get('idea-to-paper-continue-for-left', 'literature.continue.for.left.'.$suffix);
         expect($a)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('decision.true.anchorNode-return'))->toBe($point('decision.false.anchorNode-return'));
@@ -124,7 +130,7 @@ it('loads CONTINUE lazily and restores its reference selection', function () {
 
 it('executes CONTINUE with progress even if every item is skipped', function (array $items, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/code-examples/continue-for.php');
-    $harness = '$items = '.var_export($items, true).';' . <<<'HARNESS'
+    $harness = '$items = '.var_export($items, true).';'.<<<'HARNESS'
 $events = [];
 function loadItems() { return $GLOBALS['items']; }
 function shouldSkip($item) { $GLOBALS['events'][] = 'check:'.$item; return $item === 'skip'; }
@@ -149,6 +155,7 @@ it('keeps WHILE CONTINUE in two mirrored saved previews without a FOR update', f
         $point = function ($suffix) use ($side) {
             $a = AnchorRegistry::get('idea-to-paper-continue-while-'.$side, 'literature.continue.while.'.$side.'.'.$suffix);
             expect($a)->not->toBeNull($suffix);
+
             return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
         };
         expect($point('body-return.anchorNode-start'))->toBe($point('decision.anchorNode-end'));
@@ -177,6 +184,7 @@ it('keeps the two nested loop return targets separate and counts every node', fu
     $point = function ($suffix) {
         $a = AnchorRegistry::get('idea-to-paper-continue-nested-left', 'literature.continue.nested.left.'.$suffix);
         expect($a)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('inner-return.anchorNode-start'))->toBe($point('decision.anchorNode-end'));
@@ -198,7 +206,7 @@ it('keeps the two nested loop return targets separate and counts every node', fu
 
 it('continues the inner loop without skipping the rest of its group or later groups', function (array $groups, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/code-examples/continue-nested.php');
-    $harness = '$groups = '.var_export($groups, true).';' . <<<'HARNESS'
+    $harness = '$groups = '.var_export($groups, true).';'.<<<'HARNESS'
 $events = [];
 function loadGroups() { return $GLOBALS['groups']; }
 function shouldSkip($item) { $GLOBALS['events'][] = 'check:'.$item; return $item === 'skip'; }
@@ -221,6 +229,7 @@ it('exits only the inner loop on BREAK and joins before the outer advance', func
     $point = function ($suffix) {
         $a = AnchorRegistry::get('idea-to-paper-break-nested-left', 'literature.break.nested.left.'.$suffix);
         expect($a)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('inner-return.anchorNode-start'))->toBe($point('decision.true.anchorNode-end'));
@@ -241,7 +250,7 @@ it('exits only the inner loop on BREAK and joins before the outer advance', func
 
 it('keeps processing later groups after an inner BREAK', function (array $groups, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/code-examples/break-nested.php');
-    $harness = '$groups = '.var_export($groups, true).';' . <<<'HARNESS'
+    $harness = '$groups = '.var_export($groups, true).';'.<<<'HARNESS'
 $events = [];
 function loadGroups() { return $GLOBALS['groups']; }
 function mayProcess($item) { $GLOBALS['events'][] = 'check:'.$item; return $item !== 'stop'; }
@@ -264,6 +273,7 @@ it('places FINALLY before both the BREAK exit and the normal return', function (
     $point = function ($suffix) {
         $a = AnchorRegistry::get('idea-to-paper-break-test-left', 'literature.break.test.'.$suffix);
         expect($a)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
     };
     expect($point('question.stem.anchorNode-end')[0])->toBe($point('loop.body.anchorNode-end')[0]);
@@ -291,7 +301,7 @@ it('places FINALLY before both the BREAK exit and the normal return', function (
 
 it('runs the actual FINALLY excerpt exactly once before normal continuation or BREAK', function (array $items, array $expected) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/code-examples/break-test.php');
-    $harness = '$items = '.var_export($items, true).';' . <<<'HARNESS'
+    $harness = '$items = '.var_export($items, true).';'.<<<'HARNESS'
 $events = [];
 function loadItems() { return $GLOBALS['items']; }
 function mayProcess($item) { return $item !== 'stop'; }
@@ -317,6 +327,7 @@ it('saves the adjusted FINALLY example as independent mirrored previews', functi
         $point = function ($suffix) use ($side) {
             $a = AnchorRegistry::get('idea-to-paper-break-finally-'.$side, 'literature.break.finally.'.$side.'.'.$suffix);
             expect($a)->not->toBeNull($suffix);
+
             return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($a[$axis]), ['x', 'y']);
         };
         expect($point('body-return.anchorNode-start'))->toBe($point('normal-finally.anchorNode-end'));
@@ -351,12 +362,11 @@ it('opens and restores the saved BREAK with FINALLY tab', function () {
         ->assertSee('id="idea-to-paper-break-finally-right"', false);
 });
 
-
 it('keeps the BREAK preview usable when the authored condition leaves too little return space', function () {
     $view = 'translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.flow.break-continue.flow-break-test';
     $source = file_get_contents(app('view')->getFinder()->find($view));
     $source = preg_replace("/('afterLength' => ')[^']+(')/", '${1}16rem$2', $source, 1);
-    $html = \Illuminate\Support\Facades\Blade::render($source);
+    $html = Blade::render($source);
     expect($html)->toContain('data-tw-graph-layout-issues', 'remainingStemLength', 'literature.break.test.body-return')
         ->toContain('data-tw-graph-path="literature.break.test.continue.stem.before"')
         ->not->toContain('data-tw-graph-path="literature.break.test.body-return.arc-in"');
@@ -369,6 +379,7 @@ it('renders the horizontal BREAK FINALLY decision as two independent mirrored ex
     $point = function ($side, $suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-break-finally-2-'.$side, 'literature.break.finally-2.'.$side.'.'.$suffix);
         expect($anchor)->not->toBeNull($side.'.'.$suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     foreach (['loop.body.anchorNode-end', 'question.stem.anchorNode-end', 'decision.outputs.true.anchorNode-end', 'decision.outputs.false.anchorNode-end', 'normal-finally.anchorNode-end', 'break-finally.anchorNode-end', 'body-return.anchorNode-start', 'body-return.anchorNode-end', 'break-join.anchorNode-end', 'continue.anchorNode-end'] as $suffix) {
@@ -381,7 +392,7 @@ it('renders the horizontal BREAK FINALLY decision as two independent mirrored ex
     }
     $source = file_get_contents(app('view')->getFinder()->find($view));
     expect($source)->not->toContain('@foreach', '@for(');
-    $examples = \Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource::fromView($view);
+    $examples = ExampleSource::fromView($view);
     foreach (['left', 'right'] as $side) {
         expect($examples->example('break-finally-2-'.$side.'-example'))->toContain('literature.break.finally-2.'.$side.'.loop');
     }
@@ -404,6 +415,7 @@ it('routes pending CONTINUE and normal processing through FINALLY before the WHI
     $point = function ($suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-continue-test-left', 'literature.continue.test.'.$suffix);
         expect($anchor)->not->toBeNull($suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     [$joinX, $joinY] = $point('decision.anchorNode-end');
@@ -425,7 +437,7 @@ it('routes pending CONTINUE and normal processing through FINALLY before the WHI
 
 it('executes FINALLY once for processed and skipped items in the actual CONTINUE excerpt', function ($items, $expected, $example) {
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/code-examples/'.$example.'.php');
-    $harness = '$items = '.var_export($items, true).';' . <<<'HARNESS'
+    $harness = '$items = '.var_export($items, true).';'.<<<'HARNESS'
 $events = [];
 function loadItems() { return $GLOBALS['items']; }
 function shouldSkip($item) { $GLOBALS['events'][] = 'check:'.$item; return $item === 'skip'; }
@@ -457,7 +469,7 @@ it('hides retired BREAK and CONTINUE test tabs and recovers an old tab selection
             ->assertSee('id="idea-to-paper-break-while-left"', false)
             ->assertDontSee('id="idea-to-paper-break-test-left"', false)
             ->assertDontSee('id="idea-to-paper-continue-test-left"', false);
-        expect(\Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\DocumentationLinks::EXAMPLES)
+        expect(DocumentationLinks::EXAMPLES)
             ->not->toHaveKey('flow.break-continue.'.$tab);
     }
 });
@@ -469,6 +481,7 @@ it('saves two independent mirrored CONTINUE FINALLY examples with cleanup before
     $point = function ($side, $suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-continue-finally-'.$side, 'literature.continue.finally.'.$side.'.'.$suffix);
         expect($anchor)->not->toBeNull($side.'.'.$suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     foreach (['loop.body.anchorNode-end', 'decision.anchorNode-end', 'finally.anchorNode-end', 'body-return.anchorNode-start', 'body-return.anchorNode-end', 'continue.anchorNode-end'] as $suffix) {
@@ -487,7 +500,7 @@ it('saves two independent mirrored CONTINUE FINALLY examples with cleanup before
         }
         sort($numbers);
         expect($numbers)->toBe(range(1, 16));
-        expect(\Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource::fromView($view)->example('continue-finally-'.$side.'-example'))->toContain('literature.continue.finally.'.$side.'.finally');
+        expect(ExampleSource::fromView($view)->example('continue-finally-'.$side.'-example'))->toContain('literature.continue.finally.'.$side.'.finally');
     }
     expect(file_get_contents(app('view')->getFinder()->find($view)))->not->toContain('@foreach');
 
@@ -512,6 +525,7 @@ it('mirrors the horizontal CONTINUE FINALLY split and rejoins before cleanup', f
     $point = function ($side, $suffix) {
         $anchor = AnchorRegistry::get('idea-to-paper-continue-finally-2-'.$side, 'literature.continue.finally-2.'.$side.'.'.$suffix);
         expect($anchor)->not->toBeNull($side.'.'.$suffix);
+
         return array_map(fn ($axis) => BoundsRegistry::evaluateRemExpression($anchor[$axis]), ['x', 'y']);
     };
     foreach (['loop.body.anchorNode-end', 'question.stem.anchorNode-end', 'decision.outputs.true.anchorNode-end', 'decision.outputs.false.anchorNode-end', 'cleanup-join.anchorNode-end', 'finally.anchorNode-end', 'body-return.anchorNode-start', 'body-return.anchorNode-end', 'continue.anchorNode-end'] as $suffix) {
@@ -531,7 +545,7 @@ it('mirrors the horizontal CONTINUE FINALLY split and rejoins before cleanup', f
         }
         sort($numbers);
         expect($numbers)->toBe(range(1, 21));
-        expect(\Gunreip\TranslationWorkbench\Support\TwGraph\Documentation\ExampleSource::fromView($view)->example('continue-finally-2-'.$side.'-example'))->toContain('literature.continue.finally-2.'.$side.'.cleanup-join');
+        expect(ExampleSource::fromView($view)->example('continue-finally-2-'.$side.'-example'))->toContain('literature.continue.finally-2.'.$side.'.cleanup-join');
     }
     expect(file_get_contents(app('view')->getFinder()->find($view)))->not->toContain('@foreach');
 });

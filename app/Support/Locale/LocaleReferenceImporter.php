@@ -180,7 +180,7 @@ class LocaleReferenceImporter
         }
 
         return DB::transaction(
-            fn(): array => $this->runImport($displayLocales, $withCountryMeta, $withAddressing, $withSubdivisions)
+            fn (): array => $this->runImport($displayLocales, $withCountryMeta, $withAddressing, $withSubdivisions)
         );
     }
 
@@ -226,7 +226,7 @@ class LocaleReferenceImporter
     }
 
     /**
-     * @param array<string, array<string, mixed>> $restCountryMeta
+     * @param  array<string, array<string, mixed>>  $restCountryMeta
      */
     private function importCountries(array $displayLocales, array &$result, array $restCountryMeta, bool $withAddressing): void
     {
@@ -263,7 +263,7 @@ class LocaleReferenceImporter
                 'latitude' => $countryMeta['latitude'] ?? null,
                 'longitude' => $countryMeta['longitude'] ?? null,
                 'emoji_flag' => $countryMeta['emoji_flag'] ?? $this->emojiFlag($countryCode),
-                'tld' => $countryMeta['tld'] ?? strtolower('.' . $countryCode),
+                'tld' => $countryMeta['tld'] ?? strtolower('.'.$countryCode),
                 'is_independent' => $countryMeta['is_independent'] ?? null,
                 'is_eu_member' => $this->isEuMember($countryCode),
                 'is_eea_member' => $this->isEeaMember($countryCode),
@@ -348,12 +348,12 @@ class LocaleReferenceImporter
             $iso6393 = $this->languageAlpha3($languageCode);
 
             $language = Language::query()
-                ->when($iso6393 !== null, fn($query) => $query->where('iso639_3', $iso6393))
-                ->when($iso6393 === null && $iso6391 !== null, fn($query) => $query->where('iso639_1', $iso6391))
+                ->when($iso6393 !== null, fn ($query) => $query->where('iso639_3', $iso6393))
+                ->when($iso6393 === null && $iso6391 !== null, fn ($query) => $query->where('iso639_1', $iso6391))
                 ->first();
 
             if (! $language) {
-                $language = new Language();
+                $language = new Language;
             }
 
             $wasRecentlyCreated = ! $language->exists;
@@ -435,9 +435,9 @@ class LocaleReferenceImporter
 
             $language = $parts['language']
                 ? Language::query()
-                ->where('iso639_1', $parts['language'])
-                ->orWhere('iso639_3', $parts['language'])
-                ->first()
+                    ->where('iso639_1', $parts['language'])
+                    ->orWhere('iso639_3', $parts['language'])
+                    ->first()
                 : null;
 
             $country = $parts['country']
@@ -493,9 +493,9 @@ class LocaleReferenceImporter
 
         $language = $parts['language']
             ? Language::query()
-            ->where('iso639_1', $parts['language'])
-            ->orWhere('iso639_3', $parts['language'])
-            ->first()
+                ->where('iso639_1', $parts['language'])
+                ->orWhere('iso639_3', $parts['language'])
+                ->first()
             : null;
 
         $country = $parts['country']
@@ -532,7 +532,7 @@ class LocaleReferenceImporter
 
     private function importCountrySubdivisions(array &$result): void
     {
-        $repository = new SubdivisionRepository();
+        $repository = new SubdivisionRepository;
 
         Country::query()
             ->where('is_active', true)
@@ -550,7 +550,7 @@ class LocaleReferenceImporter
     }
 
     /**
-     * @param array<int, string> $parents
+     * @param  array<int, string>  $parents
      */
     private function importSubdivisionLevel(
         SubdivisionRepository $repository,
@@ -652,7 +652,7 @@ class LocaleReferenceImporter
             return null;
         }
 
-        return $country->iso2 . '-' . $id;
+        return $country->iso2.'-'.$id;
     }
 
     private function subdivisionType(int $depth): string
@@ -725,7 +725,7 @@ class LocaleReferenceImporter
     private function countryAddressingMeta(string $countryCode): array
     {
         try {
-            $addressFormat = (new AddressFormatRepository())->get(strtoupper($countryCode));
+            $addressFormat = (new AddressFormatRepository)->get(strtoupper($countryCode));
         } catch (\Throwable) {
             return [];
         }
@@ -784,7 +784,7 @@ class LocaleReferenceImporter
                 'longitude' => $row['latlng'][1] ?? null,
                 'tld' => $this->firstString($row['tld'] ?? null),
                 'phone_code' => $this->phoneCode($row['idd'] ?? null),
-            ], fn($value): bool => $value !== null && $value !== '');
+            ], fn ($value): bool => $value !== null && $value !== '');
         }
 
         foreach ($extra as $row) {
@@ -801,7 +801,7 @@ class LocaleReferenceImporter
                 array_filter([
                     'is_independent' => is_bool($row['independent'] ?? null) ? $row['independent'] : null,
                     'continent_code' => $this->continentCodeFromContinents($row['continents'] ?? null),
-                ], fn($value): bool => $value !== null && $value !== ''),
+                ], fn ($value): bool => $value !== null && $value !== ''),
             );
         }
 
@@ -875,7 +875,7 @@ class LocaleReferenceImporter
 
         $firstSuffix = $this->firstString($suffixes);
 
-        return $firstSuffix !== null ? $root . $firstSuffix : $root;
+        return $firstSuffix !== null ? $root.$firstSuffix : $root;
     }
 
     private function continentCodeFromContinents(mixed $continents): ?string
@@ -942,7 +942,7 @@ class LocaleReferenceImporter
         }
 
         return mb_chr(127397 + ord($countryCode[0]), 'UTF-8')
-            . mb_chr(127397 + ord($countryCode[1]), 'UTF-8');
+            .mb_chr(127397 + ord($countryCode[1]), 'UTF-8');
     }
 
     private function isEuMember(string $countryCode): bool

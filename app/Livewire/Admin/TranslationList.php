@@ -987,8 +987,7 @@ class TranslationList extends Component
         int $translationKeyId,
         bool $isDynamicMulti,
         TranslationActivity $translationActivity,
-    ): void
-    {
+    ): void {
         $translationKey = TranslationKey::query()->find($translationKeyId);
 
         if (! $translationKey) {

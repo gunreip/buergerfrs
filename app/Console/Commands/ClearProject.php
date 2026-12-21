@@ -15,9 +15,12 @@ namespace App\Console\Commands;
 use App\Support\AppVersion;
 use App\Support\Console\ProcessProgress;
 use App\Support\WatchVersion;
+use Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Process\Exception\ExceptionInterface;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -57,12 +60,12 @@ class ClearProject extends Command
         }
 
         foreach ($steps as $step) {
-            $this->line('▶ ' . $step['label']);
+            $this->line('▶ '.$step['label']);
 
             try {
                 $exitCode = Artisan::call($step['command']);
             } catch (Throwable $exception) {
-                $this->error('❌ Failed: ' . $step['command']);
+                $this->error('❌ Failed: '.$step['command']);
                 $this->error(trim($exception->getMessage()));
 
                 return self::FAILURE;
@@ -75,7 +78,7 @@ class ClearProject extends Command
             }
 
             if ($exitCode !== self::SUCCESS) {
-                $this->error('❌ Failed: ' . $step['command']);
+                $this->error('❌ Failed: '.$step['command']);
 
                 return self::FAILURE;
             }
@@ -134,7 +137,7 @@ class ClearProject extends Command
 
         $this->info('👀 Watching project files. Press Ctrl+C to stop.');
         $this->line('   On changes: clear caches, rebuild Blade views, rebuild Vite assets.');
-        $this->line('   Poll interval: ' . $interval . 's');
+        $this->line('   Poll interval: '.$interval.'s');
 
         $lastSignature = $this->watchedFilesSignature();
 
@@ -160,7 +163,7 @@ class ClearProject extends Command
             $lastSignature = $currentSignature;
 
             $this->newLine();
-            $this->line('▶ Change detected at ' . now()->format('Y-m-d H:i:s'));
+            $this->line('▶ Change detected at '.now()->format('Y-m-d H:i:s'));
 
             $buildCommit = app(AppVersion::class)->commit();
             $exitCode = $this->clearProject(rebuildViews: true, buildAssets: true);
@@ -197,8 +200,8 @@ class ClearProject extends Command
         $this->line('▶ Run TW-Graph checks');
 
         $checks = collect($this->twGraphTestGroups())
-            ->map(fn(array $group): array => [
-                'name' => 'Pest: ' . $group['name'],
+            ->map(fn (array $group): array => [
+                'name' => 'Pest: '.$group['name'],
                 'type' => 'pest',
                 'group' => $group['name'],
                 'description' => $group['description'],
@@ -233,11 +236,11 @@ class ClearProject extends Command
             $processError = '';
             try {
                 $progress->run($process, $check['name'], count($results), count($checks));
-            } catch (\Symfony\Component\Process\Exception\ExceptionInterface $exception) {
+            } catch (ExceptionInterface $exception) {
                 $processError = $exception->getMessage();
             }
 
-            $output = trim($process->getOutput() . "\n" . $process->getErrorOutput() . "\n" . $processError);
+            $output = trim($process->getOutput()."\n".$process->getErrorOutput()."\n".$processError);
             $parsedOutput = $this->parseProcessOutput($output);
             $result = [
                 'name' => $check['name'],
@@ -258,10 +261,10 @@ class ClearProject extends Command
                 $failed = true;
             }
 
-            $this->line('    ' . ($process->isSuccessful() ? 'passed' : 'failed') . ': ' . $result['summary']);
+            $this->line('    '.($process->isSuccessful() ? 'passed' : 'failed').': '.$result['summary']);
 
             if (! $process->isSuccessful()) {
-                $this->output->writeln($this->processFailureDetails($result), \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
+                $this->output->writeln($this->processFailureDetails($result), OutputInterface::OUTPUT_RAW);
             }
         }
 
@@ -273,8 +276,8 @@ class ClearProject extends Command
         ];
         $paths = $this->writeTwGraphTestsReport($report);
 
-        $this->line('  Report JSON: ' . $paths['json']);
-        $this->line('  Report HTML: ' . $paths['html']);
+        $this->line('  Report JSON: '.$paths['json']);
+        $this->line('  Report HTML: '.$paths['html']);
 
         if ($failed) {
             $this->error('❌ TW-Graph checks failed. See report above.');
@@ -378,8 +381,8 @@ class ClearProject extends Command
         $discovered = glob(base_path('tests/Unit/TwGraph/*Test.php')) ?: [];
         sort($discovered);
         foreach ($discovered as $file) {
-            $relative = 'tests/Unit/TwGraph/' . basename($file);
-            if (!in_array($relative, $listed, true)) {
+            $relative = 'tests/Unit/TwGraph/'.basename($file);
+            if (! in_array($relative, $listed, true)) {
                 $groups[] = [
                     'name' => 'Additional TW-Graph regressions',
                     'description' => 'Automatically discovered test files not yet assigned to a themed group.',
@@ -398,20 +401,20 @@ class ClearProject extends Command
     private function twGraphReportGroups(array $results): array
     {
         return collect($results)
-            ->groupBy(static fn(array $result): string => (string) ($result['group'] ?? 'Other'))
+            ->groupBy(static fn (array $result): string => (string) ($result['group'] ?? 'Other'))
             ->map(static function ($groupResults, string $group): array {
                 $first = $groupResults->first();
-                $tests = $groupResults->sum(static fn(array $result): int => (int) data_get($result, 'parsed_output.tests', 0));
-                $assertions = $groupResults->sum(static fn(array $result): int => (int) data_get($result, 'parsed_output.assertions', 0));
+                $tests = $groupResults->sum(static fn (array $result): int => (int) data_get($result, 'parsed_output.tests', 0));
+                $assertions = $groupResults->sum(static fn (array $result): int => (int) data_get($result, 'parsed_output.assertions', 0));
 
                 return [
                     'name' => $group,
                     'description' => (string) data_get($first, 'description', ''),
-                    'status' => $groupResults->contains(static fn(array $result): bool => ($result['status'] ?? null) !== 'passed') ? 'failed' : 'passed',
+                    'status' => $groupResults->contains(static fn (array $result): bool => ($result['status'] ?? null) !== 'passed') ? 'failed' : 'passed',
                     'checks' => $groupResults->count(),
                     'tests' => $tests,
                     'assertions' => $assertions,
-                    'duration_ms' => $groupResults->sum(static fn(array $result): int => (int) ($result['duration_ms'] ?? 0)),
+                    'duration_ms' => $groupResults->sum(static fn (array $result): int => (int) ($result['duration_ms'] ?? 0)),
                 ];
             })
             ->values()
@@ -423,7 +426,7 @@ class ClearProject extends Command
      */
     private function parseProcessOutput(string $output): ?array
     {
-        $output = \Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::plainText($output);
+        $output = TestFailureDetails::plainText($output);
         foreach (array_reverse(preg_split('/\R/', $output) ?: []) as $line) {
             $line = trim($line);
 
@@ -467,8 +470,8 @@ class ClearProject extends Command
         if ($parsedOutput !== null) {
             $parts = array_filter([
                 (string) data_get($parsedOutput, 'result', ''),
-                data_get($parsedOutput, 'tests') !== null ? data_get($parsedOutput, 'tests') . ' tests' : null,
-                data_get($parsedOutput, 'assertions') !== null ? data_get($parsedOutput, 'assertions') . ' assertions' : null,
+                data_get($parsedOutput, 'tests') !== null ? data_get($parsedOutput, 'tests').' tests' : null,
+                data_get($parsedOutput, 'assertions') !== null ? data_get($parsedOutput, 'assertions').' assertions' : null,
             ]);
 
             if ($parts !== []) {
@@ -477,7 +480,7 @@ class ClearProject extends Command
         }
 
         $lastLine = collect(preg_split('/\R/', trim($output)) ?: [])
-            ->map(static fn(string $line): string => trim($line))
+            ->map(static fn (string $line): string => trim($line))
             ->filter()
             ->last();
 
@@ -491,13 +494,13 @@ class ClearProject extends Command
         foreach (array_merge((array) data_get($check, 'parsed_output.failures', []), (array) data_get($check, 'parsed_output.error_details', [])) as $failure) {
             $location = (string) ($failure['file'] ?? '');
             if ($location !== '' && isset($failure['line'])) {
-                $location .= ':' . $failure['line'];
+                $location .= ':'.$failure['line'];
             }
             $details[] = implode(PHP_EOL, array_filter([
                 (string) ($failure['test'] ?? 'Failed test'),
                 $location,
                 (string) ($failure['message'] ?? ''),
-            ], static fn(string $value): bool => $value !== ''));
+            ], static fn (string $value): bool => $value !== ''));
         }
 
         return $details ?: [(string) ($check['output'] ?? 'No failure details available.')];
@@ -513,10 +516,10 @@ class ClearProject extends Command
 
         File::ensureDirectoryExists($directory);
 
-        $jsonPath = $directory . '/latest.json';
-        $htmlPath = $directory . '/latest.html';
+        $jsonPath = $directory.'/latest.json';
+        $htmlPath = $directory.'/latest.html';
 
-        File::put($jsonPath, json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);
+        File::put($jsonPath, json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL);
         File::put($htmlPath, $this->twGraphTestsReportHtml($report));
 
         return [
@@ -565,11 +568,11 @@ class ClearProject extends Command
                 $checkStatus = e((string) ($check['status'] ?? 'unknown'));
                 $command = e((string) ($check['command'] ?? ''));
                 $duration = e((string) ($check['duration_ms'] ?? ''));
-                $summary = e(\Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::plainText((string) ($check['summary'] ?? '')));
+                $summary = e(TestFailureDetails::plainText((string) ($check['summary'] ?? '')));
                 $description = e((string) ($check['description'] ?? ''));
                 $failureDetails = '';
                 if (($check['status'] ?? '') === 'failed') {
-                    foreach (\Gunreip\TranslationWorkbench\Support\TwGraph\TestFailureDetails::fromCheck($check) as $failure) {
+                    foreach (TestFailureDetails::fromCheck($check) as $failure) {
                         $failureDetails .= '<section class="failure-detail"><pre class="failure-message">'.e($failure['message']).'</pre>';
                         if ($failure['test']) {
                             $failureDetails .= '<p><strong>Test:</strong> '.e($failure['test']).'</p>';
@@ -587,7 +590,7 @@ class ClearProject extends Command
                         }
                         $failureDetails .= '</section>';
                     }
-                    $failureDetails = '<strong>Failure details</strong>' . $failureDetails;
+                    $failureDetails = '<strong>Failure details</strong>'.$failureDetails;
                 }
 
                 $failureRow = $failureDetails !== '' ? '<tr><td colspan="5">'.$failureDetails.'</td></tr>' : '';
@@ -720,7 +723,7 @@ class ClearProject extends Command
                     continue;
                 }
 
-                $parts[] = $path . ':' . $file->getMTime() . ':' . $file->getSize();
+                $parts[] = $path.':'.$file->getMTime().':'.$file->getSize();
             }
         }
 
@@ -732,7 +735,7 @@ class ClearProject extends Command
     private function isWatchedFile(string $path, array $extensions): bool
     {
         foreach ($extensions as $extension) {
-            if (str_ends_with($path, '.' . $extension)) {
+            if (str_ends_with($path, '.'.$extension)) {
                 return true;
             }
         }

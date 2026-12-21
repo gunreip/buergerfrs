@@ -1,10 +1,13 @@
 <?php
+
 // Read-only source ownership and complete current UI baseline.
-use Illuminate\Support\Facades\DB;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicOptions;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app->make(Kernel::class)->bootstrap();
 try {
     DB::beginTransaction();
     DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
@@ -33,8 +36,15 @@ try {
     if ($after) {
         $before = json_decode(file_get_contents(__DIR__.'/direct-option-sources-before.json'), true, flags: JSON_THROW_ON_ERROR);
         $report['ui_unchanged'] = $rows === $before['ui'];
-        if (! $report['ui_unchanged']) { throw new RuntimeException('UI differs from baseline; inspect before proceeding'); }
+        if (! $report['ui_unchanged']) {
+            throw new RuntimeException('UI differs from baseline; inspect before proceeding');
+        }
     }
     file_put_contents(__DIR__.'/direct-option-sources-'.($after ? 'after' : 'before').'.json', json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR).PHP_EOL);
     echo json_encode(['sources' => $sources, 'ui_targets' => count($rows), 'ui_unchanged' => $report['ui_unchanged'] ?? null]).PHP_EOL;
-} catch (Throwable $e) { if (DB::transactionLevel()) { DB::rollBack(); } fwrite(STDERR, $e->getMessage().PHP_EOL); exit(1); }
+} catch (Throwable $e) {
+    if (DB::transactionLevel()) {
+        DB::rollBack();
+    } fwrite(STDERR, $e->getMessage().PHP_EOL);
+    exit(1);
+}

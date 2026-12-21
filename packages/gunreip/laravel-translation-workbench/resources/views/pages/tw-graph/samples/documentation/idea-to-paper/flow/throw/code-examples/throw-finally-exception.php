@@ -1,4 +1,5 @@
 <?php
+
 function failAndCleanup(array &$events): void
 {
     try {
@@ -23,5 +24,6 @@ function demonstrateReplacement(array &$events): ?RuntimeException
         $caught = $error; // getPrevious() is the original InvalidArgumentException.
     }
     $events[] = 'after';
+
     return $caught;
 }

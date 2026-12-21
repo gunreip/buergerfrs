@@ -15,6 +15,8 @@ use App\Models\PersonIdentifier;
 use App\Models\PersonLanguage;
 use App\Models\PersonNationality;
 use App\Models\User;
+use Dom\HTMLDocument;
+use Dom\XPath;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -759,8 +761,8 @@ test('edit person document archive button shows document and image counters', fu
         ->get(route('management.people.edit', $person))
         ->assertOk();
 
-    $document = \Dom\HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
-    $buttons = (new \Dom\XPath($document))->query(
+    $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+    $buttons = (new XPath($document))->query(
         '//*[local-name()="button" and @*[name()="wire:click"]="openDocumentArchive"]',
     );
 

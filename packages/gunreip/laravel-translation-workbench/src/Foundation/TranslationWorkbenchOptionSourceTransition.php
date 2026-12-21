@@ -70,7 +70,11 @@ class TranslationWorkbenchOptionSourceTransition
                 foreach (['options_variable', 'key_variable', 'label_variable'] as $field) {
                     $require($observation->{$field} === $context[$field], 'observation context differs: '.$field);
                 }
-                $normalize = static function (array $values): array { ksort($values); return $values; };
+                $normalize = static function (array $values): array {
+                    ksort($values);
+
+                    return $values;
+                };
                 $values = DB::table('translation_workbench_dynamic_source_values')->where('dynamic_source_id', $source->id)->where('status', 'active')->pluck('native_label', 'value_key')->all();
                 $require($normalize($values) === $normalize($request['options']) && $normalize($observation->options ?? []) === $normalize($request['options']), 'reviewed options changed');
                 if ($rebind) {
@@ -114,6 +118,7 @@ class TranslationWorkbenchOptionSourceTransition
                 }
                 $result[] = ['source_id' => $source->id, 'target_finding_id' => $target->id, 'status' => $already ? 'already_transitioned' : ($apply ? 'transitioned' : 'ready'), 'candidate_ids' => $links->pluck('id')->all()];
             }
+
             return $result;
         });
     }

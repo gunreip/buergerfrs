@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Gunreip\TranslationWorkbench\Support\TwGraph\DataDriven\TimelineChainGraphData;
 
+use Gunreip\TranslationWorkbench\Support\DatasetLabelContext;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
+use Gunreip\TranslationWorkbench\Support\TwGraph\CompressedStemLayout;
 use Gunreip\TranslationWorkbench\Support\TwGraph\Defaults;
 use Gunreip\TranslationWorkbench\Support\TwGraph\ElementIdentifier;
 use Illuminate\Support\Collection;
@@ -28,8 +30,8 @@ final class RenderPreviewBuilder
     ): array {
         $maxEventLabels = 6;
         $eventRows = $rootRows
-            ->filter(static fn(array $row): bool => filled($row['timestamp'] ?? null) || filled($row['event'] ?? null))
-            ->sortBy(static fn(array $row): string => (string) ($row['timestamp'] ?? ''))
+            ->filter(static fn (array $row): bool => filled($row['timestamp'] ?? null) || filled($row['event'] ?? null))
+            ->sortBy(static fn (array $row): string => (string) ($row['timestamp'] ?? ''))
             ->values();
         $eventLabelRows = $eventRows
             ->take($maxEventLabels)
@@ -40,7 +42,7 @@ final class RenderPreviewBuilder
                 return [
                     ...$row,
                     '_timestamp_label' => $timestamp,
-                    '_timestamp_group' => filled($timestamp) ? $timestamp : 'event-row-' . $index,
+                    '_timestamp_group' => filled($timestamp) ? $timestamp : 'event-row-'.$index,
                 ];
             });
         $timelineEventSummary = is_array($mainRow['timeline_event_summary'] ?? null)
@@ -131,7 +133,7 @@ final class RenderPreviewBuilder
                         $previousTimelineItemType = $itemType;
                         $trunkTimelineAnchors[] = [
                             'path' => $pathNumber,
-                            'anchor' => 'strang.trunk.path.' . $pathNumber . '.end',
+                            'anchor' => 'strang.trunk.path.'.$pathNumber.'.end',
                             'timestamp' => (string) data_get($item, 'timestamp_sort', ''),
                             'type' => $itemType,
                             'event' => (string) data_get($labels, '0.text.0', ''),
@@ -166,15 +168,15 @@ final class RenderPreviewBuilder
         $trunkTimelineAnchors = $trunkTimelineState['trunk_timeline_anchors'];
         $langValueLabels = array_map(
             static fn (array $lines): array => LabelWidth::resolve(array_key_exists('text', $lines) ? $lines : ['text' => $lines]),
-            LangValueLabels::active($mainRow, !empty($mainRow['dataset_context'])),
+            LangValueLabels::active($mainRow, ! empty($mainRow['dataset_context'])),
         );
-        $graphId = 'timeline-chain-' . (int) ($mainRow['id'] ?? 0) . '-data-preview';
+        $graphId = 'timeline-chain-'.(int) ($mainRow['id'] ?? 0).'-data-preview';
         $layoutCorrections = LayoutCorrectionConfig::forDataDriven();
         $mergePreviewHeadCandidates = max(0, (int) Defaults::dataDriven(
             'merge_layout.preview_head_candidates',
             Defaults::graph('merge_layout.preview_head_candidates', 6),
         ));
-        if (!empty($mainRow['dataset_context'])) {
+        if (! empty($mainRow['dataset_context'])) {
             $mergeOutcomes['dataset_context_id'] = (int) $mainRow['id'];
         }
         $mergePreviews = MergePreviewBuilder::previews($originRows, $mergePreviewHeadCandidates);
@@ -183,19 +185,19 @@ final class RenderPreviewBuilder
         $mergePreviews = LayoutCorrectionConfig::applyToPreviews($mergePreviews, $layoutCorrections);
         $branchPreviews = LayoutCorrectionConfig::applyToPreviews($branchPreviews, $layoutCorrections);
         $rekeyPreviews = LayoutCorrectionConfig::applyToPreviews($rekeyPreviews, $layoutCorrections);
-        $hasRekeyTargetPreview = collect($rekeyPreviews)->contains(static fn(array $preview): bool => (string) ($preview['kind'] ?? '') === 'target');
-        $rekeyTargetPreview = collect($rekeyPreviews)->first(static fn(array $preview): bool => (string) ($preview['kind'] ?? '') === 'target');
+        $hasRekeyTargetPreview = collect($rekeyPreviews)->contains(static fn (array $preview): bool => (string) ($preview['kind'] ?? '') === 'target');
+        $rekeyTargetPreview = collect($rekeyPreviews)->first(static fn (array $preview): bool => (string) ($preview['kind'] ?? '') === 'target');
         $rekeyTargetKeyId = data_get($rekeyTargetPreview, 'source.target_key_id');
         $rekeyTargetSourceKey = (string) data_get($rekeyTargetPreview, 'source.source_key', '');
         $rekeyTargetTargetKey = (string) data_get($rekeyTargetPreview, 'source.target_key', '');
         $rekeyTargetRelationLine = trim(
             LabelFormatter::graphKeyLabelText($rekeyTargetSourceKey, 44)
-                . ' -> '
-                . LabelFormatter::graphKeyLabelText($rekeyTargetTargetKey, 44),
+                .' -> '
+                .LabelFormatter::graphKeyLabelText($rekeyTargetTargetKey, 44),
             ' ->',
         );
         $mergePreviewCount = count($mergePreviews);
-        $branchPreviewCount = collect($branchPreviews)->sum(static fn(array $preview): int => (int) ($preview['finding_count'] ?? 0));
+        $branchPreviewCount = collect($branchPreviews)->sum(static fn (array $preview): int => (int) ($preview['finding_count'] ?? 0));
         $rekeyPreviewCount = count($rekeyPreviews);
         $hasSideStrangPreviews = $mergePreviewCount > 0 || $branchPreviewCount > 0 || $rekeyPreviewCount > 0;
         if (! $hasSideStrangPreviews) {
@@ -221,7 +223,7 @@ final class RenderPreviewBuilder
         $rekeyTargetTrunkLabel = $rekeyTargetPathNumber !== null
             ? [
                 'text' => array_values(array_filter([
-                    'rekeyed to this key ID #' . (string) ($rekeyTargetKeyId ?: '?'),
+                    'rekeyed to this key ID #'.(string) ($rekeyTargetKeyId ?: '?'),
                     $rekeyTargetRelationLine,
                 ])),
                 'side' => 'right',
@@ -230,8 +232,8 @@ final class RenderPreviewBuilder
                 'long' => true,
             ]
             : null;
-        if ($rekeyTargetTrunkLabel !== null && !empty($mainRow['dataset_context'])) {
-            $rekeyTargetTrunkLabel = \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::labels($rekeyTargetTrunkLabel,
+        if ($rekeyTargetTrunkLabel !== null && ! empty($mainRow['dataset_context'])) {
+            $rekeyTargetTrunkLabel = DatasetLabelContext::labels($rekeyTargetTrunkLabel,
                 ['type' => 'rekey-group', 'id' => $mainRow['id'], 'direction' => 'target']);
         }
         $pathCount = self::plannedTrunkPathCount(
@@ -243,7 +245,7 @@ final class RenderPreviewBuilder
         $previewMode = $hasSideStrangPreviews ? 'trunk_with_limited_merge' : 'trunk_only';
         $trunkStartShiftEnabledForPreview = $hasSideStrangPreviews && self::trunkStartShiftEnabled();
         $renderedMergeCandidates = collect($mergePreviews)
-            ->sum(static fn(array $preview): int => 1 + (int) ($preview['extension_count'] ?? 0));
+            ->sum(static fn (array $preview): int => 1 + (int) ($preview['extension_count'] ?? 0));
         $trunkStartTimestamp = LabelFormatter::graphTimestampLabel(
             data_get($eventRows->first(), 'timestamp')
                 ?? ($mainRow['first_seen_at'] ?? null)
@@ -254,9 +256,9 @@ final class RenderPreviewBuilder
         $mergeOriginCountLabel = LabelFormatter::mergeOriginCountLabel($mergeOutcomeSummary);
         $trunkEndStateLine = trim(
             (int) $mergeOutcomeSummary->get('source_active', 0)
-                . ' active - '
-                . (int) $mergeOutcomeSummary->get('source_inactive', 0)
-                . ' ended',
+                .' active - '
+                .(int) $mergeOutcomeSummary->get('source_inactive', 0)
+                .' ended',
         );
         $trunkEndLabelLines = LabelFormatter::trunkEndLabelLines($mainRow, $trunkEndStateLine);
         $trunkPathLengths = collect(range(1, $pathCount))
@@ -287,18 +289,18 @@ final class RenderPreviewBuilder
         $trunkAppliedCompensations = [];
         $trunkStartLabel = [
             'text' => array_values(array_filter([
-                'key ID #' . (string) ($mainRow['root_key_id'] ?? '?'),
-                trim($trunkStartTimestamp . ' · ' . $mergeOriginCountLabel, ' ·'),
+                'key ID #'.(string) ($mainRow['root_key_id'] ?? '?'),
+                trim($trunkStartTimestamp.' · '.$mergeOriginCountLabel, ' ·'),
             ])),
         ];
         $trunkEndLabel = [
             'text' => $trunkEndLabelLines,
             'long' => true,
         ];
-        if (!empty($mainRow['dataset_context'])) {
-            $trunkStartLabel = \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::labels($trunkStartLabel,
-                !empty($mainRow['root_key_id']) ? ['type' => 'key', 'id' => $mainRow['root_key_id']] : ['type' => 'dataset', 'id' => $mainRow['id']]);
-            $trunkEndLabel = \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::labels($trunkEndLabel,
+        if (! empty($mainRow['dataset_context'])) {
+            $trunkStartLabel = DatasetLabelContext::labels($trunkStartLabel,
+                ! empty($mainRow['root_key_id']) ? ['type' => 'key', 'id' => $mainRow['root_key_id']] : ['type' => 'dataset', 'id' => $mainRow['id']]);
+            $trunkEndLabel = DatasetLabelContext::labels($trunkEndLabel,
                 ['type' => 'dataset', 'id' => $mainRow['id']]);
         }
         $trunkStemClassification = self::classifyAndEliminateEmptyTrunkStems(
@@ -486,7 +488,7 @@ final class RenderPreviewBuilder
                 'classification_noise_report' => $classificationNoiseReport,
                 'top_event_summary' => $timelineEventTypes
                     ->take(5)
-                    ->map(static fn(int $count, string $event): array => [
+                    ->map(static fn (int $count, string $event): array => [
                         'event' => $event,
                         'count' => $count,
                     ])
@@ -509,14 +511,14 @@ final class RenderPreviewBuilder
             'graph' => [
                 'graph_id' => $graphId,
                 'header' => [
-                    ...(!empty($mainRow['dataset_context']) ? ['contextMenu' => \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::menu(['type' => 'dataset', 'id' => $mainRow['id']])] : []),
+                    ...(! empty($mainRow['dataset_context']) ? ['contextMenu' => DatasetLabelContext::menu(['type' => 'dataset', 'id' => $mainRow['id']])] : []),
                     'text' => [
-                        'Timeline chain ID #' . (string) ($mainRow['id'] ?? '?'),
+                        'Timeline chain ID #'.(string) ($mainRow['id'] ?? '?'),
                         self::headlineLabel($mainRow['chain_type'] ?? '')
-                            . ' · '
-                            . self::headlineLabel($mainRow['chain_status'] ?? '')
-                            . ' · '
-                            . (string) ($mainRow['translation_key'] ?? ''),
+                            .' · '
+                            .self::headlineLabel($mainRow['chain_status'] ?? '')
+                            .' · '
+                            .(string) ($mainRow['translation_key'] ?? ''),
                     ],
                     'badgeColor' => self::color('graph', 'cyan'),
                 ],
@@ -547,7 +549,7 @@ final class RenderPreviewBuilder
                     $mergePreviewCount > 0 ? 42 : 34,
                     ($pathCount + 3) * 4,
                     42 + (int) ceil($branchPreviewCount / 2) * 2,
-                ) . 'rem',
+                ).'rem',
             ],
             'trunk' => $trunkPreview,
             'merge' => $mergePreviews[0] ?? null,
@@ -644,7 +646,7 @@ final class RenderPreviewBuilder
                             $event = trim((string) ($row['event'] ?? ''));
                             $state = trim((string) ($row['state'] ?? ''));
                             $timestamp = (string) ($row['_timestamp_label'] ?? '');
-                            $stateLine = trim($timestamp . ' · ' . $state, ' ·');
+                            $stateLine = trim($timestamp.' · '.$state, ' ·');
                             $labelText = array_values(array_filter([
                                 $event,
                                 ! empty($row['dataset_source']['id']) ? ucfirst((string) ($row['dataset_source']['type'] ?? 'Record')).' #'.$row['dataset_source']['id'] : null,
@@ -653,7 +655,7 @@ final class RenderPreviewBuilder
                             $labels[] = [
                                 'text' => $labelText,
                                 'side' => $side,
-                                'contextMenu' => \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::menu((array) ($row['dataset_source'] ?? [])),
+                                'contextMenu' => DatasetLabelContext::menu((array) ($row['dataset_source'] ?? [])),
                             ];
                         }
 
@@ -671,8 +673,6 @@ final class RenderPreviewBuilder
 
         return $items->values();
     }
-
-
 
     private static function headlineLabel(mixed $value): string
     {
@@ -763,8 +763,8 @@ final class RenderPreviewBuilder
         bool $hasTrunkStartSideLabels,
     ): array {
         $attachedPathNumbers = collect($attachedPathNumbers)
-            ->map(static fn(mixed $pathNumber): int => (int) $pathNumber)
-            ->filter(static fn(int $pathNumber): bool => $pathNumber > 0)
+            ->map(static fn (mixed $pathNumber): int => (int) $pathNumber)
+            ->filter(static fn (int $pathNumber): bool => $pathNumber > 0)
             ->unique()
             ->all();
         $correctedPathNumbers = collect($appliedCorrections)
@@ -788,12 +788,12 @@ final class RenderPreviewBuilder
             $component = is_array($entry) ? (string) data_get($entry, 'component', 'path') : 'path';
             $labels = is_array($entry) ? data_get($entry, 'labels') : null;
             $hasEntryLabels = is_array($labels)
-                ? collect($labels)->filter(static fn(mixed $label): bool => filled($label))->isNotEmpty()
+                ? collect($labels)->filter(static fn (mixed $label): bool => filled($label))->isNotEmpty()
                 : ($labels !== null && $labels !== false && filled($labels));
             $hasNodeLabels = collect(self::labelsFromMixed($nodeLabels[$pathNumber] ?? []))->isNotEmpty();
 
             if ($component === 'stem-compressed') {
-                $entry = self::pathEntryWithLength($entry, \Gunreip\TranslationWorkbench\Support\TwGraph\CompressedStemLayout::defaultLength());
+                $entry = self::pathEntryWithLength($entry, CompressedStemLayout::defaultLength());
                 $pathLengths[$pathNumber] = $entry;
             }
 
@@ -941,7 +941,7 @@ final class RenderPreviewBuilder
                     'configuredMinimum' => self::trunkStartShiftLength(),
                     'measuredDelta' => self::rem((float) $measuredDelta),
                     'sources' => $startLabelCollisions
-                        ->map(static fn(array $collision): array => [
+                        ->map(static fn (array $collision): array => [
                             'source' => 'trunk-start-label-collision',
                             'trunk' => ElementIdentifier::normalize((string) data_get($collision, 'trunk', '')),
                             'against' => ElementIdentifier::normalize((string) data_get($collision, 'against', '')),
@@ -988,13 +988,13 @@ final class RenderPreviewBuilder
                     if ($match === []) {
                         preg_match('/extension\.(\d+)/', $box['id'], $match);
                     }
-                    $boxes[] = [...self::debugBoxToFloat($box), 'owner' => 'merge.' . $index . '.' . ($match[1] ?? 0),
+                    $boxes[] = [...self::debugBoxToFloat($box), 'owner' => 'merge.'.$index.'.'.($match[1] ?? 0),
                         'type' => $box['type'] === 'clearance-label' ? 'label' : 'line'];
                 }
             }
             foreach ($state['branches'] as $index => $branch) {
                 foreach (BranchLabelCollisionResolver::clearanceBoxes($branch) as $n => $box) {
-                    $boxes[] = [...$box, 'id' => 'branch.' . $index . '.' . $n, 'owner' => 'branch.' . $index];
+                    $boxes[] = [...$box, 'id' => 'branch.'.$index.'.'.$n, 'owner' => 'branch.'.$index];
                 }
             }
 
@@ -1017,30 +1017,30 @@ final class RenderPreviewBuilder
         };
         foreach ($branches as $i => $branch) {
             $id = self::branchPreviewId($branch);
-            $options[] = ['owner' => 'branch.' . $i, 'side' => $branch['side'], 'vertical' => 1,
-                'stem' => $mutate('branches', $i, 'step.afterLength', '2.5rem', $id . '.paths.branch.step.stem.after', 'stem'),
-                'bridge' => $mutate('branches', $i, 'bridge_length', Defaults::dataDrivenString('bridge_length', '4rem'), $id . '.paths.branch.bridge.1', 'bridge')];
+            $options[] = ['owner' => 'branch.'.$i, 'side' => $branch['side'], 'vertical' => 1,
+                'stem' => $mutate('branches', $i, 'step.afterLength', '2.5rem', $id.'.paths.branch.step.stem.after', 'stem'),
+                'bridge' => $mutate('branches', $i, 'bridge_length', Defaults::dataDrivenString('bridge_length', '4rem'), $id.'.paths.branch.bridge.1', 'bridge')];
         }
         foreach ($merges as $i => $merge) {
             // Place the main merge, then each extension against its settled predecessors.
             for ($e = 0; $e <= (int) ($merge['extension_count'] ?? 0); $e++) {
-                if ($e > 0 && ! data_get($merge, 'extension_compensation_overrides.' . $e, $merge['extension_compensation_enabled'] ?? true)) {
+                if ($e > 0 && ! data_get($merge, 'extension_compensation_overrides.'.$e, $merge['extension_compensation_enabled'] ?? true)) {
                     continue;
                 }
-                $prefix = $e > 0 ? 'extension_stem_continuations.' . $e : 'stem_continuation';
+                $prefix = $e > 0 ? 'extension_stem_continuations.'.$e : 'stem_continuation';
                 $entries = (array) data_get($merge, $prefix, []);
                 $key = self::mergeCompensationStemNumber($entries) - 1;
                 $base = self::mergeContinuationEntryLength($entries[$key] ?? [], Defaults::dataDrivenString('stem_length', '4rem'));
-                $stemProp = $prefix . '.' . $key . '.length';
+                $stemProp = $prefix.'.'.$key.'.length';
 
-                $bridgeProp = $e > 0 ? 'extension_bridge_continuations.' . $e : 'bridge_length';
+                $bridgeProp = $e > 0 ? 'extension_bridge_continuations.'.$e : 'bridge_length';
                 $bridgeBase = $e > 0 ? ($merge['extension_bridge_length'] ?? $merge['bridge_length'] ?? Defaults::dataDrivenString('bridge_length', '4rem')) : ($merge['bridge_length'] ?? Defaults::dataDrivenString('bridge_length', '4rem'));
-                $id = 'strang.merge-' . $merge['side'] . '.' . ($i + 1) . ($e > 0 ? '.extension.' . $e . '.paths.merge-extension' : '.paths.merge');
-                $options[] = ['owner' => 'merge.' . $i . '.' . $e, 'side' => $merge['side'], 'vertical' => -1,
+                $id = 'strang.merge-'.$merge['side'].'.'.($i + 1).($e > 0 ? '.extension.'.$e.'.paths.merge-extension' : '.paths.merge');
+                $options[] = ['owner' => 'merge.'.$i.'.'.$e, 'side' => $merge['side'], 'vertical' => -1,
                     'stemLength' => static fn (array $state): float => self::toRem(data_get($state['merges'][$i], $stemProp, $base)),
                     'bridgeLength' => static fn (array $state): float => self::toRem(data_get($state['merges'][$i], $bridgeProp, $bridgeBase)),
-                    'stem' => $mutate('merges', $i, $stemProp, $base, $id . '.stem' . ($key + 1), 'stem'),
-                    'bridge' => $mutate('merges', $i, $bridgeProp, $bridgeBase, $id . '.bridge', 'bridge')];
+                    'stem' => $mutate('merges', $i, $stemProp, $base, $id.'.stem'.($key + 1), 'stem'),
+                    'bridge' => $mutate('merges', $i, $bridgeProp, $bridgeBase, $id.'.bridge', 'bridge')];
             }
         }
 
@@ -1052,7 +1052,6 @@ final class RenderPreviewBuilder
 
         return LabelLineClearance::resolveOrdered($state, $geometry, $options, self::debugBoundBoxGap(), $deferredOwners);
     }
-
 
     /**
      * Rekey-source end labels sit at the trunk-facing arc. Extending the
@@ -1102,7 +1101,7 @@ final class RenderPreviewBuilder
             $side = (string) ($rekeys[$rekeyIndex]['side'] ?? 'left');
             $oppositeSide = $side === 'left' ? 'right' : 'left';
             $endNodeNumber = 5 + count((array) ($rekeys[$rekeyIndex]['stem_continuation'] ?? []));
-            $nodeLabel = (array) data_get($rekeys[$rekeyIndex], 'node_labels.' . $endNodeNumber, []);
+            $nodeLabel = (array) data_get($rekeys[$rekeyIndex], 'node_labels.'.$endNodeNumber, []);
             $labelText = data_get($nodeLabel, $side);
 
             if (blank($labelText) || filled(data_get($nodeLabel, $oppositeSide))) {
@@ -1110,7 +1109,7 @@ final class RenderPreviewBuilder
             }
 
             $sourceBox = collect((array) data_get($rekeys[$rekeyIndex], 'layout.rekeyBoundsDebug', []))
-                ->first(static fn(array $box): bool => (string) ($box['type'] ?? '') === 'rekey-source-end-label');
+                ->first(static fn (array $box): bool => (string) ($box['type'] ?? '') === 'rekey-source-end-label');
 
             if (! is_array($sourceBox)) {
                 continue;
@@ -1132,12 +1131,12 @@ final class RenderPreviewBuilder
             ];
 
             $oppositeCollisionExists = collect($trunkBounds)
-                ->filter(static fn(array $box): bool => in_array((string) ($box['type'] ?? ''), [
+                ->filter(static fn (array $box): bool => in_array((string) ($box['type'] ?? ''), [
                     'trunk-left-label',
                     'trunk-right-label',
                     'trunk-terminal-label',
                 ], true))
-                ->map(static fn(array $box): array => self::debugBoxToFloat($box))
+                ->map(static fn (array $box): array => self::debugBoxToFloat($box))
                 ->contains(static function (array $trunkBox) use ($candidateBox, $oppositeSide): bool {
                     $trunkSide = (string) ($trunkBox['side'] ?? '');
 
@@ -1153,7 +1152,7 @@ final class RenderPreviewBuilder
             }
 
             $componentCounter = (int) ($rekeys[$rekeyIndex]['component_counter'] ?? ($rekeyIndex + 1));
-            $target = ElementIdentifier::normalize('strang.rekey-source-' . $side . '.' . $componentCounter . '.main.path.rekey-source.arc-south-' . ($side === 'left' ? 'east' : 'west') . '-2.end-label');
+            $target = ElementIdentifier::normalize('strang.rekey-source-'.$side.'.'.$componentCounter.'.main.path.rekey-source.arc-south-'.($side === 'left' ? 'east' : 'west').'-2.end-label');
             $nodeLabel = [
                 ...$labelOptions,
                 $oppositeSide => $labelText,
@@ -1169,7 +1168,7 @@ final class RenderPreviewBuilder
                 'effectiveValue' => $oppositeSide,
                 'reason' => 'Automatic trunk-label vs rekey-source-end-label side-switch compensation.',
                 'sources' => collect($sourceCollisions)
-                    ->map(static fn(array $collision): array => [
+                    ->map(static fn (array $collision): array => [
                         'source' => 'trunk-rekey-source-label-collision',
                         'trunk' => ElementIdentifier::normalize(data_get($collision, 'trunk', '')),
                         'against' => ElementIdentifier::normalize(data_get($collision, 'against', '')),
@@ -1244,7 +1243,7 @@ final class RenderPreviewBuilder
 
             $side = (string) ($rekeys[$rekeyIndex]['side'] ?? 'right');
             $componentCounter = (int) ($rekeys[$rekeyIndex]['component_counter'] ?? ($rekeyIndex + 1));
-            $target = ElementIdentifier::normalize('strang.rekey-target-' . $side . '.' . $componentCounter . '.main.path.rekey-target.bridge1');
+            $target = ElementIdentifier::normalize('strang.rekey-target-'.$side.'.'.$componentCounter.'.main.path.rekey-target.bridge1');
             $baseValue = (string) ($rekeys[$rekeyIndex]['bridge_length'] ?? Defaults::dataDrivenString('bridge_length', Defaults::dataDrivenString('line_length', '4rem')));
             $effectiveValue = self::rem(self::toRem($baseValue) + (float) $delta);
 
@@ -1299,40 +1298,40 @@ final class RenderPreviewBuilder
         $increments = [];
 
         foreach (self::mergeConcreteCollisionDebugEntries($merges) as $collision) {
-                $delta = self::toRem(data_get($collision, 'requiredStemIncrement', '0rem'));
+            $delta = self::toRem(data_get($collision, 'requiredStemIncrement', '0rem'));
 
-                if ($delta <= 0.0) {
-                    continue;
-                }
+            if ($delta <= 0.0) {
+                continue;
+            }
 
-                $target = self::mergeCompensationTargetForCollision($collision);
+            $target = self::mergeCompensationTargetForCollision($collision);
 
-                // Main merges are handled by precise label/line clearance below.
-                // Their group bounds remain diagnostic, not occupied geometry.
-                if ($target === null || $target['scope'] !== 'extension') {
-                    continue;
-                }
+            // Main merges are handled by precise label/line clearance below.
+            // Their group bounds remain diagnostic, not occupied geometry.
+            if ($target === null || $target['scope'] !== 'extension') {
+                continue;
+            }
 
-                $key = implode('|', [
-                    $target['previewIndex'],
-                    $target['scope'],
-                    $target['extensionIndex'] ?? 0,
-                    $target['stemNumber'],
-                ]);
-                $increments[$key] = [
-                    ...$target,
-                    'delta' => max((float) data_get($increments, $key . '.delta', 0.0), $delta),
-                    'sources' => [
-                        ...((array) data_get($increments, $key . '.sources', [])),
-                        [
-                            'source' => (string) data_get($collision, 'type', 'merge-concrete-overlap'),
-                            'first' => (string) data_get($collision, 'first', ''),
-                            'second' => (string) data_get($collision, 'second', ''),
-                            'requiredIncrement' => self::rem($delta),
-                            'gap' => (string) data_get($collision, 'gap', self::rem(self::debugBoundBoxGap())),
-                        ],
+            $key = implode('|', [
+                $target['previewIndex'],
+                $target['scope'],
+                $target['extensionIndex'] ?? 0,
+                $target['stemNumber'],
+            ]);
+            $increments[$key] = [
+                ...$target,
+                'delta' => max((float) data_get($increments, $key.'.delta', 0.0), $delta),
+                'sources' => [
+                    ...((array) data_get($increments, $key.'.sources', [])),
+                    [
+                        'source' => (string) data_get($collision, 'type', 'merge-concrete-overlap'),
+                        'first' => (string) data_get($collision, 'first', ''),
+                        'second' => (string) data_get($collision, 'second', ''),
+                        'requiredIncrement' => self::rem($delta),
+                        'gap' => (string) data_get($collision, 'gap', self::rem(self::debugBoundBoxGap())),
                     ],
-                ];
+                ],
+            ];
         }
 
         $applied = [];
@@ -1351,7 +1350,7 @@ final class RenderPreviewBuilder
                     continue;
                 }
                 $extensionIndex = max(1, (int) ($increment['extensionIndex'] ?? 1));
-                $continuations = (array) data_get($merges[$previewIndex], 'extension_stem_continuations.' . $extensionIndex, []);
+                $continuations = (array) data_get($merges[$previewIndex], 'extension_stem_continuations.'.$extensionIndex, []);
                 $stemNumber = self::mergeCompensationStemNumber($continuations);
                 $continuationKey = $stemNumber - 1;
                 $baseValue = self::mergeContinuationEntryLength(
@@ -1365,10 +1364,10 @@ final class RenderPreviewBuilder
                 );
                 $merges[$previewIndex]['extension_stem_continuations'][$extensionIndex] = $continuations;
                 $target = ElementIdentifier::normalize(
-                    'strang.merge-' . (string) ($merges[$previewIndex]['side'] ?? 'left')
-                    . '.' . ($previewIndex + 1)
-                    . '.extension' . $extensionIndex
-                    . '.path.merge-extension.stem' . $stemNumber,
+                    'strang.merge-'.(string) ($merges[$previewIndex]['side'] ?? 'left')
+                    .'.'.($previewIndex + 1)
+                    .'.extension'.$extensionIndex
+                    .'.path.merge-extension.stem'.$stemNumber,
                 );
             } else {
                 $continuations = (array) ($merges[$previewIndex]['stem_continuation'] ?? []);
@@ -1385,9 +1384,9 @@ final class RenderPreviewBuilder
                 );
                 $merges[$previewIndex]['stem_continuation'] = $continuations;
                 $target = ElementIdentifier::normalize(
-                    'strang.merge-' . (string) ($merges[$previewIndex]['side'] ?? 'left')
-                    . '.' . ($previewIndex + 1)
-                    . '.main.path.merge.stem' . $stemNumber,
+                    'strang.merge-'.(string) ($merges[$previewIndex]['side'] ?? 'left')
+                    .'.'.($previewIndex + 1)
+                    .'.main.path.merge.stem'.$stemNumber,
                 );
             }
 
@@ -1425,7 +1424,7 @@ final class RenderPreviewBuilder
         $entries = collect($merges)
             ->flatMap(static function (array $merge, int $previewIndex): array {
                 return collect((array) data_get($merge, 'layout.mergeBoundsDebug', []))
-                    ->map(static fn(array $box): array => [
+                    ->map(static fn (array $box): array => [
                         'previewIndex' => $previewIndex,
                         'box' => self::debugBoxToFloat($box),
                     ])
@@ -1433,13 +1432,13 @@ final class RenderPreviewBuilder
             })
             ->values();
         $labels = $entries
-            ->filter(static fn(array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
+            ->filter(static fn (array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
                 'merge-start-stem-labels',
                 'merge-extension-start-stem-labels',
             ], true))
             ->values();
         $bridges = $entries
-            ->filter(static fn(array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
+            ->filter(static fn (array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
                 'merge-bridge',
                 'merge-extension-bridge',
             ], true))
@@ -1448,7 +1447,7 @@ final class RenderPreviewBuilder
 
         foreach (['left', 'right'] as $side) {
             $sideLabels = $labels
-                ->filter(static fn(array $entry): bool => (string) data_get($entry, 'box.side') === $side)
+                ->filter(static fn (array $entry): bool => (string) data_get($entry, 'box.side') === $side)
                 ->values();
 
             foreach ($sideLabels as $position => $entry) {
@@ -1467,7 +1466,7 @@ final class RenderPreviewBuilder
             }
 
             $sideBridges = $bridges
-                ->filter(static fn(array $entry): bool => (string) data_get($entry, 'box.side') === $side)
+                ->filter(static fn (array $entry): bool => (string) data_get($entry, 'box.side') === $side)
                 ->values();
 
             foreach ($sideBridges as $bridgeEntry) {
@@ -1491,7 +1490,7 @@ final class RenderPreviewBuilder
         }
 
         return collect($collisions)
-            ->unique(static fn(array $entry): string => (string) $entry['first'] . '|' . (string) $entry['second'] . '|' . (string) $entry['type'])
+            ->unique(static fn (array $entry): string => (string) $entry['first'].'|'.(string) $entry['second'].'|'.(string) $entry['type'])
             ->values()
             ->all();
     }
@@ -1549,7 +1548,7 @@ final class RenderPreviewBuilder
 
                 $pathLengths[$distributedPathNumber] = self::pathEntryWithLength($currentEntry, $effectiveLength);
                 $applied[] = [
-                    'target' => ElementIdentifier::normalize('strang.trunk.1.main.path.trunk.path' . $distributedPathNumber),
+                    'target' => ElementIdentifier::normalize('strang.trunk.1.main.path.trunk.path'.$distributedPathNumber),
                     'prop' => 'length',
                     'delta' => self::rem($distributedDelta),
                     'baseValue' => self::rem($baseLength),
@@ -1557,13 +1556,13 @@ final class RenderPreviewBuilder
                     'reason' => 'Automatic distributed final side-strang-end vs side-strang-bridge collision compensation.',
                     'sources' => [
                         [
-                            'source' => 'final-side-strang-end-bridge-pass-' . $pass,
+                            'source' => 'final-side-strang-end-bridge-pass-'.$pass,
                             'collisionKey' => $collisionKey,
                             'measuredIncrement' => self::rem($measuredDelta),
                             'requiredIncrement' => self::rem($delta),
                             'factor' => $factor,
                             'distributedAcross' => collect($distributedPathNumbers)
-                                ->map(static fn(int $distributedPathNumber): string => ElementIdentifier::normalize('strang.trunk.1.main.path.trunk.path' . $distributedPathNumber))
+                                ->map(static fn (int $distributedPathNumber): string => ElementIdentifier::normalize('strang.trunk.1.main.path.trunk.path'.$distributedPathNumber))
                                 ->values()
                                 ->all(),
                         ],
@@ -1591,7 +1590,7 @@ final class RenderPreviewBuilder
 
     private static function color(string $key, string $fallback): string
     {
-        return Defaults::dataDrivenString('colors.' . $key, Defaults::graphString('colors.' . $key, $fallback));
+        return Defaults::dataDrivenString('colors.'.$key, Defaults::graphString('colors.'.$key, $fallback));
     }
 
     private static function defaultConnectorLength(string $key): string
@@ -1611,8 +1610,8 @@ final class RenderPreviewBuilder
     {
         $pathCount = max(1, count($pathLengths));
         $endPathNumber = collect($branches)
-            ->map(static fn(array $branch): ?int => self::trunkAttachPathNumber((string) ($branch['attach_to'] ?? '')))
-            ->filter(static fn(?int $attachPath): bool => $attachPath !== null && $attachPath >= $pathNumber)
+            ->map(static fn (array $branch): ?int => self::trunkAttachPathNumber((string) ($branch['attach_to'] ?? '')))
+            ->filter(static fn (?int $attachPath): bool => $attachPath !== null && $attachPath >= $pathNumber)
             ->sort()
             ->first();
 
@@ -1690,7 +1689,7 @@ final class RenderPreviewBuilder
         }
 
         return ElementIdentifier::normalize(
-            'strang.branch-' . (string) ($branch['side'] ?? 'left') . '.' . (string) ($branch['component_counter'] ?? 1),
+            'strang.branch-'.(string) ($branch['side'] ?? 'left').'.'.(string) ($branch['component_counter'] ?? 1),
         );
     }
 
@@ -1711,7 +1710,7 @@ final class RenderPreviewBuilder
     {
         $height = self::toRem($startLength)
             + collect($pathLengths)
-                ->map(static fn(mixed $entry): float => self::pathEntryLength($entry))
+                ->map(static fn (mixed $entry): float => self::pathEntryLength($entry))
                 ->sum()
             + self::toRem($endLength);
 
@@ -1790,7 +1789,7 @@ final class RenderPreviewBuilder
     ): array {
         $bodyHeight = self::toRem($startLength)
             + collect($pathLengths)
-                ->map(static fn(mixed $entry): float => self::pathEntryLength($entry))
+                ->map(static fn (mixed $entry): float => self::pathEntryLength($entry))
                 ->sum()
             + self::toRem($endLength);
         $endStartY = $bodyHeight - self::toRem($endLength);
@@ -1843,7 +1842,7 @@ final class RenderPreviewBuilder
     ): array {
         $bodyHeight = self::toRem($startLength)
             + collect($pathLengths)
-                ->map(static fn(mixed $entry): float => self::pathEntryLength($entry))
+                ->map(static fn (mixed $entry): float => self::pathEntryLength($entry))
                 ->sum()
             + self::toRem($endLength);
         $bounds = [
@@ -1918,18 +1917,18 @@ final class RenderPreviewBuilder
         $pathCount = count($pathLengths);
         $bodyHeight = self::toRem($startLength)
             + collect($pathLengths)
-                ->map(static fn(mixed $entry): float => self::pathEntryLength($entry))
+                ->map(static fn (mixed $entry): float => self::pathEntryLength($entry))
                 ->sum()
             + self::toRem($endLength);
         $middleEndY = $bodyHeight - self::toRem($endLength);
         $nodeAnchors = self::trunkNodeAnchors($pathLengths, $startLength);
         $attachedPathNumbers = collect($attachedPathNumbers)
-            ->filter(static fn(int $pathNumber): bool => $pathNumber >= 1 && $pathNumber <= $pathCount)
+            ->filter(static fn (int $pathNumber): bool => $pathNumber >= 1 && $pathNumber <= $pathCount)
             ->unique()
             ->sort()
             ->values()
             ->all();
-        $zoneEdges = collect([1, ...collect($attachedPathNumbers)->map(static fn(int $pathNumber): int => $pathNumber + 1)->all(), $pathCount + 1])
+        $zoneEdges = collect([1, ...collect($attachedPathNumbers)->map(static fn (int $pathNumber): int => $pathNumber + 1)->all(), $pathCount + 1])
             ->unique()
             ->sort()
             ->values()
@@ -1969,7 +1968,7 @@ final class RenderPreviewBuilder
                 }
             }
 
-            $renderId = 'strang.trunk.1.middle.' . (count($boxes) + 1) . '.label-bounds';
+            $renderId = 'strang.trunk.1.middle.'.(count($boxes) + 1).'.label-bounds';
             $boxes[] = [
                 'type' => 'middle-label-inclusive',
                 'id' => ElementIdentifier::normalize($renderId),
@@ -2006,18 +2005,18 @@ final class RenderPreviewBuilder
         $pathCount = count($pathLengths);
         $bodyHeight = self::toRem($startLength)
             + collect($pathLengths)
-                ->map(static fn(mixed $entry): float => self::pathEntryLength($entry))
+                ->map(static fn (mixed $entry): float => self::pathEntryLength($entry))
                 ->sum()
             + self::toRem($endLength);
         $middleEndY = $bodyHeight - self::toRem($endLength);
         $nodeAnchors = self::trunkNodeAnchors($pathLengths, $startLength);
         $attachedPathNumbers = collect($attachedPathNumbers)
-            ->filter(static fn(int $pathNumber): bool => $pathNumber >= 1 && $pathNumber <= $pathCount)
+            ->filter(static fn (int $pathNumber): bool => $pathNumber >= 1 && $pathNumber <= $pathCount)
             ->unique()
             ->sort()
             ->values()
             ->all();
-        $zoneEdges = collect([1, ...collect($attachedPathNumbers)->map(static fn(int $pathNumber): int => $pathNumber + 1)->all(), $pathCount + 1])
+        $zoneEdges = collect([1, ...collect($attachedPathNumbers)->map(static fn (int $pathNumber): int => $pathNumber + 1)->all(), $pathCount + 1])
             ->unique()
             ->sort()
             ->values()
@@ -2044,9 +2043,9 @@ final class RenderPreviewBuilder
 
             if ($startHasLabel) {
                 $boxes[] = [
-                    'type' => 'start-' . $side . '-label-inclusive',
-                    'id' => ElementIdentifier::normalize('strang.trunk.1.start.' . $side . '.label-bounds'),
-                    'renderId' => 'strang.trunk.1.start.' . $side . '.label-bounds',
+                    'type' => 'start-'.$side.'-label-inclusive',
+                    'id' => ElementIdentifier::normalize('strang.trunk.1.start.'.$side.'.label-bounds'),
+                    'renderId' => 'strang.trunk.1.start.'.$side.'.label-bounds',
                     'side' => $side,
                     'x' => self::rem($startBounds['xStart']),
                     'y' => self::rem($startBounds['yStart']),
@@ -2100,9 +2099,9 @@ final class RenderPreviewBuilder
                     continue;
                 }
 
-                $renderId = 'strang.trunk.1.middle.' . ($index + 1) . '.' . $side . '.label-bounds';
+                $renderId = 'strang.trunk.1.middle.'.($index + 1).'.'.$side.'.label-bounds';
                 $boxes[] = [
-                    'type' => 'middle-' . $side . '-label-inclusive',
+                    'type' => 'middle-'.$side.'-label-inclusive',
                     'id' => ElementIdentifier::normalize($renderId),
                     'renderId' => $renderId,
                     'side' => $side,
@@ -2144,7 +2143,7 @@ final class RenderPreviewBuilder
             }
 
             $boxes[] = self::trunkConcreteLabelBox(
-                'strang.trunk.1.start.nodeEndLabel' . ($labelIndex + 1) . '.bounds',
+                'strang.trunk.1.start.nodeEndLabel'.($labelIndex + 1).'.bounds',
                 $label,
                 $nodeAnchors[1] ?? self::toRem($startLength),
                 $side,
@@ -2166,7 +2165,7 @@ final class RenderPreviewBuilder
                 }
 
                 $boxes[] = self::trunkConcreteLabelBox(
-                    'strang.trunk.1.path.trunk.path' . (int) $pathNumber . '.nodeEndLabel' . ($labelIndex + 1) . '.bounds',
+                    'strang.trunk.1.path.trunk.path'.(int) $pathNumber.'.nodeEndLabel'.($labelIndex + 1).'.bounds',
                     $label,
                     $anchorY,
                     $side,
@@ -2195,7 +2194,7 @@ final class RenderPreviewBuilder
     ): array {
         $bodyHeight = self::toRem($startLength)
             + collect($pathLengths)
-                ->map(static fn(mixed $entry): float => self::pathEntryLength($entry))
+                ->map(static fn (mixed $entry): float => self::pathEntryLength($entry))
                 ->sum()
             + self::toRem($endLength);
         $boxes = [];
@@ -2232,7 +2231,7 @@ final class RenderPreviewBuilder
         $box = self::labelBoxAt($label, 0.0, $anchorY, $side);
 
         return [
-            'type' => 'trunk-' . $side . '-label',
+            'type' => 'trunk-'.$side.'-label',
             'id' => ElementIdentifier::normalize($id),
             'renderId' => $id,
             'side' => $side,
@@ -2272,7 +2271,7 @@ final class RenderPreviewBuilder
     {
         return collect([$mergePreviews, $rekeyPreviews, $branchPreviews])
             ->flatten(1)
-            ->map(static fn(mixed $preview): string => is_array($preview) ? (string) ($preview['attach_to'] ?? '') : '')
+            ->map(static fn (mixed $preview): string => is_array($preview) ? (string) ($preview['attach_to'] ?? '') : '')
             ->filter()
             ->map(static function (string $attachTo): ?int {
                 if (preg_match('/strang\.trunk\.path\.(\d+)\.end/', $attachTo, $matches) !== 1) {
@@ -2281,7 +2280,7 @@ final class RenderPreviewBuilder
 
                 return (int) $matches[1];
             })
-            ->filter(static fn(?int $pathNumber): bool => $pathNumber !== null)
+            ->filter(static fn (?int $pathNumber): bool => $pathNumber !== null)
             ->unique()
             ->sort()
             ->values()
@@ -2307,7 +2306,7 @@ final class RenderPreviewBuilder
                     return $preview;
                 }
 
-                $preview['attach_to'] = 'strang.trunk.path.' . $pathNumber . '.end';
+                $preview['attach_to'] = 'strang.trunk.path.'.$pathNumber.'.end';
 
                 return $preview;
             })
@@ -2332,7 +2331,7 @@ final class RenderPreviewBuilder
         return max([
             1,
             collect(array_keys($eventPathEntries))
-                ->map(static fn(int|string $pathNumber): int => (int) $pathNumber)
+                ->map(static fn (int|string $pathNumber): int => (int) $pathNumber)
                 ->max() ?? 0,
             collect($attachedPathNumbers)->max() ?? 0,
             $rekeyTargetPathNumber ?? 0,
@@ -2353,26 +2352,26 @@ final class RenderPreviewBuilder
     private static function trunkPotentialCollisions(array $trunkBounds, array $branchPreviews, array $mergePreviews = [], array $rekeyPreviews = []): array
     {
         $trunkBoxes = collect($trunkBounds)
-            ->filter(static fn(array $box): bool => in_array((string) ($box['type'] ?? ''), [
+            ->filter(static fn (array $box): bool => in_array((string) ($box['type'] ?? ''), [
                 'trunk-left-label',
                 'trunk-right-label',
                 'trunk-terminal-label',
             ], true))
-            ->map(static fn(array $box): array => self::debugBoxToFloat($box))
+            ->map(static fn (array $box): array => self::debugBoxToFloat($box))
             ->values();
         $branchBoxes = collect($branchPreviews)
-            ->flatMap(static fn(array $branch): array => collect(BranchLabelCollisionResolver::clearanceBoxes($branch))->map(static fn(array $box, int $index): array => [...$box, 'id' => self::branchPreviewId($branch) . '.clearance.' . $index, 'side' => $branch['side']])->all())
+            ->flatMap(static fn (array $branch): array => collect(BranchLabelCollisionResolver::clearanceBoxes($branch))->map(static fn (array $box, int $index): array => [...$box, 'id' => self::branchPreviewId($branch).'.clearance.'.$index, 'side' => $branch['side']])->all())
             ->values();
         $mergeBoxes = collect($mergePreviews)
-            ->flatMap(static fn(array $merge): array => (array) data_get($merge, 'layout.mergeBoundsDebug', []))
-            ->filter(static fn(array $box): bool => in_array($box['type'] ?? '', [
+            ->flatMap(static fn (array $merge): array => (array) data_get($merge, 'layout.mergeBoundsDebug', []))
+            ->filter(static fn (array $box): bool => in_array($box['type'] ?? '', [
                 'clearance-label', 'clearance-line', 'merge-bridge', 'merge-extension-bridge',
             ], true))
-            ->map(static fn(array $box): array => self::debugBoxToFloat($box))
+            ->map(static fn (array $box): array => self::debugBoxToFloat($box))
             ->values();
         $rekeyBoxes = collect($rekeyPreviews)
-            ->flatMap(static fn(array $rekey): array => (array) data_get($rekey, 'layout.rekeyBoundsDebug', []))
-            ->map(static fn(array $box): array => self::debugBoxToFloat($box))
+            ->flatMap(static fn (array $rekey): array => (array) data_get($rekey, 'layout.rekeyBoundsDebug', []))
+            ->map(static fn (array $box): array => self::debugBoxToFloat($box))
             ->values();
         $collisions = [];
 
@@ -2423,7 +2422,7 @@ final class RenderPreviewBuilder
         $entries = collect($mergePreviews)
             ->flatMap(static function (array $mergePreview, int $previewIndex): array {
                 return collect((array) data_get($mergePreview, 'layout.mergeBoundsDebug', []))
-                    ->map(static fn(array $box): array => [
+                    ->map(static fn (array $box): array => [
                         'previewIndex' => $previewIndex,
                         'box' => self::debugBoxToFloat($box),
                     ])
@@ -2432,13 +2431,13 @@ final class RenderPreviewBuilder
             ->values();
 
         $footprints = $entries
-            ->filter(static fn(array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
+            ->filter(static fn (array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
                 'merge-start-stem',
                 'merge-extension-start-stem',
             ], true))
             ->values();
         $bridges = $entries
-            ->filter(static fn(array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
+            ->filter(static fn (array $entry): bool => in_array((string) data_get($entry, 'box.type'), [
                 'merge-bridge',
                 'merge-extension-bridge',
             ], true))
@@ -2447,7 +2446,7 @@ final class RenderPreviewBuilder
 
         foreach (['left', 'right'] as $side) {
             $sideFootprints = $footprints
-                ->filter(static fn(array $entry): bool => (string) data_get($entry, 'box.side') === $side)
+                ->filter(static fn (array $entry): bool => (string) data_get($entry, 'box.side') === $side)
                 ->values();
 
             foreach ($sideFootprints as $position => $entry) {
@@ -2469,7 +2468,7 @@ final class RenderPreviewBuilder
             }
 
             $sideBridges = $bridges
-                ->filter(static fn(array $entry): bool => (string) data_get($entry, 'box.side') === $side)
+                ->filter(static fn (array $entry): bool => (string) data_get($entry, 'box.side') === $side)
                 ->values();
 
             foreach ($sideBridges as $bridgeEntry) {
@@ -2503,7 +2502,7 @@ final class RenderPreviewBuilder
             $mergePreviews[$index]['layout'] = [
                 ...((array) ($mergePreviews[$index]['layout'] ?? [])),
                 'mergeCollisionDebug' => collect($entriesForPreview)
-                    ->unique(static fn(array $entry): string => (string) $entry['first'] . '|' . (string) $entry['second'] . '|' . (string) $entry['type'])
+                    ->unique(static fn (array $entry): string => (string) $entry['first'].'|'.(string) $entry['second'].'|'.(string) $entry['type'])
                     ->values()
                     ->all(),
             ];
@@ -2639,8 +2638,8 @@ final class RenderPreviewBuilder
         }
 
         $target = $owners
-            ->first(static fn(array $owner): bool => self::matchesMergeVerticalStaggerSequence((int) $owner['sequenceNumber']))
-            ?? $owners->sortByDesc(static fn(array $owner): int => (int) $owner['sequenceNumber'])->first();
+            ->first(static fn (array $owner): bool => self::matchesMergeVerticalStaggerSequence((int) $owner['sequenceNumber']))
+            ?? $owners->sortByDesc(static fn (array $owner): int => (int) $owner['sequenceNumber'])->first();
 
         if (! is_array($target)) {
             return null;
@@ -2720,7 +2719,7 @@ final class RenderPreviewBuilder
     private static function mergeCompensationStemNumber(array $continuation): int
     {
         $lastExistingKey = collect(array_keys($continuation))
-            ->map(static fn(mixed $key): int => is_numeric($key) ? (int) $key : 0)
+            ->map(static fn (mixed $key): int => is_numeric($key) ? (int) $key : 0)
             ->max();
 
         return max(
@@ -2773,12 +2772,12 @@ final class RenderPreviewBuilder
     ): array {
         $trunkAnchors = self::trunkNodeAnchors($trunkPathLengths, $trunkStartLength);
         $rekeyTargetCandidates = collect($rekeyPreviews)
-            ->filter(static fn(array $preview): bool => (string) ($preview['kind'] ?? '') === 'target')
+            ->filter(static fn (array $preview): bool => (string) ($preview['kind'] ?? '') === 'target')
             ->values()
             ->map(static function (array $preview, int $index) use ($trunkAnchors): array {
                 $side = (string) ($preview['side'] ?? 'right');
                 $componentCounter = (int) ($preview['component_counter'] ?? ($index + 1));
-                $componentId = 'strang.rekey-target-' . $side . '.' . $componentCounter;
+                $componentId = 'strang.rekey-target-'.$side.'.'.$componentCounter;
                 $attachTo = (string) ($preview['attach_to'] ?? 'strang.trunk.path.7.end');
                 $attachPath = self::trunkAttachPathNumber($attachTo);
                 $stemLength = self::toRem($preview['stem_length'] ?? Defaults::dataDrivenString('stem_length', Defaults::dataDrivenString('line_length', '4rem')));
@@ -2797,8 +2796,8 @@ final class RenderPreviewBuilder
                     'stem_continuation' => self::effectiveStemContinuationEntries((array) ($preview['stem_continuation'] ?? []), $stemLength),
                     'end_length' => $preview['end_length'] ?? Defaults::dataDrivenString('line_length', '4rem'),
                     'end_label' => (array) ($preview['end_label'] ?? []),
-                    'collision_bridge_id' => $componentId . '.main.path.rekey-target.bridge1',
-                    'collision_end_segment_id' => $componentId . '.end.path.rekey-target-end.segment',
+                    'collision_bridge_id' => $componentId.'.main.path.rekey-target.bridge1',
+                    'collision_end_segment_id' => $componentId.'.end.path.rekey-target-end.segment',
                 ];
             })
             ->all();
@@ -2903,13 +2902,13 @@ final class RenderPreviewBuilder
         $side = (string) ($mergePreview['side'] ?? 'left');
         $direction = $side === 'left' ? -1.0 : 1.0;
         $componentCounter = $index + 1;
-        $componentId = 'strang.merge-' . $side . '.' . $componentCounter;
+        $componentId = 'strang.merge-'.$side.'.'.$componentCounter;
         $attachPath = self::trunkAttachPathNumber((string) ($mergePreview['attach_to'] ?? 'strang.trunk.path.1.end')) ?? 1;
         $attachY = $trunkAnchors[$attachPath + 1] ?? 0.0;
         $bridgeHeight = 1.5;
         $bridgeLength = self::toRem($mergePreview['bridge_length'] ?? Defaults::dataDrivenString('bridge_length', Defaults::dataDrivenString('line_length', '4rem')));
         $arcOutSize = self::toRem(data_get($mergePreview, 'arc_radiuss.2', data_get($mergePreview, 'arc_radiuss.out', self::defaultArcRadius()))) ?: self::defaultArcRadiusRem();
-        $startLength = self::toRem($mergePreview['start_length'] ?? $arcOutSize . 'rem');
+        $startLength = self::toRem($mergePreview['start_length'] ?? $arcOutSize.'rem');
         $stemLength = self::toRem($mergePreview['stem_length'] ?? Defaults::dataDrivenString('stem_length', Defaults::dataDrivenString('line_length', '4rem')));
         $stemContinuationLength = self::stemContinuationLength((array) ($mergePreview['stem_continuation'] ?? []), $stemLength);
         $arcInSize = self::toRem(data_get($mergePreview, 'arc_radiuss.1', data_get($mergePreview, 'arc_radiuss.in', self::defaultArcRadius()))) ?: self::defaultArcRadiusRem();
@@ -2919,10 +2918,10 @@ final class RenderPreviewBuilder
         $mainStemEndY = $mainBridgeY - $arcInSize;
         $mainStartY = $mainStemEndY - $stemContinuationLength - $stemLength - $startLength;
         $mainStemX = $mainOuterX + ($direction * $arcInSize);
-        $mainStartStemId = $componentId . '.main.path.merge.start-stem';
+        $mainStartStemId = $componentId.'.main.path.merge.start-stem';
         $boxes = [
             self::mergeStartStemBoxToRem(
-                $mainStartStemId . '.bounds',
+                $mainStartStemId.'.bounds',
                 'merge-start-stem',
                 $mainStemX,
                 $mainStartY,
@@ -2948,7 +2947,7 @@ final class RenderPreviewBuilder
                 (array) ($mergePreview['stem_continuation'] ?? []),
             ),
             self::lineBoxToRem(
-                $componentId . '.main.path.merge.bridge1.bounds',
+                $componentId.'.main.path.merge.bridge1.bounds',
                 'merge-bridge',
                 min($mainInnerX, $mainOuterX),
                 max($mainInnerX, $mainOuterX),
@@ -2966,21 +2965,21 @@ final class RenderPreviewBuilder
         $extensionArcDefault = self::toRem($mergePreview['extension_arc_radius'] ?? self::defaultArcRadius());
 
         for ($extensionIndex = 1; $extensionIndex <= $extensionCount; $extensionIndex++) {
-            $extensionBridgeLength = self::toRem(data_get($mergePreview, 'extension_bridge_continuations.' . $extensionIndex, $extensionBridgeDefault));
-            $extensionStemLength = self::toRem(data_get($mergePreview, 'extension_stem_lengths.' . $extensionIndex, $extensionStemDefault));
+            $extensionBridgeLength = self::toRem(data_get($mergePreview, 'extension_bridge_continuations.'.$extensionIndex, $extensionBridgeDefault));
+            $extensionStemLength = self::toRem(data_get($mergePreview, 'extension_stem_lengths.'.$extensionIndex, $extensionStemDefault));
             $extensionStemContinuationLength = self::stemContinuationLength(
-                (array) data_get($mergePreview, 'extension_stem_continuations.' . $extensionIndex, []),
+                (array) data_get($mergePreview, 'extension_stem_continuations.'.$extensionIndex, []),
                 $extensionStemLength,
             );
-            $extensionArcRadius = self::toRem(data_get($mergePreview, 'extension_arc_radiuss.' . $extensionIndex, $extensionArcDefault)) ?: self::defaultArcRadiusRem();
+            $extensionArcRadius = self::toRem(data_get($mergePreview, 'extension_arc_radiuss.'.$extensionIndex, $extensionArcDefault)) ?: self::defaultArcRadiusRem();
             $extensionOuterX = $extensionTargetX + ($direction * $extensionBridgeLength);
             $extensionStemX = $extensionOuterX + ($direction * $extensionArcRadius);
             $extensionStemEndY = $extensionTargetY - $extensionArcRadius;
             $extensionStartY = $extensionStemEndY - $extensionStemContinuationLength - $extensionStemLength - $extensionStartLength;
-            $extensionLabels = (array) data_get($mergePreview, 'extension_node_labels.' . $extensionIndex, []);
-            $extensionStartStemId = $componentId . '.extension' . $extensionIndex . '.path.merge-extension.start-stem';
+            $extensionLabels = (array) data_get($mergePreview, 'extension_node_labels.'.$extensionIndex, []);
+            $extensionStartStemId = $componentId.'.extension'.$extensionIndex.'.path.merge-extension.start-stem';
             $boxes[] = self::mergeStartStemBoxToRem(
-                $extensionStartStemId . '.bounds',
+                $extensionStartStemId.'.bounds',
                 'merge-extension-start-stem',
                 $extensionStemX,
                 $extensionStartY,
@@ -2990,7 +2989,7 @@ final class RenderPreviewBuilder
                 (array) data_get($extensionLabels, 'start', []),
                 $extensionStartLength,
                 $extensionStemLength,
-                (array) data_get($mergePreview, 'extension_stem_continuations.' . $extensionIndex, []),
+                (array) data_get($mergePreview, 'extension_stem_continuations.'.$extensionIndex, []),
             );
             array_push(
                 $boxes,
@@ -3005,11 +3004,11 @@ final class RenderPreviewBuilder
                     (array) data_get($extensionLabels, 'start', []),
                     $extensionStartLength,
                     $extensionStemLength,
-                    (array) data_get($mergePreview, 'extension_stem_continuations.' . $extensionIndex, []),
+                    (array) data_get($mergePreview, 'extension_stem_continuations.'.$extensionIndex, []),
                 ),
             );
             $boxes[] = self::lineBoxToRem(
-                $componentId . '.extension' . $extensionIndex . '.path.merge-extension.bridge1.bounds',
+                $componentId.'.extension'.$extensionIndex.'.path.merge-extension.bridge1.bounds',
                 'merge-extension-bridge',
                 min($extensionOuterX, $extensionTargetX),
                 max($extensionOuterX, $extensionTargetX),
@@ -3033,14 +3032,14 @@ final class RenderPreviewBuilder
         $side = (string) ($rekeyPreview['side'] ?? 'left');
         $direction = $side === 'left' ? -1.0 : 1.0;
         $componentCounter = (int) ($rekeyPreview['component_counter'] ?? ($index + 1));
-        $componentId = 'strang.rekey-source-' . $side . '.' . $componentCounter;
+        $componentId = 'strang.rekey-source-'.$side.'.'.$componentCounter;
         $attachPath = self::trunkAttachPathNumber((string) ($rekeyPreview['attach_to'] ?? 'strang.trunk.path.1.end')) ?? 1;
         $attachY = $trunkAnchors[$attachPath + 1] ?? 0.0;
         $bridgeHeight = 1.5;
         $bridgeLength = self::toRem($rekeyPreview['bridge_length'] ?? Defaults::dataDrivenString('bridge_length', Defaults::dataDrivenString('line_length', '4rem')));
         $arcOutSize = self::toRem(data_get($rekeyPreview, 'arc_radiuss.2', data_get($rekeyPreview, 'arc_radiuss.out', self::defaultArcRadius()))) ?: self::defaultArcRadiusRem();
         $arcInSize = self::toRem(data_get($rekeyPreview, 'arc_radiuss.1', data_get($rekeyPreview, 'arc_radiuss.in', self::defaultArcRadius()))) ?: self::defaultArcRadiusRem();
-        $startLength = self::toRem($rekeyPreview['start_length'] ?? $arcInSize . 'rem');
+        $startLength = self::toRem($rekeyPreview['start_length'] ?? $arcInSize.'rem');
         $stemLength = self::toRem($rekeyPreview['stem_length'] ?? Defaults::dataDrivenString('stem_length', Defaults::dataDrivenString('line_length', '4rem')));
         $stemContinuation = (array) ($rekeyPreview['stem_continuation'] ?? []);
         $stemContinuationLength = self::stemContinuationLength($stemContinuation, $stemLength);
@@ -3050,8 +3049,8 @@ final class RenderPreviewBuilder
         $stemEndY = $bridgeY - $arcInSize;
         $startY = $stemEndY - $stemContinuationLength - $stemLength - $startLength;
         $stemX = $outerX + ($direction * $arcInSize);
-        $startStemId = $componentId . '.main.path.rekey-source.start-stem';
-        $endNodeLabels = self::labelsFromMixed(data_get($rekeyPreview, 'node_labels.' . (5 + count($stemContinuation)), []));
+        $startStemId = $componentId.'.main.path.rekey-source.start-stem';
+        $endNodeLabels = self::labelsFromMixed(data_get($rekeyPreview, 'node_labels.'.(5 + count($stemContinuation)), []));
         $endLabelBounds = [
             'xStart' => -0.75,
             'xEnd' => 0.75,
@@ -3065,15 +3064,15 @@ final class RenderPreviewBuilder
             ? []
             : [[
                 'type' => 'rekey-source-end-label',
-                'id' => ElementIdentifier::normalize($componentId . '.main.path.rekey-source.arc-south-' . ($side === 'left' ? 'east' : 'west') . '-2.end-label.bounds'),
-                'renderId' => $componentId . '.main.path.rekey-source.arc-south-' . ($side === 'left' ? 'east' : 'west') . '-2.end-label.bounds',
+                'id' => ElementIdentifier::normalize($componentId.'.main.path.rekey-source.arc-south-'.($side === 'left' ? 'east' : 'west').'-2.end-label.bounds'),
+                'renderId' => $componentId.'.main.path.rekey-source.arc-south-'.($side === 'left' ? 'east' : 'west').'-2.end-label.bounds',
                 'side' => $side,
                 ...self::boundsToRem($endLabelBounds),
             ]];
 
         return [
             self::mergeStartStemBoxToRem(
-                $startStemId . '.bounds',
+                $startStemId.'.bounds',
                 'rekey-source-start-stem',
                 $stemX,
                 $startY,
@@ -3099,7 +3098,7 @@ final class RenderPreviewBuilder
                 $stemContinuation,
             ),
             self::lineBoxToRem(
-                $componentId . '.main.path.rekey-source.bridge1.bounds',
+                $componentId.'.main.path.rekey-source.bridge1.bounds',
                 'rekey-source-bridge',
                 min($innerX, $outerX),
                 max($innerX, $outerX),
@@ -3121,7 +3120,7 @@ final class RenderPreviewBuilder
         $side = (string) ($rekeyPreview['side'] ?? 'right');
         $direction = $side === 'left' ? -1.0 : 1.0;
         $componentCounter = (int) ($rekeyPreview['component_counter'] ?? ($index + 1));
-        $componentId = 'strang.rekey-target-' . $side . '.' . $componentCounter;
+        $componentId = 'strang.rekey-target-'.$side.'.'.$componentCounter;
         $attachPath = self::trunkAttachPathNumber((string) ($rekeyPreview['attach_to'] ?? 'strang.trunk.path.7.end')) ?? 7;
         $attachY = $trunkAnchors[$attachPath + 1] ?? 0.0;
         $bridgeHeight = 1.5;
@@ -3178,7 +3177,7 @@ final class RenderPreviewBuilder
 
         return [
             self::lineBoxToRem(
-                $componentId . '.main.path.rekey-target.bridge1.bounds',
+                $componentId.'.main.path.rekey-target.bridge1.bounds',
                 'rekey-target-bridge',
                 min($bridgeStartX, $bridgeEndX),
                 max($bridgeStartX, $bridgeEndX),
@@ -3188,22 +3187,22 @@ final class RenderPreviewBuilder
             ),
             [
                 'type' => 'rekey-target-label',
-                'id' => ElementIdentifier::normalize($componentId . '.label-bounds'),
-                'renderId' => $componentId . '.label-bounds',
+                'id' => ElementIdentifier::normalize($componentId.'.label-bounds'),
+                'renderId' => $componentId.'.label-bounds',
                 'side' => $side,
                 ...self::boundsToRem($labelBounds),
             ],
             [
                 'type' => 'rekey-target-body',
-                'id' => ElementIdentifier::normalize($componentId . '.main.path.rekey-target.body.bounds'),
-                'renderId' => $componentId . '.main.path.rekey-target.body.bounds',
+                'id' => ElementIdentifier::normalize($componentId.'.main.path.rekey-target.body.bounds'),
+                'renderId' => $componentId.'.main.path.rekey-target.body.bounds',
                 'side' => $side,
                 ...self::boundsToRem($bodyBounds),
             ],
             [
                 'type' => 'rekey-target-end',
-                'id' => ElementIdentifier::normalize($componentId . '.end.path.rekey-target-end.bounds'),
-                'renderId' => $componentId . '.end.path.rekey-target-end.bounds',
+                'id' => ElementIdentifier::normalize($componentId.'.end.path.rekey-target-end.bounds'),
+                'renderId' => $componentId.'.end.path.rekey-target-end.bounds',
                 'side' => $side,
                 ...self::boundsToRem($endBounds),
             ],
@@ -3216,7 +3215,7 @@ final class RenderPreviewBuilder
     private static function stemContinuationLength(array $continuation, float $defaultLength): float
     {
         return collect($continuation)
-            ->map(static fn(mixed $entry): float => self::toRem(is_array($entry)
+            ->map(static fn (mixed $entry): float => self::toRem(is_array($entry)
                 ? data_get($entry, 'length', data_get($entry, 0, $defaultLength))
                 : (filled($entry) ? $entry : $defaultLength)))
             ->sum();
@@ -3320,12 +3319,12 @@ final class RenderPreviewBuilder
         $addLabel = static function (array $label, float $at, ?string $labelSide = null, ?float $offset = null) use (&$precise, $stemX, $idPrefix, $side): void {
             $bounds = self::expandBoundsForLabelAt(['xStart' => INF, 'xEnd' => -INF, 'yStart' => INF, 'yEnd' => -INF], $label, $stemX, $at, $labelSide, $offset);
             $precise[] = [
-                'id' => $idPrefix . '.label.' . count($precise), 'type' => 'clearance-label', 'side' => $side,
+                'id' => $idPrefix.'.label.'.count($precise), 'type' => 'clearance-label', 'side' => $side,
                 'x' => self::rem($bounds['xStart']), 'y' => self::rem($bounds['yStart']),
                 'width' => self::rem($bounds['xEnd'] - $bounds['xStart']), 'height' => self::rem($bounds['yEnd'] - $bounds['yStart']),
             ];
         };
-        $precise[] = ['id' => $idPrefix . '.line', 'type' => 'clearance-line', 'side' => $side,
+        $precise[] = ['id' => $idPrefix.'.line', 'type' => 'clearance-line', 'side' => $side,
             'x' => self::rem($stemX - .125), 'y' => self::rem(min($yStart, $yEnd)),
             'width' => '0.25rem', 'height' => self::rem(abs($yEnd - $yStart))];
         $padding = 0.75;
@@ -3385,7 +3384,7 @@ final class RenderPreviewBuilder
 
             foreach (self::labelsFromMixed($nodeLabels[$nodeNumber] ?? []) as $label) {
                 $lastLabeledAnchorY = $nodeY;
-            $addLabel($label, $nodeY);
+                $addLabel($label, $nodeY);
                 $labelBounds = self::expandBoundsForLabelAt($labelBounds, $label, $stemX, $nodeY);
             }
 
@@ -3403,9 +3402,9 @@ final class RenderPreviewBuilder
         return [
             ...$precise,
             [
-                'type' => $typePrefix . '-start',
-                'id' => ElementIdentifier::normalize($idPrefix . '.start.bounds'),
-                'renderId' => $idPrefix . '.start.bounds',
+                'type' => $typePrefix.'-start',
+                'id' => ElementIdentifier::normalize($idPrefix.'.start.bounds'),
+                'renderId' => $idPrefix.'.start.bounds',
                 'side' => $side,
                 'x' => self::rem($startBounds['xStart']),
                 'y' => self::rem($startBounds['yStart']),
@@ -3413,9 +3412,9 @@ final class RenderPreviewBuilder
                 'height' => self::rem($startBounds['yEnd'] - $startBounds['yStart']),
             ],
             [
-                'type' => $typePrefix . '-labels',
-                'id' => ElementIdentifier::normalize($idPrefix . '.labels.bounds'),
-                'renderId' => $idPrefix . '.labels.bounds',
+                'type' => $typePrefix.'-labels',
+                'id' => ElementIdentifier::normalize($idPrefix.'.labels.bounds'),
+                'renderId' => $idPrefix.'.labels.bounds',
                 'side' => $side,
                 'x' => self::rem($labelBounds['xStart']),
                 'y' => self::rem($labelBounds['yStart']),
@@ -3423,9 +3422,9 @@ final class RenderPreviewBuilder
                 'height' => self::rem($labelBounds['yEnd'] - $labelBounds['yStart']),
             ],
             [
-                'type' => $typePrefix . '-tail',
-                'id' => ElementIdentifier::normalize($idPrefix . '.tail.bounds'),
-                'renderId' => $idPrefix . '.tail.bounds',
+                'type' => $typePrefix.'-tail',
+                'id' => ElementIdentifier::normalize($idPrefix.'.tail.bounds'),
+                'renderId' => $idPrefix.'.tail.bounds',
                 'side' => $side,
                 'x' => self::rem($tailBounds['xStart']),
                 'y' => self::rem($tailBounds['yStart']),
@@ -3598,7 +3597,7 @@ final class RenderPreviewBuilder
         }
 
         $commonLabelOptions = collect($labels)
-            ->reject(static fn(mixed $value, int|string $key): bool => is_int($key) || in_array($key, ['left', 'right', 'top', 'bottom'], true))
+            ->reject(static fn (mixed $value, int|string $key): bool => is_int($key) || in_array($key, ['left', 'right', 'top', 'bottom'], true))
             ->all();
 
         return collect($labels)
@@ -3623,7 +3622,7 @@ final class RenderPreviewBuilder
 
                 return is_array($label) ? [$label] : [];
             })
-            ->filter(static fn(array $label): bool => filled(data_get($label, 'text')))
+            ->filter(static fn (array $label): bool => filled(data_get($label, 'text')))
             ->values()
             ->all();
     }
@@ -3691,7 +3690,7 @@ final class RenderPreviewBuilder
     {
         $text = data_get($label, 'text');
         $lineCount = collect(is_iterable($text) && ! is_string($text) ? $text : [$text])
-            ->filter(static fn(mixed $line): bool => filled($line))
+            ->filter(static fn (mixed $line): bool => filled($line))
             ->take((int) data_get($label, 'maxLines', 3))
             ->count();
 
@@ -3731,7 +3730,7 @@ final class RenderPreviewBuilder
             $length = self::rem(max(
                 self::toRem($length),
                 self::pathEntryLength($entry),
-                self::toRem(\Gunreip\TranslationWorkbench\Support\TwGraph\CompressedStemLayout::defaultLength()),
+                self::toRem(CompressedStemLayout::defaultLength()),
             ));
         }
 
@@ -3858,7 +3857,7 @@ final class RenderPreviewBuilder
 
     private static function rem(float $value): string
     {
-        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . 'rem';
+        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.').'rem';
     }
 
     private static function horizontalPaddingForLevel(string $required): string
@@ -3884,7 +3883,7 @@ final class RenderPreviewBuilder
     {
         return collect([$mergePreviews, $rekeyPreviews, $branchPreviews])
             ->flatten(1)
-            ->contains(static fn(mixed $preview): bool => is_array($preview) && (string) ($preview['side'] ?? '') === 'left');
+            ->contains(static fn (mixed $preview): bool => is_array($preview) && (string) ($preview['side'] ?? '') === 'left');
     }
 
     /**
@@ -3939,8 +3938,6 @@ final class RenderPreviewBuilder
             : $current;
     }
 
-
-
     /**
      * @param  array<string, mixed>  $mainRow
      * @param  array<string, mixed>  $timelineEventSummary
@@ -3949,8 +3946,8 @@ final class RenderPreviewBuilder
     private static function timelineClassificationSummary(array $mainRow, array $timelineEventSummary, int $fallbackEventCount): array
     {
         $allEventTypes = collect($timelineEventSummary)
-            ->mapWithKeys(static fn(mixed $count, string|int $event): array => [(string) $event => (int) $count])
-            ->filter(static fn(int $count, string $event): bool => $event !== '' && $count > 0)
+            ->mapWithKeys(static fn (mixed $count, string|int $event): array => [(string) $event => (int) $count])
+            ->filter(static fn (int $count, string $event): bool => $event !== '' && $count > 0)
             ->sortDesc();
         $fallbackTotalCount = max((int) ($mainRow['timeline_event_count'] ?? 0), $fallbackEventCount);
         $eventIds = ValueNormalizer::integerList($mainRow['timeline_event_ids'] ?? []);
@@ -3976,17 +3973,17 @@ final class RenderPreviewBuilder
             ->get();
         $allEventTypes = $rows
             ->groupBy('event_type')
-            ->map(static fn(Collection $typeRows): int => (int) $typeRows->sum('total'))
-            ->filter(static fn(int $count, string $event): bool => $event !== '' && $count > 0)
+            ->map(static fn (Collection $typeRows): int => (int) $typeRows->sum('total'))
+            ->filter(static fn (int $count, string $event): bool => $event !== '' && $count > 0)
             ->sortDesc();
         $normalEventTypes = $rows
-            ->filter(static fn(object $row): bool => (string) ($row->event_classification ?? 'normal') !== 'dead_dev_event')
+            ->filter(static fn (object $row): bool => (string) ($row->event_classification ?? 'normal') !== 'dead_dev_event')
             ->groupBy('event_type')
-            ->map(static fn(Collection $typeRows): int => (int) $typeRows->sum('total'))
-            ->filter(static fn(int $count, string $event): bool => $event !== '' && $count > 0)
+            ->map(static fn (Collection $typeRows): int => (int) $typeRows->sum('total'))
+            ->filter(static fn (int $count, string $event): bool => $event !== '' && $count > 0)
             ->sortDesc();
         $deadDevCount = (int) $rows
-            ->filter(static fn(object $row): bool => (string) ($row->event_classification ?? 'normal') === 'dead_dev_event')
+            ->filter(static fn (object $row): bool => (string) ($row->event_classification ?? 'normal') === 'dead_dev_event')
             ->sum('total');
         $totalCount = (int) $rows->sum('total');
 
@@ -4013,7 +4010,7 @@ final class RenderPreviewBuilder
             return null;
         }
 
-        $eventTypes = $timelineEventTypes->keys()->map(static fn(mixed $eventType): string => (string) $eventType)->values();
+        $eventTypes = $timelineEventTypes->keys()->map(static fn (mixed $eventType): string => (string) $eventType)->values();
         $sampleRowsByType = self::timelineEventSampleByType(
             ValueNormalizer::integerList($mainRow['timeline_event_ids'] ?? []),
             $eventTypes->all(),
@@ -4025,13 +4022,13 @@ final class RenderPreviewBuilder
             $sampleRow = $sampleRowsByType[(string) $eventType] ?? null;
             $sampleLabel = $sampleRow === null
                 ? null
-                : 'event ID #' . (string) ($sampleRow['id'] ?? '?');
+                : 'event ID #'.(string) ($sampleRow['id'] ?? '?');
             $sampleKeyLabel = $sampleRow === null
                 ? null
-                : 'key ID #' . (string) ($sampleRow['key_id'] ?? '?');
+                : 'key ID #'.(string) ($sampleRow['key_id'] ?? '?');
             $sampleFindingLabel = $sampleRow === null
                 ? null
-                : 'finding ID #' . (string) ($sampleRow['finding_id'] ?? '?');
+                : 'finding ID #'.(string) ($sampleRow['finding_id'] ?? '?');
             $sampleIdLine = trim(implode(' · ', array_filter([
                 $sampleLabel,
                 $sampleKeyLabel,
@@ -4047,11 +4044,11 @@ final class RenderPreviewBuilder
                     'text' => array_values(array_filter([
                         (string) $eventType,
                         $sampleTimestamp,
-                        number_format((int) $count) . ' events',
+                        number_format((int) $count).' events',
                     ])),
                     'color' => self::color('chunk_event', 'amber'),
                     'badgeColor' => self::color('chunk_event', 'amber'),
-                    'contextMenu' => !empty($mainRow['dataset_context']) ? \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::menu(['type' => 'event-group', 'id' => $mainRow['id'], 'event_type' => (string) $eventType]) : [],
+                    'contextMenu' => ! empty($mainRow['dataset_context']) ? DatasetLabelContext::menu(['type' => 'event-group', 'id' => $mainRow['id'], 'event_type' => (string) $eventType]) : [],
                 ],
                 [
                     'side' => 'right',
@@ -4062,7 +4059,7 @@ final class RenderPreviewBuilder
                     'color' => self::color('chunk_event', 'amber'),
                     'badgeColor' => self::color('chunk_event', 'amber'),
                     'maxLines' => 4,
-                    'contextMenu' => !empty($mainRow['dataset_context']) ? \Gunreip\TranslationWorkbench\Support\DatasetLabelContext::menu(['type' => 'event', 'id' => $sampleRow['id'] ?? null]) : [],
+                    'contextMenu' => ! empty($mainRow['dataset_context']) ? DatasetLabelContext::menu(['type' => 'event', 'id' => $sampleRow['id'] ?? null]) : [],
                 ],
             ];
             $items[] = [
@@ -4086,7 +4083,7 @@ final class RenderPreviewBuilder
     private static function timelineEventSampleByType(array $eventIds, array $eventTypes): array
     {
         $eventTypes = collect($eventTypes)
-            ->map(static fn(mixed $eventType): string => (string) $eventType)
+            ->map(static fn (mixed $eventType): string => (string) $eventType)
             ->filter()
             ->values();
 

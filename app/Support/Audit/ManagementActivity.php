@@ -63,8 +63,8 @@ class ManagementActivity
     public function personDocumentsAdded(Person $person, iterable $documents, ?string $sourceComponent = null): void
     {
         $documentRows = collect($documents)
-            ->filter(fn(mixed $document): bool => $document instanceof PersonDocument)
-            ->map(fn(PersonDocument $document): array => [
+            ->filter(fn (mixed $document): bool => $document instanceof PersonDocument)
+            ->map(fn (PersonDocument $document): array => [
                 'id' => $document->id,
                 'type' => $this->logString($document->type),
                 'category' => $this->logString($document->category),

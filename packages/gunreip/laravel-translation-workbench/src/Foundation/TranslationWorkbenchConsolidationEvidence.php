@@ -55,6 +55,7 @@ class TranslationWorkbenchConsolidationEvidence
 
         return $evidence;
     }
+
     private function isShapeClassification(TranslationWorkbenchTimelineEvent $event): bool
     {
         $old = $event->old_values ?? [];
@@ -69,5 +70,4 @@ class TranslationWorkbenchConsolidationEvidence
             && $new['translation_key'] === $key
             && (! isset($old['translation_key']) || $old['translation_key'] === $key);
     }
-
 }

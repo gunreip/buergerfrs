@@ -28,6 +28,6 @@ final class RootIdentifier
 
     public static function tooltipSuffix(): string
     {
-        return self::$current === null ? '' : "\nRoot-ID: " . self::$current;
+        return self::$current === null ? '' : "\nRoot-ID: ".self::$current;
     }
 }

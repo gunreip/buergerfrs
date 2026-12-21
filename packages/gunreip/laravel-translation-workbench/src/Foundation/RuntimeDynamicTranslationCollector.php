@@ -110,7 +110,7 @@ class RuntimeDynamicTranslationCollector
             $source,
         ]);
         $classificationOrigin = $origin !== '' ? $origin : 'runtime';
-        $classification = 'multi_' . $classificationOrigin;
+        $classification = 'multi_'.$classificationOrigin;
         $attributes = [
             'key_id' => $keyId,
             'finding_id' => null,
@@ -149,7 +149,7 @@ class RuntimeDynamicTranslationCollector
         }
 
         $changedValues = collect($attributes)
-            ->filter(static fn(mixed $value, string $attribute): bool => ($sourceRow->{$attribute} ?? null) != $value)
+            ->filter(static fn (mixed $value, string $attribute): bool => ($sourceRow->{$attribute} ?? null) != $value)
             ->all();
 
         if ($changedValues !== []) {
@@ -259,7 +259,7 @@ class RuntimeDynamicTranslationCollector
             }
 
             $changedValues = collect($attributes)
-                ->filter(static fn(mixed $value, string $attribute): bool => ($existing->{$attribute} ?? null) != $value)
+                ->filter(static fn (mixed $value, string $attribute): bool => ($existing->{$attribute} ?? null) != $value)
                 ->all();
 
             if ($changedValues !== []) {
@@ -289,7 +289,7 @@ class RuntimeDynamicTranslationCollector
             ->whereNotIn('value_key', $seenKeys)
             ->where('status', 'active')
             ->pluck('value_key')
-            ->filter(static fn(mixed $value): bool => is_string($value) && trim($value) !== '')
+            ->filter(static fn (mixed $value): bool => is_string($value) && trim($value) !== '')
             ->values()
             ->all();
 
@@ -407,7 +407,7 @@ class RuntimeDynamicTranslationCollector
         }
 
         $changedValues = collect($attributes)
-            ->filter(static fn(mixed $value, string $attribute): bool => ($existing->{$attribute} ?? null) != $value)
+            ->filter(static fn (mixed $value, string $attribute): bool => ($existing->{$attribute} ?? null) != $value)
             ->all();
 
         if ($changedValues !== []) {

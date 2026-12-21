@@ -1,8 +1,10 @@
 <?php
+
 function computeAndCleanup(array &$events): int
 {
     try {
         $events[] = 'pending-return';
+
         return 42;
     } finally {
         $events[] = 'cleanup';
@@ -21,5 +23,6 @@ function demonstrateFinallyThrow(array &$events): ?int
         $events[] = 'outer-caught';
     }
     $events[] = 'after';
+
     return $result; // Still null: the assignment never completed.
 }

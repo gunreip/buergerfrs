@@ -120,12 +120,12 @@ it('detects findings rendered inside aggregate merge previews', function (): voi
     config()->set('tw-graph-data-driven-defaults.merge_layout.direct_per_side_before_aggregate', 5);
 
     $originRows = array_map(
-        static fn(int $number): array => [
-            'first_root' => 'finding #' . (5400 + $number),
-            'first_origin_key' => 'admin.example.origin.' . $number,
-            'source_path' => 'resources/views/example-' . $number . '.blade.php',
+        static fn (int $number): array => [
+            'first_root' => 'finding #'.(5400 + $number),
+            'first_origin_key' => 'admin.example.origin.'.$number,
+            'source_path' => 'resources/views/example-'.$number.'.blade.php',
             'first_timestamp' => sprintf('2026-08-%02d 09:22:11', $number),
-            'context' => 'Example literal ' . $number,
+            'context' => 'Example literal '.$number,
         ],
         range(1, 14),
     );

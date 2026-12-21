@@ -8,13 +8,15 @@
 namespace Gunreip\TranslationWorkbench\Console;
 
 use Gunreip\TranslationWorkbench\Console\Concerns\WritesTranslationWorkbenchReports;
-use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSharedKeyCandidate;
-use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
-use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
+use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchTimelineRecorder;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
+use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSharedKeyCandidate;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -48,16 +50,17 @@ class DetectSharedKeyCandidates extends Command
                 $this->line('Finding '.$conflict['finding_id'].' -> Key IDs: '.implode(', ', $conflict['key_ids']));
             }
             $this->writeReport($candidateRows, $summary);
+
             return self::FAILURE;
         }
 
         $this->components->info('Translation Workbench shared-key candidate detection finished.');
-        $this->line('Shared decision groups: ' . number_format($summary['shared_decision_groups']));
-        $this->line('Candidate rows: ' . number_format($summary['candidate_rows']));
-        $this->line('Proposed pending rows: ' . number_format($summary['pending_rows']));
-        $this->line('Obsolete marked: ' . number_format($summary['obsolete_marked']));
-        $this->line('Reviewed candidates preserved: ' . number_format($summary['reviewed_candidates_preserved']));
-        $this->line('Timeline events created: ' . number_format($summary['timeline_events_created']));
+        $this->line('Shared decision groups: '.number_format($summary['shared_decision_groups']));
+        $this->line('Candidate rows: '.number_format($summary['candidate_rows']));
+        $this->line('Proposed pending rows: '.number_format($summary['pending_rows']));
+        $this->line('Obsolete marked: '.number_format($summary['obsolete_marked']));
+        $this->line('Reviewed candidates preserved: '.number_format($summary['reviewed_candidates_preserved']));
+        $this->line('Timeline events created: '.number_format($summary['timeline_events_created']));
 
         if ($dryRun) {
             $this->warn('Dry run only: no shared-key candidate rows were written.');
@@ -77,7 +80,7 @@ class DetectSharedKeyCandidates extends Command
         $now = now();
         $decisionGroups = $this->sharedDecisionGroups();
         $findingIds = $decisionGroups->flatMap(fn (object $group) => $this->candidateFindingsQuery($group)->pluck('findings.id'))->all();
-        $conflicts = app(\Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchDynamicKeyAssignment::class)->conflicts($findingIds);
+        $conflicts = app(TranslationWorkbenchDynamicKeyAssignment::class)->conflicts($findingIds);
         if ($conflicts->isNotEmpty()) {
             return [collect(), [
                 'exit_code' => self::FAILURE, 'dry_run' => $dryRun,
@@ -96,7 +99,7 @@ class DetectSharedKeyCandidates extends Command
         if (! $dryRun) {
             DB::transaction(function () use ($candidateRows, $now, &$obsoleteCount, &$preservedCount, &$eventCount): void {
                 $activeKeys = $candidateRows
-                    ->map(static fn(array $row): string => (string) $row['finding_id'] . '|' . (string) $row['suggested_shared_translation_key'])
+                    ->map(static fn (array $row): string => (string) $row['finding_id'].'|'.(string) $row['suggested_shared_translation_key'])
                     ->all();
 
                 foreach ($candidateRows as $row) {
@@ -108,6 +111,7 @@ class DetectSharedKeyCandidates extends Command
                     if ($existing) {
                         if (! in_array($existing->status, ['pending', 'stale', 'obsolete'], true)) {
                             $preservedCount++;
+
                             continue;
                         }
                         $before = $existing->attributesToArray();
@@ -139,7 +143,7 @@ class DetectSharedKeyCandidates extends Command
                     ->whereIn('status', ['pending', 'stale'])
                     ->orderBy('id')->lockForUpdate()->get()
                     ->each(function (TranslationWorkbenchSharedKeyCandidate $candidate) use ($activeKeys, $now, &$obsoleteCount, &$eventCount): void {
-                        $key = (string) $candidate->finding_id . '|' . (string) $candidate->suggested_shared_translation_key;
+                        $key = (string) $candidate->finding_id.'|'.(string) $candidate->suggested_shared_translation_key;
 
                         if (in_array($key, $activeKeys, true)) {
                             return;
@@ -212,7 +216,7 @@ class DetectSharedKeyCandidates extends Command
             'translation_workbench_key_findings',
             'translation_workbench_reviews',
             'translation_workbench_shared_key_candidates',
-        ])->every(static fn(string $table): bool => Schema::hasTable($table));
+        ])->every(static fn (string $table): bool => Schema::hasTable($table));
     }
 
     /**
@@ -250,7 +254,7 @@ class DetectSharedKeyCandidates extends Command
             ->whereRaw("NULLIF(keys.translation_key, '') IS NOT NULL")
             ->whereRaw("NULLIF({$literalExpression}, '') IS NOT NULL")
             ->groupBy(DB::raw($literalExpression), 'keys.translation_key')
-            ->selectRaw($literalExpression . ' as normalized_literal')
+            ->selectRaw($literalExpression.' as normalized_literal')
             ->selectRaw('keys.translation_key as suggested_shared_translation_key')
             ->selectRaw('MIN(keys.id) as matched_key_id')
             ->selectRaw('COUNT(DISTINCT reviews.id) as matched_review_count')
@@ -263,12 +267,12 @@ class DetectSharedKeyCandidates extends Command
 
         $ambiguousLiterals = $groups
             ->groupBy('normalized_literal')
-            ->filter(static fn(Collection $literalGroups): bool => $literalGroups->count() > 1)
+            ->filter(static fn (Collection $literalGroups): bool => $literalGroups->count() > 1)
             ->keys()
             ->all();
 
         return $groups
-            ->reject(static fn(object $group): bool => in_array((string) $group->normalized_literal, $ambiguousLiterals, true))
+            ->reject(static fn (object $group): bool => in_array((string) $group->normalized_literal, $ambiguousLiterals, true))
             ->values();
     }
 
@@ -279,7 +283,7 @@ class DetectSharedKeyCandidates extends Command
     private function candidateRows(Collection $decisionGroups, mixed $now): Collection
     {
         return $decisionGroups
-            ->flatMap(fn(object $group): Collection => $this->candidateRowsForGroup($group, $now))
+            ->flatMap(fn (object $group): Collection => $this->candidateRowsForGroup($group, $now))
             ->values();
     }
 
@@ -354,7 +358,7 @@ class DetectSharedKeyCandidates extends Command
     }
 
     /** The same eligible findings feed both conflict detection and candidate generation. */
-    private function candidateFindingsQuery(object $group): \Illuminate\Database\Query\Builder
+    private function candidateFindingsQuery(object $group): Builder
     {
         return DB::table('translation_workbench_findings as findings')
             ->join('translation_workbench_source_files as source_files', 'source_files.id', '=', 'findings.source_file_id')
@@ -382,8 +386,8 @@ class DetectSharedKeyCandidates extends Command
     private function postgresIntegerArrayToArray(mixed $value): array
     {
         return collect(explode(',', trim((string) $value, '{}')))
-            ->map(static fn(string $id): int => (int) trim($id))
-            ->filter(static fn(int $id): bool => $id > 0)
+            ->map(static fn (string $id): int => (int) trim($id))
+            ->filter(static fn (int $id): bool => $id > 0)
             ->unique()
             ->values()
             ->all();
@@ -409,7 +413,7 @@ class DetectSharedKeyCandidates extends Command
     private function writeReport(Collection $rows, array $summary): void
     {
         $directory = storage_path('translation-workbench');
-        $path = $directory . DIRECTORY_SEPARATOR . Str::of((string) $this->getName())->replace(':', '-')->append('.json');
+        $path = $directory.DIRECTORY_SEPARATOR.Str::of((string) $this->getName())->replace(':', '-')->append('.json');
 
         File::ensureDirectoryExists($directory);
         @chmod($directory, 0777);
@@ -424,13 +428,13 @@ class DetectSharedKeyCandidates extends Command
             'summary' => $summary,
             'candidates' => $rows
                 ->take(100)
-                ->map(static fn(array $row): array => collect($row)->except(['created_at', 'updated_at'])->all())
+                ->map(static fn (array $row): array => collect($row)->except(['created_at', 'updated_at'])->all())
                 ->values()
                 ->all(),
             'raw_data' => $this->translationWorkbenchReportRawData(),
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . PHP_EOL);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE).PHP_EOL);
         @chmod($path, 0666);
 
-        $this->line('JSON report: ' . $path);
+        $this->line('JSON report: '.$path);
     }
 }

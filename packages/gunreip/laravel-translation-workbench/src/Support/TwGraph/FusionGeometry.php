@@ -31,7 +31,7 @@ final class FusionGeometry
     /** Plan shared trunks from the outside toward the nearest input on each side. */
     public static function group(array $inputs, string $direction, float $preferred, float $minimumStem): array
     {
-        if (count($inputs) < 2 || !in_array($direction, ['left-right', 'right-left'], true)) {
+        if (count($inputs) < 2 || ! in_array($direction, ['left-right', 'right-left'], true)) {
             throw new InvalidArgumentException('Fusion requires at least two inputs and a horizontal direction.');
         }
         $lanes = [];
@@ -62,7 +62,7 @@ final class FusionGeometry
         }
         unset($lane);
         foreach ([-1, 1] as $sy) {
-            $side = array_filter($lanes, fn ($lane) => !$lane['straight'] && $lane['sy'] === $sy);
+            $side = array_filter($lanes, fn ($lane) => ! $lane['straight'] && $lane['sy'] === $sy);
             uasort($side, fn ($a, $b) => abs($b['y'] - $center) <=> abs($a['y'] - $center));
             $keys = array_keys($side);
             foreach ($keys as $i => $key) {
@@ -76,5 +76,4 @@ final class FusionGeometry
 
         return ['radius' => $radius, 'output' => $output, 'lanes' => array_values($lanes)];
     }
-
 }

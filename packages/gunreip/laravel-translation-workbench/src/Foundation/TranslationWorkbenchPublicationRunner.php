@@ -301,7 +301,9 @@ class TranslationWorkbenchPublicationRunner
                 opcache_invalidate($path, true);
             }
         } finally {
-            if (file_exists($temp)) { unlink($temp); }
+            if (file_exists($temp)) {
+                unlink($temp);
+            }
         }
     }
 
@@ -313,9 +315,13 @@ class TranslationWorkbenchPublicationRunner
         }
         File::ensureDirectoryExists($this->directory(), 0700);
         $lock = fopen($this->directory().'/publication.lock', 'c');
-        if ($lock === false) { throw new \RuntimeException('Could not open publication lock.'); }
+        if ($lock === false) {
+            throw new \RuntimeException('Could not open publication lock.');
+        }
         try {
-            if (! flock($lock, LOCK_EX)) { throw new \RuntimeException('Could not acquire publication lock.'); }
+            if (! flock($lock, LOCK_EX)) {
+                throw new \RuntimeException('Could not acquire publication lock.');
+            }
 
             return $callback();
         } finally {
@@ -350,14 +356,18 @@ class TranslationWorkbenchPublicationRunner
     {
         $path = $this->directory().'/'.$run['id'].'.json';
         $temp = tempnam($this->directory(), '.journal-');
-        if ($temp === false) { throw new \RuntimeException('Could not stage publication journal.'); }
+        if ($temp === false) {
+            throw new \RuntimeException('Could not stage publication journal.');
+        }
         try {
             $contents = json_encode($run, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
             if (file_put_contents($temp, $contents) !== strlen($contents) || ! chmod($temp, 0600) || ! rename($temp, $path)) {
                 throw new \RuntimeException('Could not persist publication journal.');
             }
         } finally {
-            if (file_exists($temp)) { unlink($temp); }
+            if (file_exists($temp)) {
+                unlink($temp);
+            }
         }
     }
 
@@ -379,7 +389,9 @@ class TranslationWorkbenchPublicationRunner
         $paths = array_map(fn ($plan) => $this->path($plan), $plans);
         foreach (glob($this->directory().'/*.json') as $file) {
             $pending = json_decode(File::get($file), true, flags: JSON_THROW_ON_ERROR);
-            if ($pending['state'] === 'complete' || $this->resolution($pending) !== null) { continue; }
+            if ($pending['state'] === 'complete' || $this->resolution($pending) !== null) {
+                continue;
+            }
             foreach ($pending['plans'] as $plan) {
                 if (in_array($this->path($plan), $paths, true)) {
                     $this->conflict('Resume or resolve the interrupted publication run '.$pending['id'].' before starting an overlapping run.');
@@ -391,9 +403,13 @@ class TranslationWorkbenchPublicationRunner
     private function hash(string $path): ?string
     {
         clearstatcache(true, $path);
-        if (! file_exists($path)) { return null; }
+        if (! file_exists($path)) {
+            return null;
+        }
         $hash = hash_file('sha256', $path);
-        if ($hash === false) { throw new \RuntimeException('Could not hash publication file.'); }
+        if ($hash === false) {
+            throw new \RuntimeException('Could not hash publication file.');
+        }
 
         return $hash;
     }

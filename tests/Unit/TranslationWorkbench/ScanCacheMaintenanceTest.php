@@ -14,7 +14,9 @@ it('prunes only expired scan entries in the current database cache prefix', func
         'cache.stores.scan_cleanup_test' => ['driver' => 'database', 'connection' => 'scan_cleanup_test', 'table' => 'cache', 'prefix' => 'test_%_'],
     ]);
     Schema::connection('scan_cleanup_test')->create('cache', function ($table) {
-        $table->string('key')->primary(); $table->text('value'); $table->integer('expiration');
+        $table->string('key')->primary();
+        $table->text('value');
+        $table->integer('expiration');
     });
     $db = DB::connection('scan_cleanup_test')->table('cache');
     foreach ([
@@ -24,7 +26,9 @@ it('prunes only expired scan entries in the current database cache prefix', func
         ['test_%_unrelated', time() - 1],
         ['other_workbench-ui-scan:old:plan', time() - 1],
         ['test_AB_workbench-ui-scan:old:plan', time() - 1],
-    ] as [$key, $expiration]) $db->insert(compact('key', 'expiration') + ['value' => '12345']);
+    ] as [$key, $expiration]) {
+        $db->insert(compact('key', 'expiration') + ['value' => '12345']);
+    }
     $maintenance = new ScanCacheMaintenance;
     expect($maintenance->summary())->toMatchArray(['supported' => true, 'entries' => 3, 'expired' => 2, 'bytes' => 15])
         ->and($maintenance->prune())->toBe(2)

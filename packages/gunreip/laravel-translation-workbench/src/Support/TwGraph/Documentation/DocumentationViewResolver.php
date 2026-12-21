@@ -22,7 +22,7 @@ class DocumentationViewResolver
             return null;
         }
 
-        $files = glob($directory . DIRECTORY_SEPARATOR . '[0-9][0-9]-*.blade.php') ?: [];
+        $files = glob($directory.DIRECTORY_SEPARATOR.'[0-9][0-9]-*.blade.php') ?: [];
         $files = array_values(array_filter($files, function (string $file): bool {
             $basename = basename($file, '.blade.php');
 
@@ -35,7 +35,7 @@ class DocumentationViewResolver
 
         rsort($files, SORT_NATURAL);
 
-        return $directoryView . '.' . Str::beforeLast(basename($files[0]), '.blade.php');
+        return $directoryView.'.'.Str::beforeLast(basename($files[0]), '.blade.php');
     }
 
     /**
@@ -54,7 +54,7 @@ class DocumentationViewResolver
         $directoryViews = array_values(array_filter($directoryViews, 'is_string'));
 
         for ($index = count($directoryViews) - 1; $index >= 0; $index--) {
-            if (is_file(self::directoryFromViewName($directoryViews[$index]) . '.blade.php')) {
+            if (is_file(self::directoryFromViewName($directoryViews[$index]).'.blade.php')) {
                 return $directoryViews[$index];
             }
 
@@ -73,6 +73,6 @@ class DocumentationViewResolver
         $view = Str::after($directoryView, 'translation-workbench::');
         $path = str_replace('.', DIRECTORY_SEPARATOR, $view);
 
-        return base_path(self::PACKAGE_VIEW_ROOT . DIRECTORY_SEPARATOR . $path);
+        return base_path(self::PACKAGE_VIEW_ROOT.DIRECTORY_SEPARATOR.$path);
     }
 }

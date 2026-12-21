@@ -1,4 +1,5 @@
 <?php
+
 function logMessage(string $message): void
 {
     echo $message, "\n";

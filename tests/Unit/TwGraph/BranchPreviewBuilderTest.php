@@ -44,7 +44,7 @@ it('groups ended after merge rows into aggregate branch stems without phantom ro
                 'side' => 'top',
                 'offset' => '0.75rem',
                 'badgeColor' => 'red',
-                    'width' => 'default',
+                'width' => 'default',
             ],
         ])
         ->and($previews[0]['source']['finding_ids'])->toBe([5481, 5483])
@@ -260,11 +260,11 @@ it('uses data driven branch colors ahead of central defaults', function (): void
 function branchRows(string $outcomeGroup, int $count): array
 {
     return array_map(
-        static fn(int $number): array => branchRow(
+        static fn (int $number): array => branchRow(
             5480 + $number,
             $number % 2 === 1 ? 'left' : 'right',
             $outcomeGroup,
-            'ui.state.' . $number,
+            'ui.state.'.$number,
             sprintf('2026-07-%02d 10:09:00', 20 + $number),
         ),
         range(1, $count),

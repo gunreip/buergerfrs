@@ -14,8 +14,8 @@ namespace Gunreip\TranslationWorkbench\Console;
 use Gunreip\TranslationWorkbench\Console\Concerns\ConfirmsTranslationWorkbenchTruncate;
 use Gunreip\TranslationWorkbench\Console\Concerns\WritesTranslationWorkbenchReports;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchFoundationSyncer;
-use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchSourceFile;
+use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -64,24 +64,24 @@ class SyncTranslationWorkbenchFoundation extends Command
         }
 
         $this->components->info('Translation Workbench foundation sync finished.');
-        $this->line('Items found: ' . number_format($summary['found']));
-        $this->line('Files successfully scanned: ' . count($scan['scanned_paths']));
-        $this->line('Missing files in successfully scanned directories: ' . count($scan['missing_paths']));
+        $this->line('Items found: '.number_format($summary['found']));
+        $this->line('Files successfully scanned: '.count($scan['scanned_paths']));
+        $this->line('Missing files in successfully scanned directories: '.count($scan['missing_paths']));
         if ($markObsolete && $scan['reconciliation_paths'] === []) {
             $this->warn('No eligible files were successfully scanned; missing-occurrence reconciliation was skipped. Check the requested paths and exclusions.');
         }
 
         if (! $dryRun) {
-            $this->line('Source files created: ' . number_format($summary['source_files_created']));
-            $this->line('Findings created: ' . number_format($summary['findings_created']));
-            $this->line('Findings commented out: ' . number_format($summary['findings_commented_out'] ?? 0));
-            $this->line('Findings obsoleted: ' . number_format($summary['findings_obsoleted'] ?? 0));
-            $this->line('Keys created: ' . number_format($summary['keys_created']));
-            $this->line('Keys obsoleted: ' . number_format($summary['keys_obsoleted'] ?? 0));
-            $this->line('Relations created: ' . number_format($summary['relations_created']));
-            $this->line('Relations commented out: ' . number_format($summary['relations_commented_out'] ?? 0));
-            $this->line('Relations obsoleted: ' . number_format($summary['relations_obsoleted'] ?? 0));
-            $this->line('Timeline events created: ' . number_format($summary['timeline_events_created']));
+            $this->line('Source files created: '.number_format($summary['source_files_created']));
+            $this->line('Findings created: '.number_format($summary['findings_created']));
+            $this->line('Findings commented out: '.number_format($summary['findings_commented_out'] ?? 0));
+            $this->line('Findings obsoleted: '.number_format($summary['findings_obsoleted'] ?? 0));
+            $this->line('Keys created: '.number_format($summary['keys_created']));
+            $this->line('Keys obsoleted: '.number_format($summary['keys_obsoleted'] ?? 0));
+            $this->line('Relations created: '.number_format($summary['relations_created']));
+            $this->line('Relations commented out: '.number_format($summary['relations_commented_out'] ?? 0));
+            $this->line('Relations obsoleted: '.number_format($summary['relations_obsoleted'] ?? 0));
+            $this->line('Timeline events created: '.number_format($summary['timeline_events_created']));
         }
 
         if ($dryRun) {
@@ -116,7 +116,7 @@ class SyncTranslationWorkbenchFoundation extends Command
         }
 
         return collect(explode(',', $paths))
-            ->map(static fn(string $path): string => trim($path))
+            ->map(static fn (string $path): string => trim($path))
             ->filter()
             ->values()
             ->all();

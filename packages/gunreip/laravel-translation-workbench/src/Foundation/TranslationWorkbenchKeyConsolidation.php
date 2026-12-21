@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Foundation;
 
+use App\Support\Locale\LocaleCode;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchFinding;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKey;
 use Gunreip\TranslationWorkbench\Models\TranslationWorkbenchKeyFinding;
@@ -32,6 +33,7 @@ class TranslationWorkbenchKeyConsolidation
         foreach (['reviews', 'key_values', 'dynamic_key_values'] as $table) {
             $result[$table] = DB::table('translation_workbench_'.$table)->whereIn('key_id', $keys->pluck('id'))->orderBy('id')->get();
         }
+
         return json_decode(json_encode($result, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
     }
 
@@ -60,6 +62,7 @@ class TranslationWorkbenchKeyConsolidation
                 || $finding['found_translation_key'] !== $text || isset($meta['pending_key_separation']) || isset($meta['code_update_assignment'])
                 || ! $file || $file['status'] !== 'active' || ! $snapshot['hashes'][$file['path']]) {
                 $issues[] = __('Finding #:id needs source or assignment review first.', ['id' => $finding['id']]);
+
                 continue;
             }
             $scanned[$file['path']] ??= app(TranslationWorkbenchScanner::class)->scanFile(base_path($file['path']));
@@ -68,12 +71,13 @@ class TranslationWorkbenchKeyConsolidation
             }
         }
         $literals = $findings->pluck('literal_text');
+
         return ['text' => $text, 'owners' => $owners->all(), 'findings' => $findings->map(function ($finding) use ($snapshot, $links) {
             return [...$finding, 'path' => collect($snapshot['files'])->firstWhere('id', $finding['source_file_id'])['path'] ?? '',
                 'key_ids' => $links->where('finding_id', $finding['id'])->pluck('key_id')->unique()->values()->all()];
         })->all(), 'values' => $snapshot['shared_values'], 'reviews' => $snapshot['reviews'],
             'own_values' => $snapshot['key_values'],
-            'source_locale' => \App\Support\Locale\LocaleCode::normalize((string) config('translation-workbench.source_locale', 'en')) ?: 'en',
+            'source_locale' => LocaleCode::normalize((string) config('translation-workbench.source_locale', 'en')) ?: 'en',
             'same_literals' => $owners->every(fn ($key) => $links->contains('key_id', $key['id'])) && $literals->count() > 1 && $literals->every(fn ($text) => is_string($text) && trim($text) !== '') && $literals->uniqueStrict()->count() === 1,
             'issues' => array_values(array_unique($issues)),
             'proof' => $issues === [] ? Crypt::encryptString(json_encode($snapshot, JSON_THROW_ON_ERROR)) : null];
@@ -82,15 +86,20 @@ class TranslationWorkbenchKeyConsolidation
     public function merge(int $targetId, string $proof): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
-        try { $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR); }
-        catch (\Throwable) { $this->fail(); }
+        try {
+            $expected = json_decode(Crypt::decryptString($proof), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            $this->fail();
+        }
         DB::transaction(function () use ($targetId, $expected) {
             if (DB::getDriverName() === 'pgsql') {
                 DB::statement('LOCK TABLE translation_workbench_source_files, translation_workbench_findings, translation_workbench_keys, translation_workbench_key_findings, translation_workbench_lang_values, translation_workbench_key_values, translation_workbench_dynamic_key_values, translation_workbench_reviews IN SHARE ROW EXCLUSIVE MODE');
             }
             $current = $this->snapshot($expected['text']);
             $plan = $this->preview($expected['text']);
-            if ($expected !== $current || ! $plan['proof'] || ! in_array($targetId, array_column($plan['owners'], 'id'), true)) { $this->fail(); }
+            if ($expected !== $current || ! $plan['proof'] || ! in_array($targetId, array_column($plan['owners'], 'id'), true)) {
+                $this->fail();
+            }
             $target = TranslationWorkbenchKey::findOrFail($targetId);
             $retired = array_values(array_diff(array_column($plan['owners'], 'id'), [$targetId]));
             $review = TranslationWorkbenchReview::create(['key_id' => $targetId, 'review_type' => 'key_consolidation',
@@ -107,7 +116,9 @@ class TranslationWorkbenchKeyConsolidation
                     $recorder->record('key_assignment_reconciled', key: TranslationWorkbenchKey::findOrFail($link->key_id), finding: $finding, review: $review, oldValues: $old, newValues: $link->getAttributes());
                 }
                 $active = TranslationWorkbenchKeyFinding::where('finding_id', $finding->id)->where('key_id', $targetId)->where('status', 'active')->get();
-                if ($active->count() > 1) { $this->fail(); }
+                if ($active->count() > 1) {
+                    $this->fail();
+                }
                 if ($active->isEmpty()) {
                     // A link may be reassigned by an explicit decision; the finding itself is never reactivated.
                     $link = TranslationWorkbenchKeyFinding::firstOrNew(['key_id' => $targetId, 'finding_id' => $finding->id, 'relation_type' => 'candidate']);
@@ -128,7 +139,9 @@ class TranslationWorkbenchKeyConsolidation
             }
             foreach ($current['keys'] as $row) {
                 $meta = json_decode($row['meta'] ?? '{}', true) ?? [];
-                if (! in_array($row['id'], $retired, true) && ! in_array($meta['reconciled_canonical_key_id'] ?? null, $retired, true)) { continue; }
+                if (! in_array($row['id'], $retired, true) && ! in_array($meta['reconciled_canonical_key_id'] ?? null, $retired, true)) {
+                    continue;
+                }
                 $key = TranslationWorkbenchKey::findOrFail($row['id']);
                 $old = $key->getAttributes();
                 $key->forceFill(['status' => 'obsolete', 'meta' => [...($key->meta ?? []), 'reconciled_canonical_key_id' => $targetId, 'consolidation_review_id' => $review->id]])->save();
@@ -137,7 +150,9 @@ class TranslationWorkbenchKeyConsolidation
             $recorder->recordReviewEvent($review, 'key_ownership_consolidated', $review->old_values, $review->new_values);
             foreach ($current['hashes'] as $path => $hash) {
                 $actual = is_file(base_path($path)) ? hash_file('sha256', base_path($path)) : null;
-                if ($actual !== $hash) { $this->fail(); }
+                if ($actual !== $hash) {
+                    $this->fail();
+                }
             }
         });
     }

@@ -1,8 +1,11 @@
 <?php
 
+use Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation;
 use Gunreip\TranslationWorkbench\Support\TwGraph\AnchorRegistry;
 use Gunreip\TranslationWorkbench\Support\TwGraph\BoundsRegistry;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\View\ViewException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -38,7 +41,7 @@ it('rejects detours that cannot fit instead of changing their dimensions silentl
                 :length="$length" :arc-radius="$radius" :bridge-length="$bridge"
             />
         </x-translation-workbench::ui.tw-graph>
-    BLADE, ['length' => $length, 'radius' => $radius, 'bridge' => $bridge]))->toThrow(\Illuminate\View\ViewException::class);
+    BLADE, ['length' => $length, 'radius' => $radius, 'bridge' => $bridge]))->toThrow(ViewException::class);
 })->with([['6rem', '2rem', '4rem'], ['32rem', '-1rem', '4rem'], ['32rem', '2rem', '-1rem']]);
 
 it('preserves switch endpoints when a single CASE or DEFAULT entry uses a detour', function ($target) {
@@ -47,8 +50,11 @@ it('preserves switch endpoints when a single CASE or DEFAULT entry uses a detour
         $detour = $enabled ? ['side' => 'right', 'bridgeLength' => '10rem'] : null;
         $cases = [['key' => 'a', 'stemLength' => '32rem', 'actionLabel' => ['text' => ['Action']]]];
         $default = ['text' => ['Fallback'], 'stemLength' => '32rem'];
-        if ($target === 'case') $cases[0]['entryDetour'] = $detour;
-        else $default['entryDetour'] = $detour;
+        if ($target === 'case') {
+            $cases[0]['entryDetour'] = $detour;
+        } else {
+            $default['entryDetour'] = $detour;
+        }
         Blade::render(<<<'BLADE'
             <x-translation-workbench::ui.tw-graph graph-id="switch-detour">
                 <x-translation-workbench::ui.tw-graph.strang.flow-switch-case
@@ -88,7 +94,7 @@ it('documents four handmade detours with source boxes and the same vertical endp
 });
 
 it('loads the stem detour documentation only when its paths tab is selected', function () {
-    \Livewire\Livewire::test(\Gunreip\TranslationWorkbench\Livewire\TwGraphDocumentation::class)
+    Livewire::test(TwGraphDocumentation::class)
         ->assertDontSee('id="idea-to-paper-paths-stem-detour-left-up"', false)
         ->set('tabs.main', 'idea-to-paper-paths')
         ->set('tabs.paths_index', 'idea-to-paper-paths-stem-detour')
