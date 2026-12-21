@@ -78,22 +78,50 @@
                     </div>
                 </flux:tab.panel>
                 <flux:tab.panel name="errors">
-                    @forelse ($result['errors'] as $error)
-                        <flux:callout color="red" class="mb-3">
-                            @include('livewire.admin.playwright-report.location', ['location' => $error['location'] ?? $detail['location']])
-                            <pre class="max-h-[50vh] overflow-auto whitespace-pre-wrap break-all text-sm">{{ $error['message'] ?? $error }}</pre>
-                        </flux:callout>
-                    @empty
-                        <flux:text>{{ __('No errors for this attempt.') }}</flux:text>
-                    @endforelse
+                    <flux:callout
+                        class="mb-1 max-h-[60vh] overflow-auto"
+                        color="sky"
+                        icon="bug"
+                    >
+                        <flux:callout.heading>{{ __('Errors') }}</flux:callout.heading>
+                        @if (count($result['errors']))
+                            <flux:callout.text class="mb-3">
+                                {{ __('Review the errors Playwright recorded during this test attempt. Use the source location above each message to find the relevant code.') }}
+                            </flux:callout.text>
+                        @endif
+                        @forelse ($result['errors'] as $error)
+                            <div @class(['border-t border-current/20 mt-4 pt-4' => !$loop->first])>
+                                @include('livewire.admin.playwright-report.location', [
+                                    'location' => $error['location'] ?? $detail['location'],
+                                ])
+                                <pre class="mt-2 whitespace-pre-wrap break-all text-sm text-red-700 dark:text-red-300">{{ $error['message'] ?? $error }}</pre>
+                            </div>
+                        @empty
+                            <flux:callout.text>{{ __('No errors for this attempt.') }}</flux:callout.text>
+                        @endforelse
+                    </flux:callout>
                 </flux:tab.panel>
                 <flux:tab.panel name="attachments">
-                    @forelse ($attachments as $attachment)
-                        <flux:heading>{{ $attachment['name'] }} · {{ $attachment['contentType'] }}</flux:heading>
-                        <pre class="my-3 max-h-[50vh] overflow-auto whitespace-pre-wrap break-all text-sm">{{ $attachment['body'] ?? __('No inline preview available.') }}</pre>
-                    @empty
-                        <flux:text>{{ __('No other attachments for this attempt.') }}</flux:text>
-                    @endforelse
+                    <flux:callout
+                        class="mb-1 max-h-[60vh] overflow-auto"
+                        color="sky"
+                        icon="paperclip"
+                    >
+                        <flux:callout.heading>{{ __('Attachments') }}</flux:callout.heading>
+                        @if (count($attachments))
+                            <flux:callout.text class="mb-3">
+                                {{ __('Review the files and output attached to this test attempt. Each entry shows its name, content type and a preview when available. Screenshots appear in their own tab.') }}
+                            </flux:callout.text>
+                        @endif
+                        @forelse ($attachments as $attachment)
+                            <div @class(['border-t border-current/20 mt-4 pt-4' => !$loop->first])>
+                                <flux:heading class="break-all">{{ $attachment['name'] }} · {{ $attachment['contentType'] }}</flux:heading>
+                                <pre class="mt-2 whitespace-pre-wrap break-all text-sm">{{ $attachment['body'] ?? __('No inline preview available.') }}</pre>
+                            </div>
+                        @empty
+                            <flux:callout.text>{{ __('No other attachments for this attempt.') }}</flux:callout.text>
+                        @endforelse
+                    </flux:callout>
                 </flux:tab.panel>
             </flux:tab.group>
         </div>

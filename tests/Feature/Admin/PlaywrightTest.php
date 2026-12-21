@@ -158,6 +158,7 @@ it('filters the embedded report and separates retries, errors and attachments', 
         ->set('search', 'never matches')->assertDontSee('Example test')
         ->set('search', 'desktop')->assertSee('Example test')
         ->call('openTest', 'example', 1)->assertSee('No errors for this attempt.')
+        ->assertSee('No other attachments for this attempt.')
         ->set('attempt', 0)->assertSee('Open editor')
         ->assertSee('<script>Failure</script>')->assertDontSee('<script>Failure</script>', false)
         ->assertSee('Test output')->assertSee('Error context')
@@ -167,6 +168,13 @@ it('filters the embedded report and separates retries, errors and attachments', 
     $screenshots = $document->querySelectorAll('[data-flux-tab-panel][name="screenshots"] [data-flux-callout]');
     expect($screenshots)->toHaveCount(1)
         ->and($screenshots->item(0)->textContent)->toContain('Screenshots', 'Screenshot unavailable: missing');
+
+    $errors = $document->querySelectorAll('[data-flux-tab-panel][name="errors"] [data-flux-callout]');
+    $attachments = $document->querySelectorAll('[data-flux-tab-panel][name="attachments"] [data-flux-callout]');
+    expect($errors)->toHaveCount(1)
+        ->and($errors->item(0)->textContent)->toContain('Errors', 'example.spec.ts', 'Failure')
+        ->and($attachments)->toHaveCount(1)
+        ->and($attachments->item(0)->textContent)->toContain('Attachments', 'Test output', 'Error context');
 
     $steps = $document->querySelector('[data-flux-tab-panel][name="steps"]');
     expect($steps->querySelectorAll('[data-flux-callout]'))->toHaveCount(1)
