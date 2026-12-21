@@ -163,8 +163,12 @@ it('filters the embedded report and separates retries, errors and attachments', 
         ->assertSee('Test output')->assertSee('Error context')
         ->assertSee('Screenshot unavailable: missing');
 
-    $steps = HTMLDocument::createFromString($report->html(), LIBXML_NOERROR)
-        ->querySelector('[data-flux-tab-panel][name="steps"]');
+    $document = HTMLDocument::createFromString($report->html(), LIBXML_NOERROR);
+    $screenshots = $document->querySelectorAll('[data-flux-tab-panel][name="screenshots"] [data-flux-callout]');
+    expect($screenshots)->toHaveCount(1)
+        ->and($screenshots->item(0)->textContent)->toContain('Screenshots', 'Screenshot unavailable: missing');
+
+    $steps = $document->querySelector('[data-flux-tab-panel][name="steps"]');
     expect($steps->querySelectorAll('[data-flux-callout]'))->toHaveCount(1)
         ->and($steps->querySelector('[data-flux-callout]')->textContent)->toContain('Open editor', 'Set up browser', 'Launch browser', 'Navigate', '/admin');
     $leaves = $steps->querySelectorAll('[data-playwright-step-leaf]');

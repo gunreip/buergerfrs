@@ -41,21 +41,34 @@
                     </flux:callout>
                 </flux:tab.panel>
                 <flux:tab.panel name="screenshots">
-                    <div class="grid max-h-[60vh] gap-4 overflow-auto sm:grid-cols-2 lg:grid-cols-3"
-                        x-data="{ preview: '', caption: '' }">
-                        @forelse ($screenshots as $shot)
-                            @if ($shot['url'])
-                                <button type="button" class="overflow-hidden rounded-lg border border-zinc-500/30 text-left hover:border-cyan-500"
-                                    x-on:click="preview = $el.querySelector('img').src; caption = $el.querySelector('img').alt; $flux.modal('report-preview').show()">
-                                    <img src="{{ $shot['url'] }}" alt="{{ $shot['name'] }}" loading="lazy" class="w-full" />
-                                    <span class="block p-2 text-sm">{{ $shot['name'] }}</span>
-                                </button>
-                            @else
-                                <flux:text>{{ __('Screenshot unavailable: :name', ['name' => $shot['name']]) }}</flux:text>
+                    <div x-data="{ preview: '', caption: '' }">
+                        <flux:callout
+                            class="mb-1 max-h-[60vh] overflow-auto"
+                            color="sky"
+                            icon="wallpaper"
+                        >
+                            <flux:callout.heading>{{ __('Screenshots') }}</flux:callout.heading>
+                            @if (count($screenshots))
+                                <flux:callout.text class="mb-3">
+                                    {{ __('These screenshots show what the browser displayed during this test attempt. Select a thumbnail to open a larger preview.') }}
+                                </flux:callout.text>
                             @endif
-                        @empty
-                            <flux:text>{{ __('No screenshots for this attempt.') }}</flux:text>
-                        @endforelse
+                            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                @forelse ($screenshots as $shot)
+                                    @if ($shot['url'])
+                                        <button type="button" class="overflow-hidden rounded-lg border border-zinc-500/30 text-left hover:border-cyan-500"
+                                            x-on:click="preview = $el.querySelector('img').src; caption = $el.querySelector('img').alt; $flux.modal('report-preview').show()">
+                                            <img src="{{ $shot['url'] }}" alt="{{ $shot['name'] }}" loading="lazy" class="w-full" />
+                                            <span class="block p-2 text-sm">{{ $shot['name'] }}</span>
+                                        </button>
+                                    @else
+                                        <flux:text>{{ __('Screenshot unavailable: :name', ['name' => $shot['name']]) }}</flux:text>
+                                    @endif
+                                @empty
+                                    <flux:text>{{ __('No screenshots for this attempt.') }}</flux:text>
+                                @endforelse
+                            </div>
+                        </flux:callout>
                         <flux:modal name="report-preview" class="w-full md:max-w-7xl">
                             <flux:heading class="mb-3 pe-8" x-text="caption" />
                             <template x-if="preview">
