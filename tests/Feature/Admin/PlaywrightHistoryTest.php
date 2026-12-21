@@ -64,6 +64,28 @@ it('disables the open report action only for the selected run and links other ru
     }
 });
 
+it('disables the opposite comparison run until the selection changes or clears', function () {
+    storePlaywrightFixture(1700000000001, ['findings']);
+    storePlaywrightFixture(1700000000002, ['findings']);
+    $report = Livewire::test(PlaywrightReport::class);
+    $disabled = function (string $field) use ($report) {
+        $document = HTMLDocument::createFromString($report->html(), LIBXML_NOERROR);
+        $options = $document->querySelectorAll('[wire\:model\.live="'.$field.'"] [value][disabled]');
+
+        return array_map(fn ($option) => $option->getAttribute('value'), iterator_to_array($options));
+    };
+
+    $report->set('leftRun', '1700000000001');
+    expect($disabled('rightRun'))->toBe(['1700000000001'])
+        ->and($disabled('leftRun'))->toBe([]);
+    $report->set('leftRun', '1700000000002')->set('rightRun', '1700000000001');
+    expect($disabled('leftRun'))->toBe(['1700000000001'])
+        ->and($disabled('rightRun'))->toBe(['1700000000002']);
+    $report->set('rightRun', '')->set('leftRun', '');
+    expect($disabled('leftRun'))->toBe([])
+        ->and($disabled('rightRun'))->toBe([]);
+});
+
 it('keeps reports and images tied to their own run and compares only common screenshots', function () {
     storePlaywrightFixture(1700000000001, ['findings', 'review']);
     storePlaywrightFixture(1700000000002, ['findings', 'edit-finding'], false);

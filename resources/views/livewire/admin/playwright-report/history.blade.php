@@ -73,7 +73,7 @@
                         <flux:select.option value="">{{ __('Choose a run') }}</flux:select.option>
                         @foreach ($history as $id => $entry)
                             @if ($entry['shots'])
-                                <flux:select.option :value="(string) $id">
+                                <flux:select.option :value="(string) $id" :disabled="(string) $id === ($field === 'leftRun' ? $rightRun : $leftRun)">
                                     {{ \Illuminate\Support\Carbon::createFromTimestampMs($id, config('app.timezone'))->isoFormat('L LTS') }} · #{{ $id }}
                                 </flux:select.option>
                             @endif
