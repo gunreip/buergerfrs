@@ -52,14 +52,15 @@ it('disables the open report action only for the selected run and links other ru
     $latest = '/admin/playwright/report/index.html';
     $first = '/admin/playwright/runs/1700000000001/report/index.html';
     $second = '/admin/playwright/runs/1700000000002/report/index.html';
-    foreach ([[$latest, $second, $first], [$first, $first, $second]] as [$page, $selected, $other]) {
+    foreach ([[$latest, $second, $first, '1700000000002'], [$first, $first, $second, '1700000000001']] as [$page, $selected, $other, $runId]) {
         $response = $this->get($page)->assertOk()->assertSee('This report is already open.');
         $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
         expect($document->querySelector('table button[disabled]')?->textContent)->toContain('Open report')
             ->and($document->querySelector('a[href$="'.$selected.'"]'))->toBeNull()
             ->and($document->querySelector('a[href$="'.$selected.'#test-results"]'))->toBeNull()
             ->and($document->querySelector('a[href$="'.$other.'#test-results"]'))->not->toBeNull()
-            ->and($document->querySelector('#test-results')?->textContent)->toContain('Test results');
+            ->and($document->querySelector('#test-results [data-slot="heading"]')?->textContent)
+            ->toContain('Test results', 'Run ID #'.$runId);
     }
 });
 
