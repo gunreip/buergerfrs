@@ -13,6 +13,7 @@ use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -21,6 +22,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 beforeEach(function () {
+    (require database_path('migrations/2026_04_30_072803_create_activity_log_table.php'))->up();
     (require database_path('migrations/2022_12_14_083707_create_settings_table.php'))->up();
     foreach (glob(database_path('settings/*app_general_settings.php')) as $migration) {
         (require $migration)->up();
@@ -31,6 +33,24 @@ beforeEach(function () {
     $this->access = Mockery::mock(TranslationWorkbenchEditorAccess::class);
     $this->access->shouldReceive('authorize')->byDefault();
     app()->instance(TranslationWorkbenchEditorAccess::class, $this->access);
+});
+
+it('records only changes to the global inspector mode without its session identifier', function () {
+    $settings = Livewire::test(TranslationInspector::class, ['placement' => 'settings']);
+    $settings->call('setEnabled', true)->call('setEnabled', true);
+    $identifier = app(AppGeneralSettings::class)->translationInspectorMode;
+    Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
+    $settings->call('setEnabled', false);
+
+    $events = DB::table('activity_log')->where('event', 'admin.settings.translation_inspector_mode.changed')->orderBy('id')->get();
+    expect($events)->toHaveCount(2);
+    foreach ($events as $index => $event) {
+        $properties = json_decode($event->properties, true, flags: JSON_THROW_ON_ERROR);
+        expect($event->causer_id)->toBe(7)
+            ->and($properties['before']['enabled'])->toBe($index === 1)
+            ->and($properties['after']['enabled'])->toBe($index === 0)
+            ->and($event->properties)->not->toContain($identifier);
+    }
 });
 
 it('keeps the personal inspector active across mounts and allows stopping from the layout', function () {
@@ -259,7 +279,7 @@ it('keeps finding editor copy tooltips out of the button text with inspection en
 
     $path = base_path('packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/modals/finding-editor.blade.php');
     $prepared = TranslationInspectorBlade::prepare(file_get_contents($path), $path);
-    preg_match_all('~<flux:button\s[^>]*wire:click="(?:copySourceToTarget|copyTargetLanguageToAllSelectedSubLanguages)"[^>]*?/>~s', $prepared, $matches);
+    preg_match_all('~<flux:tooltip>(?:(?!</flux:tooltip>).)*?wire:click="(?:copySourceToTarget|copyTargetLanguageToAllSelectedSubLanguages)".*?</flux:tooltip>~s', $prepared, $matches);
     expect($matches[0])->toHaveCount(2);
 
     $html = Blade::render(implode("\n", $matches[0]), [
@@ -271,7 +291,8 @@ it('keeps finding editor copy tooltips out of the button text with inspection en
     expect($buttons->length)->toBe(2);
     foreach ($buttons as $button) {
         expect(trim($button->textContent))->toBe('')
-            ->and($button->getAttribute('aria-label'))->not->toBeEmpty();
+            ->and($button->getAttribute('aria-label'))->not->toBeEmpty()
+            ->and($document->saveHtml($button))->not->toContain('data-inspector-key', '&lt;span');
     }
-    expect($html)->not->toContain('data-inspector-key');
+    expect($document->documentElement->textContent)->toContain('Copy the current source text', 'Copy the current main-language text');
 });

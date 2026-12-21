@@ -56,7 +56,7 @@ it('keeps diagnostics table columns aligned to the generated report fields', fun
         "data_get(\$twGraphCheck, 'command')",
         'translation-workbench::pages.tw-graph.partials.test-failures',
         "{{ __('Check') }}",
-        "{{ __('Group') }}",
+        "{{ __('admin.translation_list.modal.group') }}",
         "{{ __('ui.state.status') }}",
         "{{ __('Duration') }}",
         "{{ __('translation-workbench.summary.summary') }}",

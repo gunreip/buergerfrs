@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Settings\AppGeneralSettings;
+use App\Support\Audit\AdminActivity;
 use App\Support\TranslationInspectorSession;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment;
@@ -55,6 +56,11 @@ class TranslationInspector extends Component
             if ($enabled !== ($settings->translationInspectorMode !== '')) {
                 $settings->translationInspectorMode = $enabled ? (string) Str::uuid() : '';
                 $settings->save();
+                app(AdminActivity::class)->record(
+                    event: 'admin.settings.translation_inspector_mode.changed',
+                    description: __('Translation inspector mode changed'),
+                    properties: ['before' => ['enabled' => ! $enabled], 'after' => ['enabled' => $enabled]],
+                );
             }
             if (! $enabled) {
                 TranslationInspectorSession::disable();

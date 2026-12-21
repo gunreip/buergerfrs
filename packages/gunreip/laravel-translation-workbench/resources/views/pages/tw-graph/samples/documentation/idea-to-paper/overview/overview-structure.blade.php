@@ -78,6 +78,13 @@
                     @include('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.overview.structure.strang-branch')
                     @include('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.overview.structure.strang-rekey')
                     @include('translation-workbench::pages.tw-graph.samples.documentation.idea-to-paper.overview.structure.flow')
+                    @php
+                        // Only the file list is still needed. Release the tree and recursive
+                        // layout closures before Blade buffers the complete canvas.
+                        unset($structure, $layoutOverrides['data']);
+                        gc_collect_cycles();
+                        gc_mem_caches();
+                    @endphp
                 </x-translation-workbench::ui.tw-graph>
             </div>
         </div>

@@ -14,7 +14,7 @@ it('keeps the data driven debug bounds table columns and controls visible in the
         ->toContain("{{ __('Legacy collision estimates (not rendered element bounds)') }}")
         ->toContain('twGraphDebugBoundsCollisionOnly')
         ->toContain(':label="__(\'Collisions only\')"')
-        ->toContain("{{ __('#') }}")
+        ->toContain("{{ __('ui.labels.number_short') }}")
         ->toContain("{{ __('Scope') }}")
         ->toContain("{{ __('Side') }}")
         ->toContain("{{ __('ui.type') }}")
