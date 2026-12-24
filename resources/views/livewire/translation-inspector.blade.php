@@ -251,30 +251,40 @@
                 </x-slot:actions>
             </flux:callout>
         @else
-            <flux:toggle
-                class="hover:cursor-pointer"
-                size="sm"
-                variant="outline"
-                :checked="$enabled"
-                wire:loading.attr="disabled"
-                wire:click="setEnabled({{ $enabled ? 'false' : 'true' }})"
-                :on-label="__('Translation Inspector ON')"
-                :off-label="__('Translation Inspector OFF')"
-                :tooltip="__('Toggle the Translation Inspector for this session across all app pages.')"
-            >
-                <x-slot:icon>
-                    <flux:icon.check-check
-                        class="group-data-checked:block hidden size-5"
+            <flux:tooltip>
+                <div class="inline-flex">
+                    <flux:toggle
+                        class="hover:cursor-pointer"
+                        size="sm"
                         variant="outline"
-                        color="green"
-                    />
-                    <flux:icon.x
-                        class="group-data-checked:hidden size-5"
-                        variant="outline"
-                        color="red"
-                    />
-                </x-slot:icon>
-            </flux:toggle>
+                        :checked="$enabled"
+                        wire:loading.attr="disabled"
+                        wire:click="setEnabled({{ $enabled ? 'false' : 'true' }})"
+                        :on-label="__('Translation Inspector ON')"
+                        :off-label="__('Translation Inspector OFF')"
+                    >
+                        <x-slot:icon>
+                            <flux:icon.check-check
+                                class="group-data-checked:block hidden size-5"
+                                variant="outline"
+                                color="green"
+                            />
+                            <flux:icon.x
+                                class="group-data-checked:hidden size-5"
+                                variant="outline"
+                                color="red"
+                            />
+                        </x-slot:icon>
+                    </flux:toggle>
+                </div>
+                <x-translation-workbench::ui.common.tooltip-content
+                    :heading="__('Translation Inspector')"
+                    :text="[
+                        __('Hold Alt and click a highlighted translation to inspect its key and source location. If a matching finding is available, you can open it in the editor.'),
+                        __('This setting applies across all pages for your current session.'),
+                    ]"
+                />
+            </flux:tooltip>
         @endif
     @endif
 </div>

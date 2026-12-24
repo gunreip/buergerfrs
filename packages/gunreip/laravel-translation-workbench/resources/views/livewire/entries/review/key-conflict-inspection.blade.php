@@ -286,26 +286,33 @@
                                     <flux:callout.heading>
                                         {{ __('Status / Link') }}
                                     </flux:callout.heading>
-                                    <flux:toggle
-                                        class="ml-auto shrink-0 cursor-pointer"
-                                        size="sm"
-                                        inset
-                                        variant="ghost"
-                                        x-model="showInactiveLinks"
-                                        :aria-label="__('Include inactive links')"
-                                        :tooltip="__('Include inactive links')"
-                                    >
-                                        <x-slot:icon>
-                                            <flux:icon.shield-plus
-                                                class="group-data-checked:block hidden size-5 text-green-400"
-                                                variant="outline"
-                                            />
-                                            <flux:icon.shield-minus
-                                                class="group-data-checked:hidden size-5 text-red-400"
-                                                variant="outline"
-                                            />
-                                        </x-slot:icon>
-                                    </flux:toggle>
+                                    <flux:tooltip>
+                                        <div class="inline-flex ml-auto shrink-0">
+                                            <flux:toggle
+                                                class="cursor-pointer"
+                                                size="sm"
+                                                inset
+                                                variant="ghost"
+                                                x-model="showInactiveLinks"
+                                                :aria-label="__('Include inactive links')"
+                                            >
+                                                <x-slot:icon>
+                                                    <flux:icon.shield-plus
+                                                        class="group-data-checked:block hidden size-5 text-green-400"
+                                                        variant="outline"
+                                                    />
+                                                    <flux:icon.shield-minus
+                                                        class="group-data-checked:hidden size-5 text-red-400"
+                                                        variant="outline"
+                                                    />
+                                                </x-slot:icon>
+                                            </flux:toggle>
+                                        </div>
+                                        <x-translation-workbench::ui.common.tooltip-content
+                                            :heading="__('Include inactive links')"
+                                            :text="__('Show findings with inactive links alongside those with active links. Turn this off to show only active links in this group.')"
+                                        />
+                                    </flux:tooltip>
                                 </div>
                             </flux:table.column>
                         </flux:table.columns>

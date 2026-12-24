@@ -27,17 +27,24 @@
             'Hand-authored tw-graph authoring story for notes, drafts, review, revision, and publication without database-backed timeline data.',
         )"
     >
-        <flux:toggle
-            size="sm"
-            color="red"
-            x-model="components"
-            :label="__('Components')"
-            :tooltip="__('Mark shared UI components; graph components and direct Flux elements are excluded.')"
-        >
-            <x-slot:icon>
-                <flux:icon.component class="size-4" />
-            </x-slot:icon>
-        </flux:toggle>
+        <flux:tooltip>
+            <div class="inline-flex">
+                <flux:toggle
+                    size="sm"
+                    color="red"
+                    x-model="components"
+                    :label="__('Components')"
+                >
+                    <x-slot:icon>
+                        <flux:icon.component class="size-4" />
+                    </x-slot:icon>
+                </flux:toggle>
+            </div>
+            <x-translation-workbench::ui.common.tooltip-content
+                :heading="__('Components')"
+                :text="__('Highlight shared UI components on this page. Graph components and individual Flux elements are excluded.')"
+            />
+        </flux:tooltip>
     </x-ui.headers.page>
     @isset($documentationTabs)
         <x-ui.loading.lazy-indicator
