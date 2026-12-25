@@ -129,8 +129,13 @@
                         </flux:button.group>
                         <x-translation-workbench::ui.common.tooltip-content-tabular
                             max-width="32rem"
-                            :heading="__('Affected findings — first five')"
-                            :rows="collect($scanRequirement['examples'])
+                            :heading="($scanRequirement['findings'] ?? 0) > 5
+                                ? __('Affected findings — first five')
+                                : __('translation-workbench.findings.affected_findings')"
+                            :text="empty($scanRequirement['examples'])
+                                ? __('No example positions are available. Refresh the source check to see which findings still need attention.')
+                                : __('The source check could not verify the saved positions listed below. Run a new scan to see which translation calls have moved, changed or been removed.')"
+                            :rows="collect($scanRequirement['examples'] ?? [])
                                 ->map(
                                     fn($example) => [
                                         'label' => '#' . $example['finding'],
