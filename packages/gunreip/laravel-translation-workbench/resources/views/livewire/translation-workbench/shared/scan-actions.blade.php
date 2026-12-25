@@ -45,21 +45,26 @@
         </x-translation-workbench::ui.common.tooltip-content>
     </flux:tooltip>
 @endif
-
-<flux:button.group>
-    <flux:button
-        size="sm"
-        variant="outline"
-        color="red"
-        square
-        wire:click="openNewSourceScan"
-        :disabled="$automaticWorkflowFollowUpRunning"
-    ><flux:icon.arrow-path class="size-5" /></flux:button>
-    <flux:button
-        size="sm"
-        variant="outline"
-        color="red"
-        wire:click="openNewSourceScan"
-        :disabled="$automaticWorkflowFollowUpRunning"
-    >{{ __('translation-workbench.buttons.run_new_scan') }}</flux:button>
-</flux:button.group>
+<flux:tooltip>
+    <flux:button.group>
+        <flux:button
+            size="sm"
+            variant="outline"
+            color="red"
+            square
+            wire:click="openNewSourceScan"
+            :disabled="$automaticWorkflowFollowUpRunning"
+        ><flux:icon.arrow-path class="size-5" /></flux:button>
+        <flux:button
+            size="sm"
+            variant="outline"
+            color="red"
+            wire:click="openNewSourceScan"
+            :disabled="$automaticWorkflowFollowUpRunning"
+        >{{ __('translation-workbench.buttons.run_new_scan') }}</flux:button>
+    </flux:button.group>
+    <x-translation-workbench::ui.common.tooltip-content
+        :heading="__('translation-workbench.buttons.run_new_scan')"
+        :text="__('Open the scan dialog to check the configured source paths for new, moved or removed translation calls. You can preview the results before saving them to the database.')"
+    />
+</flux:tooltip>
