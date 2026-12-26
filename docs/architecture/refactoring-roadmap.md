@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 26.12.2026 · Phasen 1 und 2 abgeschlossen · Nur die Bestandsaufnahme ist freigegeben.
+Stand 26.12.2026 · Phasen 1–3 abgeschlossen · Phase 4 wartet auf D2.
 
-**Nächster Einstieg** — Phase 3 mit dem [Pilotvorschlag für Findings](package-structure-target.md#pilot-findings) abstimmen und D1 dokumentieren. Bis zur Freigabe bleiben alle Pfade erhalten.
+**Nächster Einstieg** — [Pfadversuch Findings](refactoring-decisions.md#pfadversuch-findings) prüfen. Variante A verliert die Zuordnung. Für Variante B steht die Entscheidung zur Übergabe des Labels und danach die Inspector-Prüfung aus.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -23,12 +23,13 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 ## 3 · Konventionen abstimmen
 
-- [ ] Zielstruktur und Namensregeln an einem Tab durchspielen. Entscheidung D1 festhalten.
+- [x] Zielstruktur und Namensregeln an einem Tab durchspielen. Entscheidung D1 festhalten.
 
 ## 4 · Pfadwechsel absichern
 
-- [ ] Stand der Vorschau vom 22.12. für #221, #44993 und #45013 erneut prüfen. Offene Fälle vor dem Vergleich kennzeichnen.
-- [ ] In isolierter Umgebung eine repräsentative Datei verschieben und erneut scannen. IDs, Positionen, Historie, Key-Zuordnungen und Blockierungen vorher und nachher vergleichen. Rückweg testen und D2 entscheiden.
+- [x] Stand der Vorschau vom 22.12. für #221, #44993 und #45013 erneut prüfen. Offene Fälle vor dem Vergleich kennzeichnen.
+- [x] In isolierter Umgebung die Findings-Aktionsleiste in zwei Varianten auslagern und erneut scannen. IDs, Positionen, Historie, Key-Zuordnungen und Blockierungen vorher und nachher vergleichen. Rückweg testen.
+- [ ] D2 abstimmen. Bei Variante B im isolierten Pilot den Inspector, beide Button-Teile und den Statuswechsel prüfen.
 
 ## 5–9 · Umsetzung nach Freigabe
 
@@ -49,3 +50,4 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | --- | --- | --- |
 | 26.12.2026 | Inventur auf Basis von `a9e6434f` und lokalem Arbeitsstand dokumentiert | 2.1 · Verwendungen einzeln belegen |
 | 26.12.2026 | 37 Dateien eingeordnet, fünf direkte Verwendungen nach Korrektur der Pfadsuche belegt, 14 Render-Proben bestanden | 3 · D1 am Tab Findings abstimmen |
+| 26.12.2026 | D1 vereinbart, drei Nachfolger verifiziert, Auslagerung und Rückweg in zwei isolierten Datenbanken geprüft | 4 · D2 entscheiden |

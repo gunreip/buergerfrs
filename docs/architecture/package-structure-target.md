@@ -2,7 +2,7 @@
 
 [TODO](refactoring-roadmap.md) · [Ist-Struktur](package-structure-current.md) · [Offene Entscheidungen](refactoring-decisions.md)
 
-Diskussionsstand vom 26.12.2026. Vor einer Verschiebung den Pfadversuch aus Phase 4 abschließen.
+Stand 26.12.2026. Die Dateiaufteilung für Findings ist vereinbart. Die weiteren Bereiche sind Vorschläge. Vor einer Verschiebung den Pfadversuch aus Phase 4 abschließen.
 
 ## Blade
 
@@ -28,6 +28,8 @@ Der Tab eignet sich als Vorlage, weil die drei wichtigsten Dateien schon am vorg
 | `shared/scan-actions.blade.php` wird in Findings und Overview verwendet. | Bestehenden gemeinsamen Pfad erhalten. Weitere Unterordner erst bei konkretem Ordnungsbedarf einführen. |
 
 Für die Abnahme zwischen `shared_candidates` und einem anderen Status wechseln. Nur bei `shared_candidates` dürfen beide Teile der Button-Gruppe `openLinkedCandidates` auslösen. Scan-Aktionen an beiden Aufruforten, Kompaktansicht, Sortierung und Finding-Editor prüfen. Auch ein ausgelagerter Block ändert Quellpositionen und benötigt deshalb den Vergleich aus Phase 4.
+
+**Nach dem [Pfadversuch](refactoring-decisions.md#pfadversuch-findings)** ist die Einbindung über den Index zurückgestellt. Bei der getesteten Alternative bleibt der Übersetzungsaufruf in der Tabelle. Die Wahl der Einbindung ist Teil von D2.
 
 ## PHP
 
