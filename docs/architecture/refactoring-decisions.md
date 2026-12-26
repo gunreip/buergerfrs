@@ -60,3 +60,11 @@ Mit dem oben beschriebenen isolierten Aufbau lieferte Variante A nach der Scanne
 | Rückweg | 0 | 61 | 0 | 3 | #65 → #186 in table, Key erhalten |
 
 Von den 61 Verschiebungen betraf eine den Dateiwechsel. Die übrigen 60 betrafen Zeilen in der Tabelle. Der [Integrationstest](../../tests/Integration/TranslationWorkbench/cross-file-relocations.php) läuft über `php tests/Integration/TranslationWorkbench/source-replacement.php` in einer temporären PostgreSQL-Instanz. Er prüft auch bestehende Zieldateien, Kopien, abweichenden Kontext, mehrere Quellen und Ziele, andere Argumente und widersprüchliche Keys.
+
+## Findings-Pilot
+
+Am 26.12.2026 wurde die Aktionsleiste einschließlich des statischen Übersetzungsaufrufs unverändert nach [actions.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/tabs/findings/actions.blade.php) verschoben. Der Einstieg bindet sie vor der Tabelle ein. Die Scan-Buttons bleiben in `shared/scan-actions.blade.php`.
+
+- Der isolierte PostgreSQL-Versuch mit den tatsächlichen Views bestätigte die Ergebnisse aus Phase 4.1 einschließlich Rückweg und Wiederholung.
+- Die schreibgeschützte Vorschau für die vier Findings-Views ordnete #44416 über `cross_file_window` der neuen Datei bei Zeile 19, Spalte 20 zu. Sie erkannte 60 weitere Positionswechsel in der Tabelle, keine Neuanlagen und keine Entfernungen. Alle vier Dateien hatten den Status `ready`.
+- Die Livewire- und Inspector-Tests prüfen die statusabhängige Sichtbarkeit, beide Aktionsbindungen, das Öffnen des Modals und die Auswahl des passenden aktiven Findings im Editor. Der Inspector-Test verwendet isolierte Testdaten. Die Entwicklungsdatenbank erhält die neue Position erst mit einem gespeicherten Scan.

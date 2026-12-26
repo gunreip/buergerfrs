@@ -13,6 +13,7 @@
         </flux:callout.text>
     @endif
 
+    @include('translation-workbench::livewire.translation-workbench.tabs.findings.actions')
     @include('translation-workbench::livewire.translation-workbench.tabs.findings.table')
 
 </flux:callout>

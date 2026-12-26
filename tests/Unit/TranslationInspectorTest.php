@@ -178,18 +178,29 @@ BLADE;
         ->toContain("__('demo.repeat'), NULL, 2, 8, 9,");
 });
 
-it('matches the shared candidates label to the exact active scanner occurrence and opens the editor', function () {
+it('matches the shared candidates label to the exact active scanner occurrence and opens the editor', function (string $view) {
     Livewire::test(TranslationInspector::class, ['placement' => 'settings'])->call('setEnabled', true);
     Livewire::test(TranslationInspector::class, ['placement' => 'workbench'])->call('setEnabled', true);
-    $file = 'packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/modals/linked-candidates-accordion.blade.php';
+    $file = "packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/{$view}.blade.php";
     $blade = file_get_contents(base_path($file));
-    preg_match("~:label=\"__\('([^']+)'\)\"~", $blade, $label);
-    $key = $label[1];
+    $prepared = TranslationInspectorBlade::prepare($blade, base_path($file));
+    if ($view === 'tabs/findings/actions') {
+        $key = 'translation-workbench.candidates.automatic_workflow_shared_candidates';
+        $html = Blade::render($prepared, [
+            'status' => 'shared_candidates',
+            'scanRequirement' => ['last_scan_id' => 1],
+            'lastScanExpires' => null,
+            'automaticWorkflowFollowUpRunning' => false,
+        ]);
+        expect(substr_count($html, 'wire:click="openLinkedCandidates"'))->toBe(2);
+    } else {
+        preg_match("~:label=\"__\('([^']+)'\)\"~", $blade, $label);
+        $key = $label[1];
+        preg_match('~<x-translation-workbench::ui.common.tooltip-label.*?/>~s', $prepared, $component);
+        $html = Blade::render($component[0]);
+    }
     $item = app(TranslationWorkbenchScanner::class)->scanSource($file, $blade)
         ->firstWhere('rawExpression', "__('$key')");
-    $prepared = TranslationInspectorBlade::prepare($blade, base_path($file));
-    preg_match('~<x-translation-workbench::ui.common.tooltip-label.*?/>~s', $prepared, $component);
-    $html = Blade::render($component[0]);
     $hash = hash('sha256', $item->rawExpression);
     expect($html)->toContain('data-inspector-source="'.$file.':'.$item->sourceLine.':'.$item->sourceColumn.'"')
         ->toContain('data-inspector-hash="'.$hash.'"')
@@ -249,7 +260,7 @@ it('matches the shared candidates label to the exact active scanner occurrence a
     $insert->execute([14, $item->sourceLine, $item->sourceColumn, $item->rawExpression, 'active']);
     expect($inspector->lookupFinding(...$args))->toHaveKey('message');
     expect(fn () => $workbench->mount())->toThrow(HttpException::class);
-});
+})->with(['modals/linked-candidates-accordion', 'tabs/findings/actions']);
 
 it('blocks finding lookups while the inspector is off', function () {
     Livewire::test(TranslationInspector::class, ['placement' => 'floating'])

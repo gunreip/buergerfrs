@@ -2,7 +2,7 @@
 
 Stand 26.12.2026 · Phasen 1–3 abgeschlossen · Phase 4.1 abgenommen für Workbench 0.25.0.
 
-**Nächster Einstieg** — Den Findings-Pilot mit der vollständigen Aktionsleiste samt Übersetzungsaufruf durchführen.
+**Nächster Einstieg** — Phase 5 an einer gemeinsam genutzten Button-Gruppe abstimmen. Beim nächsten regulären Scan die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -41,7 +41,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 ## 5–9 · Umsetzung nach Freigabe
 
 - [ ] 5 Gemeinsame Tooltips und Button-Gruppen an einem Beispiel vereinheitlichen. Hover, Fokus und deaktivierte Zustände prüfen.
-- [ ] 6 Einen Blade-Tab nach D1 ordnen. Filter, Modals, Inspector und Scanvergleich prüfen.
+- [x] 6 Findings als Blade-Pilot nach D1 ordnen. Statusfilter, beide Button-Teile, Modal und Inspector mit Pest prüfen. [Scanvergleich](refactoring-decisions.md#findings-pilot) dokumentieren.
 - [ ] 7 Einen Livewire-Bereich abgrenzen. Aliase, öffentliche Aktionen und Zustandswechsel testen.
 - [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
 - [ ] 9 Nur belegte und freigegebene Altlasten entfernen. Tests und Scanvergleich wiederholen.
@@ -60,3 +60,4 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 26.12.2026 | D1 vereinbart, drei Nachfolger verifiziert, Auslagerung und Rückweg in zwei isolierten Datenbanken geprüft | 4 · D2 entscheiden |
 | 26.12.2026 | D2 beschlossen, Phase 4.1 mit 454 PostgreSQL-Prüfungen und 14 Pest-Tests geprüft | Fachliche Abnahme vor dem Abschluss |
 | 26.12.2026 | Scanneränderung abgenommen, Workbench 0.25.0 | Findings-Pilot |
+| 26.12.2026 | Scanner 69efc6ee und Findings-Pilot mit 18 bestandenen Tests. Phase 6 vorgezogen. | Phase 5 abstimmen |
