@@ -14,6 +14,7 @@ This directory contains the maintained project documentation. Generated PHPDoc o
 
 ## Development lifecycle
 
+- [Translation Workbench · TODO und Paket-Inventur](architecture/refactoring-roadmap.md)
 - [Entwicklungsablauf](development/lifecycle.md)
 - [Aktueller Arbeitsstand](development/work-status.md)
 - [Projektkonventionen](development/project-conventions.md)
