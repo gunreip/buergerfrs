@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 26.12.2026 · Phasen 1–3 abgeschlossen · Phase 4 wartet auf D2.
+Stand 26.12.2026 · Phasen 1–3 abgeschlossen · Phase 4.1 abgenommen für Workbench 0.25.0.
 
-**Nächster Einstieg** — [Pfadversuch Findings](refactoring-decisions.md#pfadversuch-findings) prüfen. Variante A verliert die Zuordnung. Für Variante B steht die Entscheidung zur Übergabe des Labels und danach die Inspector-Prüfung aus.
+**Nächster Einstieg** — Den Findings-Pilot mit der vollständigen Aktionsleiste samt Übersetzungsaufruf durchführen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -29,7 +29,14 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 - [x] Stand der Vorschau vom 22.12. für #221, #44993 und #45013 erneut prüfen. Offene Fälle vor dem Vergleich kennzeichnen.
 - [x] In isolierter Umgebung die Findings-Aktionsleiste in zwei Varianten auslagern und erneut scannen. IDs, Positionen, Historie, Key-Zuordnungen und Blockierungen vorher und nachher vergleichen. Rückweg testen.
-- [ ] D2 abstimmen. Bei Variante B im isolierten Pilot den Inspector, beide Button-Teile und den Statuswechsel prüfen.
+- [x] D2 abstimmen. Markup und Übersetzungsaufruf bleiben zusammen.
+
+## 4.1 · Cross-file relocation
+
+- [x] Dateivergleich um eindeutige Verschiebungen mit Kontextbeleg ergänzen.
+- [x] Key, Begründung und geprüfte Verwendung über belegte Nachfolger verfolgen.
+- [x] Auslagerung, Wiederholung, Rückweg und Gegenbeispiele isoliert testen.
+- [x] Fachliche Abnahme der Scanneränderung für Version 0.25.0.
 
 ## 5–9 · Umsetzung nach Freigabe
 
@@ -51,3 +58,5 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 26.12.2026 | Inventur auf Basis von `a9e6434f` und lokalem Arbeitsstand dokumentiert | 2.1 · Verwendungen einzeln belegen |
 | 26.12.2026 | 37 Dateien eingeordnet, fünf direkte Verwendungen nach Korrektur der Pfadsuche belegt, 14 Render-Proben bestanden | 3 · D1 am Tab Findings abstimmen |
 | 26.12.2026 | D1 vereinbart, drei Nachfolger verifiziert, Auslagerung und Rückweg in zwei isolierten Datenbanken geprüft | 4 · D2 entscheiden |
+| 26.12.2026 | D2 beschlossen, Phase 4.1 mit 454 PostgreSQL-Prüfungen und 14 Pest-Tests geprüft | Fachliche Abnahme vor dem Abschluss |
+| 26.12.2026 | Scanneränderung abgenommen, Workbench 0.25.0 | Findings-Pilot |

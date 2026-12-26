@@ -24,8 +24,12 @@ final class ReviewUsageContinuity
             JOIN translation_workbench_findings predecessor ON predecessor.id=w.finding
                 AND predecessor.status='obsolete' AND predecessor.retired_at=old_link.valid_to
             JOIN translation_workbench_findings successor ON successor.predecessor_id=predecessor.id
-                AND successor.id>predecessor.id AND successor.source_file_id=predecessor.source_file_id
+                AND successor.id>predecessor.id
             JOIN translation_workbench_operations receipt ON receipt.id=successor.captured_scan_id
+                    AND (successor.source_file_id=predecessor.source_file_id OR (
+                        receipt.kind='complete_rescan' AND successor.raw_expression=predecessor.raw_expression
+                        AND receipt.result->'moved' @> jsonb_build_array(jsonb_build_object(
+                            'predecessor',predecessor.id,'successor',successor.id,'evidence',jsonb_build_object('method','cross_file_window')))))
                 AND (((receipt.kind='source_replacement_applied' OR (
                         receipt.kind='source_position_decision'
                         AND successor.raw_expression=predecessor.raw_expression

@@ -1225,6 +1225,7 @@ try {
     }, 'Changed key identity accepted');
 
     require __DIR__.'/scan-write-batching.php';
+    require __DIR__.'/cross-file-relocations.php';
     require __DIR__.'/missing-immutable.php';
     // Older confirmation evidence must remain reachable beyond the first scan batch.
     $auditFinding = (int) $q('SELECT min(id) FROM translation_workbench_findings')->fetchColumn();

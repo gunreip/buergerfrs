@@ -1855,11 +1855,15 @@ class GenerationEditor
                 FROM assignment_links current_link
                 JOIN translation_workbench_findings successor ON successor.id=current_link.finding_id
                 JOIN translation_workbench_findings predecessor ON predecessor.id=successor.predecessor_id
-                    AND predecessor.id<successor.id AND predecessor.source_file_id=successor.source_file_id
+                    AND predecessor.id<successor.id
                 JOIN translation_workbench_key_findings previous_link ON previous_link.finding_id=predecessor.id
                     AND previous_link.key_id=current_link.key_id
                     AND previous_link.valid_to=current_link.valid_from AND previous_link.valid_to=predecessor.retired_at
                 JOIN translation_workbench_operations receipt ON receipt.id=successor.captured_scan_id
+                    AND (successor.source_file_id=predecessor.source_file_id OR (
+                        receipt.kind='complete_rescan' AND successor.raw_expression=predecessor.raw_expression
+                        AND receipt.result->'moved' @> jsonb_build_array(jsonb_build_object(
+                            'predecessor',predecessor.id,'successor',successor.id,'evidence',jsonb_build_object('method','cross_file_window')))))
                 CROSS JOIN LATERAL (SELECT jsonb_build_array(jsonb_build_object('predecessor',predecessor.id,'successor',successor.id)) AS pair) transition
                 WHERE current_link.id=(SELECT min(id) FROM translation_workbench_key_findings WHERE finding_id=successor.id)
                   AND (

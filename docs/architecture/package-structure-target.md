@@ -29,7 +29,7 @@ Der Tab eignet sich als Vorlage, weil die drei wichtigsten Dateien schon am vorg
 
 Für die Abnahme zwischen `shared_candidates` und einem anderen Status wechseln. Nur bei `shared_candidates` dürfen beide Teile der Button-Gruppe `openLinkedCandidates` auslösen. Scan-Aktionen an beiden Aufruforten, Kompaktansicht, Sortierung und Finding-Editor prüfen. Auch ein ausgelagerter Block ändert Quellpositionen und benötigt deshalb den Vergleich aus Phase 4.
 
-**Nach dem [Pfadversuch](refactoring-decisions.md#pfadversuch-findings)** ist die Einbindung über den Index zurückgestellt. Bei der getesteten Alternative bleibt der Übersetzungsaufruf in der Tabelle. Die Wahl der Einbindung ist Teil von D2.
+Gemäß [D2](refactoring-decisions.md#dateiübergreifende-verschiebungen) bleibt der Übersetzungsaufruf direkt im Markup der Aktionsleiste. Beide Pfade gemeinsam scannen und die Vorschau auf eine belegte Verschiebung prüfen.
 
 ## PHP
 

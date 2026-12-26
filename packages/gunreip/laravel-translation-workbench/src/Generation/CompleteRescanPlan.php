@@ -29,6 +29,7 @@ final class CompleteRescanPlan
         $files = [];
         $adapter = new CopiedSourceCapture;
         $appliedDecisions = [];
+        $contextWindows = [];
         $totalFiles = count($manifest['scanned_paths']);
         $comparedFiles = 0;
         $progress && $progress('comparing', $totalFiles, 2 * $totalFiles + 1);
@@ -74,6 +75,12 @@ final class CompleteRescanPlan
             $versions = new CommittedSourceVersions(base_path(), $path);
             $history = $historicalCaptures === null ? null : new HistoricalRescanContext($versions, $lines, $historicalCaptures);
             $files[$path] = $this->compare($byFile[$path] ?? [], $rows, $issues, $versions, $history, $bytes);
+            foreach ($files[$path]['created'] ?? [] as $created) {
+                $line = $created['source_line'];
+                if (trim(($lines[$line - 2] ?? '').($lines[$line] ?? '')) !== '') {
+                    $contextWindows[$created['source_window']] = true;
+                }
+            }
             $progress && $progress('comparing', $totalFiles + ++$comparedFiles, 2 * $totalFiles + 1);
         }
         foreach ($manifest['missing_paths'] as $path) {
@@ -84,28 +91,7 @@ final class CompleteRescanPlan
                 $files[$path] = ['state' => 'outside_scope', 'preserved' => array_column($old, 'id')];
             }
         }
-        // An exact expression in a new file is a relocation candidate, never proof.
-        // Record possible successors separately from the verified removals and captures.
-        $destinations = [];
-        foreach ($files as $path => $file) {
-            foreach ($file['created'] ?? [] as $row) {
-                $destinations[$row['raw_expression']][] = ['path' => $path, 'line' => $row['source_line'], 'column' => $row['source_column']];
-            }
-        }
-        $relocations = [];
-        foreach ($manifest['missing_paths'] as $path) {
-            foreach ($byFile[$path] ?? [] as $old) {
-                $matches = $destinations[$old['raw_expression']] ?? [];
-                if ($matches !== []) {
-                    $relocations[] = ['finding' => $old['id'], 'source' => $path, 'candidates' => $matches];
-                    $files[$path]['state'] = 'relocation_review';
-                    foreach ($matches as $match) {
-                        $destination = $match['path'];
-                        $files[$destination]['state'] = 'relocation_review';
-                    }
-                }
-            }
-        }
+        $relocations = (new CrossFileRelocations)->reconcile($files, $byFile, $contextWindows);
         // Revalidate read and negative evidence; never return a plan built over changing files.
         $again = $scanner->scanWithManifest($paths, $known);
         foreach (['file_hashes', 'scanned_paths', 'missing_paths', 'scanned_directories'] as $field) {

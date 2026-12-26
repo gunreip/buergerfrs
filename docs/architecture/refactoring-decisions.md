@@ -2,12 +2,12 @@
 
 [TODO](refactoring-roadmap.md) · [Zielbild](package-structure-target.md)
 
-**26.12.2026 · Freigegeben** — Technische Inventur und fortlaufende Aufgabenliste im Repository. D1 ist für Findings abgestimmt. D2–D5 sind offen. Vor Umsetzung je Entscheidung Datum, Beschluss, Begründung und Nachweis ergänzen.
+**26.12.2026 · Freigegeben** — Technische Inventur und fortlaufende Aufgabenliste im Repository. D1 und D2 sind abgestimmt. D3–D5 sind offen. Vor Umsetzung je Entscheidung Datum, Beschluss, Begründung und Nachweis ergänzen.
 
 | ID | Status | Frage | Benötigter Nachweis |
 | --- | --- | --- | --- |
 | D1 | Beschlossen am 26.12.2026 | Findings als Vorlage mit `index`, `filters`, `actions` und `table`. Gemeinsame Scan-Aktionen bleiben in `shared`. | [Pilot Findings](package-structure-target.md#pilot-findings) trennt Aktionsleiste und Tabellenzeilen. Umsetzung abhängig von D2. |
-| D2 | Offen | Wie erhalten wir Finding-Identität und Historie bei Pfadwechseln? | [Versuch und Rückweg](#pfadversuch-findings) durchgeführt. Über die Variante entscheiden. `CompleteRescanPlan` gruppiert nach Pfad und `CommittedSourceVersions` nutzt `--no-renames`. |
+| D2 | Beschlossen am 26.12.2026 | Der übersetzbare Aufruf bleibt beim Markup. Der Scan prüft dateiübergreifende Verschiebungen nach dem Vergleich je Datei. | [Phase 4.1](#dateiübergreifende-verschiebungen) sichert den Pfadwechsel ohne zusätzliche Label-Parameter ab. |
 | D3 | Offen | Welche Beispiele und Altbestände sollen im Scan bleiben? | Auswirkungen je Bereich aus der [Inventur](package-inventory.md) ermitteln und Umgang mit bestehenden Zuordnungen festlegen. |
 | D4 | Offen | Soll TW-Graph ein eigenes Paket werden? | Aufwand für Resolver, Routen, Styles und Historie gegen Nutzen abwägen. |
 | D5 | Offen | Soll die Workbench unabhängig von der Host-App installierbar sein? | Benötigte App-Dienste, Flux und Konfiguration benennen und realistischen zweiten Einsatz prüfen. |
@@ -36,4 +36,27 @@
 
 Bei A waren nach der Auslagerung alle drei Dateien `ready`. [CompleteRescanPlan](../../packages/gunreip/laravel-translation-workbench/src/Generation/CompleteRescanPlan.php) sucht dateiübergreifende Kandidaten nur für fehlende Quellpfade. Die Tabelle existiert weiterhin. [RescanCandidateRules](../../packages/gunreip/laravel-translation-workbench/src/Generation/RescanCandidateRules.php) meldete für den neuen Aufruf `key_assignment_review`. Beim Rückweg fehlte die Aktionsdatei, deshalb entstand ein Verschiebungshinweis. Auch dann blieb die historische Zuordnung geschlossen.
 
-**Vorschlag für D2** — Für diesen Pilot B verwenden. `table.blade.php` übergibt beim Include den übersetzten `workflowLabel` nur für den Status `shared_candidates`, sonst `null`. Die Aktionsdatei zeigt das Label im bestehenden Button an. Vor der Übernahme insbesondere prüfen, ob der Translation Inspector den indirekt ausgegebenen Text noch zum richtigen Finding führt. Falls das fehlschlägt, die Leiste vorerst in der Tabelle belassen. Allgemeine Pfadwechsel bleiben offen.
+## Dateiübergreifende Verschiebungen
+
+**Entscheidung vom 26.12.2026** — Variante B entfällt. Sie würde die Platzierung von Übersetzungsaufrufen an den bisherigen Grenzen des Scanners ausrichten. Variante A bleibt das Ziel für die Views. Variante C ergänzt dafür die allgemeine Scanlogik.
+
+### Vergleich im regulären Scan
+
+1. Beide Pfade müssen zum selben Scan gehören. Zuerst ordnet der Scanner bestätigte und verschobene Aufrufe innerhalb jeder Datei zu.
+2. [CrossFileRelocations](../../packages/gunreip/laravel-translation-workbench/src/Generation/CrossFileRelocations.php) vergleicht die verbleibenden Abgänge und Zugänge anhand des vollständigen Ausdrucks einschließlich aller Argumente. Nur ein Abgang und ein Zugang in verschiedenen Dateien kommen für eine automatische Verknüpfung infrage.
+3. Der alte Pfad muss fehlerfrei geprüft oder sein Fehlen bestätigt sein. Das Ziel muss prüffrei sein. Der Scanner verlangt eine bestätigte Aufrufstelle, denselben Kontext, passende Blade-Attribute, unveränderte Literalwerte und ein identisches Dreizeilenfenster einschließlich Spalte mit mindestens einer nichtleeren Nachbarzeile. Ein vorhandener Key im Code braucht englische Sprachbelege und muss zu einer bestehenden Zuordnung passen.
+4. Der [Writer](../../packages/gunreip/laravel-translation-workbench/src/Generation/CompleteRescanWriter.php) prüft den Plan beim Speichern erneut. Er gibt die alten Positionen vor dem Einfügen frei und schreibt für den Nachfolger eine neue ID mit Vorgänger, Key und Beleg `cross_file_window`. Die Historie der Begründung und die Zuordnung zu bereits geprüften Verwendungen verlangen den Beleg für genau dieses ID-Paar.
+
+Bei gleicher Expression und fehlendem Nachweis meldet der Plan mögliche Ziele als `relocation_review`. Beim Speichern werden Abgang und Zugang dann wie bisher getrennt verarbeitet. Die Zuordnung wird dabei nicht über die Dateigrenze vererbt. Vor dem Speichern die Vorschau prüfen. Bei unterschiedlichen Argumenten entstehen getrennte Ausdrücke. Bereits abgeschlossene Scans werden nicht nachträglich korrigiert.
+
+### Wiederholung des Pfadversuchs mit Variante C
+
+Mit dem oben beschriebenen isolierten Aufbau lieferte Variante A nach der Scanneränderung folgende Ergebnisse.
+
+| Lauf | Neu | Verschoben | Entfernt | Bestätigt | Test-Finding |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Auslagerung | 0 | 61 | 0 | 3 | #4 → #65 in actions, Key erhalten |
+| Wiederholung | 0 | 0 | 0 | 64 | #65 unverändert |
+| Rückweg | 0 | 61 | 0 | 3 | #65 → #186 in table, Key erhalten |
+
+Von den 61 Verschiebungen betraf eine den Dateiwechsel. Die übrigen 60 betrafen Zeilen in der Tabelle. Der [Integrationstest](../../tests/Integration/TranslationWorkbench/cross-file-relocations.php) läuft über `php tests/Integration/TranslationWorkbench/source-replacement.php` in einer temporären PostgreSQL-Instanz. Er prüft auch bestehende Zieldateien, Kopien, abweichenden Kontext, mehrere Quellen und Ziele, andere Argumente und widersprüchliche Keys.

@@ -231,6 +231,16 @@ final class CompleteRescanWriter
                 $byId[$initialization['finding']]['suggested_key'] = $initialization['suggested_key'];
                 $result['suggested_keys_initialized'][] = $initialization;
             }
+            // Free source positions before any destination can reuse them, including swaps.
+            $crossFile = [];
+            foreach ($plan['files'] as $file) {
+                foreach ($file['moved'] ?? [] as $move) {
+                    if (($move['evidence']['method'] ?? null) === 'cross_file_window') {
+                        $crossFile[$move['predecessor']] = true;
+                    }
+                }
+            }
+            $this->retireFindings(array_keys($crossFile), 'Verified cross-file movement');
             $observedKeys = [];
             $confirmationBatch = [];
             $savedFiles = 0;
@@ -242,7 +252,8 @@ final class CompleteRescanWriter
                 }
                 $moves = $file['moved'] ?? [];
                 $links = [];
-                foreach (array_chunk(array_column($moves, 'predecessor'), self::WRITE_BATCH_SIZE) as $ids) {
+                $localIds = array_filter(array_column($moves, 'predecessor'), fn ($id) => ! isset($crossFile[$id]));
+                foreach (array_chunk($localIds, self::WRITE_BATCH_SIZE) as $ids) {
                     $placeholders = implode(',', array_fill(0, count($ids), '?'));
                     $links += $this->q("SELECT finding_id,key_id FROM translation_workbench_key_findings WHERE finding_id IN ($placeholders) AND valid_to IS NULL", $ids)->fetchAll(PDO::FETCH_KEY_PAIR);
                 }
@@ -251,6 +262,12 @@ final class CompleteRescanWriter
                 $this->retireFindings(array_diff($file['removed'] ?? [], $surplus), 'Absent from completed scan inventory');
                 $retirements = [];
                 foreach ($moves as $move) {
+                    $id = $move['predecessor'];
+                    if (isset($crossFile[$id])) {
+                        $links[$id] = $byId[$id]['current_key_id'];
+
+                        continue;
+                    }
                     $reason = ($move['evidence']['method'] ?? '') === 'formatting_only'
                         ? 'Source call reformatted at the same position' : 'Unique same-file movement';
                     $retirements[$reason][] = $move['predecessor'];
