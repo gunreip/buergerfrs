@@ -12,7 +12,7 @@
 
 | Einstieg | Abhängigkeit |
 | --- | --- |
-| `translation-workbench.entries` | Registriert `TranslationWorkbench`. Der Profiling-Befehl verwendet weiterhin `TranslationWorkbenchEntries`. |
+| `translation-workbench.entries` | Registriert `TranslationWorkbench`. [ProfileTranslationWorkbenchFindings::runCase()](../../packages/gunreip/laravel-translation-workbench/src/Console/ProfileTranslationWorkbenchFindings.php#L122) lädt `TranslationWorkbenchEntries` über den Container, setzt Filter und ruft `findings()` per Reflection auf. Vor einer Ablösung prüfen, welche Abfrage das Profiling künftig messen soll. |
 | Raw Data | `TranslationWorkbenchRawDataNew` und `TranslationWorkbenchRawDataChainPreview` erben beide von `TranslationWorkbenchRawData`. Der auskommentierte alte Alias ist kein Löschbeleg. |
 | `CurrentSourceReview` | Rendert `livewire.entries.current-source-review`. |
 | `TranslationWorkbenchWorkflow` | Startet mit `activeTab = legacy`. `workflow/index.blade.php` bindet die Legacy-Ansicht ein. |

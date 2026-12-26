@@ -17,6 +17,18 @@ Den vorhandenen Einstieg `resources/views/livewire/translation-workbench` beibeh
 
 Bei Tooltip-Änderungen den tatsächlich sichtbaren Auslöser prüfen. Ein Flux-Toggle mit `display: contents` braucht einen messbaren Anker. Bei Button-Gruppen jeden Auslöser separat prüfen.
 
+### Pilot Findings
+
+Der Tab eignet sich als Vorlage, weil die drei wichtigsten Dateien schon am vorgesehenen Ort liegen. [tabs/index.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/tabs/index.blade.php#L284) lädt [findings/index.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/tabs/findings/index.blade.php). Dieser Einstieg bindet Filter und Tabelle ein.
+
+| Heute | Vorschlag für D1 |
+| --- | --- |
+| `filters.blade.php` bindet ID, Suche, Status, Archiv, Zuordnung und Seitengröße. | Zusammenlassen und die Livewire-Bindungen beibehalten. |
+| `table.blade.php` enthält in Zeilen 1–24 die Aktionsleiste, danach Tabelle und Zeilenaktionen. | Nur die Leiste als `findings/actions.blade.php` ausgliedern und vor der Tabelle im Einstieg laden. Zeilenaktionen bleiben an der Zeile. |
+| `shared/scan-actions.blade.php` wird in Findings und Overview verwendet. | Bestehenden gemeinsamen Pfad erhalten. Weitere Unterordner erst bei konkretem Ordnungsbedarf einführen. |
+
+Für die Abnahme zwischen `shared_candidates` und einem anderen Status wechseln. Nur bei `shared_candidates` dürfen beide Teile der Button-Gruppe `openLinkedCandidates` auslösen. Scan-Aktionen an beiden Aufruforten, Kompaktansicht, Sortierung und Finding-Editor prüfen. Auch ein ausgelagerter Block ändert Quellpositionen und benötigt deshalb den Vergleich aus Phase 4.
+
 ## PHP
 
 - `src/Livewire/{Workbench,RawData,Settings,Concerns}` für Komponenten und gemeinsame UI-Logik. Bestehende Aliase beim Pilot erhalten.

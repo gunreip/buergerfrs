@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 26.12.2026 · Phase 1 abgeschlossen · Nur die Bestandsaufnahme ist freigegeben.
+Stand 26.12.2026 · Phasen 1 und 2 abgeschlossen · Nur die Bestandsaufnahme ist freigegeben.
 
-**Nächster Einstieg** — [Prüfliste](legacy-inventory.md) öffnen und bei 2.1 mit `TranslationWorkbenchOptionObservationTransition` und `GeometryResolver` beginnen. Beide haben Testtreffer. Für beide zuerst klären, wie produktiver Code sie erreicht.
+**Nächster Einstieg** — Phase 3 mit dem [Pilotvorschlag für Findings](package-structure-target.md#pilot-findings) abstimmen und D1 dokumentieren. Bis zur Freigabe bleiben alle Pfade erhalten.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -15,9 +15,11 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 ## 2 · Verwendung prüfen
 
-- [ ] 2.1 Für alle zehn PHP-Dateien Aufrufer, Tests und gegebenenfalls dynamische Auflösung dokumentieren. Profiling-Befehl und seine Abhängigkeit von `TranslationWorkbenchEntries` gesondert prüfen.
-- [ ] 2.2 Alle 27 Views über Resolver, Komponenten und erreichbare Seiten prüfen. Für dynamische Seiten einen isolierten Render-Test zuordnen.
-- [ ] 2.3 Je Datei Nutzung als produktiv, Werkzeug, Beispiel, historisch oder ungeklärt belegen. Offene Fälle behalten. Entfernung separat freigeben lassen.
+[Einzelnachweise und offene Nutzungsfragen](legacy-inventory.md) · Die Einstufung dokumentiert den heutigen Kenntnisstand.
+
+- [x] 2.1 Für alle zehn PHP-Dateien Aufrufer, Tests und gegebenenfalls dynamische Auflösung dokumentieren. Profiling-Befehl und seine Abhängigkeit von `TranslationWorkbenchEntries` gesondert prüfen.
+- [x] 2.2 Die 27 Views auf Einbindungen und dynamische Auflösung prüfen. Alle 14 Dokumentationsbeispiele isoliert rendern.
+- [x] 2.3 Je Datei Nutzung als produktiv, Werkzeug, Beispiel, historisch oder ungeklärt belegen. Offene Fälle behalten. Entfernung separat freigeben lassen.
 
 ## 3 · Konventionen abstimmen
 
@@ -46,3 +48,4 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | Datum | Ergebnis | Offen |
 | --- | --- | --- |
 | 26.12.2026 | Inventur auf Basis von `a9e6434f` und lokalem Arbeitsstand dokumentiert | 2.1 · Verwendungen einzeln belegen |
+| 26.12.2026 | 37 Dateien eingeordnet, fünf direkte Verwendungen nach Korrektur der Pfadsuche belegt, 14 Render-Proben bestanden | 3 · D1 am Tab Findings abstimmen |
