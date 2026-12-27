@@ -14,16 +14,9 @@ use RuntimeException;
 class GenerationEditor
 {
     use AssignsLinkedCandidates;
+    use ReadsFindingRows;
 
     public function __construct(private PDO $db, private ?string $sourceRoot = null, private ?string $languageRoot = null) {}
-
-    private function query(string $sql, array $parameters = []): \PDOStatement
-    {
-        $query = $this->db->prepare($sql);
-        $query->execute($parameters);
-
-        return $query;
-    }
 
     public function inspectorFinding(string $path, int $line, int $column, string $hash): ?int
     {
@@ -94,11 +87,6 @@ class GenerationEditor
             AND s.status='completed' AND s.scope_snapshot->>'actor'=?",
             [$id, (string) $actor])->fetchColumn();
     }
-
-    private const FINDINGS = ' FROM translation_workbench_findings f
-        JOIN translation_workbench_source_files s ON s.id=f.source_file_id
-        LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
-        LEFT JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL';
 
     /**
      * Map active findings to the first ID with the same call. For a page or
@@ -890,7 +878,7 @@ class GenerationEditor
             $writer = new SourceReplacementWriter($this->db, $root, $this->languageRoot ?? lang_path(),
                 app(TranslationWorkbenchScanner::class));
             $published = $this->query(self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION)->fetchAll(PDO::FETCH_ASSOC);
-            $assigned = array_column($this->verifiedAssignedOccurrences($published), null, 'id');
+            $assigned = array_column($this->sourceReplacementGroups()->verifiedAssignedOccurrences($published), null, 'id');
             $groups = [];
             foreach ($published as $row) {
                 if (! isset($assigned[$row['id']])) {
@@ -2015,35 +2003,19 @@ class GenerationEditor
         return ['key' => $key, 'link' => $id];
     }
 
+    private function sourceReplacementGroups(): SourceReplacementGroups
+    {
+        return new SourceReplacementGroups($this->db, $this->sourceRoot, $this->languageRoot);
+    }
+
     public function remainingSourceGroupIds(int $key): array
     {
-        $rows = $this->query('SELECT f.id,f.status,s.path,f.source_line,f.source_column,f.raw_expression,
-            f.raw_source_code_literal,l.key_id,l.id AS link_id,n.namespace,n.full_name'.self::FINDINGS.
-            " WHERE f.status='active' AND l.key_id=? ORDER BY f.id", [$key])->fetchAll(PDO::FETCH_ASSOC);
-        $applied = $this->verifiedAssignedOccurrences($rows);
-
-        return array_values(array_diff(array_map('intval', array_column($rows, 'id')), array_column($applied, 'id')));
+        return $this->sourceReplacementGroups()->remainingIds($key);
     }
 
     public function checkSourceReplacementGroup(int $key, array $expectedIds): array
     {
-        $sql = 'SELECT f.id,f.raw_expression,f.source_line,f.source_column,s.path,l.id AS link_id'.
-            self::FINDINGS." WHERE f.status='active' AND l.key_id=? ORDER BY f.id";
-        $rows = $this->query($sql, [$key])->fetchAll(PDO::FETCH_ASSOC);
-        $ids = $this->remainingSourceGroupIds($key);
-        $selected = array_fill_keys($ids, true);
-        sort($expectedIds);
-        if ($ids === [] || $ids !== $expectedIds) {
-            throw new RuntimeException('The selected findings changed. Release the selection and select the key again.');
-        }
-        $results = (new SourceOccurrenceCheck)->inspectGroup(array_filter($rows, fn ($row) => isset($selected[$row['id']])), $this->sourceRoot ?? base_path());
-        if ($this->query($sql, [$key])->fetchAll(PDO::FETCH_ASSOC) !== $rows) {
-            throw new RuntimeException('The findings or assignments changed during inspection. Release the selection and check again.');
-        }
-
-        return ['checked_at' => now()->toIso8601String(), 'total' => count($results),
-            'confirmed' => count(array_filter($results, fn ($row) => $row['state'] === 'position_confirmed')),
-            'attention' => array_values(array_filter($results, fn ($row) => $row['state'] !== 'position_confirmed'))];
+        return $this->sourceReplacementGroups()->check($key, $expectedIds);
     }
 
     public function sourceReplacementComparison(int $finding, ?int $key): array
@@ -2114,33 +2086,14 @@ class GenerationEditor
 
     public function sourceReplacementPreviewForGroup(int $finding, int $key, array $expectedIds): array
     {
-        $group = $this->sourceReplacementGroup($finding);
-        sort($expectedIds);
-        if ($group['key_id'] !== $key || $group['finding_ids'] !== $expectedIds) {
-            throw new RuntimeException('The selected findings or key assignment changed. Release the selection and check again.');
-        }
-        $link = $this->query('SELECT id FROM translation_workbench_key_findings WHERE finding_id=? AND key_id=? AND valid_to IS NULL', [$finding, $key])->fetchColumn();
-        if ($link === false) {
-            throw new RuntimeException('The finding assignment changed. Reopen the preview.');
-        }
+        $link = $this->sourceReplacementGroups()->previewLink($finding, $key, $expectedIds);
 
-        return $this->sourcePreview($finding, $key, (int) $link, 'en');
+        return $this->sourcePreview($finding, $key, $link, 'en');
     }
 
     public function sourceReplacementGroup(int $finding): array
     {
-        $row = $this->query('SELECT l.key_id,n.full_name'.self::FINDINGS.
-            " WHERE f.id=? AND f.status='active' AND EXISTS (SELECT 1 FROM (".PublishedWorklist::CURRENT_PUBLICATIONS.
-            ') published WHERE published.key_id=l.key_id)', [$finding])->fetch(PDO::FETCH_ASSOC);
-        if (! $row) {
-            throw new RuntimeException('This finding is no longer an active source replacement candidate. Refresh the list.');
-        }
-        $ids = $this->remainingSourceGroupIds((int) $row['key_id']);
-        if (! in_array($finding, $ids, true)) {
-            throw new RuntimeException('The assigned key is already in the source at this position.');
-        }
-
-        return ['key_id' => (int) $row['key_id'], 'full_name' => $row['full_name'], 'finding_ids' => $ids];
+        return $this->sourceReplacementGroups()->select($finding);
     }
 
     /** Read-only candidates, one row per active finding; inspect only the displayed page. */
@@ -2157,7 +2110,7 @@ class GenerationEditor
     private function sourceCompletion(string $from, array $params, string $target, bool $compactConfirmations = false): array
     {
         $candidates = $this->query(self::SOURCE_FIELDS.$from." AND f.raw_source_code_literal=n.full_name AND n.namespace=''", $params)->fetchAll(PDO::FETCH_ASSOC);
-        $verified = $this->verifiedAssignedOccurrences($candidates);
+        $verified = $this->sourceReplacementGroups()->verifiedAssignedOccurrences($candidates);
         $confirmed = $verified && $compactConfirmations && WorkingGenerationSchema::hasFindingConfirmations($this->db)
             ? $this->currentScanConfirmedFindingIds($verified)
             : $this->scanConfirmedFindingIds($verified);
@@ -2177,7 +2130,7 @@ class GenerationEditor
         $rows = $this->query(self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND l.key_id IN ($marks)", $keys)
             ->fetchAll(PDO::FETCH_ASSOC);
         $changedKeys = [];
-        $verified = $this->verifiedAssignedOccurrences($rows, static function (array $row, RuntimeException $error) use (&$changedKeys) {
+        $verified = $this->sourceReplacementGroups()->verifiedAssignedOccurrences($rows, static function (array $row, RuntimeException $error) use (&$changedKeys) {
             if (in_array($error->getMessage(), [SourceReplacementPreview::POSITION_CHANGED, SourceReplacementPreview::OCCURRENCE_CHANGED], true)) {
                 $changedKeys[$row['key_id']] = true;
             }
@@ -2365,92 +2318,6 @@ class GenerationEditor
         }
 
         return array_column(array_filter($assigned, fn ($row) => isset($publishedKeys[$row['key_id']])), 'id');
-    }
-
-    private function verifiedAssignedOccurrences(array $assigned, ?callable $onUnverified = null): array
-    {
-        if ($assigned === [] || $onUnverified !== null || ! app()->bound('cache')) {
-            return $this->inspectAssignedOccurrences($assigned, $onUnverified);
-        }
-
-        $root = $this->sourceRoot ?? base_path();
-        $preview = new SourceReplacementPreview;
-        $groups = [];
-        foreach ($assigned as $row) {
-            if ($row['raw_source_code_literal'] === $row['full_name'] && $row['namespace'] === '') {
-                $groups[$row['path']][] = $row;
-            }
-        }
-
-        $files = [];
-        foreach ($groups as $path => $rows) {
-            try {
-                $file = $preview->path($root, $path);
-                $hash = @hash_file('sha256', $file);
-            } catch (RuntimeException) {
-                continue;
-            }
-            if ($hash !== false) {
-                $rows = array_column($rows, null, 'id');
-                ksort($rows, SORT_NUMERIC);
-                $key = 'tw-verified-assigned-v1:'.hash('sha256', json_encode([$file, $hash, $rows], JSON_THROW_ON_ERROR));
-                $files[$key] = ['rows' => array_values($rows), 'hash' => $hash];
-            }
-        }
-
-        if ($files === []) {
-            return [];
-        }
-
-        $cache = cache();
-        $cached = $cache->many(array_keys($files));
-        $verified = [];
-        $new = [];
-        foreach ($files as $key => $file) {
-            if (is_array($cached[$key] ?? null)) {
-                array_push($verified, ...$cached[$key]);
-
-                continue;
-            }
-
-            $matches = $this->inspectAssignedOccurrences($file['rows']);
-            array_push($verified, ...$matches);
-            // Only reuse evidence when every occurrence was verified against these exact bytes.
-            if (count($matches) === count($file['rows']) && array_unique(array_column($matches, 'hash')) === [$file['hash']]) {
-                $new[$key] = $matches;
-            }
-        }
-        if ($new !== []) {
-            $cache->putMany($new, 300);
-        }
-
-        return $verified;
-    }
-
-    private function inspectAssignedOccurrences(array $assigned, ?callable $onUnverified = null): array
-    {
-        $verified = [];
-        $source = new SourceReplacementPreview;
-        // Group by file to reuse the content-checked source parser.
-        usort($assigned, static fn ($a, $b) => strcmp($a['path'], $b['path']));
-        foreach ($assigned as $row) {
-            if ($row['raw_source_code_literal'] !== $row['full_name'] || $row['namespace'] !== '') {
-                continue;
-            }
-            try {
-                $check = $source->inspect(['finding' => $row], 'en', $this->sourceRoot ?? base_path(), $this->languageRoot ?? lang_path());
-                if ($check['already_set']) {
-                    $verified[] = ['id' => $row['id'], 'path' => $row['path'], 'hash' => $check['source_sha256']];
-                }
-            } catch (RuntimeException $error) {
-                if ($onUnverified !== null) {
-                    $onUnverified($row, $error);
-                }
-                // An unavailable or changed source belongs in the replacement worklist.
-            }
-        }
-
-        return $verified;
     }
 
     private function currentScanConfirmedFindingIds(array $verified): array

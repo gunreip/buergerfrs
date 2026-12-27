@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–8 abgeschlossen.
 
-**Nächster Einstieg** — Phase 8 abstimmen. Als ersten Service die Gruppenauswahl und Prüfung der Quellcode-Ersetzung in `GenerationEditor` untersuchen. Vor der Auslagerung Ergebnisse und Laufzeit für dieselben Testdaten erfassen.
+**Nächster Einstieg** — Phase 9. Die [Inventur](legacy-inventory.md) auf aktuelle Aufrufer prüfen, einschließlich dynamischer View-Namen und Tests. Vor einer Entfernung die konkreten Kandidaten abstimmen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -56,7 +56,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
     - [x] [ManagesSourceReplacement](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSourceReplacement.php) auslagern und Gruppenauswahl, Vorschau und Bestätigung prüfen.
     - [x] [D2 für vollständige Gruppen](refactoring-decisions.md#gruppen-mit-identischen-aufrufen) erweitern und Scanvorschau prüfen.
     - [x] Fachlich abgenommen und mit Workbench 0.25.3 abgeschlossen.
-- [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
+- [x] 8 [Gruppenauswahl und Prüfung](refactoring-decisions.md#gruppenauswahl-für-die-quellcode-ersetzung) auslagern. Ergebnis, Abfragen und Laufzeit vergleichen.
 - [ ] 9 Nur belegte und freigegebene Altlasten entfernen. Tests und Scanvergleich wiederholen.
 
 ## 10–11 · Optional
@@ -83,6 +83,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.5 · 248 Livewire-Tests und sechs zusätzliche Schreibschutztests bestanden. Alle 139 Methoden und 125 öffentlichen Eigenschaften der Komponente einschließlich ihrer Attribute mit `19de8f26` abgeglichen. | Nachfolger im regulären Scan prüfen. 7.6 · Quellcode-Ersetzung |
 | 27.12.2026 | 7.6 · 64 Livewire-Tests vor der Auslagerung, danach 69 einschließlich fünf Schreibschutztests. Alle 79 aktiven Aufrufe behalten ihr Dreizeilenfenster. 462 isolierte PostgreSQL-Prüfungen im zweiten Lauf bestanden, nachdem im ersten Lauf erneut ein Zeitstempel zurücksprang. | D2 für Gruppen erweitert. |
 | 27.12.2026 | 7.6 · D2 mit 468 isolierten PostgreSQL-Prüfungen, 19 Scanner-Tests und Pint geprüft. | Phase 8 abstimmen |
+| 27.12.2026 | 8 · 69 Livewire-Tests, fünf Tests zur Positionsprüfung, 476 isolierte PostgreSQL-Prüfungen und Pint bestanden. 100 Messpaare mit identischen Ergebnissen und fünf SQL-Abfragen pro Durchlauf. | 9 · Inventur aktualisieren |
 
 ## Scanprüfung am 27.12.2026
 

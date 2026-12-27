@@ -92,7 +92,7 @@ class SourceReplacementWriter
 
     private function remainingIds(int $key): array
     {
-        return (new GenerationEditor($this->db, $this->root, $this->languageRoot))->remainingSourceGroupIds($key);
+        return (new SourceReplacementGroups($this->db, $this->root, $this->languageRoot))->remainingIds($key);
     }
 
     private function batchDraft(int $key, array $ids, bool $selectedOnly = false): array

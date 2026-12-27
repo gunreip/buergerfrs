@@ -1226,6 +1226,7 @@ try {
 
     require __DIR__.'/scan-write-batching.php';
     require __DIR__.'/cross-file-relocations.php';
+    $groupProfile = require __DIR__.'/source-replacement-groups.php';
     require __DIR__.'/missing-immutable.php';
     // Older confirmation evidence must remain reachable beyond the first scan batch.
     $auditFinding = (int) $q('SELECT min(id) FROM translation_workbench_findings')->fetchColumn();
@@ -1246,7 +1247,7 @@ try {
     $check(array_map('intval', $confirmations->invoke($editor, [$candidate])) === [$auditFinding], 'Older valid scan confirmation was skipped');
     $candidate['hash'] = hash('sha256', 'unscanned bytes');
     $check($confirmations->invoke($editor, [$candidate]) === [], 'Changed file was confirmed by a different hash');
-    echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;
+    echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'group_profile' => $groupProfile, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;
 } finally {
     if ($started) {
         $runProcess([$bin.'/pg_ctl', '-D', $dir.'/data', '-m', 'immediate', '-w', 'stop']);
