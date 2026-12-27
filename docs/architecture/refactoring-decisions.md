@@ -104,3 +104,7 @@ In Vorläufen traten erneut rückläufige Zeitstempel sowie ein Fehler bei der z
 ## D3 · Zeilenfilter in Raw Data
 
 27.12.2026 · Der [deaktivierte Zeilenfilter](legacy-inventory.md#auswirkungen-einer-entfernung) entfällt samt Livewire-Zustand, Reset und separater SQL-Bedingung. Die aktive Freitextsuche bleibt unverändert. Damit entfällt eine Versionserhöhung. Die Entscheidung gilt ausschließlich für diesen Filter.
+
+## D3 · Pipeline in der Altansicht
+
+27.12.2026 · Die Freigabe umfasst die deaktivierte Fortschrittsanzeige, den auskommentierten Startbutton und die private Statusaufbereitung. „Last run“, öffentliche Aktionen und Prozessprüfung bleiben erhalten. Die aktive Workbench bleibt unverändert. Für diese interne Bereinigung entfällt eine Versionserhöhung.

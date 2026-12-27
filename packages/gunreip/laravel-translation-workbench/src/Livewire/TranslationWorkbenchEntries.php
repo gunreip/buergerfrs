@@ -508,8 +508,8 @@ class TranslationWorkbenchEntries extends Component
             'localeCoverageRows' => $this->localeCoverageRows(),
             'scannerRunCallouts' => $this->scannerRunCallouts(),
             'scannerReportRows' => $this->scannerReportRows(),
+            // Last run displays the saved report independently of the background process.
             'pipelineRunReport' => $pipelineRunReport,
-            'pipelineRunStatus' => $this->pipelineRunStatus(),
             'langFileExportReport' => $langFileExportReport,
             'suspiciousKeyedAdditionsReport' => $suspiciousKeyedAdditionsReport,
             'codeUpdatePlanReport' => $loadCodeUpdatePlan ? $this->codeUpdatePlanReport() : null,
@@ -9448,69 +9448,6 @@ class TranslationWorkbenchEntries extends Component
                 'target_main_missing_keys' => is_array($activeScope['target_main_missing_keys'] ?? null) ? $activeScope['target_main_missing_keys'] : [],
                 'target_main_extra_keys' => is_array($activeScope['target_main_extra_keys'] ?? null) ? $activeScope['target_main_extra_keys'] : [],
             ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function pipelineRunStatus(): ?array
-    {
-        $run = app(TranslationWorkbenchPipelineRunTracker::class)->latest();
-
-        if (! $run) {
-            return null;
-        }
-
-        $status = (string) $run->status;
-        $totalSteps = max(0, (int) $run->total_steps);
-        $currentStep = max(0, (int) $run->current_step);
-        $progress = $totalSteps > 0
-            ? (int) min(100, max(0, round(($currentStep / $totalSteps) * 100)))
-            : ($status === 'finished' ? 100 : 0);
-        $color = match ($status) {
-            'finished' => 'green',
-            'failed' => 'red',
-            'running' => 'sky',
-            default => 'amber',
-        };
-
-        return [
-            'id' => (int) $run->id,
-            'command' => (string) $run->command,
-            'status' => $status,
-            'status_label' => match ($status) {
-                'finished' => __('translation-workbench.ready.ready'),
-                'failed' => __('Failed'),
-                'running' => __('Running'),
-                default => __('translation-workbench.pending.pending'),
-            },
-            'color' => $color,
-            'is_active' => in_array($status, ['pending', 'running'], true),
-            'process_state' => app(TranslationWorkbenchPipelineProcess::class)->state($run),
-            'current_step' => $currentStep,
-            'total_steps' => $totalSteps,
-            'progress' => $progress,
-            'current_step_label' => (string) ($run->current_step_label ?? ''),
-            'current_step_command' => (string) ($run->current_step_command ?? ''),
-            'started_at' => $run->started_at,
-            'finished_at' => $run->finished_at,
-            'error_message' => (string) ($run->error_message ?? ''),
-            'summary' => (array) ($run->summary ?? []),
-            'steps' => $run->steps
-                ->map(static fn ($step): array => [
-                    'step_number' => (int) $step->step_number,
-                    'label' => (string) $step->label,
-                    'command' => (string) $step->command,
-                    'status' => (string) $step->status,
-                    'exit_code' => $step->exit_code,
-                    'duration_ms' => $step->duration_ms,
-                    'started_at' => $step->started_at,
-                    'finished_at' => $step->finished_at,
-                    'error_message' => (string) ($step->error_message ?? ''),
-                ])
-                ->values()
-                ->all(),
         ];
     }
 

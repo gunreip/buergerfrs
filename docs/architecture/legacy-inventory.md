@@ -2,7 +2,7 @@
 
 [TODO 2 und 9](refactoring-roadmap.md) · [Einstiegspunkte](package-dependencies.md) · geprüft am 27.12.2026
 
-**Ergebnis für 37 geprüfte Dateien** — 5 aktive Abhängigkeiten, 5 Audit-Werkzeuge, 4 Klassen mit ausschließlich nachgewiesener Testnutzung, 1 eingefrorene Referenz, 19 deaktivierte Einbindungen und 3 weitere Beispiele. Von den 19 deaktivierten Einbindungen wurden fünf Timeline-Views und der separate Raw-Data-Zeilenfilter entfernt. 31 Dateien bleiben erhalten.
+**Ergebnis für 37 geprüfte Dateien** — 5 aktive Abhängigkeiten, 5 Audit-Werkzeuge, 4 Klassen mit ausschließlich nachgewiesener Testnutzung, 1 eingefrorene Referenz, 19 deaktivierte Einbindungen und 3 weitere Beispiele. Von den 19 deaktivierten Einbindungen wurden fünf Timeline-Views, der separate Raw-Data-Zeilenfilter und die Pipeline-Fortschrittsanzeige entfernt. 30 Dateien bleiben erhalten.
 
 ## Phase 9 · Gegenprüfung am 27.12.2026
 
@@ -31,7 +31,7 @@ Geprüft bei `72ba08bd` am 27.12.2026 nach dem gespeicherten Scan `052f9fd6-6a3d
 
 | Livewire-View | Aktiv | Mit Key | Empfehlung |
 | --- | ---: | ---: | --- |
-| `pipeline-run-progress` | 11 | 0 | Zuerst über die Zukunft des Hintergrundstarts entscheiden. |
+| `pipeline-run-progress` | 11 | 0 | Anzeige in Phase 10.2.2c entfernt. Hintergrundstart bleibt erhalten. |
 | `shared-key-candidates` | 20 | 9 | Bis zum Vergleich der beiden Ergebnismengen behalten. |
 | `source-line` | 2 | 1 | In Phase 10.2.2a entfernt. Key #1145 hat 18 weitere aktive Fundstellen. |
 
@@ -39,10 +39,8 @@ Keiner der zehn Keys würde seine letzte aktive Zuordnung verlieren. Die gerings
 
 ### Auswirkungen einer Entfernung
 
-- **Pipeline.** Der [aktive Livewire-Alias](package-dependencies.md) führt zu `TranslationWorkbench`. Für `TranslationWorkbenchEntries::render()` ist im Projekt kein aktiver UI-Aufrufer belegt. Der Profiling-Befehl ruft nur `findings()` auf. Die Bereinigung der Altansicht verspricht daher keinen messbaren Vorteil für die aktuelle Workbench.
-  - Beim Rendern der [Altansicht](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchEntries.php) läuft `pipelineRunStatus()` unabhängig vom Tab. Der Tracker prüft bis zu zwei Tabellen und lädt den jüngsten Lauf samt Schritten. Bei einem laufenden Prozess auf demselben Host prüft er zusätzlich die Prozesssperre.
-  - In [findings-table](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings-table.blade.php) sind Startbutton und Fortschrittsanzeige auskommentiert. Damit entfällt auch deren Zwei-Sekunden-Polling. Nur diese beiden Elemente verwenden die Statusdaten. Bei einer Freigabe die View, die auskommentierten Blöcke, die Hilfsvariablen und die private Statusaufbereitung zusammen entfernen.
-  - „Last run“ liest separat den JSON-Bericht über `pipelineRunReport()`. Der Hintergrundstart prüft selbst auf aktive Läufe. Bericht, öffentliche Aktionen und Prozessprüfung beibehalten. Die zehn Tests zu Startberechtigung, Prozesssperre und Unterbrechung in `TranslationWorkflowTest.php` bestanden am 27.12.2026 mit 52 Assertions.
+- **Pipeline.** In Phase 10.2.2c wurden die deaktivierte Fortschrittsanzeige, der auskommentierte Startbutton und die private Statusaufbereitung entfernt. Die [Altansicht](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchEntries.php) lädt beim Rendern keine Laufdaten samt Schritten mehr aus dem Tracker. Der [aktive Livewire-Alias](package-dependencies.md) führt zu `TranslationWorkbench`. Das Profiling ruft nur `findings()` auf.
+  - „Last run“ liest weiterhin den JSON-Bericht über `pipelineRunReport()`. Der Hintergrundstart prüft selbst auf aktive Läufe. Öffentliche Aktionen und Prozessprüfung bleiben erhalten.
 - **Inbox.** `sharedKeyCandidateRows()` lädt bis zu 100 offene Vorschläge aus `translation_workbench_shared_key_candidates`. Die [Filter unter Work findings](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-filters.blade.php) prüfen dagegen mehrfache Literale, aktive Dateien und vorgeschlagene Schlüssel. Vor einer Entfernung die Finding-IDs beider Mengen in einer isolierten Legacy-Testumgebung vergleichen und prüfen, wo Vorschlag, Konfidenz und Review-Zahlen sichtbar bleiben. Die Tests für den Refresh-Befehl belegen keinen Aufruf der View.
 - **Zeilennummer.** Der separate Filter entfällt. Alte Einstellungen für `findingsSourceLine` werden ignoriert. Der [Regressionstest](../../tests/Unit/TranslationWorkbench/RawDataFindingsTest.php) prüft, dass die Suche nach 42 die Zeile 42 und „Order 42“ findet, die Zeile 142 allein aber keinen Treffer liefert.
 
@@ -87,7 +85,7 @@ Zusätzlich wurden Namen und Dateistämme im Repository einschließlich Audit-Sk
 | [resources/views/components/ui/tw-graph/layout-issues.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/components/ui/tw-graph/layout-issues.blade.php) | 10 | Aktiv · Renderer Z. 135 bei Layoutproblemen |
 | [resources/views/components/ui/tw-graph/line-jump-templates.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/components/ui/tw-graph/line-jump-templates.blade.php) | 0 | Aktiv · Renderer Z. 85 |
 | [resources/views/components/ui/tw-graph/return-colors.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/components/ui/tw-graph/return-colors.blade.php) | 0 | Aktiv · Renderer Z. 86 |
-| [resources/views/livewire/entries/findings/pipeline-run-progress.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/pipeline-run-progress.blade.php) | 0 | Deaktiviert · entries/findings-table Z. 109 |
+| `resources/views/livewire/entries/findings/pipeline-run-progress.blade.php` | 0 | Entfernt in Phase 10.2.2c |
 | [resources/views/livewire/entries/findings/shared-key-candidates.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/shared-key-candidates.blade.php) | 1 | Deaktiviert · entries/findings-table Z. 387–390 nennt Work findings als Ersatz. Entscheidung zur Inbox offen |
 | `resources/views/livewire/raw-data/filters/findings/source-line.blade.php` | 0 | Entfernt in Phase 10.2.2a |
 | `resources/views/livewire/raw-data/timeline-chains/canonical-focus.blade.php` | 0 | Entfernt in Phase 9 |

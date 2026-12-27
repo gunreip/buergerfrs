@@ -2,7 +2,7 @@
 
 Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
 
-**Nächster Einstieg** — Phase 10 · Beim nächsten gespeicherten Scan die zwei entfallenen Findings und die übrigen Zuordnungen von Key #1145 prüfen. Über die Entfernung der deaktivierten Pipeline-Anzeige samt privater Statusaufbereitung entscheiden. [Prüfergebnis zu den Altbeständen](legacy-inventory.md#auswirkungen-einer-entfernung). D4 bleibt offen.
+**Nächster Einstieg** — Phase 10 · Beim nächsten gespeicherten Scan die zwei entfallenen Findings und die übrigen Zuordnungen von Key #1145 prüfen. Zuerst die vier mehrdeutigen Verschiebungen in der alten Findings-Tabelle anhand des Blade-Kontexts prüfen. [Prüfergebnis zu den Altbeständen](legacy-inventory.md#auswirkungen-einer-entfernung). D4 bleibt offen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -69,8 +69,10 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
   - [x] 10.2 D3 · Beispiele im Scan behalten. [Bereichsfilter](#bereichsfilter-im-tab-findings) mit Workbench 0.26.0 abgenommen.
   - [x] 10.2.1 D3 · 32 verbliebene Pfade geprüft. [Auswirkungen einer Entfernung](legacy-inventory.md#auswirkungen-einer-entfernung) dokumentiert.
   - [x] 10.2.2a D3 · Deaktivierten Zeilenfilter in Raw Data entfernt. 33 Tests mit 156 Assertions und Pint bestanden. Lesende Scanvorschau gegenüber dem Stand vor der Änderung mit 26 Verschiebungen, zwei entfallenen Findings und unverändert 50 Dateien zur Prüfung. Beide geänderten Dateien sind bereit.
-  - [x] 10.2.2b D3 · [Pipeline-Anzeige und Statusabfrage untersucht](legacy-inventory.md#auswirkungen-einer-entfernung). Nur die Altansicht lädt den Status.
-  - [ ] 10.2.2c D3 · Pipeline-Anzeige und Inbox separat entscheiden. Keine Löschfreigabe.
+  - [x] 10.2.2b D3 · [Pipeline-Anzeige und Statusabfrage untersucht](legacy-inventory.md#auswirkungen-einer-entfernung). Nur die Altansicht lud den Status.
+  - [x] 10.2.2c D3 · Pipeline-Anzeige und private Statusaufbereitung entfernt. 775 Workflow-Tests mit 5.140 Assertions, Pint und Blade-Syntaxprüfung bestanden.
+  - [ ] 10.2.2d D3 · Scanvorschau vom 27.12.2026 nachprüfen. 51 statt 50 Dateien zur Prüfung. 11 Findings der gelöschten View und vier der privaten Methode entfallen zusätzlich zum Zeilenfilter. In `entries/findings-table.blade.php` sind 49 von 53 Verschiebungen erkannt. Für die übrigen vier den Kontext vor und nach dem Entfernen vergleichen und die Zuordnung mit einem isolierten Test absichern. Erwartet werden #471 (Tooltip 192 → 157), #474 (Tabtext 232 → 197), #489 und #491 (Platzhalter 361 → 326 und 381 → 346). Keine Scanergebnisse gespeichert.
+  - [ ] 10.2.2e D3 · Inbox separat entscheiden. Keine Löschfreigabe.
   - [ ] 10.3 D4 · Über eine Auslagerung von TW-Graph entscheiden.
 - [ ] 11 Abhängigkeiten zur Host-App prüfen und D5 entscheiden. Bei gewünschter Eigenständigkeit Installation in einer minimalen Test-App prüfen.
 

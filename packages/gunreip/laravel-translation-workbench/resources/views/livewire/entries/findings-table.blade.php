@@ -1,44 +1,11 @@
 {{-- packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings-table.blade.php --}}
 
-@php
-    $pipelineRunStatus = $pipelineRunStatus ?? null;
-    $pipelineRunActive = (bool) ($pipelineRunStatus['is_active'] ?? false);
-@endphp
-
 <flux:card id="translation-workbench-findings">
     <x-ui.headers.card
         :title="__('translation-workbench.tabs.findings')"
         :description="__('Translation-capable code findings from the new Workbench data model.')"
     >
         <div class="flex flex-wrap items-center justify-end gap-2">
-            {{--
-            TODO: Add a "Run complete" button to start the complete Translation Workbench pipeline in a background process. This will run the following command in the background: php artisan translation:workbench --complete. The current pipeline step will be tracked in the database and displayed in the "Last run" tab. --}}
-            {{-- Run complete Translation Workbench pipeline in a background process. --}}
-            {{-- <x-ui.tooltip.simple
-                :title="__('Run complete workbench')"
-                :text="__(
-                    'Starts php artisan translation:workbench --complete in the background and tracks the current pipeline step in the database.',
-                )"
-            >
-                <flux:button
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    color="{{ $pipelineRunActive ? 'zinc' : 'green' }}"
-                    icon="{{ $pipelineRunActive ? 'loader-circle' : 'play' }}"
-                    wire:click="startCompletePipelineRun"
-                    wire:loading.attr="disabled"
-                    wire:target="startCompletePipelineRun"
-                    :disabled="$pipelineRunActive"
-                >
-                    {{ $pipelineRunActive ? __('Pipeline running') : __('Run complete') }}
-                </flux:button>
-            </x-ui.tooltip.simple>
-
-            <flux:separator
-                vertical
-            /> --}}
-
             {{-- Refresh Tab Button, refreshes the currently selected findings table --}}
             <x-ui.tooltip.simple
                 :title="__('Refresh current tab')"
@@ -105,10 +72,8 @@
         </div>
     </x-ui.headers.card>
 
-    {{-- Unfortunately, this keeps causing a "Failed to open stream: Permission denied" error. --}}
-    {{-- @include('translation-workbench::livewire.entries.findings.pipeline-run-progress') --}}
-
     @php
+        // Keep the Last run warning visible even before the report tab is opened.
         $lastRunSummary = is_array($pipelineRunReport['summary'] ?? null) ? $pipelineRunReport['summary'] : [];
         $lastRunHasBlockers = (bool) ($lastRunSummary['has_blockers'] ?? false);
         $lastRunHasStaleReports = (bool) ($lastRunSummary['has_stale_reports'] ?? false);
