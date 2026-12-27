@@ -2,7 +2,7 @@
 
 Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–8 abgeschlossen.
 
-**Nächster Einstieg** — Phase 9. Die [Inventur](legacy-inventory.md) auf aktuelle Aufrufer prüfen, einschließlich dynamischer View-Namen und Tests. Vor einer Entfernung die konkreten Kandidaten abstimmen.
+**Nächster Einstieg** — Phase 9.2. Über die [fünf deaktivierten Timeline-Views](legacy-inventory.md#vorschlag-zur-freigabe) entscheiden. Keine Löschfreigabe erteilt.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -57,7 +57,10 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
     - [x] [D2 für vollständige Gruppen](refactoring-decisions.md#gruppen-mit-identischen-aufrufen) erweitern und Scanvorschau prüfen.
     - [x] Fachlich abgenommen und mit Workbench 0.25.3 abgeschlossen.
 - [x] 8 [Gruppenauswahl und Prüfung](refactoring-decisions.md#gruppenauswahl-für-die-quellcode-ersetzung) auslagern. Ergebnis, Abfragen und Laufzeit vergleichen.
-- [ ] 9 Nur belegte und freigegebene Altlasten entfernen. Tests und Scanvergleich wiederholen.
+- [ ] 9 Nur belegte und freigegebene Altlasten entfernen.
+  - [x] 9.1 Alle 37 Pfade erneut prüfen, dynamische Einbindungen untersuchen und aktive Findings abgleichen.
+  - [ ] 9.2 Externe Nutzung und Freigabe für fünf deaktivierte Timeline-Views klären.
+  - [ ] 9.3 Nach Freigabe Verweise aktualisieren, Tests und Scanvergleich wiederholen.
 
 ## 10–11 · Optional
 
@@ -84,6 +87,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.6 · 64 Livewire-Tests vor der Auslagerung, danach 69 einschließlich fünf Schreibschutztests. Alle 79 aktiven Aufrufe behalten ihr Dreizeilenfenster. 462 isolierte PostgreSQL-Prüfungen im zweiten Lauf bestanden, nachdem im ersten Lauf erneut ein Zeitstempel zurücksprang. | D2 für Gruppen erweitert. |
 | 27.12.2026 | 7.6 · D2 mit 468 isolierten PostgreSQL-Prüfungen, 19 Scanner-Tests und Pint geprüft. | Phase 8 abstimmen |
 | 27.12.2026 | 8 · 69 Livewire-Tests, fünf Tests zur Positionsprüfung, 476 isolierte PostgreSQL-Prüfungen und Pint bestanden. 100 Messpaare mit identischen Ergebnissen und fünf SQL-Abfragen pro Durchlauf. | 9 · Inventur aktualisieren |
+| 27.12.2026 | 9.1 · Inventur aktualisiert. 99 Tests mit 1.594 Assertions für Dokumentationsansichten, Resolver, Geometrie und BaselineReviewCases bestanden. | 9.2 · Timeline-Views abstimmen |
 
 ## Scanprüfung am 27.12.2026
 
@@ -112,3 +116,13 @@ Der abgeschlossene Scan `becdc4b0-aa94-4867-8b3d-907744e589af` vom 27.12.2026 um
 ## Phase 5 · Scan-Aktionen
 
 In `shared/scan-actions.blade.php` bleibt die Gruppe der direkte Anker des formatierten Tooltips. Icon und Text lösen dieselbe Aktion aus. Sind beide gesperrt, erhält die Gruppe den Tab-Fokus für die Erklärung. Der Ablauf-Timer liegt außerhalb des Tooltips, damit beide ihr eigenes Alpine-Objekt haben. Mit der verzögerten Anzeige sprang der Tastaturfokus in Chromium zurück. Deshalb öffnen diese beiden Tooltips sofort.
+
+## Zeitstempel in der isolierten Testumgebung
+
+27.12.2026 · PostgreSQL 18 unter WSL2. Die [Tabellendefinition](../../packages/gunreip/laravel-translation-workbench/database/generations/v1/baseline.sql) setzt `valid_from` auf `now()` und verlangt `valid_to >= valid_from`. Beim Schließen verwenden [CompleteRescanWriter](../../packages/gunreip/laravel-translation-workbench/src/Generation/CompleteRescanWriter.php) und [CorrectedSourceReconciler](../../packages/gunreip/laravel-translation-workbench/src/Generation/CorrectedSourceReconciler.php) ebenfalls `now()`. Der Wert entspricht dem Transaktionsbeginn. Ein früheres Ende löst SQLSTATE 23514 aus. [BaselineOperation](../../packages/gunreip/laravel-translation-workbench/src/Generation/BaselineOperation.php) setzt die Datenbankoperation oder ihren Savepoint zurück.
+
+Eine separate Probe ohne Laravel fragte auf einer Verbindung 1.200-mal nacheinander `SELECT now(), clock_timestamp()` im Autocommit ab. Parallel wurden Systemzeit und monotone Laufzeit gemessen. Dreimal sprangen beide Datenbankzeiten und die Systemzeit um rund 5,56 Sekunden zurück, während die monotone Uhr jeweils rund 17 ms voranschritt. Damit ist ein Auslöser unabhängig vom Workflow reproduziert. Der genaue Anlass der Uhrkorrektur und die Ursache einzelner älterer Fehler bleiben offen. Die lokale Entwicklungsdatenbank enthielt bei 6.625 abgeschlossenen Zuordnungen kein negatives Intervall.
+
+Bei 600 weiteren Messpaaren lieferte Windows per PowerShell UTC-Zeitstempel. Während vier Rücksprüngen in WSL liefen Windows und die monotone Uhr jeweils um etwa 33 bis 39 ms weiter. Die WSL-Uhr lag zeitweise rund 5,57 Sekunden hinter Windows. Der in WSL aktive Dienst `systemd-timesyncd` meldete bei einer separaten Abfrage einen Offset von −5,583 Sekunden. Das passt zur Abweichung, belegt aber keine Verursachung. Die Journalabfrage zeigte keine zugehörigen Meldungen.
+
+Vor einer Systemänderung die Zeitquelle von Windows mit der von WSL vergleichen und den Zeitpunkt der Korrekturen den jeweiligen Diensten zuordnen. Weder die Prüfung der Zeitintervalle noch die Zeitsynchronisation wurden geändert.

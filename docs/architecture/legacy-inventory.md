@@ -1,8 +1,31 @@
 # Verwendungsprüfung der Translation Workbench
 
-[TODO 2](refactoring-roadmap.md) · [Einstiegspunkte](package-dependencies.md) · 26.12.2026
+[TODO 2 und 9](refactoring-roadmap.md) · [Einstiegspunkte](package-dependencies.md) · geprüft am 27.12.2026
 
 **Ergebnis für 37 geprüfte Dateien** — 5 aktive Abhängigkeiten, 5 Audit-Werkzeuge, 4 Klassen mit ausschließlich nachgewiesener Testnutzung, 1 eingefrorene Referenz, 19 deaktivierte Einbindungen und 3 weitere Beispiele. Alle bleiben erhalten. Es gibt keine Löschfreigabe.
+
+## Phase 9 · Gegenprüfung am 27.12.2026
+
+Stand `af8dc776` einschließlich lokaler Arbeitskopie. Alle 37 Pfade existieren. Die erneute Suche nach Klassennamen und qualifizierten View-Namen mit und ohne Blade-Kommentare bestätigt die sechs Gruppen. Der zusätzliche Testtreffer für `samples` stammt aus der Messvariable `$samples` in [source-replacement-groups.php](../../tests/Integration/TranslationWorkbench/source-replacement-groups.php). Er lädt keine View.
+
+Der [DocumentationViewResolver](../../packages/gunreip/laravel-translation-workbench/src/Support/TwGraph/Documentation/DocumentationViewResolver.php) kann nummerierte Views dynamisch ermitteln. Der Master verwendet ihn für seine Abschnitte. Ob der Master selbst von außen geladen wird, bleibt offen. Die drei Beispiele, elf deaktivierte Beispiel-Views und die vier nur durch Tests belegten Klassen bleiben bis zur gesonderten TW-Graph- und Paketprüfung erhalten. Drei Schlüssel der deaktivierten Beispiel-Views haben jeweils nur eine aktive Zuordnung.
+
+### Vorschlag zur Freigabe
+
+In [lazy-preview](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/lazy-preview.blade.php) und [graph-preview](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/graph-preview.blade.php) sind die folgenden fünf Includes auskommentiert. Aktiv sind die datengesteuerte Graph-Ansicht und die Datensatzdetails. Für die fünf alten Views wurde keine dynamische Einbindung im untersuchten Code gefunden. Externe Aufrufer sind damit nicht ausgeschlossen.
+
+| View | Aktive Findings | Davon mit Key |
+| --- | ---: | ---: |
+| `canonical-focus` | 22 | 7 |
+| `canonical-root` | 9 | 3 |
+| `canonical-roots` | 10 | 3 |
+| `graph-preview/tw-graph-authoring` | 16 | 0 |
+| `samples` | 19 | 8 |
+| Gesamt | 76 | 21 |
+
+Lesender Abgleich mit dem aktiven lokalen Bestand. Jeder der 13 verschiedenen Schlüssel besitzt weitere aktive Findings außerhalb der fünf Views. Vor einer Löschung die externe Nutzung klären. Nach Freigabe auch die fünf kommentierten Includes und die ausschließlich von `canonical-focus` verwendeten Berechnungen von `$mainRelatedKeys`, `$mainEventSummary` und `$mainLangValueSummary` in `lazy-preview` entfernen. Die [Umstellungsdokumentation](../development/flux-table-umstellung.md) verlinkt frühere Tabellen. Verweise aktualisieren, die aktive Vorschau testen und vor dem Speichern die Scanvorschau mit dem dann aktuellen Bestand vergleichen.
+
+Die drei übrigen deaktivierten Livewire-Views separat entscheiden. Für `pipeline-run-progress` liefert die Komponente noch Status und Aktualisierung. Für `source-line` existieren Filterzustand und SQL-Bedingung. Bei `shared-key-candidates` hält ein Kommentar die Entscheidung über die separate Inbox offen.
 
 ## Was die Suche ergeben hat
 
@@ -46,7 +69,7 @@ Zusätzlich wurden Namen und Dateistämme im Repository einschließlich Audit-Sk
 | [resources/views/livewire/raw-data/timeline-chains/canonical-root.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/canonical-root.blade.php) | 0 | Deaktiviert · lazy-preview Z. 15 |
 | [resources/views/livewire/raw-data/timeline-chains/canonical-roots.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/canonical-roots.blade.php) | 0 | Deaktiviert · lazy-preview Z. 16 |
 | [resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-authoring.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-authoring.blade.php) | 0 | Deaktiviert · graph-preview Z. 3 |
-| [resources/views/livewire/raw-data/timeline-chains/samples.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/samples.blade.php) | 51 | Deaktiviert · lazy-preview Z. 25 |
+| [resources/views/livewire/raw-data/timeline-chains/samples.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/samples.blade.php) | 52 | Deaktiviert · lazy-preview Z. 25 |
 | [resources/views/pages/tw-graph/samples/documentation/idea-to-paper/99-graph-master.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/99-graph-master.blade.php) | 2 | Beispiel · DocumentationViewResolverTest Z. 70 und DocumentationSampleViewTest Z. 339 lesen den Quelltext. Einstieg ungeklärt |
 | [resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/async-await/flow-async-await-test.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/async-await/flow-async-await-test.blade.php) | 2 | Deaktiviert · Index Z. 123, AsyncAwaitViewTest |
 | [resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/flow-break-test.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/pages/tw-graph/samples/documentation/idea-to-paper/flow/break-continue/flow-break-test.blade.php) | 1 | Deaktiviert · Index Z. 93, BreakContinueViewTest |
