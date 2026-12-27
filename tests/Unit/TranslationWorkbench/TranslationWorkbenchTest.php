@@ -2539,7 +2539,9 @@ it('shows resolved source issues separately and finds them by successor or key',
 
     $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')
         ->assertSee('Move detected · New scan required')->assertSee('8:3')->assertDontSee('Moved manually')
+        ->assertViewHas('sourceIssueTotal', 1)->assertViewHas('openSourceIssueTotal', 1)
         ->set('sourceIssueFilters.status', 'open-with-manual-decisions')
+        ->assertViewHas('sourceIssueTotal', 2)->assertViewHas('openSourceIssueTotal', 1)
         ->assertSee('Move detected · New scan required')
         ->assertSee('Manually decided (1)');
     $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
@@ -2554,11 +2556,18 @@ it('shows resolved source issues separately and finds them by successor or key',
         ->assertSet('sourceIssueFilters.observation', '')->assertDontSee('Moved manually')
         ->set('sourceIssueFilters.observation', 'moved')
         ->set('sourceIssueFilters.status', 'resolved')
+        ->assertViewHas('openSourceIssueTotal', 0)
+        ->call('toggleAllSourceIssues')->assertSet('selectedSourceIssues', [])
         ->assertSee('Moved manually')->assertSee('#20')->assertDontSee('Move detected · New scan required')
         ->assertDontSeeHtml('wire:click="prepareSourceIssueArchive"')
         ->set('sourceIssueFilters.finding', '20')->set('sourceIssueFilters.key', '8')->assertSee('Moved manually')
         ->set('sourceIssueFilters.key', '99')->assertSee('No source issues match these filters.');
 });
+
+it('protects source issue state against client updates', function (string $property) {
+    translationWorkbenchFixture();
+    Livewire::test('translation-workbench.entries')->set($property, ['11']);
+})->with(['selectedSourceIssues', 'sourceIssueArchivePreview'])->throws(CannotUpdateLockedPropertyException::class);
 
 it('selects eligible source issues across pages and archives only still valid findings after confirmation', function () {
     [$editor, $context] = translationWorkbenchFixture();
@@ -2585,6 +2594,9 @@ it('selects eligible source issues across pages and archives only still valid fi
         ->with(Mockery::type('string'), 11, null, 'capture-11', 'removed', 7, 'Confirmed removal')->andThrow(new RuntimeException('Source changed'));
 
     Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')->set('sourceIssueFilters.perPage', 10)
+        ->call('gotoPage', 2, 'sourceIssuesPage')
+        ->assertViewHas('sourceIssues', fn (LengthAwarePaginator $rows) => $rows->currentPage() === 2 && $rows->count() === 2)
+        ->assertViewHas('archivableSourceIssueIds', array_map('strval', range(1, 11)))
         ->call('toggleAllSourceIssues')->assertSet('selectedSourceIssues', array_map('strval', range(1, 11)))
         ->call('toggleAllSourceIssues')->assertSet('selectedSourceIssues', [])
         ->call('toggleSourceIssue', 1)->call('toggleSourceIssue', 11)
