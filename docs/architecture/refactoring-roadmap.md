@@ -2,7 +2,7 @@
 
 Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
 
-**Nächster Einstieg** — Phase 10 · [Scanumfang und Paketgrenze](package-inventory.md#phase-10) getrennt entscheiden. D3 und D4 sind offen.
+**Nächster Einstieg** — Phase 10.2 · Den [Bereichsfilter](#bereichsfilter-im-tab-findings) und seinen Einfluss auf Sammelaktionen abstimmen. D3 und D4 bleiben getrennte Entscheidungen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -142,3 +142,22 @@ Die Wiederholung der 1.200 PostgreSQL-Messungen ergab keinen Rücksprung. Der is
 Beim WSL-Neustart am 27.12.2026 um 12:42:59 Uhr blieb die Konfiguration erhalten. Ubuntu meldete für `systemd-timesyncd` den Zustand `inactive` und `disabled`, Chrony meldete `PHC0` und `Normal`. Der Windows-Zeitdienst lief mit automatischem Start. Bei 1.200 Messungen über rund 37 Sekunden gab es weder in PostgreSQL noch bei der WSL-Systemzeit Rücksprünge. Alle 476 isolierten Integrationsprüfungen bestanden erneut.
 
 Falls die Zeitregelung wieder an Ubuntu zurückgegeben werden soll, lässt sich der Dienst mit `sudo systemctl enable --now systemd-timesyncd.service` reaktivieren. Zuvor sicherstellen, dass Chrony die Uhr nicht mehr parallel regelt.
+
+## Bereichsfilter im Tab Findings
+
+Vorschlag vom 27.12.2026 zur Abstimmung. Der gespeicherte Scan `7e020e2c-0aef-4063-99c3-54825ad913bc` von 13:44 Uhr ist abgeschlossen. Die fünf in Phase 9 entfernten Dateien haben weiterhin keine aktiven Findings. Die folgenden Werte stammen aus einer lesenden Auswertung aller aktiven Findings vor Status-, Such- und Kompaktfiltern.
+
+| Bereich | Aktive Findings | Mit Key |
+| --- | ---: | ---: |
+| App | 3.373 | 1.437 |
+| Translation Workbench | 7.582 | 1.812 |
+| TW-Graph | 628 | 95 |
+| TW-Graph examples | 11.605 | 620 |
+| **Alle Bereiche** | **23.188** | **3.964** |
+
+Der gespeicherte Quellpfad bestimmt den Bereich. Außerhalb des Workbench-Pakets zählt der Pfad zur App. Im Paket hat `resources/views/pages/tw-graph/samples/` Vorrang. TW-Graph umfasst die Graph-Komponenten, Seiten und Livewire-Views, die Graph-Vorschau unter `raw-data/timeline-chains/graph-preview/` sowie die zugehörigen PHP-Klassen unter `src/Support/TwGraph`, `src/Livewire/TwGraph*` und `src/View/Components/TwGraph*`. Die übrigen Paketpfade zählen zur Workbench.
+
+- [ ] In der [Filterleiste](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/tabs/findings/filters.blade.php) zwischen Finding ID und Suche einen Select „Source area“ mit erklärendem Tooltip ergänzen. Standard „All areas“. „Exclude examples“ fasst App, Workbench und TW-Graph zusammen (11.583 aktive Findings).
+- [ ] In [GenerationEditor::page](../../packages/gunreip/laravel-translation-workbench/src/Generation/GenerationEditor.php) vor Kompaktgruppierung und Pagination filtern. Tabelle und Zähler verwenden dieselbe Auswahl. Bei Wechsel auf Seite 1 zurückgehen. Direkte Sprünge zu Findings außerhalb der Auswahl berücksichtigen.
+- [ ] Shared Candidates weiterhin bereichsübergreifend erkennen. Für die automatische Zuordnung nur neue Kandidaten im gewählten Bereich anbieten und bestehende Verknüpfungen als Kontext zeigen. Reichweite der Quellcode-Ersetzung vor Umsetzung klären.
+- [ ] Status, Suche, Archiv, nicht zugeordnete Findings, kompakte Gruppen und bereichsübergreifende gemeinsame Keys isoliert testen. Scanumfang unverändert lassen.
