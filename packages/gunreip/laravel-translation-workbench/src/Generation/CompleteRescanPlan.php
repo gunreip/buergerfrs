@@ -880,7 +880,7 @@ final class CompleteRescanPlan
 
         if (count($pendingBlocks) > 1) {
             $blocks = (new ShiftedSourceBlocks)->pairs($pendingBlocks, $old, $ordered, $blocked,
-                $source, $history, $this->compatibleBladeAttributes(...));
+                $source, $history, $this->compatibleBladeAttributes(...), $observations);
             foreach ($blocks as $expression => $pairs) {
                 foreach ($pairs as [$id, $position, $evidence]) {
                     $from = $observations[$id]['from'];

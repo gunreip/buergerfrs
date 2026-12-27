@@ -37,3 +37,45 @@ it('rejects repeated shifted blocks when their PHP methods have swapped', functi
         File::deleteDirectory($directory);
     }
 });
+
+it('checks the rank of an already matched PHP call at its new position', function () {
+    $directory = storage_path('framework/testing/scan-rank-'.uniqid());
+    File::ensureDirectoryExists($directory);
+    try {
+        config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
+        $path = substr($directory, strlen(base_path()) + 1).'/Links.php';
+        $first = "function open() {\n__('Before');\n__('Heading');\n__('Other');\n}";
+        $block = "toast(\n__('Heading'),\n__('Text'),\n);";
+        $rest = "function confirm() {\n$block\n}\nfunction unlink() {\n$block\n}";
+        $source = "<?php\nclass Links {\n$first\n$rest\n}";
+        $original = "\n\n".$source;
+        $lines = explode("\n", $original);
+        $old = [];
+        foreach ($lines as $index => $line) {
+            if (str_starts_with($line, '__(')) {
+                $id = count($old) + 1;
+                $old[$id] = ['id' => $id, 'path' => $path, 'source_line' => $index + 1,
+                    'source_column' => 1, 'raw_expression' => rtrim($line, ',;'), 'captured_context' => 'php_file',
+                    'capture_hash' => hash('sha256', $original), 'source_window' => CompleteRescanPlan::sourceWindow($lines, $index + 1, 1)];
+            }
+        }
+        $old[2] += ['previous_id' => 1, 'previous_expression' => $old[1]['raw_expression'],
+            'next_id' => 3, 'next_expression' => $old[3]['raw_expression']];
+        $scan = fn () => (new CompleteRescanPlan)->build(app(TranslationWorkbenchScanner::class), [$path], $old)['files'][$path];
+        file_put_contents(base_path($path), $source);
+        $plan = $scan();
+        expect($plan['state'])->toBe('ready');
+        $moves = array_column($plan['moved'], 'capture', 'predecessor');
+        foreach ($old as $id => $finding) {
+            expect($moves[$id]['source_line'])->toBe($finding['source_line'] - 2);
+        }
+
+        // Moving the independently identified heading to the end contradicts rank order.
+        file_put_contents(base_path($path), "<?php\nclass Links {\n$rest\n$first\n}");
+        $conflict = $scan();
+        expect($conflict['state'])->toBe('review')
+            ->and($conflict['preserved'])->toContain(4, 6);
+    } finally {
+        File::deleteDirectory($directory);
+    }
+});

@@ -1,8 +1,6 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–10 abgeschlossen.
-
-**Nächster Einstieg** — Phase 11 · D5 zur [Eigenständigkeit der Workbench](package-dependencies.md#d5--eigenständigkeit) entscheiden. Empfehlung ist der Verbleib als internes Paket.
+Stand 27.12.2026 · Phasen 1–11 und die Scannerprüfung sind abgeschlossen. [Entscheidungen D1–D5](refactoring-decisions.md) dokumentiert.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -78,13 +76,14 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
   - [x] Nachkontrolle im gespeicherten Scan `988e0345-ce64-4a91-892d-45d0103d1ae7` · Die 20 Inbox-Findings sind obsolet. Alle 197 Nachfolger sind aktiv und haben denselben Ausdruck und dieselbe Spalte. Alle neun Keys werden weiter verwendet, #1798 einmal in `cell-actions.blade.php` in Zeile 56.
   - [x] 10.3a D4 · [Darstellung, Datenzugriff, Aufrufer und Scanpfade](package-inventory.md#d4--paketgrenze) geprüft.
   - [x] 10.3b D4 · [TW-Graph bleibt im Workbench-Paket](refactoring-decisions.md#d4--tw-graph-bleibt-im-workbench-paket).
-- [ ] 11 D5 · Eigenständigkeit der Workbench entscheiden.
+- [x] 11 D5 · Eigenständigkeit der Workbench entschieden.
   - [x] 11.1 [Abhängigkeiten zur Host-App](package-dependencies.md#d5--eigenständigkeit) und technische Voraussetzungen geprüft.
-  - [ ] 11.2 Internes Paket beibehalten oder bei konkretem zweitem Einsatz die Installation in einer minimalen Test-App prüfen.
+  - [x] 11.2 [Internes Paket beibehalten](refactoring-decisions.md#d5--internes-laravel-paket). Installation in einer minimalen Test-App erst bei einem zweiten Einsatz prüfen.
 
-## Offene Scannerprüfung
+## Scannerprüfung
 
-- [ ] Nachkontrolle · Die erste Vorschau ließ #43028 und #43029 bei einer Verschiebung um zwei Zeilen offen. Die Gruppierung der Abschnitte in `render()` erhält deren Positionen. Bei einer künftigen Scannerprüfung die beiden gleichen PHP-Aufrufe in unterschiedlichen Methoden als isolierten Testfall nachstellen.
+- [x] Workbench 0.26.2 · Beim Vergleich der Reihenfolge zählt für bereits zugeordnete Aufrufe die in diesem Scan ermittelte Zielposition. Der [Regressionstest](../../tests/Unit/TranslationWorkbench/ShiftedSourceBlocksTest.php) prüft eine Verschiebung um zwei Zeilen sowie einen Widerspruch in der Reihenfolge.
+- [x] In einer temporären Kopie von `TranslationWorkbenchEntries.php` erkannte die Vorschau #42693 auf Zeile 1903 und die bisher offenen #43028 und #43029 auf 1965 und 2025. Die Originaldatei blieb unverändert. Die vollständige lesende Vorschau bestätigte dort alle 430 Aufrufe und zählte insgesamt weiterhin 50 Dateien zur Prüfung. Es wurde kein Scan gespeichert.
 
 ## Verlauf
 

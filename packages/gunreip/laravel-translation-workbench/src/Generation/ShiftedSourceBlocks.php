@@ -37,7 +37,7 @@ final class ShiftedSourceBlocks
         return null;
     }
 
-    public function pairs(array $pending, array $old, array $ordered, array $blocked, string $source, ?HistoricalRescanContext $history, \Closure $compatible): array
+    public function pairs(array $pending, array $old, array $ordered, array $blocked, string $source, ?HistoricalRescanContext $history, \Closure $compatible, array $observations = []): array
     {
         $phpIds = [];
         foreach ($pending as $findings) {
@@ -78,8 +78,10 @@ final class ShiftedSourceBlocks
                 $row = $ordered[$target];
                 $position = $row['source_line'].':'.$row['source_column'];
                 if (! isset($findings[$id])) {
-                    // A previously confirmed occurrence must occupy the same rank.
-                    if ($position !== $old[$index]['source_line'].':'.$old[$index]['source_column']) {
+                    // A call resolved earlier in this scan must retain its rank at its proven destination.
+                    $observation = $observations[$id] ?? null;
+                    $expected = $observation['to'] ?? $old[$index]['source_line'].':'.$old[$index]['source_column'];
+                    if ($position !== $expected || isset($blocked[$position]) || ($observation['state'] ?? null) === 'review') {
                         continue 2;
                     }
 

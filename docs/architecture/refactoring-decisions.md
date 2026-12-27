@@ -10,7 +10,7 @@
 | D2 | Beschlossen am 26.12.2026 | Der übersetzbare Aufruf bleibt beim Markup. Der Scan prüft dateiübergreifende Verschiebungen nach dem Vergleich je Datei. | [Phase 4.1](#dateiübergreifende-verschiebungen) sichert den Pfadwechsel ohne zusätzliche Label-Parameter ab. |
 | D3 | Beispiele behalten, drei deaktivierte Ansichten entfernt | Welche Beispiele und Altbestände sollen im Scan bleiben? | Auswirkungen je Bereich aus der [Inventur](package-inventory.md) ermitteln und Umgang mit bestehenden Zuordnungen festlegen. |
 | D4 | Beschlossen am 27.12.2026 | TW-Graph bleibt im Workbench-Paket. | [Paketgrenze und Prüfergebnis](package-inventory.md#d4--paketgrenze) |
-| D5 | Offen | Soll die Workbench unabhängig von der Host-App installierbar sein? | [Abhängigkeiten](package-dependencies.md#d5--eigenständigkeit) geprüft. Entscheidung über einen zweiten Einsatz offen. |
+| D5 | Beschlossen am 27.12.2026 | Die Workbench bleibt ein internes Paket. | [Abhängigkeiten und Prüffälle](package-dependencies.md#d5--eigenständigkeit) |
 
 ## Pfadversuch Findings
 
@@ -116,3 +116,7 @@ In Vorläufen traten erneut rückläufige Zeitstempel sowie ein Fehler bei der z
 ## D4 · TW-Graph bleibt im Workbench-Paket
 
 27.12.2026 · Die gemeinsame Paketstruktur bleibt bestehen. Ein zweiter Einsatz ist bislang nicht belegt. Bei konkretem Bedarf zuerst die Darstellung mit einem unabhängigen Datensatz in einer minimalen Laravel-App prüfen. Datenaufbereitung und Zugriffsprüfung bleiben bei der Workbench. Die [Analyse](package-inventory.md#d4--paketgrenze) dokumentiert die Auswirkungen auf Aufrufer, Styles und Scanner.
+
+## D5 · Internes Laravel-Paket
+
+27.12.2026 · Die Workbench bleibt in BuergerFRS integriert. Ohne konkretes zweites Zielprojekt entfällt die eigenständige Installation in einer minimalen Laravel-App. Bei einem zweiten Einsatz die [Prüffälle zur Eigenständigkeit](package-dependencies.md#d5--eigenständigkeit) wieder aufnehmen. Eine unabhängige Installation ist bisher nicht nachgewiesen.
