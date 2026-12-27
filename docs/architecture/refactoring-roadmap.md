@@ -129,4 +129,6 @@ Auf diesem Rechner ging Windows gegenüber `time.windows.com` rund 5,56 Sekunden
 
 Die Wiederholung der 1.200 PostgreSQL-Messungen ergab keinen Rücksprung. Der isolierte Integrationstest `source-replacement.php` bestand vor und nach dem Deaktivieren des Autostarts jeweils alle 476 Prüfungen. Die Intervallprüfung bleibt unverändert.
 
-Nach dem nächsten regulären WSL-Neustart mit `systemctl is-enabled systemd-timesyncd` in Ubuntu (`disabled`) und `wsl.exe --system --exec chronyc tracking` (`PHC0`, `Normal`) prüfen, ob die Konfiguration fortbesteht. Falls die Zeitregelung wieder an Ubuntu zurückgegeben werden soll, lässt sich der Dienst mit `sudo systemctl enable --now systemd-timesyncd.service` reaktivieren. Zuvor sicherstellen, dass Chrony die Uhr nicht mehr parallel regelt.
+Beim WSL-Neustart am 27.12.2026 um 12:42:59 Uhr blieb die Konfiguration erhalten. Ubuntu meldete für `systemd-timesyncd` den Zustand `inactive` und `disabled`, Chrony meldete `PHC0` und `Normal`. Der Windows-Zeitdienst lief mit automatischem Start. Bei 1.200 Messungen über rund 37 Sekunden gab es weder in PostgreSQL noch bei der WSL-Systemzeit Rücksprünge. Alle 476 isolierten Integrationsprüfungen bestanden erneut.
+
+Falls die Zeitregelung wieder an Ubuntu zurückgegeben werden soll, lässt sich der Dienst mit `sudo systemctl enable --now systemd-timesyncd.service` reaktivieren. Zuvor sicherstellen, dass Chrony die Uhr nicht mehr parallel regelt.
