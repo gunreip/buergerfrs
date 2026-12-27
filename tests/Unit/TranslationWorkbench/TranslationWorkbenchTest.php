@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -2620,6 +2621,11 @@ it('opens a read-only source comparison only for findings in the selected key gr
         ->call('releaseSourceReplacementGroup')->assertSet('sourceComparisonOpen', false)->assertSet('sourceComparison', []);
 });
 
+it('locks the scan position finding against client updates', function () {
+    translationWorkbenchFixture();
+    Livewire::test('translation-workbench.entries')->set('scanPositionFinding', 642);
+})->throws(CannotUpdateLockedPropertyException::class);
+
 it('shows how to resolve occupied positions instead of offering a move with no available target', function () {
     [$editor] = translationWorkbenchFixture();
     $editor->shouldReceive('sourceReplacementGroup')->with(642)->andReturn([
@@ -2654,7 +2660,12 @@ it('shows how to resolve occupied positions instead of offering a move with no a
         ->assertSee('Inspect finding #639')->assertSee('Inspect finding #21312')
         ->assertDontSee('Choose a decision')->assertDontSee('Choose the matching occurrence')
         ->call('previewComparisonPositions')->assertHasNoErrors()->assertSet('sourceComparisonOpen', false)
-        ->assertSet('scanPositionPath', 'example.php')->assertSet('scanPositionFinding', 642)->assertSee('Unique move');
+        ->assertSet('scanPositionPath', 'example.php')->assertSet('scanPositionFinding', 642)->assertSee('Unique move')
+        ->assertViewHas('scanPositionRows', fn (LengthAwarePaginator $rows) => $rows->keys()->first() === 642 && $rows->count() === 25)
+        ->call('gotoPage', 2, 'scanPositionPage')
+        ->assertViewHas('scanPositionRows', fn (LengthAwarePaginator $rows) => $rows->currentPage() === 2 && $rows->count() === 18)
+        ->set('scanPositionPath', '')->assertSet('scanPositionFinding', null)
+        ->assertSet('paginators.scanPositionPage', 1)->assertViewHas('scanPositionRows', null);
 });
 
 it('leaves the source comparison when continuing the source workflow step', function () {

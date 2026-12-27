@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1, 5 und 6 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1 abgeschlossen.
 
-**Nächster Einstieg** — Phase 7 abstimmen und den ersten Livewire-Bereich auswählen. Beim nächsten regulären Scan die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
+**Nächster Einstieg** — Phase 7.2 für die Liste der Source Issues abgrenzen. Beim nächsten regulären Scan die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -42,7 +42,13 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 - [x] 5 Gemeinsame Tooltips und Button-Gruppen an einem Beispiel vereinheitlichen. Hover, Fokus und deaktivierte Zustände prüfen.
 - [x] 6 Findings als Blade-Pilot nach D1 ordnen. Statusfilter, beide Button-Teile, Modal und Inspector mit Pest prüfen. [Scanvergleich](refactoring-decisions.md#findings-pilot) dokumentieren.
-- [ ] 7 Einen Livewire-Bereich abgrenzen. Aliase, öffentliche Aktionen und Zustandswechsel testen.
+- [ ] 7 Livewire-Bereiche einzeln abgrenzen. Je Schritt Alias, öffentliche Aktionen und Zustandswechsel prüfen.
+  - [x] 7.1 [ManagesScanPositions](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesScanPositions.php) übernimmt Positionsvorschau, Pagination und Wechsel zum Quellcodevergleich.
+  - [ ] 7.2 `ManagesSourceIssues` für Filter, seitenübergreifende Auswahl und Archivierung. Offene und gelöste Fälle getrennt prüfen.
+  - [ ] 7.3 `ManagesSharedCandidates` für die manuelle Schlüsselzuordnung. Auswahl, Bestätigung und Rückkehr zum Editor mit ungespeichertem Entwurf prüfen.
+  - [ ] 7.4 `ManagesScanWorkflow` für Start, Statusabfrage und Abschluss. Vorschau, Speichern und Zurücksetzen der Positionsauswahl prüfen.
+  - [ ] 7.5 `ManagesPublication` für Veröffentlichung und Abschluss. Reservierungen und Fehlerfälle prüfen.
+  - [ ] 7.6 `ManagesSourceReplacement` für Vorschau und Ersetzung. Gruppenauswahl und Bestätigung prüfen.
 - [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
 - [ ] 9 Nur belegte und freigegebene Altlasten entfernen. Tests und Scanvergleich wiederholen.
 
@@ -62,6 +68,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 26.12.2026 | Scanneränderung abgenommen, Workbench 0.25.0 | Findings-Pilot |
 | 26.12.2026 | Scanner 69efc6ee und Findings-Pilot mit 18 bestandenen Tests. Phase 6 vorgezogen. | Phase 5 abstimmen |
 | 27.12.2026 | Phase 5 · Scan-Aktionen in Übersicht und Findings mit `ui.common.action-button-group`. 24 Pest-Tests bestanden. Chromium mit isoliertem Blade-HTML und Flux prüfte Hover über beide Teile, Tab-Fokus im aktiven und gesperrten Zustand sowie den Ablauf des letzten Scans. | Phase 7 abstimmen |
+| 27.12.2026 | 7.1 · Alias `translation-workbench.entries` und vier öffentliche Methoden erhalten. Vor und nach der Auslagerung bestanden 19 Tests mit 209 Assertions einschließlich gesperrter Finding-ID, hervorgehobener Position, Seiten- und Pfadwechsel. | 7.2 · Source Issues |
 
 ## Phase 5 · Scan-Aktionen
 
