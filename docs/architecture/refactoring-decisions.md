@@ -68,3 +68,11 @@ Am 26.12.2026 wurde die Aktionsleiste einschließlich des statischen Übersetzun
 - Der isolierte PostgreSQL-Versuch mit den tatsächlichen Views bestätigte die Ergebnisse aus Phase 4.1 einschließlich Rückweg und Wiederholung.
 - Die schreibgeschützte Vorschau für die vier Findings-Views ordnete #44416 über `cross_file_window` der neuen Datei bei Zeile 19, Spalte 20 zu. Sie erkannte 60 weitere Positionswechsel in der Tabelle, keine Neuanlagen und keine Entfernungen. Alle vier Dateien hatten den Status `ready`.
 - Die Livewire- und Inspector-Tests prüfen die statusabhängige Sichtbarkeit, beide Aktionsbindungen, das Öffnen des Modals und die Auswahl des passenden aktiven Findings im Editor. Der Inspector-Test verwendet isolierte Testdaten. Die Entwicklungsdatenbank erhält die neue Position erst mit einem gespeicherten Scan.
+
+## Mehrfach verwendete Aufrufe
+
+Phase 7.4.1 ergänzt D2. Bleibt nach der Auslagerung ein identischer Aufruf in der ursprünglichen Datei, kann der Vergleich innerhalb dieser Datei den ausgelagerten Aufruf als überzählig (`surplus`) markieren. Bisher verhinderte dieser Eintrag in der Positionsvorschau jede automatische Zuordnung über die Dateigrenze hinweg.
+
+Ein solcher Aufruf darf dem eindeutigen Ziel folgen, wenn sein Dreizeilenfenster einschließlich Spalte im alten und im aktuellen Bestand jeweils genau einmal vorkommt. Die bisherigen Anforderungen von D2 an Ausdruck, Argumente, Kontext, Sprachbelege, Key und Dateistatus gelten weiterhin. Bei bestätigter Verschiebung entfällt der Eintrag als überzählig, damit der Writer dieselbe ID nur als Vorgänger der Verschiebung verarbeitet. Andere Positionsentscheidungen bleiben geschützt.
+
+Der [Integrationstest](../../tests/Integration/TranslationWorkbench/cross-file-relocations.php) prüft den erhaltenen Aufruf, die übertragene Zuordnung mit Begründung und die Wiederholung. Gleiche historische Fenster, ein weiterhin vorhandenes Fenster und mehrere mögliche Ziele verlangen eine Prüfung. Die [drei bereits gespeicherten Fälle](refactoring-roadmap.md#scanprüfung-am-27122026) wurden separat zugeordnet.

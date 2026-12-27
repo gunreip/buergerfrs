@@ -30,6 +30,7 @@ final class CompleteRescanPlan
         $adapter = new CopiedSourceCapture;
         $appliedDecisions = [];
         $contextWindows = [];
+        $currentWindowCounts = [];
         $totalFiles = count($manifest['scanned_paths']);
         $comparedFiles = 0;
         $progress && $progress('comparing', $totalFiles, 2 * $totalFiles + 1);
@@ -48,6 +49,8 @@ final class CompleteRescanPlan
                     continue;
                 }
                 $row['source_window'] = self::sourceWindow($lines, $row['source_line'], $row['source_column']);
+                $window = $row['source_window'];
+                $currentWindowCounts[$window] = ($currentWindowCounts[$window] ?? 0) + 1;
                 $usage = $decisions === [] ? null : ($decisions[ScanCaptureDecisions::identity($row)] ?? null);
                 if ($row['reason'] === 'dynamic_or_nonliteral_argument' && $row['source_context']['state'] === 'confirmed_call' && $usage) {
                     $appliedDecisions[] = ['path' => $path, 'line' => $row['source_line'], 'column' => $row['source_column'],
@@ -91,7 +94,7 @@ final class CompleteRescanPlan
                 $files[$path] = ['state' => 'outside_scope', 'preserved' => array_column($old, 'id')];
             }
         }
-        $relocations = (new CrossFileRelocations)->reconcile($files, $byFile, $contextWindows);
+        $relocations = (new CrossFileRelocations)->reconcile($files, $byFile, $contextWindows, $currentWindowCounts);
         // Revalidate read and negative evidence; never return a plan built over changing files.
         $again = $scanner->scanWithManifest($paths, $known);
         foreach (['file_hashes', 'scanned_paths', 'missing_paths', 'scanned_directories'] as $field) {

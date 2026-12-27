@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.4 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.4.1 abgeschlossen.
 
-**Nächster Einstieg** — Die drei offenen [Scan-Zuordnungen](#scanprüfung-am-27122026) vor weiteren Auslagerungen besprechen. Für Phase 7.4 beim nächsten regulären Scan die Nachfolger von #45864 bis #45868 in `Concerns/ManagesScanWorkflow.php` prüfen. Die zugehörigen Keys sind in dieser Reihenfolge #1647, #1565, #1555, #1558 und #1646. Danach steht Phase 7.5 an.
+**Nächster Einstieg** — Phase 7.5 `ManagesPublication`. Beim nächsten gespeicherten Scan die fünf Nachfolger aus Phase 7.4 prüfen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -47,6 +47,10 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
   - [x] 7.2 [ManagesSourceIssues](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSourceIssues.php) übernimmt Filter, seitenübergreifende Auswahl, Archivierung und Einstieg in den Quellcodevergleich.
   - [x] 7.3 [ManagesSharedCandidates](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSharedCandidates.php) übernimmt die manuelle Schlüsselzuordnung. Auswahl, Bestätigung und Rückkehr zum Editor mit ungespeichertem Entwurf sind geprüft.
   - [x] 7.4 [ManagesScanWorkflow](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesScanWorkflow.php) übernimmt Start, Statusabfrage und Abschluss. Vorschau, Speichern, Zurücksetzen der Positionsauswahl und Öffnen des Ergebnisses sind geprüft.
+  - [x] 7.4.1 [Dateiübergreifende Verschiebungen bei wiederholten Aufrufen](refactoring-decisions.md#mehrfach-verwendete-aufrufe) mit Workbench 0.25.2 abgeschlossen.
+    - [x] Fehler isoliert reproduzieren, eindeutige Verschiebung erkennen und mehrdeutige Fälle absichern.
+    - [x] Drei Zuordnungen in der lokalen Workbench wiederherstellen und prüfen.
+    - [x] Fachlich abgenommen und Patchversion 0.25.2 gesetzt.
   - [ ] 7.5 `ManagesPublication` für Veröffentlichung und Abschluss. Reservierungen und Fehlerfälle prüfen.
   - [ ] 7.6 `ManagesSourceReplacement` für Vorschau und Ersetzung. Gruppenauswahl und Bestätigung prüfen.
 - [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
@@ -72,6 +76,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.2 · Fünf Livewire-Tests mit 59 Assertions vor und nach der Auslagerung. 454 isolierte PostgreSQL-Prüfungen bestanden. Der Quellvergleich mit `a8612e5f` ergab 108 Aufrufe in der Komponente und sieben im Trait. Alle 115 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. 7.3 · Shared Candidates |
 | 27.12.2026 | 7.3 · Vor und nach der Auslagerung bestanden 17 Tests mit 201 Assertions. Der Quellvergleich mit `2b7f158a` ergab 105 Aufrufe in der Komponente und drei im Trait. Alle 108 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. 7.4 · Scan-Workflow |
 | 27.12.2026 | 7.4 · Vor und nach der Auslagerung bestanden 32 Tests mit 331 Assertions. Im Vergleich zu `e36cd7eb` bleiben 100 Übersetzungsaufrufe in der Komponente und fünf wechseln in den Trait. Alle 105 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. |
+| 27.12.2026 | 7.4.1 · 19 Pest-Tests, 462 isolierte PostgreSQL-Prüfungen und Pint bestanden. Einzelne Vorläufe scheiterten unter anderem an Zeitstempeln mit `valid_to < valid_from`. Der vollständige Wiederholungslauf bestand ohne gelockerte Prüfungen. | 7.5 · Veröffentlichung |
 
 ## Scanprüfung am 27.12.2026
 
@@ -79,7 +84,7 @@ Der gespeicherte Lauf `f91e01b1-830b-42a8-8399-2dfd0aa871b5` um 05:55 Uhr liegt 
 
 - [x] Findings-Pilot · #45686 ist der aktive Nachfolger von #44416 in `tabs/findings/actions.blade.php` und behält Key #1989.
 - [x] 7.2 und 7.3 · Sieben der zehn Aufrufe haben Vorgänger. #45761 behält Key #1586. Bei den übrigen sechs war bereits der Vorgänger ohne Zuordnung.
-- [ ] Drei neue Findings haben weder Vorgänger noch Key-Zuordnung. Die Tabelle zeigt die anhand von Ausdruck und Kontext zu prüfenden Paare.
+- [x] Drei neue Findings wurden ohne Vorgänger und Key angelegt. Ihre Zuordnungen wurden nach dem Abgleich von Scanvorschlag, Ausdruck, Kontextfenster und aktueller Quellposition über den Editor in einer Transaktion wiederhergestellt. Die ursprüngliche Scan-Historie bleibt erhalten.
 
 | Trait | Früheres Finding | Neues Finding | Bisheriger Key |
 | --- | ---: | ---: | ---: |
@@ -87,9 +92,9 @@ Der gespeicherte Lauf `f91e01b1-830b-42a8-8399-2dfd0aa871b5` um 05:55 Uhr liegt 
 | ManagesSourceIssues | #42467 | #45763 | #1716 |
 | ManagesSourceIssues | #43694 | #45764 | #1631 |
 
-Bei allen drei Aufrufen blieb ein weiteres Vorkommen in `TranslationWorkbench.php`. Der Scan hat die früheren Findings als überzählig stillgelegt. `CompleteRescanPlan` vermerkt solche Fälle als `surplus` in der Positionsvorschau. `CrossFileRelocations` schließt Einträge mit Positionsvorschau von der automatischen Zuordnung aus.
+Die Ereignisse `key_assigned` #12023, #12024 und #12025 dokumentieren die Reparatur für #45763, #45757 und #45764. Alle drei aktiven Key-Namen stimmen mit dem Quellcode überein.
 
-Nächster Prüfschritt nach Abstimmung ist ein isolierter Test mit zwei identischen Aufrufen, von denen einer in der Datei bleibt und der andere mit eindeutigem Kontext in einen Trait wechselt. Auch einen mehrdeutigen Zielkontext prüfen. Die drei bereits gespeicherten Zuordnungen gesondert klären.
+Die schreibgeschützte Vorschau nach Phase 7.4 erkennt alle fünf Aufrufe in `Concerns/ManagesScanWorkflow.php` mit `cross_file_window`. Sie meldet insgesamt 104 Verschiebungen, 23.160 Bestätigungen, 50 Dateien zur Prüfung und keine Neuanlagen oder Entfernungen. Nach dem Speichern die Nachfolger von #45864 bis #45868 mit den Keys #1647, #1565, #1555, #1558 und #1646 abgleichen.
 
 ## Phase 5 · Scan-Aktionen
 

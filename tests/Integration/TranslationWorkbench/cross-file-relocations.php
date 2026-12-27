@@ -73,4 +73,50 @@ use Illuminate\Support\Str;
     $editor->assign($id, $key, $usage($id)['link'], 7, 'Correct key');
     $matched = $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $lang), actor: 7);
     $check($matched['moved'][0]['predecessor'] === $id && $editor->sharedAssignmentReason($matched['moved'][0]['successor']) === 'Correct key', 'Verified keyed call lost its assignment in an existing file');
+
+    // One keyed call stays in the source while its sibling moves into a trait.
+    $scope = ['cross-sibling'];
+    mkdir($dir.'/cross-sibling');
+    $from = $dir.'/cross-sibling/Component.php';
+    $to = $dir.'/cross-sibling/Actions.php';
+    $stay = "function stay() {\n    return __('ui.workflow.action');\n}\n";
+    $extract = str_replace('stay()', 'extractAction()', $stay);
+    $applySibling = fn () => $rescan->apply((string) Str::uuid(), $rescan->prepare($scope, $lang), actor: 7);
+    file_put_contents($from, "<?php\n".$stay.$extract);
+    $initial = $applySibling();
+    [$retained, $extracted] = $initial['created'];
+    $editor->assign($retained, $key, null, 7, 'Retained call');
+    $editor->assign($extracted, $key, null, 7, 'Extracted call');
+    $link = $usage($retained);
+    file_put_contents($from, "<?php\n".$stay);
+    foreach ([$stay, $extract.$extract] as $unsafe) {
+        file_put_contents($to, "<?php\ntrait Actions {\n".$unsafe."}\n");
+        $plan = $rescan->prepare($scope, $lang)['plan'];
+        $check(count($plan['relocations']) === 1 && ! $plan['files']['cross-sibling/Actions.php']['moved'], 'Ambiguous sibling extraction inherited a key');
+    }
+    file_put_contents($to, "<?php\ntrait Actions {\n".$extract."}\n");
+    file_put_contents($from, "<?php\n".$extract);
+    $duplicate = $rescan->prepare($scope, $lang)['plan'];
+    $check(count($duplicate['relocations']) === 1 && ! $duplicate['files']['cross-sibling/Actions.php']['moved'], 'Window still present in source was reused');
+    file_put_contents($from, "<?php\n".$stay);
+    $plan = $rescan->prepare($scope, $lang)['plan'];
+    $check(! $plan['relocations'] && empty($plan['files']['cross-sibling/Component.php']['position_preview'][$extracted]), 'Extracted sibling still marked as surplus');
+    $move = $applySibling();
+    $check(! $move['removed'] && ! $move['created'] && count($move['moved']) === 1
+        && $move['moved'][0]['predecessor'] === $extracted && $usage($retained) === $link, 'Wrong sibling moved');
+    $successor = $move['moved'][0]['successor'];
+    $check($usage($successor) && $editor->sharedAssignmentReason($successor) === 'Extracted call', 'Sibling assignment history lost');
+    $repeat = $applySibling();
+    $check($repeat['confirmed'] === 2 && ! $repeat['moved'] && ! $repeat['created'], 'Repeated scan duplicated a sibling');
+
+    // Identical historical windows cannot distinguish even a single residual removal.
+    $scope = ['cross-identical'];
+    mkdir($dir.'/cross-identical');
+    $from = $dir.'/cross-identical/from.blade.php';
+    file_put_contents($from, $block.$block);
+    $rescan->apply((string) Str::uuid(), $rescan->prepare($scope), actor: 7);
+    file_put_contents($from, $block);
+    file_put_contents($dir.'/cross-identical/to.blade.php', $block);
+    $plan = $rescan->prepare($scope)['plan'];
+    $check(count($plan['relocations']) === 1 && ! $plan['files']['cross-identical/to.blade.php']['moved'], 'Identical historical windows were disambiguated by position alone');
 })();
