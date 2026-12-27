@@ -13,11 +13,12 @@ trait AssignsLinkedCandidates
         return __('Link an additional occurrence with the same meaning to the existing translation key.', locale: 'en').' ('.__('Automatic workflow shared candidates', locale: 'en').')';
     }
 
-    public function linkedCandidates(string $locale): array
+    public function linkedCandidates(string $locale, string $sourceArea = 'all'): array
     {
         // Check for a single target before checking the language or key rules.
         // Filtering earlier could make an ambiguous literal appear unique.
-        $rows = $this->query(<<<'SQL'
+        $area = FindingSourceArea::condition($sourceArea);
+        $rows = $this->query(<<<SQL
             WITH candidates AS MATERIALIZED (
                 SELECT f.id,f.source_file_id,f.source_line,f.source_column,f.raw_expression,COALESCE(f.raw_literal,f.suggested_literal) AS literal,
                     groups.value::bigint AS expression_group,l.key_id AS assigned,min(l.key_id) OVER matches AS key_id,
@@ -32,7 +33,7 @@ trait AssignsLinkedCandidates
             FROM candidates c
             JOIN translation_workbench_source_files s ON s.id=c.source_file_id
             JOIN translation_workbench_key_names n ON n.key_id=c.key_id AND n.valid_to IS NULL AND n.namespace=''
-            WHERE c.assigned IS NULL AND c.key_id=c.last_key AND c.key_id IN (
+            WHERE ($area) AND c.assigned IS NULL AND c.key_id=c.last_key AND c.key_id IN (
                 SELECT key_id FROM translation_workbench_value_slots
                 WHERE kind='scalar' AND locale=? AND current_revision_id IS NOT NULL
                 UNION ALL
@@ -81,7 +82,7 @@ trait AssignsLinkedCandidates
         ];
     }
 
-    public function assignLinkedCandidates(array $selection, string $locale, int $actor): int
+    public function assignLinkedCandidates(array $selection, string $locale, int $actor, string $sourceArea = 'all'): int
     {
         if ($actor < 1 || $selection === []) {
             throw new RuntimeException(__('Select at least one matching finding.'));
@@ -90,7 +91,7 @@ trait AssignsLinkedCandidates
         $operation = (string) Str::uuid();
         $reason = self::linkedCandidateReason();
         (new BaselineOperation($this->db))->run($operation, 'shared_key_assignment', [$selection, $locale, $actor, $reason],
-            function () use ($selection, $locale, $actor, $operation, $reason) {
+            function () use ($selection, $locale, $actor, $operation, $reason, $sourceArea) {
                 // Lock competing assignments for the same literals in finding order.
                 $literals = array_values(array_unique(array_column($selection, 'literal')));
                 $this->query("SELECT id FROM translation_workbench_findings
@@ -101,7 +102,7 @@ trait AssignsLinkedCandidates
                     (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb)) ORDER BY id FOR UPDATE',
                     [json_encode(array_column($selection, 'key_id'), JSON_THROW_ON_ERROR)]);
 
-                $current = $this->linkedCandidates($locale);
+                $current = $this->linkedCandidates($locale, $sourceArea);
                 $links = [];
                 foreach ($selection as $id => $row) {
                     if (($current[$id] ?? null) !== $row) {

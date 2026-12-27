@@ -486,10 +486,10 @@ try {
     }
     $db->beginTransaction();
     try {
-        $addCandidate = static fn (int $line, string $text, ?string $expression = null) => (int) $q("INSERT INTO translation_workbench_findings
+        $addCandidate = static fn (int $line, string $text, ?string $expression = null, ?int $fileId = null) => (int) $q("INSERT INTO translation_workbench_findings
             (source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
             VALUES(?,?,?,1,?,?,?,'ui.button.example','{}') RETURNING id",
-            [$sharedFile, $scan, $line, $expression ?? "__('$text')", $text, $text])->fetchColumn();
+            [$fileId ?? $sharedFile, $scan, $line, $expression ?? "__('$text')", $text, $text])->fetchColumn();
         $newB = $addCandidate(30, 'B');
         $newC = $addCandidate(31, 'C');
         $otherB = $addCandidate(32, 'B');
@@ -508,6 +508,46 @@ try {
             && $details['linked'][0]['path'] === $sharedPath, 'Load existing translations and linked occurrences separately');
         $check(! isset($lists->linkedCandidates('fr')[$newB]), 'Require a translation in the target language');
         $selected = [$newC => $rows[$newC], $newB => $rows[$newB]];
+        $db->exec('SAVEPOINT before_areas');
+        $root = 'packages/gunreip/laravel-translation-workbench/';
+        $example = $root.'resources/views/pages/tw-graph/samples/documentation/area.blade.php';
+        $exampleFile = $q('INSERT INTO translation_workbench_source_files(path) VALUES(?) RETURNING id', [$example])->fetchColumn();
+        $exampleB = $addCandidate(1, 'B', fileId: $exampleFile);
+        $peerB = $addCandidate(2, 'B', fileId: $exampleFile);
+        $areaRows = $lists->linkedCandidates('de', 'examples');
+        $check(isset($areaRows[$exampleB], $areaRows[$peerB]) && ! isset($areaRows[$newC])
+            && ! isset($lists->linkedCandidates('de', 'exclude_examples')[$exampleB]), 'Only offer matching additional findings inside the area');
+        $check($lists->page('area.blade.php', '', 'shared_candidates', 1, sourceArea: 'examples')->total() === 2,
+            'Combine path search, shared candidates and area');
+        $compact = $lists->page('', '', 'active_compact', 1, sourceArea: 'examples');
+        $check($compact->total() === 1 && $compact->items()[0]['compact_count'] === 2,
+            'Compact count excludes linked peers outside the area');
+        try {
+            $lists->assignLinkedCandidates([$exampleB => $areaRows[$exampleB], $newC => $rows[$newC]], 'de', 7, 'examples');
+            throw new LogicException('A selection outside the area must fail');
+        } catch (RuntimeException $error) {
+            $check(str_contains($error->getMessage(), 'shared candidates changed') && $lists->shortTrackFindingIsOpen($newC),
+                'Reject a mixed-area selection before replacing sources');
+        }
+        $db->exec('SAVEPOINT before_area_conflict');
+        $lists->assign($otherB, $sharedKeys['C'], null, 7, 'Conflicting key in another area');
+        $check(! isset($lists->linkedCandidates('de', 'examples')[$exampleB]), 'A hidden key must still block ambiguous assignments');
+        $db->exec('ROLLBACK TO SAVEPOINT before_area_conflict');
+        $q("UPDATE translation_workbench_findings SET status='obsolete',retired_at=now(),retired_reason='Archived fixture' WHERE id=?", [$peerB]);
+        $check($lists->page('', '', 'obsolete', 1, sourceArea: 'examples')->total() === 1
+            && $lists->page('', '', 'all', 1, includeArchived: false, sourceArea: 'examples')->total() === 1,
+            'Area and archive filters use the same path');
+        foreach (['src/Support/TwGraph/Example.php' => 'graph', 'resources/views/pages/tw-graph/diagnostics.blade.php' => 'graph',
+            'resources/views/livewire/raw-data/timeline-chains/graph-preview/a.blade.php' => 'graph',
+            'src/Generation/Example.php' => 'workbench', 'resources/views/pages/tw-graph/samples-extra/a.php' => 'graph'] as $path => $expected) {
+            $source = $q('INSERT INTO translation_workbench_source_files(path) VALUES(?) RETURNING id', [$root.$path])->fetchColumn();
+            $areaId = $addCandidate(1, 'Area test', fileId: $source);
+            foreach (['app', 'workbench', 'graph', 'examples'] as $area) {
+                $check($lists->page('', (string) $areaId, 'active', 1, unassignedOnly: true, sourceArea: $area)->total() === (int) ($expected === $area),
+                    "Exact source area for $path in $area");
+            }
+        }
+        $db->exec('ROLLBACK TO SAVEPOINT before_areas');
         $db->exec('SAVEPOINT before_conflict');
         $lists->assign($otherB, $sharedKeys['C'], null, 7, 'Introduce a conflicting key');
         $check(! isset($lists->linkedCandidates('de')[$newB]), 'Exclude ambiguous keys');
@@ -715,21 +755,27 @@ try {
     $beforeReviews = $q('SELECT count(*) FROM translation_workbench_reviews')->fetchColumn();
     $beforePublications = $q('SELECT count(*) FROM translation_workbench_publication_runs')->fetchColumn();
     $additional = [];
-    foreach (['Linked ready', 'Linked draft', 'Linked ready'] as $index => $literal) {
-        $path = "linked-$index.php";
+    foreach (['Linked ready', 'Linked draft', 'Linked ready', 'Linked ready'] as $index => $literal) {
+        $path = $index === 3 ? $example : "linked-$index.php";
+        if (! is_dir(dirname($dir.'/'.$path))) {
+            mkdir(dirname($dir.'/'.$path), 0700, true);
+        }
         file_put_contents($dir.'/'.$path, "<?php\n__('$literal');\n");
         $file = $q('INSERT INTO translation_workbench_source_files(path) VALUES(?) RETURNING id', [$path])->fetchColumn();
         $additional[] = (int) $q("INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,suggested_key,provenance)
             VALUES(?,?,2,1,?,?,?,'ui.button.example','{}') RETURNING id", [$file, $scan, "__('$literal')", $literal, $literal])->fetchColumn();
     }
-    $selected = array_intersect_key($lists->linkedCandidates('de'), array_flip(array_slice($additional, 0, 2)));
-    $check($lists->assignLinkedCandidates($selected, 'de', 7) === 2, 'Link both selected occurrences');
+    $offered = array_intersect_key($lists->linkedCandidates('de', 'app'), array_flip($additional));
+    $check(count($offered) === 3 && ! isset($offered[$additional[3]]), 'Exclude the example from the automatic workflow');
+    $selected = array_intersect_key($offered, array_flip(array_slice($additional, 0, 2)));
+    $check($lists->assignLinkedCandidates($selected, 'de', 7, 'app') === 2, 'Link both selected occurrences');
     $linkedRun = $automatic->startLinkedSource($selected, 'de', 7);
     $linkedResult = $automatic->run($linkedRun, 7);
     $check(($linkedResult['source_scan']['files']['linked-0.php']['state'] ?? null) === 'confirmed'
         && file_get_contents($dir.'/linked-0.php') === "<?php\n__('ui.button.linked_ready');\n",
         'Replace and confirm the newly assigned occurrence: '.json_encode($linkedResult['outcomes']));
-    $check(file_get_contents($dir.'/'.$ready['path']) === $ready['bytes'] && file_get_contents($dir.'/linked-2.php') === $ready['bytes'],
+    $check(file_get_contents($dir.'/'.$ready['path']) === $ready['bytes'] && file_get_contents($dir.'/linked-2.php') === $ready['bytes']
+        && file_get_contents($dir.'/'.$example) === $ready['bytes'] && $lists->shortTrackFindingIsOpen($additional[3]),
         'Leave the previously assigned and unchecked occurrences alone');
     $check($linkedResult['outcomes'][$draft['key']]['state'] === 'blocked'
         && $lists->sharedSummaries([$additional[1]])[$additional[1]]['key_id'] === $draft['key']

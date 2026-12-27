@@ -24,7 +24,7 @@ trait ManagesLinkedCandidates
     public function openLinkedCandidates(): void
     {
         $this->linkedCandidateLocale = $this->reasonTargetLocale();
-        $this->linkedCandidateRows = array_values(app(GenerationEditor::class)->linkedCandidates($this->linkedCandidateLocale));
+        $this->linkedCandidateRows = array_values(app(GenerationEditor::class)->linkedCandidates($this->linkedCandidateLocale, $this->sourceArea));
         $this->linkedCandidateIds = [];
         $this->linkedCandidatesOpen = true;
     }
@@ -72,7 +72,7 @@ trait ManagesLinkedCandidates
                 throw new RuntimeException(__('Review the shared candidates again.'));
             }
             $actor = $this->authorizeAutomaticWorkflow();
-            $count = app(GenerationEditor::class)->assignLinkedCandidates($selection, $this->linkedCandidateLocale, $actor);
+            $count = app(GenerationEditor::class)->assignLinkedCandidates($selection, $this->linkedCandidateLocale, $actor, $this->sourceArea);
         } catch (RuntimeException $error) {
             Flux::toast(heading: __('Shared assignment failed'), text: $error->getMessage(), variant: 'danger');
 

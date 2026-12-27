@@ -355,6 +355,8 @@ class TranslationWorkbench extends Component
 
     public string $findingId = '';
 
+    public string $sourceArea = 'all';
+
     public string $status = 'open';
 
     public bool $includeArchived = false;
@@ -499,12 +501,23 @@ class TranslationWorkbench extends Component
 
     public function openFindingInList(int $finding): void
     {
+        $this->reset('sourceArea');
         $this->findingId = (string) $finding;
         $this->status = 'active';
         $this->unassignedOnly = false;
         $this->search = '';
         $this->updatedSearch();
         $this->tab = 'findings';
+    }
+
+    public function updatedSourceArea(): void
+    {
+        if (! in_array($this->sourceArea, ['all', 'exclude_examples', 'app', 'workbench', 'graph', 'examples'], true)) {
+            $this->reset('sourceArea');
+        }
+        $this->linkedCandidatesOpen = false;
+        $this->updatedLinkedCandidatesOpen(false);
+        $this->resetPage('findingsPage');
     }
 
     public function updatedStatus(): void
@@ -1875,6 +1888,7 @@ class TranslationWorkbench extends Component
             $workTarget,
             $this->searchWholeLiteral,
             exactFileKey: $this->search === $this->fileKeyFindingsSearch,
+            sourceArea: $this->sourceArea,
         ) : null;
         $translationTasks = $this->tab === 'translations' ? $repository->translationTasks($this->translationSearch, (int) $this->getPage('translationsPage'), $this->translationPerPage, $this->translationSort, $this->translationDirection, $this->translationKeyId, caseSensitive: $this->textSearchOptions['translationSearch']['case'] ?? false, wholeWord: $this->textSearchOptions['translationSearch']['word'] ?? false) : null;
         $publishedTasks = $this->tab === 'published' ? $repository->publishedWorklist()->page($this->publishedSearch, (int) $this->getPage('publishedPage'), $this->publishedPerPage, $this->publishedKeyId, $this->publishedLanguage, $this->publishedSort, $this->publishedDirection, caseSensitive: $this->textSearchOptions['publishedSearch']['case'] ?? false, wholeWord: $this->textSearchOptions['publishedSearch']['word'] ?? false) : null;

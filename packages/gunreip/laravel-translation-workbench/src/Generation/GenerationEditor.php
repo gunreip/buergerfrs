@@ -132,7 +132,7 @@ class GenerationEditor
         'key' => ['n.full_name'],
     ];
 
-    public function page(string $search, string $id, string $status, int $page, string $sort = 'id', string $direction = 'desc', int $perPage = 25, bool $unassignedOnly = false, bool $includeArchived = true, bool $caseSensitive = false, bool $wholeWord = false, string $target = 'en', bool $wholeLiteral = false, bool $exactFileKey = false): LengthAwarePaginator
+    public function page(string $search, string $id, string $status, int $page, string $sort = 'id', string $direction = 'desc', int $perPage = 25, bool $unassignedOnly = false, bool $includeArchived = true, bool $caseSensitive = false, bool $wholeWord = false, string $target = 'en', bool $wholeLiteral = false, bool $exactFileKey = false, string $sourceArea = 'all'): LengthAwarePaginator
     {
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
         if (! isset(self::FINDING_SORTS[$sort]) || ! in_array($direction, ['asc', 'desc'], true)) {
@@ -144,6 +144,9 @@ class GenerationEditor
         }
         $where = $unassignedOnly ? ['l.key_id IS NULL'] : [];
         $parameters = [];
+        if ($sourceArea !== 'all') {
+            $where[] = FindingSourceArea::condition($sourceArea);
+        }
         if (! in_array($status, ['all', 'all_compact'], true) || ! $includeArchived) {
             $where[] = 'f.status=?';
             $parameters[] = $status === 'obsolete' ? 'obsolete' : 'active';

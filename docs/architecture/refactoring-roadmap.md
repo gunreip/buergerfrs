@@ -2,7 +2,7 @@
 
 Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
 
-**Nächster Einstieg** — Phase 10.2 · Den [Bereichsfilter](#bereichsfilter-im-tab-findings) und seinen Einfluss auf Sammelaktionen abstimmen. D3 und D4 bleiben getrennte Entscheidungen.
+**Nächster Einstieg** — Phase 10 · Die verbleibenden [Altbestände](legacy-inventory.md) separat bewerten. Danach über die Paketgrenze von TW-Graph (D4) entscheiden.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -66,7 +66,8 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 - [ ] 10 TW-Graph und Beispielinhalte getrennt bewerten. D3 und D4 entscheiden.
   - [x] 10.1 [Aktive Findings, exklusive Keys und technische Abhängigkeiten](package-inventory.md#phase-10) ermitteln.
-  - [ ] 10.2 D3 · Umgang mit Beispielen im Scan festlegen. Altbestände separat prüfen.
+  - [x] 10.2 D3 · Beispiele im Scan behalten. [Bereichsfilter](#bereichsfilter-im-tab-findings) mit Workbench 0.26.0 abgenommen.
+  - [ ] 10.2.1 D3 · Altbestände separat prüfen.
   - [ ] 10.3 D4 · Über eine Auslagerung von TW-Graph entscheiden.
 - [ ] 11 Abhängigkeiten zur Host-App prüfen und D5 entscheiden. Bei gewünschter Eigenständigkeit Installation in einer minimalen Test-App prüfen.
 
@@ -145,7 +146,7 @@ Falls die Zeitregelung wieder an Ubuntu zurückgegeben werden soll, lässt sich 
 
 ## Bereichsfilter im Tab Findings
 
-Vorschlag vom 27.12.2026 zur Abstimmung. Der gespeicherte Scan `7e020e2c-0aef-4063-99c3-54825ad913bc` von 13:44 Uhr ist abgeschlossen. Die fünf in Phase 9 entfernten Dateien haben weiterhin keine aktiven Findings. Die folgenden Werte stammen aus einer lesenden Auswertung aller aktiven Findings vor Status-, Such- und Kompaktfiltern.
+Am 27.12.2026 mit den sechs Optionen und ihren Icons abgenommen. Nach der Anpassung des Selects bestanden elf gezielte Livewire-Tests mit 130 Assertions. Der gespeicherte Scan `7e020e2c-0aef-4063-99c3-54825ad913bc` von 13:44 Uhr ist abgeschlossen. Die fünf in Phase 9 entfernten Dateien haben weiterhin keine aktiven Findings. Die folgenden Werte stammen aus einer lesenden Auswertung aller aktiven Findings vor Status-, Such- und Kompaktfiltern.
 
 | Bereich | Aktive Findings | Mit Key |
 | --- | ---: | ---: |
@@ -157,7 +158,7 @@ Vorschlag vom 27.12.2026 zur Abstimmung. Der gespeicherte Scan `7e020e2c-0aef-40
 
 Der gespeicherte Quellpfad bestimmt den Bereich. Außerhalb des Workbench-Pakets zählt der Pfad zur App. Im Paket hat `resources/views/pages/tw-graph/samples/` Vorrang. TW-Graph umfasst die Graph-Komponenten, Seiten und Livewire-Views, die Graph-Vorschau unter `raw-data/timeline-chains/graph-preview/` sowie die zugehörigen PHP-Klassen unter `src/Support/TwGraph`, `src/Livewire/TwGraph*` und `src/View/Components/TwGraph*`. Die übrigen Paketpfade zählen zur Workbench.
 
-- [ ] In der [Filterleiste](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/tabs/findings/filters.blade.php) zwischen Finding ID und Suche einen Select „Source area“ mit erklärendem Tooltip ergänzen. Standard „All areas“. „Exclude examples“ fasst App, Workbench und TW-Graph zusammen (11.583 aktive Findings).
-- [ ] In [GenerationEditor::page](../../packages/gunreip/laravel-translation-workbench/src/Generation/GenerationEditor.php) vor Kompaktgruppierung und Pagination filtern. Tabelle und Zähler verwenden dieselbe Auswahl. Bei Wechsel auf Seite 1 zurückgehen. Direkte Sprünge zu Findings außerhalb der Auswahl berücksichtigen.
-- [ ] Shared Candidates weiterhin bereichsübergreifend erkennen. Für die automatische Zuordnung nur neue Kandidaten im gewählten Bereich anbieten und bestehende Verknüpfungen als Kontext zeigen. Reichweite der Quellcode-Ersetzung vor Umsetzung klären.
-- [ ] Status, Suche, Archiv, nicht zugeordnete Findings, kompakte Gruppen und bereichsübergreifende gemeinsame Keys isoliert testen. Scanumfang unverändert lassen.
+- [x] [Filterleiste](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/translation-workbench/tabs/findings/filters.blade.php) um „Source area“ zwischen Finding ID und Suche ergänzt. Standard „All areas“. „Exclude examples“ fasst App, Workbench und TW-Graph zusammen (11.583 aktive Findings).
+- [x] [GenerationEditor::page](../../packages/gunreip/laravel-translation-workbench/src/Generation/GenerationEditor.php) filtert vor Kompaktgruppierung und Pagination. Bei Bereichswechsel beginnt die Liste auf Seite 1. Direkte Sprünge über Finding und Dateischlüssel setzen den Bereich zurück.
+- [x] Shared Candidates werden bereichsübergreifend erkannt. Die automatische Zuordnung prüft den Bereich beim Öffnen und beim Speichern. Nur die bestätigte Auswahl geht an die Quellcode-Ersetzung. Bestehende Verknüpfungen bleiben sichtbar.
+- [x] Status, Suche, Archiv, nicht zugeordnete Findings, kompakte Gruppen und bereichsübergreifende gemeinsame Keys isoliert geprüft. 260 Livewire-Tests mit 2.769 Assertions und 183 PostgreSQL-Prüfungen bestanden. Lesender Vergleich mit dem Bestand bestätigt alle sechs Filterwerte.

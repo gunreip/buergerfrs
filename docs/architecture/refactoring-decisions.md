@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | D1 | Beschlossen am 26.12.2026 | Findings als Vorlage mit `index`, `filters`, `actions` und `table`. Gemeinsame Scan-Aktionen bleiben in `shared`. | [Pilot Findings](package-structure-target.md#pilot-findings) trennt Aktionsleiste und Tabellenzeilen. Umsetzung abhängig von D2. |
 | D2 | Beschlossen am 26.12.2026 | Der übersetzbare Aufruf bleibt beim Markup. Der Scan prüft dateiübergreifende Verschiebungen nach dem Vergleich je Datei. | [Phase 4.1](#dateiübergreifende-verschiebungen) sichert den Pfadwechsel ohne zusätzliche Label-Parameter ab. |
-| D3 | Offen | Welche Beispiele und Altbestände sollen im Scan bleiben? | Auswirkungen je Bereich aus der [Inventur](package-inventory.md) ermitteln und Umgang mit bestehenden Zuordnungen festlegen. |
+| D3 | Beispiele abgenommen, Altbestände offen | Welche Beispiele und Altbestände sollen im Scan bleiben? | Auswirkungen je Bereich aus der [Inventur](package-inventory.md) ermitteln und Umgang mit bestehenden Zuordnungen festlegen. |
 | D4 | Offen | Soll TW-Graph ein eigenes Paket werden? | Aufwand für Resolver, Routen, Styles und Historie gegen Nutzen abwägen. |
 | D5 | Offen | Soll die Workbench unabhängig von der Host-App installierbar sein? | Benötigte App-Dienste, Flux und Konfiguration benennen und realistischen zweiten Einsatz prüfen. |
 
@@ -96,3 +96,7 @@ In Vorläufen traten erneut rückläufige Zeitstempel sowie ein Fehler bei der z
 ## Timeline-Views
 
 27.12.2026 · Für Phase 9 sind ausschließlich die [fünf deaktivierten Timeline-Views](legacy-inventory.md#entfernte-timeline-views) und ihre ungenutzten Verweise zur Entfernung freigegeben. Im Projekt gibt es keine aktiven Aufrufer. Eine Nutzung in externen Anwendungen lässt sich lokal nicht ausschließen. Die datengesteuerte Vorschau und die Datensatzdetails bleiben erhalten. D3 und D4 bleiben offen.
+
+## D3 · Bereichsfilter für Findings
+
+27.12.2026 · Mit Workbench 0.26.0 abgenommen. Für [TW-Graph-Beispiele](package-inventory.md#phase-10) bleibt der Scanumfang erhalten. Der [Bereichsfilter](refactoring-roadmap.md#bereichsfilter-im-tab-findings) beschränkt die angezeigten Findings sowie die neue Zuordnung und Quellcode-Ersetzung in „Automatic workflow shared candidates“. Die Eindeutigkeit des Zielschlüssels wird weiterhin über alle Bereiche geprüft. Die Behandlung weiterer Altbestände und D4 bleiben offen.

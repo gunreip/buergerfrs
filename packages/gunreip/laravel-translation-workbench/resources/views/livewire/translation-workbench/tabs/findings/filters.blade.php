@@ -21,6 +21,57 @@
         </flux:field>
     </x-slot>
 
+    <x-slot name="keyId">
+        <flux:field class="min-w-0">
+            <x-translation-workbench::ui.common.filter-label
+                :heading="__('Source area')"
+                :text="[
+                    __(
+                        'Filter findings by source file. Exclude examples hides TW-Graph samples and their documentation.',
+                    ),
+                    __(
+                        'The automatic workflow only links and replaces selected findings in this area. Existing links in other areas remain visible.',
+                    ),
+                ]"
+            />
+            <flux:input.group class="min-w-0">
+                <flux:input.group.prefix>
+                    <flux:icon.folder />
+                </flux:input.group.prefix>
+                <flux:select
+                    variant="listbox"
+                    options:class="min-w-72"
+                    wire:model.live="sourceArea"
+                >
+                    <flux:select.option
+                        value="all"
+                        icon="tally-5"
+                    >{{ __('All areas') }}</flux:select.option>
+                    <flux:select.option
+                        value="exclude_examples"
+                        icon="layers-minus"
+                    >{{ __('Exclude examples') }}</flux:select.option>
+                    <flux:select.option
+                        value="app"
+                        icon="globe-check"
+                    >{{ __('App') }}</flux:select.option>
+                    <flux:select.option
+                        value="workbench"
+                        icon="screwdriver"
+                    >{{ __('Translation Workbench') }}</flux:select.option>
+                    <flux:select.option
+                        value="graph"
+                        icon="graph-star"
+                    >{{ __('TW-Graph') }}</flux:select.option>
+                    <flux:select.option
+                        value="examples"
+                        icon="layers"
+                    >{{ __('TW-Graph examples') }}</flux:select.option>
+                </flux:select>
+            </flux:input.group>
+        </flux:field>
+    </x-slot>
+
     <x-slot name="search">
         <flux:field class="min-w-0">
             <x-translation-workbench::ui.common.filter-label

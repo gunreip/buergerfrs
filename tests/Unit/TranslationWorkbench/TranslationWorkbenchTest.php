@@ -3552,12 +3552,12 @@ it('lists manually started shared work and resets its filters independently', fu
         ->set('workPerPage', 999)->assertSet('workPerPage', 25);
 
     $finding = array_replace($context['finding'], ['id' => 505]);
-    $editor->shouldReceive('page')->once()->with('', '505', 'active', 1, 'id', 'desc', 25, false, false, false, false, 'de', false, false)
+    $editor->shouldReceive('page')->once()->with('', '505', 'active', 1, 'id', 'desc', 25, false, false, false, false, 'de', false, false, 'all')
         ->andReturn(new LengthAwarePaginator([$finding], 1, 25));
-    $component->call('openFileKeyFindings', 'another key')->set('tab', 'in-progress')->set('findingId', '999')
+    $component->set('sourceArea', 'examples')->call('openFileKeyFindings', 'another key')->assertSet('sourceArea', 'all')->set('sourceArea', 'graph')->set('tab', 'in-progress')->set('findingId', '999')
         ->set('status', 'obsolete')->set('unassignedOnly', true)->set('searchCaseSensitive', true)
         ->set('paginators.findingsPage', 3)->call('openFindingInList', 505)
-        ->assertSet('tab', 'findings')->assertSet('findingId', '505')
+        ->assertSet('tab', 'findings')->assertSet('sourceArea', 'all')->assertSet('findingId', '505')
         ->assertSet('paginators.findingsPage', 1)->assertSee('#505')
         ->assertSet('workSearch', 'old/path.php')->assertSet('editorOpen', false);
 });
@@ -4385,6 +4385,24 @@ it('restores the reason of the saved translation revision', function () {
         ->assertSet('reason', 'Correct the wording in this context.');
 });
 
+it('filters the findings page by source area and clears stale candidate selections', function () {
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('page')->withArgs(fn (...$args) => end($args) === 'graph' && $args[3] === 1)
+        ->atLeast()->once()->andReturn(new LengthAwarePaginator([], 17, 25));
+    $editor->shouldReceive('linkedCandidates')->once()->with('de', 'graph')->andReturn([]);
+
+    Livewire::test(TranslationWorkbench::class)
+        ->assertSeeHtml('wire:model.live="sourceArea"')->assertSee('Exclude examples')
+        ->set('search', 'Save')->set('status', 'shared_candidates')->set('paginators.findingsPage', 3)
+        ->set('sourceArea', 'graph')->assertSet('paginators.findingsPage', 1)
+        ->assertSeeHtml('wire:key="findings-page-count"')
+        ->assertViewHas('rows', fn ($rows) => $rows->total() === 17)
+        ->call('openLinkedCandidates')->set('linkedCandidateIds', ['42'])
+        ->set('sourceArea', 'examples')->assertSet('linkedCandidatesOpen', false)->assertSet('linkedCandidateIds', [])
+        ->assertSet('search', 'Save')->assertSet('status', 'shared_candidates')
+        ->set('sourceArea', 'invalid')->assertSet('sourceArea', 'all');
+});
+
 it('assigns only checked linked candidates from the reviewed list', function () {
     [$editor] = translationWorkbenchFixture();
     $user = new User;
@@ -4394,12 +4412,12 @@ it('assigns only checked linked candidates from the reviewed list', function () 
         'linked' => 3, 'path' => 'count.blade.php', 'source_line' => 273, 'source_column' => 49];
     $second = ['id' => 12, 'path' => 'lengths.blade.php'] + $first;
     $third = ['id' => 13, 'key_id' => 9, 'literal' => 'Cancel', 'raw_expression' => "__('Cancel')", 'full_name' => 'ui.button.cancel'] + $first;
-    $editor->shouldReceive('linkedCandidates')->once()->with('de')->andReturn([11 => $first, 12 => $second, 13 => $third]);
+    $editor->shouldReceive('linkedCandidates')->once()->with('de', 'all')->andReturn([11 => $first, 12 => $second, 13 => $third]);
     $editor->shouldReceive('linkedCandidateDetails')->once()->with(8, 'ui.button.save', 'de', [11, 12])->andReturn([
         'linked' => [['id' => 42, 'path' => 'linked.blade.php'] + $first],
         'source' => 'Save', 'target' => 'Speichern <test>',
     ]);
-    $editor->shouldReceive('assignLinkedCandidates')->once()->with([12 => $second], 'de', 7)->andReturn(1);
+    $editor->shouldReceive('assignLinkedCandidates')->once()->with([12 => $second], 'de', 7, 'all')->andReturn(1);
 
     $this->mock(AutomaticWorkflow::class)->shouldReceive('startLinkedSource')->once()
         ->with([12 => $second], 'de', 7)->andThrow(new RuntimeException('Source unavailable'));
@@ -4451,8 +4469,8 @@ it('runs linked source replacement only for the confirmed findings', function ()
     $first = ['id' => 11, 'key_id' => 8, 'literal' => 'Save', 'raw_expression' => "__('Save')", 'full_name' => 'ui.button.save',
         'linked' => 3, 'path' => 'count.blade.php', 'source_line' => 273, 'source_column' => 49];
     $second = ['id' => 12] + $first;
-    $editor->shouldReceive('linkedCandidates')->once()->with('de')->andReturn([$first, $second]);
-    $editor->shouldReceive('assignLinkedCandidates')->once()->with([12 => $second], 'de', 7)->andReturn(1);
+    $editor->shouldReceive('linkedCandidates')->once()->with('de', 'app')->andReturn([$first, $second]);
+    $editor->shouldReceive('assignLinkedCandidates')->once()->with([12 => $second], 'de', 7, 'app')->andReturn(1);
     $automatic = Mockery::mock(AutomaticWorkflow::class);
     app()->instance(AutomaticWorkflow::class, $automatic);
     $automatic->shouldReceive('startLinkedSource')->once()->with([12 => $second], 'de', 7)->andReturn('run');
@@ -4462,6 +4480,7 @@ it('runs linked source replacement only for the confirmed findings', function ()
     $automatic->shouldReceive('run')->once()->with('run', 7, 1)->andReturn($run);
 
     Livewire::test(TranslationWorkbench::class)
+        ->set('sourceArea', 'app')
         ->call('openLinkedCandidates')
         ->set('linkedCandidateIds', ['12'])
         ->call('confirmLinkedCandidates')

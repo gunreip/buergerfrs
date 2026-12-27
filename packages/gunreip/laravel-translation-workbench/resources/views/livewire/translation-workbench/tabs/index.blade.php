@@ -65,6 +65,8 @@
                 {{ __('translation-workbench.tabs.findings') }}
                 @include('translation-workbench::livewire.translation-workbench.tabs.counter', [
                     'counter' => 'findings',
+                    'pageCount' => $sourceArea !== 'all' ? $rows?->total() : null,
+                    'pageCountColor' => 'cyan',
                 ])
             </flux:tab>
             <x-translation-workbench::ui.common.tooltip-content

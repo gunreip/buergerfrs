@@ -1,6 +1,6 @@
 @if (isset($pageCount))
     <flux:badge
-        wire:key="source-issue-page-count"
+        wire:key="{{ $counter }}-page-count"
         class="ml-0.5"
         size="sm"
         :color="$pageCount > 0 ? ($pageCountColor ?? 'red') : null"

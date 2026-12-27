@@ -324,6 +324,7 @@ trait BrowsesTranslationFiles
         $this->tab = 'findings';
         $this->status = $archived ? 'obsolete' : 'active';
         $this->includeArchived = $archived;
+        $this->reset('sourceArea');
         $this->findingId = '';
         $this->search = $key;
         $this->fileKeyFindingsSearch = $key;
