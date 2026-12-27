@@ -3175,8 +3175,20 @@ it('shows manual source review and the last saved scan in the collapsed overview
         ->assertDontSee('New scan required')->assertSeeHtml("\$set('tab', 'source-issues')");
 });
 
-it('opens the scan workflow and confirms only a completed server preview', function () {
+it('protects scan state against client updates', function (string $property, mixed $value) {
     translationWorkbenchFixture();
+    Livewire::test('translation-workbench.entries')->set($property, $value);
+})->with([
+    ['scanWorkflowId', 'other-run'],
+    ['scanWorkflow', ['state' => 'complete']],
+])->throws(CannotUpdateLockedPropertyException::class);
+
+it('opens the scan workflow and confirms only a completed server preview', function () {
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('scanPage')->with('saved-run', 'created', 1)->andReturn(new LengthAwarePaginator([], 0, 25));
+    $freshness = Mockery::mock(ScanResultFreshness::class);
+    $freshness->shouldReceive('inspect')->once()->andReturn(['reusable' => true, 'run' => 'saved-run']);
+    app()->instance(ScanResultFreshness::class, $freshness);
     $user = new User;
     $user->id = 7;
     $this->actingAs($user);
@@ -3193,12 +3205,20 @@ it('opens the scan workflow and confirms only a completed server preview', funct
     $coordinator->shouldReceive('status')->with($id, 7)->andReturn(
         ['state' => 'preview_ready', 'target' => $target, 'preview' => ['counts' => $counts]],
         ['state' => 'queued_apply', 'target' => $target, 'preview' => ['counts' => $counts]],
+        ['state' => 'complete', 'target' => $target, 'result' => ['scan' => 'saved-run']],
     );
     app()->instance(ScanRunCoordinator::class, $coordinator);
-    Livewire::test(TranslationWorkbench::class)->call('openScanWorkflow')->assertHasNoErrors()
+    Livewire::test('translation-workbench.entries')->call('openScanWorkflow')->assertHasNoErrors()
         ->assertSee('Scan scope')->assertDontSeeHtml('wire:click="confirmScan"')
+        ->set('scanPositionPath', 'previous.php')->call('gotoPage', 2, 'scanPositionPage')
         ->call('startScanPreview')->assertHasNoErrors()->assertSee('Save scan results to database')
-        ->call('confirmScan')->assertHasNoErrors()->assertSee('Checking and saving scan results');
+        ->assertSet('scanPositionPath', '')->assertSet('paginators.scanPositionPage', 1)
+        ->assertSet('sourceReplacementCheckVersion', 1)
+        ->call('confirmScan')->assertHasNoErrors()->assertSee('Checking and saving scan results')
+        ->call('pollScanWorkflow')->assertSet('scanWorkflow.state', 'complete')
+        ->assertSet('sourceReplacementCheckVersion', 2)->assertDispatched('workbench-tab-counts-invalidated')
+        ->call('showWorkflowScanResult')->assertHasNoErrors()->assertSet('sourceReplacementCheckVersion', 2)
+        ->assertSet('scanWorkflowOpen', false)->assertSet('scanOpen', true)->assertSet('selectedScan', 'saved-run');
 });
 
 it('starts a saved scan directly from the idle scan modal', function () {

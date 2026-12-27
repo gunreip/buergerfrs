@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.3 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.4 abgeschlossen.
 
-**Nächster Einstieg** — Phase 7.4 für Start, Statusabfrage und Abschluss des Scans abgrenzen. Beim nächsten Scan die sieben Verschiebungen nach `Concerns/ManagesSourceIssues.php` und die drei nach `Concerns/ManagesSharedCandidates.php` in der Vorschau prüfen. Außerdem die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
+**Nächster Einstieg** — Die drei offenen [Scan-Zuordnungen](#scanprüfung-am-27122026) vor weiteren Auslagerungen besprechen. Für Phase 7.4 beim nächsten regulären Scan die Nachfolger von #45864 bis #45868 in `Concerns/ManagesScanWorkflow.php` prüfen. Die zugehörigen Keys sind in dieser Reihenfolge #1647, #1565, #1555, #1558 und #1646. Danach steht Phase 7.5 an.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -46,7 +46,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
   - [x] 7.1 [ManagesScanPositions](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesScanPositions.php) übernimmt Positionsvorschau, Pagination und Wechsel zum Quellcodevergleich.
   - [x] 7.2 [ManagesSourceIssues](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSourceIssues.php) übernimmt Filter, seitenübergreifende Auswahl, Archivierung und Einstieg in den Quellcodevergleich.
   - [x] 7.3 [ManagesSharedCandidates](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSharedCandidates.php) übernimmt die manuelle Schlüsselzuordnung. Auswahl, Bestätigung und Rückkehr zum Editor mit ungespeichertem Entwurf sind geprüft.
-  - [ ] 7.4 `ManagesScanWorkflow` für Start, Statusabfrage und Abschluss. Vorschau, Speichern und Zurücksetzen der Positionsauswahl prüfen.
+  - [x] 7.4 [ManagesScanWorkflow](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesScanWorkflow.php) übernimmt Start, Statusabfrage und Abschluss. Vorschau, Speichern, Zurücksetzen der Positionsauswahl und Öffnen des Ergebnisses sind geprüft.
   - [ ] 7.5 `ManagesPublication` für Veröffentlichung und Abschluss. Reservierungen und Fehlerfälle prüfen.
   - [ ] 7.6 `ManagesSourceReplacement` für Vorschau und Ersetzung. Gruppenauswahl und Bestätigung prüfen.
 - [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
@@ -71,6 +71,25 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.1 · Alias `translation-workbench.entries` und vier öffentliche Methoden erhalten. Vor und nach der Auslagerung bestanden 19 Tests mit 209 Assertions einschließlich gesperrter Finding-ID, hervorgehobener Position, Seiten- und Pfadwechsel. | 7.2 · Source Issues |
 | 27.12.2026 | 7.2 · Fünf Livewire-Tests mit 59 Assertions vor und nach der Auslagerung. 454 isolierte PostgreSQL-Prüfungen bestanden. Der Quellvergleich mit `a8612e5f` ergab 108 Aufrufe in der Komponente und sieben im Trait. Alle 115 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. 7.3 · Shared Candidates |
 | 27.12.2026 | 7.3 · Vor und nach der Auslagerung bestanden 17 Tests mit 201 Assertions. Der Quellvergleich mit `2b7f158a` ergab 105 Aufrufe in der Komponente und drei im Trait. Alle 108 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. 7.4 · Scan-Workflow |
+| 27.12.2026 | 7.4 · Vor und nach der Auslagerung bestanden 32 Tests mit 331 Assertions. Im Vergleich zu `e36cd7eb` bleiben 100 Übersetzungsaufrufe in der Komponente und fünf wechseln in den Trait. Alle 105 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. |
+
+## Scanprüfung am 27.12.2026
+
+Der gespeicherte Lauf `f91e01b1-830b-42a8-8399-2dfd0aa871b5` um 05:55 Uhr liegt vor Phase 7.4. Die Prüfung erfolgte lesend.
+
+- [x] Findings-Pilot · #45686 ist der aktive Nachfolger von #44416 in `tabs/findings/actions.blade.php` und behält Key #1989.
+- [x] 7.2 und 7.3 · Sieben der zehn Aufrufe haben Vorgänger. #45761 behält Key #1586. Bei den übrigen sechs war bereits der Vorgänger ohne Zuordnung.
+- [ ] Drei neue Findings haben weder Vorgänger noch Key-Zuordnung. Die Tabelle zeigt die anhand von Ausdruck und Kontext zu prüfenden Paare.
+
+| Trait | Früheres Finding | Neues Finding | Bisheriger Key |
+| --- | ---: | ---: | ---: |
+| ManagesSharedCandidates | #43633 | #45757 | #1715 |
+| ManagesSourceIssues | #42467 | #45763 | #1716 |
+| ManagesSourceIssues | #43694 | #45764 | #1631 |
+
+Bei allen drei Aufrufen blieb ein weiteres Vorkommen in `TranslationWorkbench.php`. Der Scan hat die früheren Findings als überzählig stillgelegt. `CompleteRescanPlan` vermerkt solche Fälle als `surplus` in der Positionsvorschau. `CrossFileRelocations` schließt Einträge mit Positionsvorschau von der automatischen Zuordnung aus.
+
+Nächster Prüfschritt nach Abstimmung ist ein isolierter Test mit zwei identischen Aufrufen, von denen einer in der Datei bleibt und der andere mit eindeutigem Kontext in einen Trait wechselt. Auch einen mehrdeutigen Zielkontext prüfen. Die drei bereits gespeicherten Zuordnungen gesondert klären.
 
 ## Phase 5 · Scan-Aktionen
 
