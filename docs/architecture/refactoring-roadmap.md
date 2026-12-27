@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.4.1 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.5 abgeschlossen.
 
-**Nächster Einstieg** — Phase 7.5 `ManagesPublication`. Beim nächsten gespeicherten Scan die fünf Nachfolger aus Phase 7.4 prüfen.
+**Nächster Einstieg** — Phase 7.6 `ManagesSourceReplacement`. Beim nächsten gespeicherten Scan die fünf Nachfolger aus Phase 7.4 und die 17 aus Phase 7.5 prüfen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -51,7 +51,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
     - [x] Fehler isoliert reproduzieren, eindeutige Verschiebung erkennen und mehrdeutige Fälle absichern.
     - [x] Drei Zuordnungen in der lokalen Workbench wiederherstellen und prüfen.
     - [x] Fachlich abgenommen und Patchversion 0.25.2 gesetzt.
-  - [ ] 7.5 `ManagesPublication` für Veröffentlichung und Abschluss. Reservierungen und Fehlerfälle prüfen.
+  - [x] 7.5 [ManagesPublication](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesPublication.php) übernimmt Veröffentlichung und Abschluss einschließlich Reservierungen und Fehlerbehandlung.
   - [ ] 7.6 `ManagesSourceReplacement` für Vorschau und Ersetzung. Gruppenauswahl und Bestätigung prüfen.
 - [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
 - [ ] 9 Nur belegte und freigegebene Altlasten entfernen. Tests und Scanvergleich wiederholen.
@@ -77,6 +77,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.3 · Vor und nach der Auslagerung bestanden 17 Tests mit 201 Assertions. Der Quellvergleich mit `2b7f158a` ergab 105 Aufrufe in der Komponente und drei im Trait. Alle 108 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. 7.4 · Scan-Workflow |
 | 27.12.2026 | 7.4 · Vor und nach der Auslagerung bestanden 32 Tests mit 331 Assertions. Im Vergleich zu `e36cd7eb` bleiben 100 Übersetzungsaufrufe in der Komponente und fünf wechseln in den Trait. Alle 105 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. |
 | 27.12.2026 | 7.4.1 · 19 Pest-Tests, 462 isolierte PostgreSQL-Prüfungen und Pint bestanden. Einzelne Vorläufe scheiterten unter anderem an Zeitstempeln mit `valid_to < valid_from`. Der vollständige Wiederholungslauf bestand ohne gelockerte Prüfungen. | 7.5 · Veröffentlichung |
+| 27.12.2026 | 7.5 · 248 Livewire-Tests und sechs zusätzliche Schreibschutztests bestanden. Alle 139 Methoden und 125 öffentlichen Eigenschaften der Komponente einschließlich ihrer Attribute mit `19de8f26` abgeglichen. | Nachfolger im regulären Scan prüfen. 7.6 · Quellcode-Ersetzung |
 
 ## Scanprüfung am 27.12.2026
 
@@ -95,6 +96,8 @@ Der gespeicherte Lauf `f91e01b1-830b-42a8-8399-2dfd0aa871b5` um 05:55 Uhr liegt 
 Die Ereignisse `key_assigned` #12023, #12024 und #12025 dokumentieren die Reparatur für #45763, #45757 und #45764. Alle drei aktiven Key-Namen stimmen mit dem Quellcode überein.
 
 Die schreibgeschützte Vorschau nach Phase 7.4 erkennt alle fünf Aufrufe in `Concerns/ManagesScanWorkflow.php` mit `cross_file_window`. Sie meldet insgesamt 104 Verschiebungen, 23.160 Bestätigungen, 50 Dateien zur Prüfung und keine Neuanlagen oder Entfernungen. Nach dem Speichern die Nachfolger von #45864 bis #45868 mit den Keys #1647, #1565, #1555, #1558 und #1646 abgleichen.
+
+Die Vorschau nach Phase 7.5 erkennt alle 17 aktiven Aufrufe in `Concerns/ManagesPublication.php` mit `cross_file_window`. Die Gesamtzahlen bleiben unverändert. Beim nächsten gespeicherten Scan die Nachfolger von #45828 bis #45844 prüfen.
 
 ## Phase 5 · Scan-Aktionen
 

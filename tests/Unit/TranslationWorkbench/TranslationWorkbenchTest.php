@@ -525,6 +525,18 @@ it('offers confirmation when approved values already exist in language files', f
         ->assertSee('Already present in file. Confirm to record agreement');
 });
 
+it('protects publication state against client updates', function (string $property, mixed $value) {
+    translationWorkbenchFixture();
+    Livewire::test('translation-workbench.entries')->set($property, $value);
+})->with([
+    ['publication', ['run' => 'other-run']],
+    ['closure', ['fingerprint' => 'other-preview']],
+    ['publicationBatch', [11]],
+    ['publicationTask', ['revision' => 11]],
+    ['publicationSort', 'key'],
+    ['publicationDirection', 'desc'],
+])->throws(CannotUpdateLockedPropertyException::class);
+
 it('offers the reserving publication in a toast before opening it for inspection', function () {
     [$publisher, $plan] = generationPublicationFixture();
     $publisher->shouldReceive('prepare')->once()->andThrow(
