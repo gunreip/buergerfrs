@@ -109,6 +109,27 @@ use Illuminate\Support\Str;
     $repeat = $applySibling();
     $check($repeat['confirmed'] === 2 && ! $repeat['moved'] && ! $repeat['created'], 'Repeated scan duplicated a sibling');
 
+    // Both calls move again, in reverse order. A partial match must leave the entire group for review.
+    $combined = $dir.'/cross-sibling/Combined.php';
+    file_put_contents($from, "<?php\n");
+    file_put_contents($to, "<?php\n");
+    foreach ([$extract.$extract, $extract.str_replace('stay()', 'changed()', $stay)] as $unsafe) {
+        file_put_contents($combined, "<?php\n".$unsafe);
+        $plan = $rescan->prepare($scope, $lang)['plan'];
+        $check(count($plan['relocations']) === 2 && ! $plan['files']['cross-sibling/Combined.php']['moved'], 'Partially matched group inherited assignments');
+    }
+    file_put_contents($combined, "<?php\n".$extract.$stay);
+    $group = $applySibling();
+    $check(count($group['moved']) === 2 && ! $group['created'] && ! $group['removed'], 'Distinct windows did not resolve the entire group');
+    $successors = array_column($group['moved'], 'successor', 'predecessor');
+    foreach ([$retained => [6, 'Retained call'], $successor => [3, 'Extracted call']] as $id => [$line, $reason]) {
+        $next = $successors[$id];
+        $check((int) $q('SELECT source_line FROM translation_workbench_findings WHERE id=?', [$next])->fetchColumn() === $line
+            && $editor->sharedAssignmentReason($next) === $reason, 'Reordered calls lost their individual assignment histories');
+    }
+    $repeat = $applySibling();
+    $check($repeat['confirmed'] === 2 && ! $repeat['moved'] && ! $repeat['created'], 'Repeated scan duplicated a grouped move');
+
     // Identical historical windows cannot distinguish even a single residual removal.
     $scope = ['cross-identical'];
     mkdir($dir.'/cross-identical');

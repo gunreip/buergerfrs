@@ -2451,6 +2451,17 @@ it('shows source replacement inspection with disabled actions and separate findi
 
 });
 
+it('protects source replacement state against client updates', function (string $property, mixed $value) {
+    translationWorkbenchFixture();
+    Livewire::test('translation-workbench.entries')->set($property, $value);
+})->with([
+    ['sourceReplacementGroup', ['key_id' => 8, 'finding_ids' => [11]]],
+    ['sourceGroupCheck', ['state' => 'ready']],
+    ['sourceReplacementCheckVersion', 42],
+    ['sourcePreview', ['state' => 'ready']],
+    ['sourceRun', ['run' => 'other-run']],
+])->throws(CannotUpdateLockedPropertyException::class);
+
 it('keeps one complete source replacement key group selected across filters until released', function () {
     [$editor] = translationWorkbenchFixture();
     $group = ['key_id' => 8, 'full_name' => 'ui.button.save', 'finding_ids' => [11, 12, 99]];

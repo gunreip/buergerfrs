@@ -41,37 +41,29 @@ final class CrossFileRelocations
 
         $reviews = $changed = $reviewPaths = [];
         foreach ($potentialMoves as $expression => $origins) {
-            $candidates = [];
-            foreach ($targets[$expression] as [$path, $index]) {
-                $row = $files[$path]['created'][$index];
-                $candidates[] = ['path' => $path, 'line' => $row['source_line'], 'column' => $row['source_column']];
-            }
-            [$destination, $targetIndex] = $targets[$expression][0];
-            $capture = $files[$destination]['created'][$targetIndex];
-            foreach ($origins as [$old, $offset]) {
-                $source = $old['path'];
-                $preview = $files[$source]['position_preview'][$old['id']] ?? null;
-                // A surplus is local to the source file. Only a unique window across both inventories can override it.
-                $window = $capture['source_window'];
-                $uniqueSurplus = ($preview['state'] ?? null) === 'surplus'
-                    && ($previousWindowCounts[$window] ?? 0) === 1
-                    && ($currentWindowCounts[$window] ?? 0) === 1;
-                if (count($origins) === 1 && count($candidates) === 1 && $source !== $destination
-                    && in_array($files[$source]['state'], ['ready', 'missing_confirmed'], true)
-                    && $files[$destination]['state'] === 'ready'
-                    && ($preview === null || $uniqueSurplus)
-                    && isset($contextWindows[$window])
-                    && $this->matches($old, $capture)) {
+            $pairs = $this->verifiedPairs($files, $origins, $targets[$expression], $contextWindows, $previousWindowCounts, $currentWindowCounts);
+            if ($pairs) {
+                foreach ($pairs as [$old, $offset, $destination, $targetIndex]) {
+                    $source = $old['path'];
+                    $capture = $files[$destination]['created'][$targetIndex];
                     unset($files[$source]['removed'][$offset], $files[$source]['position_preview'][$old['id']], $files[$destination]['created'][$targetIndex]);
                     $files[$destination]['moved'][] = [
                         'predecessor' => $old['id'], 'capture' => $capture,
                         'evidence' => ['method' => 'cross_file_window', 'from' => $source, 'to' => $destination, 'window' => $capture['source_window']],
                     ];
                     $changed[$source] = $changed[$destination] = true;
-
-                    continue;
                 }
 
+                continue;
+            }
+
+            $candidates = [];
+            foreach ($targets[$expression] as [$path, $index]) {
+                $row = $files[$path]['created'][$index];
+                $candidates[] = ['path' => $path, 'line' => $row['source_line'], 'column' => $row['source_column']];
+            }
+            foreach ($origins as [$old]) {
+                $source = $old['path'];
                 $otherFiles = array_values(array_filter($candidates, fn ($candidate) => $candidate['path'] !== $source));
                 if ($otherFiles) {
                     $reviews[] = ['finding' => $old['id'], 'source' => $source, 'candidates' => $otherFiles];
@@ -94,6 +86,52 @@ final class CrossFileRelocations
         }
 
         return $reviews;
+    }
+
+    /** Validate the entire expression group before changing any file plan. */
+    private function verifiedPairs(array $files, array $origins, array $targets, array $contextWindows, array $previousWindowCounts, array $currentWindowCounts): array
+    {
+        if (count($origins) !== count($targets)) {
+            return [];
+        }
+
+        $byWindow = [];
+        foreach ($targets as [$path, $index]) {
+            $window = $files[$path]['created'][$index]['source_window'];
+            if (! isset($contextWindows[$window]) || isset($byWindow[$window])) {
+                return [];
+            }
+            $byWindow[$window] = [$path, $index];
+        }
+
+        $pairs = [];
+        foreach ($origins as [$old, $offset]) {
+            $source = $old['path'];
+            $window = $old['source_window'] ?? null;
+            if (! isset($byWindow[$window])) {
+                return [];
+            }
+            [$destination, $index] = $byWindow[$window];
+            unset($byWindow[$window]);
+
+            $preview = $files[$source]['position_preview'][$old['id']] ?? null;
+            if ($source === $destination
+                || ! in_array($files[$source]['state'], ['ready', 'missing_confirmed'], true)
+                || $files[$destination]['state'] !== 'ready'
+                || ($preview !== null && ($preview['state'] ?? null) !== 'surplus')
+                || ! $this->matches($old, $files[$destination]['created'][$index])) {
+                return [];
+            }
+
+            // Repeated calls and local surpluses need unique windows even outside the residual group.
+            if ((count($origins) > 1 || $preview !== null)
+                && (($previousWindowCounts[$window] ?? 0) !== 1 || ($currentWindowCounts[$window] ?? 0) !== 1)) {
+                return [];
+            }
+            $pairs[] = [$old, $offset, $destination, $index];
+        }
+
+        return $pairs;
     }
 
     private function matches(array $old, array $row): bool

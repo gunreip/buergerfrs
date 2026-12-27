@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.5 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7 abgeschlossen.
 
-**Nächster Einstieg** — Phase 7.6 `ManagesSourceReplacement`. Beim nächsten gespeicherten Scan die fünf Nachfolger aus Phase 7.4 und die 17 aus Phase 7.5 prüfen.
+**Nächster Einstieg** — Phase 8 abstimmen. Als ersten Service die Gruppenauswahl und Prüfung der Quellcode-Ersetzung in `GenerationEditor` untersuchen. Vor der Auslagerung Ergebnisse und Laufzeit für dieselben Testdaten erfassen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -42,7 +42,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 - [x] 5 Gemeinsame Tooltips und Button-Gruppen an einem Beispiel vereinheitlichen. Hover, Fokus und deaktivierte Zustände prüfen.
 - [x] 6 Findings als Blade-Pilot nach D1 ordnen. Statusfilter, beide Button-Teile, Modal und Inspector mit Pest prüfen. [Scanvergleich](refactoring-decisions.md#findings-pilot) dokumentieren.
-- [ ] 7 Livewire-Bereiche einzeln abgrenzen. Je Schritt Alias, öffentliche Aktionen und Zustandswechsel prüfen.
+- [x] 7 Livewire-Bereiche einzeln abgrenzen. Je Schritt Alias, öffentliche Aktionen und Zustandswechsel prüfen.
   - [x] 7.1 [ManagesScanPositions](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesScanPositions.php) übernimmt Positionsvorschau, Pagination und Wechsel zum Quellcodevergleich.
   - [x] 7.2 [ManagesSourceIssues](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSourceIssues.php) übernimmt Filter, seitenübergreifende Auswahl, Archivierung und Einstieg in den Quellcodevergleich.
   - [x] 7.3 [ManagesSharedCandidates](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSharedCandidates.php) übernimmt die manuelle Schlüsselzuordnung. Auswahl, Bestätigung und Rückkehr zum Editor mit ungespeichertem Entwurf sind geprüft.
@@ -52,7 +52,10 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
     - [x] Drei Zuordnungen in der lokalen Workbench wiederherstellen und prüfen.
     - [x] Fachlich abgenommen und Patchversion 0.25.2 gesetzt.
   - [x] 7.5 [ManagesPublication](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesPublication.php) übernimmt Veröffentlichung und Abschluss einschließlich Reservierungen und Fehlerbehandlung.
-  - [ ] 7.6 `ManagesSourceReplacement` für Vorschau und Ersetzung. Gruppenauswahl und Bestätigung prüfen.
+  - [x] 7.6 Quellcode-Ersetzung
+    - [x] [ManagesSourceReplacement](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSourceReplacement.php) auslagern und Gruppenauswahl, Vorschau und Bestätigung prüfen.
+    - [x] [D2 für vollständige Gruppen](refactoring-decisions.md#gruppen-mit-identischen-aufrufen) erweitern und Scanvorschau prüfen.
+    - [x] Fachlich abgenommen und mit Workbench 0.25.3 abgeschlossen.
 - [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
 - [ ] 9 Nur belegte und freigegebene Altlasten entfernen. Tests und Scanvergleich wiederholen.
 
@@ -78,6 +81,8 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.4 · Vor und nach der Auslagerung bestanden 32 Tests mit 331 Assertions. Im Vergleich zu `e36cd7eb` bleiben 100 Übersetzungsaufrufe in der Komponente und fünf wechseln in den Trait. Alle 105 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. |
 | 27.12.2026 | 7.4.1 · 19 Pest-Tests, 462 isolierte PostgreSQL-Prüfungen und Pint bestanden. Einzelne Vorläufe scheiterten unter anderem an Zeitstempeln mit `valid_to < valid_from`. Der vollständige Wiederholungslauf bestand ohne gelockerte Prüfungen. | 7.5 · Veröffentlichung |
 | 27.12.2026 | 7.5 · 248 Livewire-Tests und sechs zusätzliche Schreibschutztests bestanden. Alle 139 Methoden und 125 öffentlichen Eigenschaften der Komponente einschließlich ihrer Attribute mit `19de8f26` abgeglichen. | Nachfolger im regulären Scan prüfen. 7.6 · Quellcode-Ersetzung |
+| 27.12.2026 | 7.6 · 64 Livewire-Tests vor der Auslagerung, danach 69 einschließlich fünf Schreibschutztests. Alle 79 aktiven Aufrufe behalten ihr Dreizeilenfenster. 462 isolierte PostgreSQL-Prüfungen im zweiten Lauf bestanden, nachdem im ersten Lauf erneut ein Zeitstempel zurücksprang. | D2 für Gruppen erweitert. |
+| 27.12.2026 | 7.6 · D2 mit 468 isolierten PostgreSQL-Prüfungen, 19 Scanner-Tests und Pint geprüft. | Phase 8 abstimmen |
 
 ## Scanprüfung am 27.12.2026
 
@@ -95,9 +100,13 @@ Der gespeicherte Lauf `f91e01b1-830b-42a8-8399-2dfd0aa871b5` um 05:55 Uhr liegt 
 
 Die Ereignisse `key_assigned` #12023, #12024 und #12025 dokumentieren die Reparatur für #45763, #45757 und #45764. Alle drei aktiven Key-Namen stimmen mit dem Quellcode überein.
 
-Die schreibgeschützte Vorschau nach Phase 7.4 erkennt alle fünf Aufrufe in `Concerns/ManagesScanWorkflow.php` mit `cross_file_window`. Sie meldet insgesamt 104 Verschiebungen, 23.160 Bestätigungen, 50 Dateien zur Prüfung und keine Neuanlagen oder Entfernungen. Nach dem Speichern die Nachfolger von #45864 bis #45868 mit den Keys #1647, #1565, #1555, #1558 und #1646 abgleichen.
+Die schreibgeschützte Vorschau nach Phase 7.4 erkennt alle fünf Aufrufe in `Concerns/ManagesScanWorkflow.php` mit `cross_file_window`. Sie meldet insgesamt 104 Verschiebungen, 23.160 Bestätigungen, 50 Dateien zur Prüfung und keine Neuanlagen oder Entfernungen. Die fünf Keys sind #1647, #1565, #1555, #1558 und #1646.
 
-Die Vorschau nach Phase 7.5 erkennt alle 17 aktiven Aufrufe in `Concerns/ManagesPublication.php` mit `cross_file_window`. Die Gesamtzahlen bleiben unverändert. Beim nächsten gespeicherten Scan die Nachfolger von #45828 bis #45844 prüfen.
+Die Vorschau nach Phase 7.5 erkennt alle 17 aktiven Aufrufe in `Concerns/ManagesPublication.php` mit `cross_file_window`. Die Gesamtzahlen bleiben unverändert. Der gespeicherte Lauf `1555fb84-dd27-4ad1-b167-fab975638ba9` von 06:28 Uhr bestätigt 22 aktive Nachfolger für #45864–#45868 und #45828–#45844. Alle Ausdrücke stimmen überein. Sieben Zuordnungen blieben erhalten, davon zwei in der Veröffentlichung (#1601 und #1600). Die übrigen 15 Findings waren bereits ohne Key.
+
+Die schreibgeschützte Vorschau für Phase 7.6 erkennt alle 13 Aufrufe in `ManagesSourceReplacement.php` als `cross_file_window`. #45941 und #45942 mit Key #1710 wechseln in die Zeilen 120 und 59. Die Datei ist `ready`. Insgesamt 23.182 Bestätigungen, 82 Verschiebungen, 50 Dateien zur Prüfung und keine Neuanlagen oder Entfernungen.
+
+Der abgeschlossene Scan `becdc4b0-aa94-4867-8b3d-907744e589af` vom 27.12.2026 um 09:52 Uhr bestätigt alle 13 Nachfolger #45973–#45985 in `ManagesSourceReplacement.php`. Alle Vorgänger sind inaktiv. Alle Ausdrücke und zehn Key-Zuordnungen blieben erhalten. Drei Aufrufe waren bereits ohne Key. #45941 → #45973 (120:46) und #45942 → #45974 (59:55) verwenden weiterhin Key #1710.
 
 ## Phase 5 · Scan-Aktionen
 
