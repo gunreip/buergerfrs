@@ -2,7 +2,7 @@
 
 Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
 
-**Nächster Einstieg** — Nach dem nächsten gespeicherten Scan die [76 entfallenen Findings](#phase-9-scanvergleich) prüfen. Anschließend über Phase 10 (TW-Graph und Beispiele) entscheiden.
+**Nächster Einstieg** — Phase 10 · [Scanumfang und Paketgrenze](package-inventory.md#phase-10) getrennt entscheiden. D3 und D4 sind offen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -65,6 +65,9 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 ## 10–11 · Optional
 
 - [ ] 10 TW-Graph und Beispielinhalte getrennt bewerten. D3 und D4 entscheiden.
+  - [x] 10.1 [Aktive Findings, exklusive Keys und technische Abhängigkeiten](package-inventory.md#phase-10) ermitteln.
+  - [ ] 10.2 D3 · Umgang mit Beispielen im Scan festlegen. Altbestände separat prüfen.
+  - [ ] 10.3 D4 · Über eine Auslagerung von TW-Graph entscheiden.
 - [ ] 11 Abhängigkeiten zur Host-App prüfen und D5 entscheiden. Bei gewünschter Eigenständigkeit Installation in einer minimalen Test-App prüfen.
 
 ## Verlauf
@@ -88,7 +91,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.6 · D2 mit 468 isolierten PostgreSQL-Prüfungen, 19 Scanner-Tests und Pint geprüft. | Phase 8 abstimmen |
 | 27.12.2026 | 8 · 69 Livewire-Tests, fünf Tests zur Positionsprüfung, 476 isolierte PostgreSQL-Prüfungen und Pint bestanden. 100 Messpaare mit identischen Ergebnissen und fünf SQL-Abfragen pro Durchlauf. | 9 · Inventur aktualisieren |
 | 27.12.2026 | 9.1 · Inventur aktualisiert. 99 Tests mit 1.594 Assertions für Dokumentationsansichten, Resolver, Geometrie und BaselineReviewCases bestanden. | 9.2 · Timeline-Views abstimmen |
-| 27.12.2026 | 9.2–9.3 · [Fünf Timeline-Views entfernt](refactoring-decisions.md#timeline-views). 1.956 TW-Graph-Tests mit 153.069 Assertions bestanden. | [Scanvergleich](#phase-9-scanvergleich) nach dem nächsten gespeicherten Scan bestätigen. |
+| 27.12.2026 | 9.2–9.3 · [Fünf Timeline-Views entfernt](refactoring-decisions.md#timeline-views). 1.956 TW-Graph-Tests mit 153.069 Assertions bestanden. | [Scanvergleich](#phase-9-scanvergleich) bestätigt. |
 
 ## Scanprüfung am 27.12.2026
 
@@ -122,7 +125,7 @@ In `shared/scan-actions.blade.php` bleibt die Gruppe der direkte Anker des forma
 
 27.12.2026 · Die schreibgeschützte Vorschau vor und nach der Entfernung der [fünf Timeline-Views](legacy-inventory.md#entfernte-timeline-views) zeigt 23.255 bzw. 23.179 Bestätigungen. Genau 76 Findings entfallen. Alle fünf Dateien haben den Status `missing_confirmed`. Unverändert bleiben neun Verschiebungen, 50 Dateien zur Prüfung und null Neuanlagen. Die neun Tests für die aktive Vorschau bestanden jeweils mit 47 Assertions.
 
-- [ ] Nach dem regulären Scan prüfen, dass in den fünf Dateien keine aktiven Findings verbleiben und alle 13 Keys weiterhin aktive Zuordnungen haben.
+- [x] Der gespeicherte Scan `8bdfb9e1-3688-46d2-9965-6ca80cf71616` vom 27.12.2026 um 13:28:30 Uhr hat genau die 76 erwarteten Findings in den fünf Dateien auf `obsolete` gesetzt. Dort sind keine Findings mehr aktiv. Die 21 bisherigen Zuordnungen endeten mit dem Scan. Alle 13 Keys haben weiterhin jeweils 2 bis 90 aktive Zuordnungen.
 
 ## Zeitstempel in der isolierten Testumgebung
 

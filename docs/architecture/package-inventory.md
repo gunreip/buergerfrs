@@ -50,3 +50,25 @@ GROUP BY 1 ORDER BY 1
 ```
 
 </details>
+
+## Phase 10
+
+Lesender Abgleich nach dem [Scan vom 27.12.2026](refactoring-roadmap.md#phase-9-scanvergleich) bei `92a5ee13`. Im Paket sind 19.815 Findings aktiv. Die Tabelle grenzt die Beispiele über `resources/views/pages/tw-graph/samples/` ab. Gezählt sind Pfade mit aktiven Findings und Zuordnungen mit offenem Gültigkeitsintervall.
+
+| Bereich | Pfade | Aktive Findings | Davon mit Key | Verschiedene Keys |
+| --- | ---: | ---: | ---: | ---: |
+| Unterverzeichnis `documentation/` | 260 | 11.557 | 620 | 39 |
+| Übrige Beispiele | 7 | 48 | 0 | 0 |
+| Rest des Pakets | 495 | 8.210 | 1.907 | 535 |
+
+### D3 · Scanumfang
+
+Von den 39 Keys haben 24 ausschließlich aktive Zuordnungen in den Beispielen (442 Findings). Weitere 15 werden auch außerhalb der Beispiele verwendet (178 Findings innerhalb der Beispiele). Für diese Unterscheidung wurden alle aktiven Findings der Arbeitsgeneration berücksichtigt, einschließlich der Host-App.
+
+Die [Dokumentationskomponente](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TwGraphDocumentation.php) lädt die Beispielansicht für „Idea to Paper“. Die [Admin-Routen](../../routes/admin.php) öffnen außerdem sechs Beispielseiten direkt. Ein pauschaler Ausschluss beträfe damit sichtbare Oberflächen. Ich empfehle, den Scan vollständig zu lassen und bei Bedarf die Beispiele in der Findings-Liste separat filterbar zu machen. Die Auswirkung eines geänderten Scanumfangs auf vorhandene Zuordnungen wurde hier nicht simuliert.
+
+### D4 · Paketgrenze
+
+Der [Service Provider](../../packages/gunreip/laravel-translation-workbench/src/TranslationWorkbenchServiceProvider.php) registriert die Blade-Komponente, Livewire-Aliase und Graph-Konfigurationen. Der [Resolver](../../packages/gunreip/laravel-translation-workbench/src/Support/TwGraph/Documentation/DocumentationViewResolver.php) setzt den Paketpfad voraus. Die Host-App liefert Routen und [CSS-Import](../../resources/css/app.css). Die [Finding-Historie](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TwGraphWorkingFindingHistory.php) verwendet Workbench-Zugriffsprüfung, Sprachwahl und GenerationEditor.
+
+Ich empfehle, TW-Graph vorerst im Paket zu belassen. Bei einem zweiten Einsatz zuerst den Renderer mit einem unabhängigen Datensatz testen. Zugriff und Aufbereitung der Finding-Historie sollten bei der Workbench bleiben. Für eine Trennung müssten außerdem die bisherigen View-Namen, Routen, Styles und die dynamische Auflösung der Dokumentationsseiten geprüft werden.
