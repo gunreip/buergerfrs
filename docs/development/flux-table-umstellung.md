@@ -405,15 +405,15 @@ Eine abgehakte Tabelle wurde im Quellcode umgestellt. Die Layoutprüfung ist sep
 - [x] Tabelle 7, Zeile 252 · Ohne eigenen Header
 - [x] Tabelle 8, Zeile 278
 
-### [livewire/raw-data/timeline-chains/canonical-root.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/canonical-root.blade.php)
+### `livewire/raw-data/timeline-chains/canonical-root.blade.php` (in Phase 9 entfernt)
 
 - [x] Tabelle 1, Zeile 30
 
-### [livewire/raw-data/timeline-chains/canonical-roots.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/canonical-roots.blade.php)
+### `livewire/raw-data/timeline-chains/canonical-roots.blade.php` (in Phase 9 entfernt)
 
 - [x] Tabelle 1, Zeile 75
 
-### [livewire/raw-data/timeline-chains/samples.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/timeline-chains/samples.blade.php)
+### `livewire/raw-data/timeline-chains/samples.blade.php` (in Phase 9 entfernt)
 
 - [x] Tabelle 1, Zeile 24
 

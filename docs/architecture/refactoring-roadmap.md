@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–8 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
 
-**Nächster Einstieg** — Phase 9.2. Über die [fünf deaktivierten Timeline-Views](legacy-inventory.md#vorschlag-zur-freigabe) entscheiden. Keine Löschfreigabe erteilt.
+**Nächster Einstieg** — Nach dem nächsten gespeicherten Scan die [76 entfallenen Findings](#phase-9-scanvergleich) prüfen. Anschließend über Phase 10 (TW-Graph und Beispiele) entscheiden.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -57,10 +57,10 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
     - [x] [D2 für vollständige Gruppen](refactoring-decisions.md#gruppen-mit-identischen-aufrufen) erweitern und Scanvorschau prüfen.
     - [x] Fachlich abgenommen und mit Workbench 0.25.3 abgeschlossen.
 - [x] 8 [Gruppenauswahl und Prüfung](refactoring-decisions.md#gruppenauswahl-für-die-quellcode-ersetzung) auslagern. Ergebnis, Abfragen und Laufzeit vergleichen.
-- [ ] 9 Nur belegte und freigegebene Altlasten entfernen.
+- [x] 9 Nur belegte und freigegebene Altlasten entfernen.
   - [x] 9.1 Alle 37 Pfade erneut prüfen, dynamische Einbindungen untersuchen und aktive Findings abgleichen.
-  - [ ] 9.2 Externe Nutzung und Freigabe für fünf deaktivierte Timeline-Views klären.
-  - [ ] 9.3 Nach Freigabe Verweise aktualisieren, Tests und Scanvergleich wiederholen.
+  - [x] 9.2 Externe Nutzung und Freigabe für fünf deaktivierte Timeline-Views klären.
+  - [x] 9.3 Nach Freigabe Verweise aktualisieren, Tests und Scanvergleich wiederholen.
 
 ## 10–11 · Optional
 
@@ -88,6 +88,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | 7.6 · D2 mit 468 isolierten PostgreSQL-Prüfungen, 19 Scanner-Tests und Pint geprüft. | Phase 8 abstimmen |
 | 27.12.2026 | 8 · 69 Livewire-Tests, fünf Tests zur Positionsprüfung, 476 isolierte PostgreSQL-Prüfungen und Pint bestanden. 100 Messpaare mit identischen Ergebnissen und fünf SQL-Abfragen pro Durchlauf. | 9 · Inventur aktualisieren |
 | 27.12.2026 | 9.1 · Inventur aktualisiert. 99 Tests mit 1.594 Assertions für Dokumentationsansichten, Resolver, Geometrie und BaselineReviewCases bestanden. | 9.2 · Timeline-Views abstimmen |
+| 27.12.2026 | 9.2–9.3 · [Fünf Timeline-Views entfernt](refactoring-decisions.md#timeline-views). 1.956 TW-Graph-Tests mit 153.069 Assertions bestanden. | [Scanvergleich](#phase-9-scanvergleich) nach dem nächsten gespeicherten Scan bestätigen. |
 
 ## Scanprüfung am 27.12.2026
 
@@ -116,6 +117,12 @@ Der abgeschlossene Scan `becdc4b0-aa94-4867-8b3d-907744e589af` vom 27.12.2026 um
 ## Phase 5 · Scan-Aktionen
 
 In `shared/scan-actions.blade.php` bleibt die Gruppe der direkte Anker des formatierten Tooltips. Icon und Text lösen dieselbe Aktion aus. Sind beide gesperrt, erhält die Gruppe den Tab-Fokus für die Erklärung. Der Ablauf-Timer liegt außerhalb des Tooltips, damit beide ihr eigenes Alpine-Objekt haben. Mit der verzögerten Anzeige sprang der Tastaturfokus in Chromium zurück. Deshalb öffnen diese beiden Tooltips sofort.
+
+## Phase 9 Scanvergleich
+
+27.12.2026 · Die schreibgeschützte Vorschau vor und nach der Entfernung der [fünf Timeline-Views](legacy-inventory.md#entfernte-timeline-views) zeigt 23.255 bzw. 23.179 Bestätigungen. Genau 76 Findings entfallen. Alle fünf Dateien haben den Status `missing_confirmed`. Unverändert bleiben neun Verschiebungen, 50 Dateien zur Prüfung und null Neuanlagen. Die neun Tests für die aktive Vorschau bestanden jeweils mit 47 Assertions.
+
+- [ ] Nach dem regulären Scan prüfen, dass in den fünf Dateien keine aktiven Findings verbleiben und alle 13 Keys weiterhin aktive Zuordnungen haben.
 
 ## Zeitstempel in der isolierten Testumgebung
 

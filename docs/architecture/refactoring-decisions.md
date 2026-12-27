@@ -92,3 +92,7 @@ Der [Integrationstest](../../tests/Integration/TranslationWorkbench/source-repla
 Einzelläufe ergaben 2,309 ms vor und 3,341 ms nach der Auslagerung. Für einen direkten Vergleich liefen der Editor aus `24745e51` und die neue Fassung anschließend im selben PHP-Prozess gegen denselben temporären PostgreSQL-Bestand. Bei 100 Messpaaren mit abwechselnder Reihenfolge waren Auswahl, Prüfergebnis ohne `checked_at` und SQL einschließlich Häufigkeit identisch. Auswahl und Prüfung zusammen benötigten jeweils fünf Abfragen. Der Median betrug 2,434 ms vorher und 2,372 ms nachher. Die kleine Stichprobe erlaubt keine Aussage über große Gruppen oder einen allgemeinen Geschwindigkeitsgewinn.
 
 In Vorläufen traten erneut rückläufige Zeitstempel sowie ein Fehler bei der zeitlichen Auswahl manueller Entscheidungen auf. Der vollständige isolierte Prüflauf mit 476 Prüfungen bestand unverändert. Für den direkten Zeitvergleich wurde anschließend nur das Gruppenszenario ausgeführt.
+
+## Timeline-Views
+
+27.12.2026 · Für Phase 9 sind ausschließlich die [fünf deaktivierten Timeline-Views](legacy-inventory.md#entfernte-timeline-views) und ihre ungenutzten Verweise zur Entfernung freigegeben. Im Projekt gibt es keine aktiven Aufrufer. Eine Nutzung in externen Anwendungen lässt sich lokal nicht ausschließen. Die datengesteuerte Vorschau und die Datensatzdetails bleiben erhalten. D3 und D4 bleiben offen.

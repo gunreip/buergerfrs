@@ -126,7 +126,7 @@ Aufrufer in idea-to-paper-Dokumentation: 5 Datei(en).
 
 Weitere Fundstellen (Preview, Samples oder Markdown-Beispiele): 5 Datei(en).
 
-- [tw-graph-authoring.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-authoring.blade.php#L206): 206
+- `tw-graph-authoring.blade.php` (entfernt): 206
 - [tw-graph-data-driven.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-data-driven.blade.php#L830): 830
 - [bug-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/bug-lifecycle.blade.php#L286): 286
 - [order-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/order-lifecycle.blade.php#L347): 347
@@ -156,7 +156,7 @@ Aufrufer in idea-to-paper-Dokumentation: 7 Datei(en).
 
 Weitere Fundstellen (Preview, Samples oder Markdown-Beispiele): 6 Datei(en).
 
-- [tw-graph-authoring.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-authoring.blade.php#L283): 283
+- `tw-graph-authoring.blade.php` (entfernt): 283
 - [tw-graph-data-driven.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-data-driven.blade.php#L799): 799
 - [bug-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/bug-lifecycle.blade.php#L243): 243
 - [order-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/order-lifecycle.blade.php#L431): 431, 489
@@ -540,7 +540,7 @@ Aufrufer in idea-to-paper-Dokumentation: 9 Datei(en).
 Weitere Fundstellen (Preview, Samples oder Markdown-Beispiele): 7 Datei(en).
 
 - [authoring.md](authoring.md#L52): 52
-- [tw-graph-authoring.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-authoring.blade.php#L143): 143
+- `tw-graph-authoring.blade.php` (entfernt): 143
 - [tw-graph-data-driven.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-data-driven.blade.php#L710): 710
 - [bug-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/bug-lifecycle.blade.php#L197): 197
 - [order-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/order-lifecycle.blade.php#L400): 400
@@ -571,7 +571,7 @@ Aufrufer in idea-to-paper-Dokumentation: 5 Datei(en).
 
 Weitere Fundstellen (Preview, Samples oder Markdown-Beispiele): 3 Datei(en).
 
-- [tw-graph-authoring.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-authoring.blade.php#L177): 177
+- `tw-graph-authoring.blade.php` (entfernt): 177
 - [tw-graph-data-driven.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-data-driven.blade.php#L688): 688
 - [translation-migration.blade.php](../../resources/views/pages/tw-graph/samples/translation-migration.blade.php#L234): 234
 
@@ -728,7 +728,7 @@ Aufrufer in idea-to-paper-Dokumentation: 47 Datei(en).
 Weitere Fundstellen (Preview, Samples oder Markdown-Beispiele): 7 Datei(en).
 
 - [authoring.md](authoring.md#L46): 46
-- [tw-graph-authoring.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-authoring.blade.php#L127): 127
+- `tw-graph-authoring.blade.php` (entfernt): 127
 - [tw-graph-data-driven.blade.php](../../resources/views/livewire/raw-data/timeline-chains/graph-preview/tw-graph-data-driven.blade.php#L486): 486
 - [bug-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/bug-lifecycle.blade.php#L78): 78
 - [order-lifecycle.blade.php](../../resources/views/pages/tw-graph/samples/order-lifecycle.blade.php#L80): 80
