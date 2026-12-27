@@ -6,5 +6,5 @@ function notifyIfEnabled(bool $enabled, array &$events): void
         return;
     }
     $events[] = 'notified';
-     // Optional at the end of a void function.
+    // Optional at the end of a void function.
 }

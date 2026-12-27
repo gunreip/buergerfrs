@@ -40,7 +40,7 @@ function compare($old, $new): array
         }
     }
 
-return ['created' => count($created), 'removed' => count($gone), 'changed' => count($changed), 'sample' => array_slice($changed, 0, 20)];
+    return ['created' => count($created), 'removed' => count($gone), 'changed' => count($changed), 'sample' => array_slice($changed, 0, 20)];
 }
 $spec = [
     'translation_workbench_keys' => ['translation_key', 'review_status', 'status'],
@@ -71,5 +71,5 @@ foreach ([false, true, true] as $mark) {
 }
 $out['reviewed_key_changes'] = compare(array_intersect_key($baseline['translation_workbench_keys'], array_flip($reviewed)), array_intersect_key(snap('translation_workbench_keys', $spec['translation_workbench_keys']), array_flip($reviewed)));
 $out['baseline_values_unchanged'] = $baseline['translation_workbench_lang_values'] === snap('translation_workbench_lang_values', $spec['translation_workbench_lang_values']);
-$out['baseline_reviews_unchanged'] = $baseline['translation_workbench_reviews'] === snap('translation_workbench_reviews',$spec['translation_workbench_reviews']);
-echo json_encode($out,JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL;
+$out['baseline_reviews_unchanged'] = $baseline['translation_workbench_reviews'] === snap('translation_workbench_reviews', $spec['translation_workbench_reviews']);
+echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL;

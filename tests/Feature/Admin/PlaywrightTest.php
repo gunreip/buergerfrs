@@ -78,7 +78,7 @@ it('enables each sidebar link only when its output exists', function () {
 });
 
 it('filters translated titles and groups while keeping new screenshots discoverable', function () {
-    app('translator')->addLines(['*.Edit finding' => 'Fundstelle bearbeiten'], app()->getLocale());
+    app('translator')->addLines(['translation-workbench.finding.edit_finding' => 'Fundstelle bearbeiten'], app()->getLocale());
     Storage::disk('local')->put('playwright-outputs/hardcopies/coverage.json', json_encode([
         'capturedAt' => '2026-12-18T07:23:38.387Z',
         'captured' => ['edit-finding', 'review', 'new-screen', '../auth', 'edit-finding'],

@@ -125,7 +125,7 @@ class PlaywrightGallery extends Component
                 'title' => __('Findings'),
                 'related' => ['workflow-status', 'confirm-revision-approval', 'select-publication-languages'],
                 'shots' => [
-                    'edit-finding' => __('Edit finding'),
+                    'edit-finding' => __('translation-workbench.finding.edit_finding'),
                     'create-translation-key' => __('Create translation key'),
                     'confirm-key-assignment' => __('Confirm key assignment'),
                     'shared-ui-candidates' => __('Shared / UI candidates'),

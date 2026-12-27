@@ -212,7 +212,7 @@ runCase('legacy_rewriter_chooses_first_key_for_all_contexts', function () {
 
     return ['door' => file_get_contents(base_path('resources/views/door.blade.php')), 'file' => file_get_contents(base_path('resources/views/file.blade.php')), 'foundation_provenance_events' => DB::table('translation_workbench_timeline_events')->count()];
 });
-echo json_encode($out,JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL;
+echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL;
 
 foreach ($out['cases'] as $case) {
     if (isset($case['audit_error'])) {
