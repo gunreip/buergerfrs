@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–10 abgeschlossen.
 
-**Nächster Einstieg** — Phase 10 · [Paketgrenze von TW-Graph](package-inventory.md#d4--paketgrenze) entscheiden. Empfehlung für D4 ist der Verbleib im Workbench-Paket. Danach in Phase 11 die Abhängigkeiten zur Host-App prüfen.
+**Nächster Einstieg** — Phase 11 · D5 zur [Eigenständigkeit der Workbench](package-dependencies.md#d5--eigenständigkeit) entscheiden. Empfehlung ist der Verbleib als internes Paket.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -64,7 +64,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 ## 10–11 · Optional
 
-- [ ] 10 TW-Graph und Beispielinhalte getrennt bewerten. D3 und D4 entscheiden.
+- [x] 10 TW-Graph und Beispielinhalte getrennt bewerten. D3 und D4 entscheiden.
   - [x] 10.1 [Aktive Findings, exklusive Keys und technische Abhängigkeiten](package-inventory.md#phase-10) ermitteln.
   - [x] 10.2 D3 · Beispiele im Scan behalten. [Bereichsfilter](#bereichsfilter-im-tab-findings) mit Workbench 0.26.0 abgenommen.
   - [x] 10.2.1 D3 · 32 verbliebene Pfade geprüft. [Auswirkungen einer Entfernung](legacy-inventory.md#auswirkungen-einer-entfernung) dokumentiert.
@@ -75,11 +75,16 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
   - [x] Nachkontrolle im gespeicherten Scan `ee9c4dbf-554d-4405-b51a-7d0b41092fd0` · Alle 53 Nachfolger aktiv, Ausdruck und Spalte unverändert. #471 → #46271, #474 → #46276, #489 → #46272 und #491 → #46278 an den erwarteten Zeilen. Beide entfernten Views und die vier Aufrufe der Statusmethode haben keine aktiven Findings mehr. Key #1145 hat 18 aktive Zuordnungen.
   - [x] 10.2.2e D3 · Inbox und Work findings in SQLite verglichen. 27 zugehörige Tests mit 240 Assertions bestanden.
   - [x] 10.2.2f D3 · Deaktivierte Inbox, Tab, Panel und private Datenaufbereitung entfernt. 798 Tests mit 5.323 Assertions, Pint und Blade-Syntaxprüfung bestanden. Lesende Vorschau mit 197 Verschiebungen, 20 entfallenen Findings und unverändert 50 Dateien zur Prüfung. Keine Speicherung.
-  - [ ] Nachkontrolle · Die erste Vorschau ließ #43028 und #43029 bei einer Verschiebung um zwei Zeilen offen. Die Gruppierung der Abschnitte in `render()` erhält deren Positionen. Bei einer künftigen Scannerprüfung die beiden gleichen PHP-Aufrufe in unterschiedlichen Methoden als isolierten Testfall nachstellen.
   - [x] Nachkontrolle im gespeicherten Scan `988e0345-ce64-4a91-892d-45d0103d1ae7` · Die 20 Inbox-Findings sind obsolet. Alle 197 Nachfolger sind aktiv und haben denselben Ausdruck und dieselbe Spalte. Alle neun Keys werden weiter verwendet, #1798 einmal in `cell-actions.blade.php` in Zeile 56.
   - [x] 10.3a D4 · [Darstellung, Datenzugriff, Aufrufer und Scanpfade](package-inventory.md#d4--paketgrenze) geprüft.
-  - [ ] 10.3b D4 · Über eine Auslagerung von TW-Graph entscheiden.
-- [ ] 11 Abhängigkeiten zur Host-App prüfen und D5 entscheiden. Bei gewünschter Eigenständigkeit Installation in einer minimalen Test-App prüfen.
+  - [x] 10.3b D4 · [TW-Graph bleibt im Workbench-Paket](refactoring-decisions.md#d4--tw-graph-bleibt-im-workbench-paket).
+- [ ] 11 D5 · Eigenständigkeit der Workbench entscheiden.
+  - [x] 11.1 [Abhängigkeiten zur Host-App](package-dependencies.md#d5--eigenständigkeit) und technische Voraussetzungen geprüft.
+  - [ ] 11.2 Internes Paket beibehalten oder bei konkretem zweitem Einsatz die Installation in einer minimalen Test-App prüfen.
+
+## Offene Scannerprüfung
+
+- [ ] Nachkontrolle · Die erste Vorschau ließ #43028 und #43029 bei einer Verschiebung um zwei Zeilen offen. Die Gruppierung der Abschnitte in `render()` erhält deren Positionen. Bei einer künftigen Scannerprüfung die beiden gleichen PHP-Aufrufe in unterschiedlichen Methoden als isolierten Testfall nachstellen.
 
 ## Verlauf
 

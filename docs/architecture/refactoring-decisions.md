@@ -8,9 +8,9 @@
 | --- | --- | --- | --- |
 | D1 | Beschlossen am 26.12.2026 | Findings als Vorlage mit `index`, `filters`, `actions` und `table`. Gemeinsame Scan-Aktionen bleiben in `shared`. | [Pilot Findings](package-structure-target.md#pilot-findings) trennt Aktionsleiste und Tabellenzeilen. Umsetzung abhängig von D2. |
 | D2 | Beschlossen am 26.12.2026 | Der übersetzbare Aufruf bleibt beim Markup. Der Scan prüft dateiübergreifende Verschiebungen nach dem Vergleich je Datei. | [Phase 4.1](#dateiübergreifende-verschiebungen) sichert den Pfadwechsel ohne zusätzliche Label-Parameter ab. |
-| D3 | Beispiele abgenommen, Altbestände offen | Welche Beispiele und Altbestände sollen im Scan bleiben? | Auswirkungen je Bereich aus der [Inventur](package-inventory.md) ermitteln und Umgang mit bestehenden Zuordnungen festlegen. |
-| D4 | Offen | Soll TW-Graph ein eigenes Paket werden? | Aufwand für Resolver, Routen, Styles und Historie gegen Nutzen abwägen. |
-| D5 | Offen | Soll die Workbench unabhängig von der Host-App installierbar sein? | Benötigte App-Dienste, Flux und Konfiguration benennen und realistischen zweiten Einsatz prüfen. |
+| D3 | Beispiele behalten, drei deaktivierte Ansichten entfernt | Welche Beispiele und Altbestände sollen im Scan bleiben? | Auswirkungen je Bereich aus der [Inventur](package-inventory.md) ermitteln und Umgang mit bestehenden Zuordnungen festlegen. |
+| D4 | Beschlossen am 27.12.2026 | TW-Graph bleibt im Workbench-Paket. | [Paketgrenze und Prüfergebnis](package-inventory.md#d4--paketgrenze) |
+| D5 | Offen | Soll die Workbench unabhängig von der Host-App installierbar sein? | [Abhängigkeiten](package-dependencies.md#d5--eigenständigkeit) geprüft. Entscheidung über einen zweiten Einsatz offen. |
 
 ## Pfadversuch Findings
 
@@ -112,3 +112,7 @@ In Vorläufen traten erneut rückläufige Zeitstempel sowie ein Fehler bei der z
 ## D3 · Shared-Key-Inbox der Altansicht
 
 27.12.2026 · Nach dem [Vergleich der Ergebnismengen](legacy-inventory.md#vergleich-der-inbox-mit-work-findings) entfällt die deaktivierte Inbox einschließlich Tab, Panel und privater Abfrage. Die gespeicherten Vorschläge haben einen eigenen fachlichen Zweck. Erkennung, Aktualisierung, Historie und Raw Data bleiben erhalten. Die aktive Oberfläche und die Filter bleiben unverändert. Daher entfällt eine Versionserhöhung.
+
+## D4 · TW-Graph bleibt im Workbench-Paket
+
+27.12.2026 · Die gemeinsame Paketstruktur bleibt bestehen. Ein zweiter Einsatz ist bislang nicht belegt. Bei konkretem Bedarf zuerst die Darstellung mit einem unabhängigen Datensatz in einer minimalen Laravel-App prüfen. Datenaufbereitung und Zugriffsprüfung bleiben bei der Workbench. Die [Analyse](package-inventory.md#d4--paketgrenze) dokumentiert die Auswirkungen auf Aufrufer, Styles und Scanner.
