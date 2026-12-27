@@ -25,7 +25,29 @@ In [lazy-preview](../../packages/gunreip/laravel-translation-workbench/resources
 
 Lesender Abgleich mit dem aktiven lokalen Bestand. Jeder der 13 verschiedenen Schlüssel besitzt weitere aktive Findings außerhalb der fünf Views. Die Freigabe vom 27.12.2026 umfasste auch die fünf kommentierten Includes und die drei nur in `canonical-focus` benötigten Berechnungen in `lazy-preview`. Die Tabelle zeigt den Bestand vor der Entfernung bei `a77e4d6b`. [Scanvergleich](refactoring-roadmap.md#phase-9-scanvergleich)
 
-Die drei übrigen deaktivierten Livewire-Views separat entscheiden. Für `pipeline-run-progress` liefert die Komponente noch Status und Aktualisierung. Für `source-line` existieren Filterzustand und SQL-Bedingung. Bei `shared-key-candidates` hält ein Kommentar die Entscheidung über die separate Inbox offen.
+## Phase 10.2.1 · Verbliebene Altbestände
+
+Geprüft bei `72ba08bd` am 27.12.2026 nach dem gespeicherten Scan `052f9fd6-6a3d-4c1a-a577-6f6c8134cf2d`. Die 32 verbliebenen Pfade der Inventur wurden in einer lesenden Transaktion mit den aktiven Findings und offenen Key-Zuordnungen abgeglichen. Die drei folgenden Includes sind weiterhin auskommentiert. Externe Aufrufer lassen sich im Repository nicht ausschließen.
+
+| Livewire-View | Aktiv | Mit Key | Empfehlung |
+| --- | ---: | ---: | --- |
+| `pipeline-run-progress` | 11 | 0 | Zuerst über die Zukunft des Hintergrundstarts entscheiden. |
+| `shared-key-candidates` | 20 | 9 | Bis zum Vergleich der beiden Ergebnismengen behalten. |
+| `source-line` | 2 | 1 | Als ersten Kandidaten für die Bereinigung prüfen, sofern kein exakter Zeilenfilter benötigt wird. |
+
+Keiner der zehn Keys würde seine letzte aktive Zuordnung verlieren. Die geringste Reserve hat #1798 mit einer weiteren Fundstelle in [cell-actions](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-findings/cell-actions.blade.php).
+
+### Auswirkungen einer Entfernung
+
+- **Pipeline.** In [findings-table](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings-table.blade.php) sind Startbutton und Fortschrittsanzeige deaktiviert. [TranslationWorkbenchEntries](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchEntries.php) ruft beim Rendern trotzdem `pipelineRunStatus()` auf. Zuerst die ungenutzte Statusabfrage und die nur für die Anzeige nötigen Variablen betrachten. Die Anzeige allein zu entfernen spart diese Abfrage nicht. Start, Abbruchprüfung und den separaten Bericht für „Last run“ unabhängig behandeln.
+- **Inbox.** `sharedKeyCandidateRows()` lädt bis zu 100 offene Vorschläge aus `translation_workbench_shared_key_candidates`. Die [Filter unter Work findings](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-filters.blade.php) prüfen dagegen mehrfache Literale, aktive Dateien und vorgeschlagene Schlüssel. Vor einer Entfernung die Finding-IDs beider Mengen in einer isolierten Legacy-Testumgebung vergleichen und prüfen, wo Vorschlag, Konfidenz und Review-Zahlen sichtbar bleiben. Die Tests für den Refresh-Befehl belegen keinen Aufruf der View.
+- **Zeilennummer.** [TranslationWorkbenchRawData](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchRawData.php) verwaltet `findingsSourceLine` samt Reset und exakter SQL-Bedingung. Die numerische Freitextsuche berücksichtigt zusätzlich andere Spalten. Soll die exakte Suche entfallen, Feld, Zustand und Bedingung zusammen bereinigen. Andernfalls den Filter gezielt wieder einbinden.
+
+### Übrige 29 Pfade
+
+Die elf deaktivierten Graph-Beispiele enthalten 555 aktive Findings mit acht Zuordnungen zu sieben Keys. Die einzigen aktiven Fundstellen von #1836 (`flow-for-test`, Finding #37293) sowie #1834 und #1833 (`flow-while-test`, Findings #37308 und #37309) liegen dort. Diese Beispiele im Scan behalten. Die drei weiteren Beispiele enthalten 40 aktive Findings mit einer Zuordnung. Die fünf aktiven Abhängigkeiten enthalten 15 Findings mit zwei Zuordnungen. Die fünf Werkzeuge, vier durch Tests belegten Klassen und die eingefrorene Referenz haben keine aktiven Findings. Ihre Nutzung ist in der Tabelle unten dokumentiert.
+
+Zwei gezielte Läufe von [TranslationWorkflowTest](../../tests/Unit/TranslationWorkbench/TranslationWorkflowTest.php) prüften Pipeline-Berechtigungen, Refresh, unterbrochene Läufe sowie Shared-Vorschläge und Filter (10 Tests mit 53 Assertions und 14 Tests mit 121 Assertions). Sie prüfen keine Darstellung der drei deaktivierten Views. Der Scanumfang blieb unverändert. Keine weitere Entfernung freigegeben.
 
 ## Was die Suche ergeben hat
 
