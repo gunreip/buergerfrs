@@ -209,11 +209,6 @@
                     @endif
                 </span>
             </flux:tab>
-            {{--
-            TODO: Shared key candidates is currently handled inside Work findings. Keep this tab disabled until we decide whether the separate inbox view should be removed permanently. --}}
-            {{-- <flux:tab name="shared-key-candidates">
-                {{ __('Shared key candidates') }}
-            </flux:tab> --}}
             <flux:tab
                 class="{{ $exportReportConflictCount > 0 ? 'rounded-md bg-red-500/15 text-red-700 dark:bg-red-500/20 dark:text-red-300' : '' }}"
                 name="export-report"
@@ -347,12 +342,6 @@
                 ])
             @endif
         </flux:tab.panel>
-
-        {{--
-        TODO: Shared key candidates is currently handled inside Work findings. Keep this panel disabled until we decide whether the separate inbox view should be removed permanently. --}}
-        {{-- <flux:tab.panel name="shared-key-candidates">
-            @include('translation-workbench::livewire.entries.findings.shared-key-candidates')
-        </flux:tab.panel> --}}
 
         <flux:tab.panel name="export-report">
             @if ($findingsTabLoaded['export-report'] ?? false)

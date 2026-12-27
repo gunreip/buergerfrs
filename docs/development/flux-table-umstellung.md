@@ -308,7 +308,7 @@ Eine abgehakte Tabelle wurde im Quellcode umgestellt. Die Layoutprüfung ist sep
 
 - [x] Tabelle 1, Zeile 226
 
-### [livewire/entries/findings/shared-key-candidates.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/shared-key-candidates.blade.php)
+### `livewire/entries/findings/shared-key-candidates.blade.php` · [Entfernt in Phase 10.2.2f](../architecture/legacy-inventory.md#vergleich-der-inbox-mit-work-findings)
 
 - [x] Tabelle 1, Zeile 17 · Eigene Header-Farbe
 

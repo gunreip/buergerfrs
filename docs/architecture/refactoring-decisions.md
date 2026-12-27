@@ -108,3 +108,7 @@ In Vorläufen traten erneut rückläufige Zeitstempel sowie ein Fehler bei der z
 ## D3 · Pipeline in der Altansicht
 
 27.12.2026 · Die Freigabe umfasst die deaktivierte Fortschrittsanzeige, den auskommentierten Startbutton und die private Statusaufbereitung. „Last run“, öffentliche Aktionen und Prozessprüfung bleiben erhalten. Die aktive Workbench bleibt unverändert. Für diese interne Bereinigung entfällt eine Versionserhöhung.
+
+## D3 · Shared-Key-Inbox der Altansicht
+
+27.12.2026 · Nach dem [Vergleich der Ergebnismengen](legacy-inventory.md#vergleich-der-inbox-mit-work-findings) entfällt die deaktivierte Inbox einschließlich Tab, Panel und privater Abfrage. Die gespeicherten Vorschläge haben einen eigenen fachlichen Zweck. Erkennung, Aktualisierung, Historie und Raw Data bleiben erhalten. Die aktive Oberfläche und die Filter bleiben unverändert. Daher entfällt eine Versionserhöhung.

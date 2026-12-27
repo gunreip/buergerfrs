@@ -429,14 +429,15 @@ class TranslationWorkbenchEntries extends Component
         $editFinding = $this->selectedFinding($this->editFindingId);
         $dynamicReviewFinding = $this->selectedFinding($this->dynamicReviewFindingId);
         $editLocales = $this->editLocales();
+
         $loadReviewLastEdits = $this->shouldLoadFindingsTab('review-last-edits');
         $loadKeyPaths = $this->shouldLoadFindingsTab('key-paths');
         $loadLangCleanup = $this->shouldLoadFindingsTab('lang-cleanup');
         $loadCleanupHistory = $this->shouldLoadFindingsTab('cleanup-history');
         $loadScalarReview = $this->shouldLoadFindingsTab('scalar-review');
-        $loadSharedKeyCandidates = $this->shouldLoadFindingsTab('shared-key-candidates');
         $loadExportReport = $this->shouldLoadFindingsTab('export-report');
         $loadCodeUpdatePlan = $this->shouldLoadFindingsTab('code-update-plan');
+
         $pipelineRunReport = $this->pipelineRunReport();
         $langFileExportReport = $loadExportReport ? $this->langFileExportReport() : null;
         $suspiciousKeyedAdditionsReport = $this->suspiciousKeyedAdditionsReport();
@@ -469,7 +470,6 @@ class TranslationWorkbenchEntries extends Component
             'scalarReviewNamespaceOptions' => $loadScalarReview ? $this->scalarReviewNamespaceOptions() : [],
             'scalarReviewFiltersActive' => $this->scalarReviewFiltersActive(),
             'scalarTransformContext' => $this->scalarTransformModalOpen ? $this->scalarTransformContext() : ['rows' => [], 'selected_count' => 0],
-            'sharedKeyCandidateRows' => $loadSharedKeyCandidates ? $this->sharedKeyCandidateRows() : [],
             'reviewFinding' => $this->selectedFinding($this->reviewFindingId),
             'editFinding' => $editFinding,
             'dynamicReviewFinding' => $dynamicReviewFinding,
@@ -5637,74 +5637,6 @@ class TranslationWorkbenchEntries extends Component
             : $text;
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function sharedKeyCandidateRows(): array
-    {
-        if (! $this->hasTables([
-            'translation_workbench_shared_key_candidates',
-            'translation_workbench_findings',
-            'translation_workbench_source_files',
-        ])) {
-            return [];
-        }
-
-        return DB::table('translation_workbench_shared_key_candidates as candidates')
-            ->join('translation_workbench_findings as findings', 'findings.id', '=', 'candidates.finding_id')
-            ->join('translation_workbench_source_files as source_files', 'source_files.id', '=', 'findings.source_file_id')
-            ->leftJoin('translation_workbench_keys as keys', 'keys.id', '=', 'candidates.key_id')
-            ->leftJoin('translation_workbench_keys as matched_keys', 'matched_keys.id', '=', 'candidates.matched_key_id')
-            ->where('candidates.status', 'pending')
-            ->where('findings.status', 'active')
-            ->orderByDesc('candidates.last_seen_at')
-            ->orderBy('candidates.normalized_literal')
-            ->limit(100)
-            ->get([
-                'candidates.id',
-                'candidates.finding_id',
-                'candidates.key_id',
-                'candidates.matched_key_id',
-                'candidates.literal_text',
-                'candidates.normalized_literal',
-                'candidates.current_translation_key',
-                'candidates.suggested_shared_translation_key',
-                'candidates.matched_review_count',
-                'candidates.matched_finding_count',
-                'candidates.confidence',
-                'candidates.status',
-                'candidates.last_seen_at',
-                'findings.source_line',
-                'findings.suggested_key as finding_suggested_key',
-                'source_files.path as source_path',
-                'keys.suggested_key as current_suggested_key',
-                'matched_keys.review_status as matched_review_status',
-            ])
-            ->map(function (object $row): array {
-                return [
-                    'id' => (int) $row->id,
-                    'finding_id' => (int) $row->finding_id,
-                    'key_id' => $row->key_id !== null ? (int) $row->key_id : null,
-                    'matched_key_id' => $row->matched_key_id !== null ? (int) $row->matched_key_id : null,
-                    'literal_text' => $this->nullableString($row->literal_text ?? null),
-                    'normalized_literal' => (string) $row->normalized_literal,
-                    'current_translation_key' => $this->nullableString($row->current_translation_key ?? null),
-                    'current_suggested_key' => $this->nullableString($row->current_suggested_key ?? null),
-                    'finding_suggested_key' => $this->nullableString($row->finding_suggested_key ?? null),
-                    'suggested_shared_translation_key' => (string) $row->suggested_shared_translation_key,
-                    'matched_review_count' => (int) $row->matched_review_count,
-                    'matched_finding_count' => (int) $row->matched_finding_count,
-                    'confidence' => (string) $row->confidence,
-                    'status' => (string) $row->status,
-                    'matched_review_status' => $this->nullableString($row->matched_review_status ?? null),
-                    'source_path' => (string) $row->source_path,
-                    'source_line' => $row->source_line !== null ? (int) $row->source_line : null,
-                    'last_seen_at' => $row->last_seen_at,
-                ];
-            })
-            ->all();
-    }
-
     private function reviewAdjacentFindingId(string $direction): ?int
     {
         if ($this->reviewFindingId === null || ! $this->reviewModalOpen) {
@@ -8417,7 +8349,6 @@ class TranslationWorkbenchEntries extends Component
             'lang-cleanup',
             'cleanup-history',
             'scalar-review',
-            'shared-key-candidates',
             'export-report',
             'suspicious-keys',
             'last-run',

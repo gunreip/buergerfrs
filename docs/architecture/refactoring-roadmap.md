@@ -2,7 +2,7 @@
 
 Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
 
-**Nächster Einstieg** — Phase 10 · Über die deaktivierte Inbox nach dem [Vergleich der Finding-IDs](legacy-inventory.md#vergleich-der-inbox-mit-work-findings) entscheiden. [Prüfergebnis zu den Altbeständen](legacy-inventory.md#auswirkungen-einer-entfernung). D4 bleibt offen.
+**Nächster Einstieg** — Phase 10 · Nach dem nächsten gespeicherten Scan die 20 entfallenen Inbox-Findings und die verbleibende Zuordnung von Key #1798 prüfen. Danach D4 zur Auslagerung von TW-Graph bewerten.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -74,7 +74,8 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
   - [x] 10.2.2d D3 · Workbench 0.26.1 erkennt `@include` als eigenen Blade-Kontext bei gleicher Anzahl und eindeutigen Rollen. Die lesende Vorschau ordnet alle 53 Verschiebungen in `entries/findings-table.blade.php` zu, darunter #471 (Tooltip 192 → 157), #474 (Tabtext 232 → 197), #489 und #491 (Platzhalter 361 → 326 und 381 → 346). Wieder 50 Dateien zur Prüfung. [Regressionstests](../../tests/Unit/TranslationWorkbench/WorkingScanWorkflowTest.php) sichern eindeutige und mehrdeutige Fälle ab. Kein Scan gespeichert.
   - [x] Nachkontrolle im gespeicherten Scan `ee9c4dbf-554d-4405-b51a-7d0b41092fd0` · Alle 53 Nachfolger aktiv, Ausdruck und Spalte unverändert. #471 → #46271, #474 → #46276, #489 → #46272 und #491 → #46278 an den erwarteten Zeilen. Beide entfernten Views und die vier Aufrufe der Statusmethode haben keine aktiven Findings mehr. Key #1145 hat 18 aktive Zuordnungen.
   - [x] 10.2.2e D3 · Inbox und Work findings in SQLite verglichen. 27 zugehörige Tests mit 240 Assertions bestanden.
-  - [ ] 10.2.2f D3 · Über die separate Inbox-Ansicht entscheiden. Keine Löschfreigabe.
+  - [x] 10.2.2f D3 · Deaktivierte Inbox, Tab, Panel und private Datenaufbereitung entfernt. 798 Tests mit 5.323 Assertions, Pint und Blade-Syntaxprüfung bestanden. Lesende Vorschau mit 197 Verschiebungen, 20 entfallenen Findings und unverändert 50 Dateien zur Prüfung. Keine Speicherung.
+  - [ ] Nachkontrolle · Die erste Vorschau ließ #43028 und #43029 bei einer Verschiebung um zwei Zeilen offen. Die Gruppierung der Abschnitte in `render()` erhält deren Positionen. Bei einer künftigen Scannerprüfung die beiden gleichen PHP-Aufrufe in unterschiedlichen Methoden als isolierten Testfall nachstellen.
   - [ ] 10.3 D4 · Über eine Auslagerung von TW-Graph entscheiden.
 - [ ] 11 Abhängigkeiten zur Host-App prüfen und D5 entscheiden. Bei gewünschter Eigenständigkeit Installation in einer minimalen Test-App prüfen.
 
