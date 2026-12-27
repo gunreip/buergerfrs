@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 26.12.2026 · Phasen 1–3 abgeschlossen · Phase 4.1 abgenommen für Workbench 0.25.0.
+Stand 27.12.2026 · Phasen 1–3, 4.1, 5 und 6 abgeschlossen.
 
-**Nächster Einstieg** — Phase 5 an einer gemeinsam genutzten Button-Gruppe abstimmen. Beim nächsten regulären Scan die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
+**Nächster Einstieg** — Phase 7 abstimmen und den ersten Livewire-Bereich auswählen. Beim nächsten regulären Scan die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -40,7 +40,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 
 ## 5–9 · Umsetzung nach Freigabe
 
-- [ ] 5 Gemeinsame Tooltips und Button-Gruppen an einem Beispiel vereinheitlichen. Hover, Fokus und deaktivierte Zustände prüfen.
+- [x] 5 Gemeinsame Tooltips und Button-Gruppen an einem Beispiel vereinheitlichen. Hover, Fokus und deaktivierte Zustände prüfen.
 - [x] 6 Findings als Blade-Pilot nach D1 ordnen. Statusfilter, beide Button-Teile, Modal und Inspector mit Pest prüfen. [Scanvergleich](refactoring-decisions.md#findings-pilot) dokumentieren.
 - [ ] 7 Einen Livewire-Bereich abgrenzen. Aliase, öffentliche Aktionen und Zustandswechsel testen.
 - [ ] 8 Einen fachlichen Service herauslösen. Ergebnis und Laufzeit des Workflows vergleichen.
@@ -61,3 +61,8 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 26.12.2026 | D2 beschlossen, Phase 4.1 mit 454 PostgreSQL-Prüfungen und 14 Pest-Tests geprüft | Fachliche Abnahme vor dem Abschluss |
 | 26.12.2026 | Scanneränderung abgenommen, Workbench 0.25.0 | Findings-Pilot |
 | 26.12.2026 | Scanner 69efc6ee und Findings-Pilot mit 18 bestandenen Tests. Phase 6 vorgezogen. | Phase 5 abstimmen |
+| 27.12.2026 | Phase 5 · Scan-Aktionen in Übersicht und Findings mit `ui.common.action-button-group`. 24 Pest-Tests bestanden. Chromium mit isoliertem Blade-HTML und Flux prüfte Hover über beide Teile, Tab-Fokus im aktiven und gesperrten Zustand sowie den Ablauf des letzten Scans. | Phase 7 abstimmen |
+
+## Phase 5 · Scan-Aktionen
+
+In `shared/scan-actions.blade.php` bleibt die Gruppe der direkte Anker des formatierten Tooltips. Icon und Text lösen dieselbe Aktion aus. Sind beide gesperrt, erhält die Gruppe den Tab-Fokus für die Erklärung. Der Ablauf-Timer liegt außerhalb des Tooltips, damit beide ihr eigenes Alpine-Objekt haben. Mit der verzögerten Anzeige sprang der Tastaturfokus in Chromium zurück. Deshalb öffnen diese beiden Tooltips sofort.

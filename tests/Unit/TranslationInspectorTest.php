@@ -307,3 +307,28 @@ it('keeps finding editor copy tooltips out of the button text with inspection en
     }
     expect($document->documentElement->textContent)->toContain('Copy the current source text', 'Copy the current main-language text');
 });
+
+it('keeps scan actions grouped and their tooltips accessible when disabled', function (bool $disabled) {
+    $html = view('translation-workbench::livewire.translation-workbench.shared.scan-actions', [
+        'scanRequirement' => ['last_scan_id' => 1],
+        'lastScanExpires' => $disabled ? null : now()->timestamp + 600,
+        'automaticWorkflowFollowUpRunning' => $disabled,
+    ])->render();
+
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $groups = $document->querySelectorAll('ui-tooltip > [role="group"]:first-child');
+    expect($groups->length)->toBe(2);
+    foreach (['openLastScan', 'openNewSourceScan'] as $index => $action) {
+        $group = $groups->item($index);
+        $buttons = $group->querySelectorAll('button');
+        expect($group->getAttribute('tabindex'))->toBe($disabled ? '0' : null)
+            ->and($buttons->length)->toBe(2)
+            ->and($buttons->item(0)->getAttribute('aria-label'))->toBe(trim($buttons->item(1)->textContent));
+        foreach ($buttons as $button) {
+            expect($button->getAttribute('wire:click'))->toBe($action)
+                ->and($button->hasAttribute('disabled'))->toBe($disabled)
+                ->and($button->hasAttribute('title'))->toBeFalse();
+        }
+    }
+    expect(str_contains($html, 'Wait for the automatic follow-up scan to finish before starting a new scan.'))->toBe($disabled);
+})->with([true, false]);
