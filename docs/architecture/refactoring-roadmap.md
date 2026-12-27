@@ -2,7 +2,7 @@
 
 Stand 27.12.2026 · Phasen 1–3, 4.1 und 5–9 abgeschlossen.
 
-**Nächster Einstieg** — Phase 10 · Beim nächsten gespeicherten Scan die zwei entfallenen Findings und die übrigen Zuordnungen von Key #1145 prüfen. Die Nachfolger von #471, #474, #489 und #491 prüfen. Danach die Inbox mit den Work-Findings-Filtern vergleichen. [Prüfergebnis zu den Altbeständen](legacy-inventory.md#auswirkungen-einer-entfernung). D4 bleibt offen.
+**Nächster Einstieg** — Phase 10 · Über die deaktivierte Inbox nach dem [Vergleich der Finding-IDs](legacy-inventory.md#vergleich-der-inbox-mit-work-findings) entscheiden. [Prüfergebnis zu den Altbeständen](legacy-inventory.md#auswirkungen-einer-entfernung). D4 bleibt offen.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -72,7 +72,9 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
   - [x] 10.2.2b D3 · [Pipeline-Anzeige und Statusabfrage untersucht](legacy-inventory.md#auswirkungen-einer-entfernung). Nur die Altansicht lud den Status.
   - [x] 10.2.2c D3 · Pipeline-Anzeige und private Statusaufbereitung entfernt. 775 Workflow-Tests mit 5.140 Assertions, Pint und Blade-Syntaxprüfung bestanden.
   - [x] 10.2.2d D3 · Workbench 0.26.1 erkennt `@include` als eigenen Blade-Kontext bei gleicher Anzahl und eindeutigen Rollen. Die lesende Vorschau ordnet alle 53 Verschiebungen in `entries/findings-table.blade.php` zu, darunter #471 (Tooltip 192 → 157), #474 (Tabtext 232 → 197), #489 und #491 (Platzhalter 361 → 326 und 381 → 346). Wieder 50 Dateien zur Prüfung. [Regressionstests](../../tests/Unit/TranslationWorkbench/WorkingScanWorkflowTest.php) sichern eindeutige und mehrdeutige Fälle ab. Kein Scan gespeichert.
-  - [ ] 10.2.2e D3 · Inbox separat entscheiden. Keine Löschfreigabe.
+  - [x] Nachkontrolle im gespeicherten Scan `ee9c4dbf-554d-4405-b51a-7d0b41092fd0` · Alle 53 Nachfolger aktiv, Ausdruck und Spalte unverändert. #471 → #46271, #474 → #46276, #489 → #46272 und #491 → #46278 an den erwarteten Zeilen. Beide entfernten Views und die vier Aufrufe der Statusmethode haben keine aktiven Findings mehr. Key #1145 hat 18 aktive Zuordnungen.
+  - [x] 10.2.2e D3 · Inbox und Work findings in SQLite verglichen. 27 zugehörige Tests mit 240 Assertions bestanden.
+  - [ ] 10.2.2f D3 · Über die separate Inbox-Ansicht entscheiden. Keine Löschfreigabe.
   - [ ] 10.3 D4 · Über eine Auslagerung von TW-Graph entscheiden.
 - [ ] 11 Abhängigkeiten zur Host-App prüfen und D5 entscheiden. Bei gewünschter Eigenständigkeit Installation in einer minimalen Test-App prüfen.
 

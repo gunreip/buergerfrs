@@ -32,7 +32,7 @@ Geprüft bei `72ba08bd` am 27.12.2026 nach dem gespeicherten Scan `052f9fd6-6a3d
 | Livewire-View | Aktiv | Mit Key | Empfehlung |
 | --- | ---: | ---: | --- |
 | `pipeline-run-progress` | 11 | 0 | Anzeige in Phase 10.2.2c entfernt. Hintergrundstart bleibt erhalten. |
-| `shared-key-candidates` | 20 | 9 | Bis zum Vergleich der beiden Ergebnismengen behalten. |
+| `shared-key-candidates` | 20 | 9 | Keine gleichwertige Abdeckung durch die Filter. Entscheidung über die Ansicht offen. |
 | `source-line` | 2 | 1 | In Phase 10.2.2a entfernt. Key #1145 hat 18 weitere aktive Fundstellen. |
 
 Keiner der zehn Keys würde seine letzte aktive Zuordnung verlieren. Die geringste Reserve hat #1798 mit einer weiteren Fundstelle in [cell-actions](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-findings/cell-actions.blade.php).
@@ -41,7 +41,7 @@ Keiner der zehn Keys würde seine letzte aktive Zuordnung verlieren. Die gerings
 
 - **Pipeline.** In Phase 10.2.2c wurden die deaktivierte Fortschrittsanzeige, der auskommentierte Startbutton und die private Statusaufbereitung entfernt. Die [Altansicht](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchEntries.php) lädt beim Rendern keine Laufdaten samt Schritten mehr aus dem Tracker. Der [aktive Livewire-Alias](package-dependencies.md) führt zu `TranslationWorkbench`. Das Profiling ruft nur `findings()` auf.
   - „Last run“ liest weiterhin den JSON-Bericht über `pipelineRunReport()`. Der Hintergrundstart prüft selbst auf aktive Läufe. Öffentliche Aktionen und Prozessprüfung bleiben erhalten.
-- **Inbox.** `sharedKeyCandidateRows()` lädt bis zu 100 offene Vorschläge aus `translation_workbench_shared_key_candidates`. Die [Filter unter Work findings](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-filters.blade.php) prüfen dagegen mehrfache Literale, aktive Dateien und vorgeschlagene Schlüssel. Vor einer Entfernung die Finding-IDs beider Mengen in einer isolierten Legacy-Testumgebung vergleichen und prüfen, wo Vorschlag, Konfidenz und Review-Zahlen sichtbar bleiben. Die Tests für den Refresh-Befehl belegen keinen Aufruf der View.
+- **Inbox.** Die deaktivierte [Inbox](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/shared-key-candidates.blade.php) zeigt bis zu 100 gespeicherte offene Vorschläge für aktive Findings nach früheren Sammelentscheidungen. Die [Filter unter Work findings](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-filters.blade.php) ermitteln aktuell mehrfach vorkommende Literale mit unterschiedlichen Vorschlagsschlüsseln. [Vergleich der Finding-IDs](#vergleich-der-inbox-mit-work-findings).
 - **Zeilennummer.** Der separate Filter entfällt. Alte Einstellungen für `findingsSourceLine` werden ignoriert. Der [Regressionstest](../../tests/Unit/TranslationWorkbench/RawDataFindingsTest.php) prüft, dass die Suche nach 42 die Zeile 42 und „Order 42“ findet, die Zeile 142 allein aber keinen Treffer liefert.
 
 ### Übrige 29 Pfade
@@ -86,7 +86,7 @@ Zusätzlich wurden Namen und Dateistämme im Repository einschließlich Audit-Sk
 | [resources/views/components/ui/tw-graph/line-jump-templates.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/components/ui/tw-graph/line-jump-templates.blade.php) | 0 | Aktiv · Renderer Z. 85 |
 | [resources/views/components/ui/tw-graph/return-colors.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/components/ui/tw-graph/return-colors.blade.php) | 0 | Aktiv · Renderer Z. 86 |
 | `resources/views/livewire/entries/findings/pipeline-run-progress.blade.php` | 0 | Entfernt in Phase 10.2.2c |
-| [resources/views/livewire/entries/findings/shared-key-candidates.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/shared-key-candidates.blade.php) | 1 | Deaktiviert · entries/findings-table Z. 387–390 nennt Work findings als Ersatz. Entscheidung zur Inbox offen |
+| [resources/views/livewire/entries/findings/shared-key-candidates.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/shared-key-candidates.blade.php) | 1 | Deaktiviert · entries/findings-table nennt Work findings als Ersatz. Entscheidung zur Inbox offen |
 | `resources/views/livewire/raw-data/filters/findings/source-line.blade.php` | 0 | Entfernt in Phase 10.2.2a |
 | `resources/views/livewire/raw-data/timeline-chains/canonical-focus.blade.php` | 0 | Entfernt in Phase 9 |
 | `resources/views/livewire/raw-data/timeline-chains/canonical-root.blade.php` | 0 | Entfernt in Phase 9 |
@@ -111,3 +111,19 @@ Zusätzlich wurden Namen und Dateistämme im Repository einschließlich Audit-Sk
 ## Prüflauf am 26.12.2026
 
 `composer test -- tests/Unit/TwGraph tests/Unit/TranslationWorkbench/TranslationWorkflowTest.php tests/Unit/TranslationWorkbench/BaselineReviewCasesTest.php` ergab 2.739 bestandene Tests und einen Timeout eines PHP-Unterprozesses in `ReturnViewTest.php`. Bei der separaten Wiederholung mit `composer test -- tests/Unit/TwGraph/ReturnViewTest.php` bestanden alle 37 Tests mit unverändertem Fünf-Sekunden-Limit. Die Ursache des einmaligen Timeouts ist offen.
+
+
+## Vergleich der Inbox mit Work findings
+
+27.12.2026 · Isolierter SQLite-Vergleich mit der [Testfunktion sharedSuggestionFixture](../../tests/Unit/TranslationWorkbench/TranslationWorkflowTest.php) und zwei weiteren Dateien mit demselben neuen Literal. Die IDs gelten nur für diesen Versuch. #1 und #2 wurden gemeinsam bearbeitet. #3 kam später mit demselben Text hinzu. Für #4 und #5 gab es keine frühere gemeinsame Entscheidung.
+
+| Zustand | Inbox | Shared candidates open | Shared candidates done |
+| --- | --- | --- | --- |
+| Vor der Erkennung | leer | 3, 4, 5 | 1, 2 |
+| Nach der Erkennung | 3 | 3, 4, 5 | 1, 2 |
+| Nach Stilllegung von #1 und #2 | 3 | 4, 5 | leer |
+| Nach erneuter Erkennung | leer | 4, 5 | leer |
+
+Die Inbox kann zwischen zwei Erkennungsläufen veraltete Vorschläge zeigen. Der Filter allein liefert weder den früheren gemeinsamen Schlüssel noch Konfidenz und Anzahl der zugehörigen Reviews. [Raw Data](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchRawDataNew.php) führt die Kandidatentabelle mit eigenen Filtern. Die Inbox bündelt diese Werte mit Quellpfad und Aktionen für Review und Timeline.
+
+Empfehlung für D3 · Die deaktivierte Ansicht und ihre private Datenaufbereitung separat zur Entfernung freigeben, sofern diese kombinierte Ansicht entbehrlich ist. Kandidatentabelle, Erkennungsbefehl, Aktualisierung, Historie und Raw Data erhalten. Die aktive Workbench bleibt außerhalb dieses Schritts.
