@@ -1,8 +1,8 @@
 # TODO · Translation Workbench aufräumen
 
-Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6, 7.1 und 7.2 abgeschlossen.
+Stand 27.12.2026 · Phasen 1–3, 4.1, 5, 6 und 7.1–7.3 abgeschlossen.
 
-**Nächster Einstieg** — Phase 7.3 für die manuelle Schlüsselzuordnung abgrenzen. Beim nächsten Scan die sieben Verschiebungen nach `Concerns/ManagesSourceIssues.php` in der Vorschau prüfen. Außerdem die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
+**Nächster Einstieg** — Phase 7.4 für Start, Statusabfrage und Abschluss des Scans abgrenzen. Beim nächsten Scan die sieben Verschiebungen nach `Concerns/ManagesSourceIssues.php` und die drei nach `Concerns/ManagesSharedCandidates.php` in der Vorschau prüfen. Außerdem die Nachfolge von #44416 in `tabs/findings/actions.blade.php` und die Zuordnung zu Key #1989 kontrollieren. Die Vorschau hat den Wechsel erkannt, aber keine Daten gespeichert.
 
 Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und nächsten Schritt oben aktualisieren. Abhaken, sobald der Nachweis im verlinkten Dokument oder Commit steht. Bei Hindernissen Ursache und nächsten prüfbaren Schritt ergänzen. Fachliche Freigaben im [Entscheidungsprotokoll](refactoring-decisions.md) festhalten.
 
@@ -45,7 +45,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 - [ ] 7 Livewire-Bereiche einzeln abgrenzen. Je Schritt Alias, öffentliche Aktionen und Zustandswechsel prüfen.
   - [x] 7.1 [ManagesScanPositions](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesScanPositions.php) übernimmt Positionsvorschau, Pagination und Wechsel zum Quellcodevergleich.
   - [x] 7.2 [ManagesSourceIssues](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSourceIssues.php) übernimmt Filter, seitenübergreifende Auswahl, Archivierung und Einstieg in den Quellcodevergleich.
-  - [ ] 7.3 `ManagesSharedCandidates` für die manuelle Schlüsselzuordnung. Auswahl, Bestätigung und Rückkehr zum Editor mit ungespeichertem Entwurf prüfen.
+  - [x] 7.3 [ManagesSharedCandidates](../../packages/gunreip/laravel-translation-workbench/src/Livewire/Concerns/ManagesSharedCandidates.php) übernimmt die manuelle Schlüsselzuordnung. Auswahl, Bestätigung und Rückkehr zum Editor mit ungespeichertem Entwurf sind geprüft.
   - [ ] 7.4 `ManagesScanWorkflow` für Start, Statusabfrage und Abschluss. Vorschau, Speichern und Zurücksetzen der Positionsauswahl prüfen.
   - [ ] 7.5 `ManagesPublication` für Veröffentlichung und Abschluss. Reservierungen und Fehlerfälle prüfen.
   - [ ] 7.6 `ManagesSourceReplacement` für Vorschau und Ersetzung. Gruppenauswahl und Bestätigung prüfen.
@@ -70,6 +70,7 @@ Diese Liste ist der gemeinsame Arbeitsstand. Bei jeder Übergabe Datum und näch
 | 27.12.2026 | Phase 5 · Scan-Aktionen in Übersicht und Findings mit `ui.common.action-button-group`. 24 Pest-Tests bestanden. Chromium mit isoliertem Blade-HTML und Flux prüfte Hover über beide Teile, Tab-Fokus im aktiven und gesperrten Zustand sowie den Ablauf des letzten Scans. | Phase 7 abstimmen |
 | 27.12.2026 | 7.1 · Alias `translation-workbench.entries` und vier öffentliche Methoden erhalten. Vor und nach der Auslagerung bestanden 19 Tests mit 209 Assertions einschließlich gesperrter Finding-ID, hervorgehobener Position, Seiten- und Pfadwechsel. | 7.2 · Source Issues |
 | 27.12.2026 | 7.2 · Fünf Livewire-Tests mit 59 Assertions vor und nach der Auslagerung. 454 isolierte PostgreSQL-Prüfungen bestanden. Der Quellvergleich mit `a8612e5f` ergab 108 Aufrufe in der Komponente und sieben im Trait. Alle 115 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. 7.3 · Shared Candidates |
+| 27.12.2026 | 7.3 · Vor und nach der Auslagerung bestanden 17 Tests mit 201 Assertions. Der Quellvergleich mit `2b7f158a` ergab 105 Aufrufe in der Komponente und drei im Trait. Alle 108 Ausdrücke, Spalten und Dreizeilenfenster blieben erhalten. | Nachfolger im regulären Scan prüfen. 7.4 · Scan-Workflow |
 
 ## Phase 5 · Scan-Aktionen
 

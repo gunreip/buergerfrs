@@ -1615,6 +1615,31 @@ it('keeps the archived preference while Archived selection overrides it and rese
         ->assertSet('includeArchived', false);
 });
 
+it('protects the reviewed shared assignment plan against client updates', function () {
+    translationWorkbenchFixture();
+    Livewire::test('translation-workbench.entries')->set('sharedAssignmentPlan', ['findings' => [['id' => 12]]]);
+})->throws(CannotUpdateLockedPropertyException::class);
+
+it('invalidates a reviewed shared assignment when its reason changes', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $reference = [...$context['finding'], 'literal' => 'Save', 'namespace' => ''];
+    $candidate = [...$reference, 'id' => 12, 'key_id' => null];
+    $editor->shouldReceive('sharedSummaries')->andReturn([11 => $reference]);
+    $editor->shouldReceive('sharedFindings')->andReturn(new LengthAwarePaginator([$reference, $candidate], 2, 25));
+    $editor->shouldReceive('previewSharedAssignment')->once()->with(11, ['12'])->andReturn([
+        'reference' => $reference, 'findings' => [$candidate],
+    ]);
+    $editor->shouldNotReceive('assignShared');
+
+    Livewire::test('translation-workbench.entries')->call('openShared', 11)
+        ->set('sharedSelection', ['12'])->set('sharedReason', 'Same meaning')
+        ->call('reviewSharedAssignment')->assertSet('sharedConfirmOpen', true)
+        ->set('sharedReason', 'Updated explanation')
+        ->assertSet('sharedConfirmOpen', false)->assertSet('sharedAssignmentPlan', [])
+        ->assertSet('sharedSelection', ['12'])
+        ->call('assignSharedFindings')->assertHasErrors('sharedAssignment');
+});
+
 it('requires a reviewed shared assignment before writing any links', function () {
     [$editor] = translationWorkbenchFixture();
     $editor->shouldNotReceive('assignShared');
