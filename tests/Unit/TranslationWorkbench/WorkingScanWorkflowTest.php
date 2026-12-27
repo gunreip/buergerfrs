@@ -343,8 +343,40 @@ it('pairs repeated moved calls by their distinct captured Blade contexts', funct
     }
 })->with([
     'bound attribute' => ['blade_bound_attribute', "<x-example :heading=\"__('Compare source')\" />"],
+    'include argument' => ['blade_directive_include', "@include('placeholder', ['label' => __('Compare source')])"],
     'foreach expression' => ['blade_loop_foreach', "@foreach ([__('Compare source')] as \$label) @endforeach"],
 ]);
+
+it('distinguishes a tab label, tooltip and include without guessing between repeated includes', function () {
+    $directory = storage_path('framework/testing/scan-tab-'.uniqid());
+    File::ensureDirectoryExists($directory);
+    try {
+        config(['translation-workbench.exclude_paths' => [], 'translation-workbench.exclude_directory_names' => []]);
+        $path = substr($directory, strlen(base_path()) + 1).'/tabs.blade.php';
+        $expression = "__('Review')";
+        $include = "@include('placeholder', ['label' => $expression])";
+        $tooltip = "<x-ui.tooltip.simple :header=\"$expression\" />";
+        $label = "{{ $expression }}";
+        $old = [];
+        foreach (['blade_echo', 'blade_bound_attribute', 'blade_directive_include'] as $index => $context) {
+            $old[] = ['id' => $index + 1, 'source_line' => 40 + $index, 'source_column' => 4,
+                'raw_expression' => $expression, 'path' => $path, 'captured_context' => $context];
+        }
+        $scan = fn () => (new CompleteRescanPlan)->build(app(TranslationWorkbenchScanner::class), [$path], $old)['files'][$path];
+        file_put_contents(base_path($path), "$include\n$label\n$tooltip");
+        $plan = $scan();
+        expect($plan['state'])->toBe('ready')
+            ->and(array_column(array_column($plan['moved'], 'capture'), 'source_line'))->toBe([2, 3, 1]);
+
+        file_put_contents(base_path($path), "$include\n$label\n$include");
+        $plan = $scan();
+        expect($plan['state'])->toBe('review')
+            ->and($plan['preserved'])->toContain(3)
+            ->and($plan['removed'])->toBe([]);
+    } finally {
+        File::deleteDirectory($directory);
+    }
+});
 
 it('matches placeholders to their fields when identical calls swap positions', function () {
     $directory = storage_path('framework/testing/scan-bindings-'.uniqid());

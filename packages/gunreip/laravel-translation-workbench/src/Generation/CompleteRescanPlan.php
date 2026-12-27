@@ -287,7 +287,7 @@ final class CompleteRescanPlan
         $targets = [];
         foreach ($positions as $position) {
             $role = $rows[$position]['source_context']['context'] ?? null;
-            if (! in_array($role, ['blade_echo', 'blade_bound_attribute', 'blade_directive_js', 'blade_loop_foreach'], true) || isset($targets[$role])) {
+            if (! in_array($role, ['blade_echo', 'blade_bound_attribute', 'blade_directive_js', 'blade_directive_include', 'blade_loop_foreach'], true) || isset($targets[$role])) {
                 return [];
             }
             $targets[$role] = $position;
