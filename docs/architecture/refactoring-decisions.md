@@ -100,3 +100,7 @@ In Vorläufen traten erneut rückläufige Zeitstempel sowie ein Fehler bei der z
 ## D3 · Bereichsfilter für Findings
 
 27.12.2026 · Mit Workbench 0.26.0 abgenommen. Für [TW-Graph-Beispiele](package-inventory.md#phase-10) bleibt der Scanumfang erhalten. Der [Bereichsfilter](refactoring-roadmap.md#bereichsfilter-im-tab-findings) beschränkt die angezeigten Findings sowie die neue Zuordnung und Quellcode-Ersetzung in „Automatic workflow shared candidates“. Die Eindeutigkeit des Zielschlüssels wird weiterhin über alle Bereiche geprüft. Die Behandlung weiterer Altbestände und D4 bleiben offen.
+
+## D3 · Zeilenfilter in Raw Data
+
+27.12.2026 · Der [deaktivierte Zeilenfilter](legacy-inventory.md#auswirkungen-einer-entfernung) entfällt samt Livewire-Zustand, Reset und separater SQL-Bedingung. Die aktive Freitextsuche bleibt unverändert. Damit entfällt eine Versionserhöhung. Die Entscheidung gilt ausschließlich für diesen Filter.

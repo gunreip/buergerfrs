@@ -63,7 +63,6 @@ class TranslationWorkbenchRawData extends Component
         'findingsSearch',
         'findingsId',
         'findingsSourceFileId',
-        'findingsSourceLine',
         'findingsKind',
         'findingsFunctionName',
         'findingsEntryType',
@@ -270,8 +269,6 @@ class TranslationWorkbenchRawData extends Component
     public string $findingsId = '';
 
     public string $findingsSourceFileId = '';
-
-    public string $findingsSourceLine = '';
 
     public string $findingsKind = 'all';
 
@@ -977,7 +974,6 @@ class TranslationWorkbenchRawData extends Component
         $this->findingsSearch = '';
         $this->findingsId = '';
         $this->findingsSourceFileId = '';
-        $this->findingsSourceLine = '';
         $this->findingsKind = 'all';
         $this->findingsFunctionName = 'all';
         $this->findingsEntryType = 'all';
@@ -2456,10 +2452,6 @@ class TranslationWorkbenchRawData extends Component
             $query->where('source_file_id', (int) $this->findingsSourceFileId);
         }
 
-        if (in_array('source_line', $columns, true) && trim($this->findingsSourceLine) !== '') {
-            $query->where('source_line', (int) $this->findingsSourceLine);
-        }
-
         foreach ([
             'kind' => $this->findingsKind,
             'function_name' => $this->findingsFunctionName,
@@ -2476,6 +2468,14 @@ class TranslationWorkbenchRawData extends Component
             }
         }
 
+        $this->applyFindingsSearch($query, $columns);
+    }
+
+    /**
+     * @param  array<int, string>  $columns
+     */
+    private function applyFindingsSearch($query, array $columns): void
+    {
         $search = trim($this->findingsSearch);
 
         if ($search !== '') {

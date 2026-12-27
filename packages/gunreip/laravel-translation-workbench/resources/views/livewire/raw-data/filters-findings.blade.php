@@ -21,9 +21,6 @@
         'fieldClass' => 'md:col-span-2',
     ])
 
-    {{-- Findings Source Line Filter --}}
-    {{-- @include('translation-workbench::livewire.raw-data.filters.findings.source-line') --}}
-
     {{-- Findings Status Filter --}}
     @include('translation-workbench::livewire.raw-data.filters.findings.status')
 

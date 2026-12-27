@@ -2,7 +2,7 @@
 
 [TODO 2 und 9](refactoring-roadmap.md) · [Einstiegspunkte](package-dependencies.md) · geprüft am 27.12.2026
 
-**Ergebnis für 37 geprüfte Dateien** — 5 aktive Abhängigkeiten, 5 Audit-Werkzeuge, 4 Klassen mit ausschließlich nachgewiesener Testnutzung, 1 eingefrorene Referenz, 19 deaktivierte Einbindungen und 3 weitere Beispiele. Von den 19 deaktivierten Einbindungen wurden fünf Timeline-Views entfernt. Die übrigen 32 Dateien bleiben erhalten.
+**Ergebnis für 37 geprüfte Dateien** — 5 aktive Abhängigkeiten, 5 Audit-Werkzeuge, 4 Klassen mit ausschließlich nachgewiesener Testnutzung, 1 eingefrorene Referenz, 19 deaktivierte Einbindungen und 3 weitere Beispiele. Von den 19 deaktivierten Einbindungen wurden fünf Timeline-Views und der separate Raw-Data-Zeilenfilter entfernt. 31 Dateien bleiben erhalten.
 
 ## Phase 9 · Gegenprüfung am 27.12.2026
 
@@ -27,13 +27,13 @@ Lesender Abgleich mit dem aktiven lokalen Bestand. Jeder der 13 verschiedenen Sc
 
 ## Phase 10.2.1 · Verbliebene Altbestände
 
-Geprüft bei `72ba08bd` am 27.12.2026 nach dem gespeicherten Scan `052f9fd6-6a3d-4c1a-a577-6f6c8134cf2d`. Die 32 verbliebenen Pfade der Inventur wurden in einer lesenden Transaktion mit den aktiven Findings und offenen Key-Zuordnungen abgeglichen. Die drei folgenden Includes sind weiterhin auskommentiert. Externe Aufrufer lassen sich im Repository nicht ausschließen.
+Geprüft bei `72ba08bd` am 27.12.2026 nach dem gespeicherten Scan `052f9fd6-6a3d-4c1a-a577-6f6c8134cf2d`. Die 32 verbliebenen Pfade der Inventur wurden in einer lesenden Transaktion mit den aktiven Findings und offenen Key-Zuordnungen abgeglichen. Die drei folgenden Includes waren zum Prüfzeitpunkt auskommentiert. Externe Aufrufer lassen sich im Repository nicht ausschließen.
 
 | Livewire-View | Aktiv | Mit Key | Empfehlung |
 | --- | ---: | ---: | --- |
 | `pipeline-run-progress` | 11 | 0 | Zuerst über die Zukunft des Hintergrundstarts entscheiden. |
 | `shared-key-candidates` | 20 | 9 | Bis zum Vergleich der beiden Ergebnismengen behalten. |
-| `source-line` | 2 | 1 | Als ersten Kandidaten für die Bereinigung prüfen, sofern kein exakter Zeilenfilter benötigt wird. |
+| `source-line` | 2 | 1 | In Phase 10.2.2a entfernt. Key #1145 hat 18 weitere aktive Fundstellen. |
 
 Keiner der zehn Keys würde seine letzte aktive Zuordnung verlieren. Die geringste Reserve hat #1798 mit einer weiteren Fundstelle in [cell-actions](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-findings/cell-actions.blade.php).
 
@@ -41,7 +41,7 @@ Keiner der zehn Keys würde seine letzte aktive Zuordnung verlieren. Die gerings
 
 - **Pipeline.** In [findings-table](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings-table.blade.php) sind Startbutton und Fortschrittsanzeige deaktiviert. [TranslationWorkbenchEntries](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchEntries.php) ruft beim Rendern trotzdem `pipelineRunStatus()` auf. Zuerst die ungenutzte Statusabfrage und die nur für die Anzeige nötigen Variablen betrachten. Die Anzeige allein zu entfernen spart diese Abfrage nicht. Start, Abbruchprüfung und den separaten Bericht für „Last run“ unabhängig behandeln.
 - **Inbox.** `sharedKeyCandidateRows()` lädt bis zu 100 offene Vorschläge aus `translation_workbench_shared_key_candidates`. Die [Filter unter Work findings](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/table-work-filters.blade.php) prüfen dagegen mehrfache Literale, aktive Dateien und vorgeschlagene Schlüssel. Vor einer Entfernung die Finding-IDs beider Mengen in einer isolierten Legacy-Testumgebung vergleichen und prüfen, wo Vorschlag, Konfidenz und Review-Zahlen sichtbar bleiben. Die Tests für den Refresh-Befehl belegen keinen Aufruf der View.
-- **Zeilennummer.** [TranslationWorkbenchRawData](../../packages/gunreip/laravel-translation-workbench/src/Livewire/TranslationWorkbenchRawData.php) verwaltet `findingsSourceLine` samt Reset und exakter SQL-Bedingung. Die numerische Freitextsuche berücksichtigt zusätzlich andere Spalten. Soll die exakte Suche entfallen, Feld, Zustand und Bedingung zusammen bereinigen. Andernfalls den Filter gezielt wieder einbinden.
+- **Zeilennummer.** Der separate Filter entfällt. Alte Einstellungen für `findingsSourceLine` werden ignoriert. Der [Regressionstest](../../tests/Unit/TranslationWorkbench/RawDataFindingsTest.php) prüft, dass die Suche nach 42 die Zeile 42 und „Order 42“ findet, die Zeile 142 allein aber keinen Treffer liefert.
 
 ### Übrige 29 Pfade
 
@@ -86,7 +86,7 @@ Zusätzlich wurden Namen und Dateistämme im Repository einschließlich Audit-Sk
 | [resources/views/components/ui/tw-graph/return-colors.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/components/ui/tw-graph/return-colors.blade.php) | 0 | Aktiv · Renderer Z. 86 |
 | [resources/views/livewire/entries/findings/pipeline-run-progress.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/pipeline-run-progress.blade.php) | 0 | Deaktiviert · entries/findings-table Z. 109 |
 | [resources/views/livewire/entries/findings/shared-key-candidates.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/entries/findings/shared-key-candidates.blade.php) | 1 | Deaktiviert · entries/findings-table Z. 387–390 nennt Work findings als Ersatz. Entscheidung zur Inbox offen |
-| [resources/views/livewire/raw-data/filters/findings/source-line.blade.php](../../packages/gunreip/laravel-translation-workbench/resources/views/livewire/raw-data/filters/findings/source-line.blade.php) | 0 | Deaktiviert · raw-data/filters-findings Z. 25 |
+| `resources/views/livewire/raw-data/filters/findings/source-line.blade.php` | 0 | Entfernt in Phase 10.2.2a |
 | `resources/views/livewire/raw-data/timeline-chains/canonical-focus.blade.php` | 0 | Entfernt in Phase 9 |
 | `resources/views/livewire/raw-data/timeline-chains/canonical-root.blade.php` | 0 | Entfernt in Phase 9 |
 | `resources/views/livewire/raw-data/timeline-chains/canonical-roots.blade.php` | 0 | Entfernt in Phase 9 |
