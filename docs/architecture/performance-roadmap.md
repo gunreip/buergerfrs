@@ -20,6 +20,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7f · Veröffentlichungen in der Zustandsabfrage gemeinsam auswerten und Publikationspläne einmal je Lauf einlesen.
 - [x] P7g · Wiederholte Tabellendurchläufe beim Einstieg in die Nachfolgerprüfung untersuchen.
 - [x] P7h · Nachfolgerprüfung über die Link-ID starten und die vollständige Findings-Abfrage vergleichen.
+- [x] P7i · Aufwand der Entfernungsnachweise messen und gezielte Suche mit Rückfall prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -376,4 +377,33 @@ Der Ausführungsplan bestätigt weiterhin 498 beziehungsweise 19 rekursive Prüf
 
 Der isolierte PostgreSQL-Test prüft unveränderte Links sowie unpassende Finding- und Schlüssel-IDs mit und ohne Einschränkung auf einen Workflow-Lauf. Zudem bestätigt er ausstehende Reviews in beiden Sprachen.
 
-**Nächster Schritt** – Die Kosten der Entfernungsnachweise aus P7f untersuchen. Im schreibgeschützten Vergleich prüfen, ob sich das Auslesen der Scan-Ergebnisse auf Fälle mit tatsächlich entfernten Verwendungen beschränken lässt. P8 bleibt offen.
+## P7i · Entfernungsnachweise gezielt lesen
+
+Stand `75fee65a`, Workbench 0.26.10. Nur Messungen in schreibgeschützten PostgreSQL-Transaktionen mit `REPEATABLE READ`. Die Filter entsprechen P7h. Die Zeiten betreffen einzelne SQL-Abfragen, keine Seitenaufrufe.
+
+### Befund
+
+Die Lösung aus P3 liest 494 Einträge aus 517 vollständigen Scans einmal je betroffener Abfrage. Das dauerte in beiden Auswahlgrößen rund 135 ms. Eine vorgezogene Prüfung auf Stilllegung, Grund und Ende der Verknüpfung allein half kaum. Auch bei „Save“ benötigen zwei Verwendungen einen Nachweis, ohne Suche sind es 47. Sobald eine davon geprüft wird, baut PostgreSQL die gesamte Nachweismenge auf.
+
+Die einmalige Extraktion von `scan.result->'removed'` per `LATERAL` mit `OFFSET 0` für Typprüfung und Array-Auswertung senkte die Zeit für diese Menge auf rund 69 ms. Die Zustandsabfrage benötigte damit ohne Suche 553 / 549 ms und bei „Save“ 228 / 226 ms. Eine Sammelabfrage über alle Stilllegungszeitpunkte wurde nach rund 11 s ohne Suche verworfen.
+
+### Gezielte Suche mit vollständiger Rückfallprüfung
+
+[CompleteRescanWriter](../../packages/gunreip/laravel-translation-workbench/src/Generation/CompleteRescanWriter.php) setzt `retired_at` mit `now()`. [BaselineOperation](../../packages/gunreip/laravel-translation-workbench/src/Generation/BaselineOperation.php) speichert den Beleg in derselben Transaktion mit dem Standardwert `now()` für `completed_at`. Der Versuch verwendet die Zeitgleichheit nur zur Vorauswahl.
+
+1. Per `CASE` zuerst Status, Stilllegungsgrund und `retired_at = valid_to` prüfen.
+2. Unter den vollständigen Scans mit `completed_at = retired_at` nach der numerischen Finding-ID als unmittelbarem Element des Arrays `removed` suchen.
+3. Fehlt der Treffer, die bisherige zeitunabhängige Prüfung mit einmaliger Array-Extraktion ausführen. Doppelte Belege zählen weiterhin nur einmal.
+
+Zeit in ms, jeweils zwei Durchgänge in umgekehrter Reihenfolge. Die letzte Spalte simuliert abweichende Zeitstempel durch eine um 100 Jahre verschobene Vorauswahl im Messprozess. Laut Ausführungsplan gab es dabei keine Zeitstempeltreffer.
+
+| SQL-Abfrage | Original | Gezielt | Rückfall erzwungen |
+|---|---:|---:|---:|
+| Ohne Suche, 995 Zeilen | 631 / 621 | 513 / 506 | 584 / 583 |
+| Save, 39 Zeilen | 289 / 297 | 158 / 161 | 226 / 222 |
+| Freigaben, 1.031 Zeilen | 1.261 / 1.272 | 1.173 / 1.164 | 1.263 / 1.279 |
+| Ausstehende Reviews, 0 Zeilen | 488 / 488 | 485 / 490 | 498 / 488 |
+
+Die Statuszeilen einschließlich Reihenfolge sowie die separat sortierten Review-Ergebnisse stimmten überein. Bei den regulären Messungen blieb die vollständige Rückfallprüfung ungenutzt. Bei den leeren Reviews wurde kein Entfernungsnachweis gelesen. Die gezielte Variante sucht pro betroffener Verwendung in den Operationsdaten. Bei den Freigaben waren das 95 Suchen. Bei vielen Entfernungen kann dieser Aufwand die Ersparnis aufzehren.
+
+**Nächster Schritt** – Nach Abstimmung die gezielte Variante mit vollständiger Rückfallprüfung umsetzen. Isoliert mehrere Scans zum selben Zeitpunkt, abweichende Zeiten, fehlende und doppelte Belege, falsche ID-Typen sowie viele Entfernungen testen. Die einfachere einmalige Array-Extraktion bleibt die Alternative bei ungünstiger Skalierung. Anschließend `page()` erneut vergleichen. P8 bleibt offen.
