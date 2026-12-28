@@ -24,6 +24,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7j · Gezielte Entfernungsprüfung mit zeitunabhängiger Rückfallprüfung und Begrenzung für große Gruppen umsetzen.
 - [x] P7k · Offene Liste erneut aufschlüsseln und die Suche nach Scanbestätigungen vergleichen.
 - [x] P7l · Acht jüngste Scans vorprüfen und ältere Bestätigungen für verbleibende Findings absichern.
+- [x] P7m · Quellstellenprüfung und Wiederverwendung des Datenbankcaches über Prozessgrenzen messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -489,4 +490,23 @@ Vergleich mit `a68254b4` im selben schreibgeschützten PostgreSQL-Snapshot nach 
 
 Die bestätigten ID-Mengen (2.898 und 25), Trefferzahlen (20.262 und 336) und vollständigen ersten Seiten einschließlich Reihenfolge stimmten überein. Der isolierte PostgreSQL-Test prüft ältere Nachweise hinter acht unbeteiligten Scans, gemischte Treffer ohne Duplikate, zurückgesetzte Dateien mit abweichender kompakter Bestätigung und einen passenden Dateihash ohne bestätigte Finding-ID.
 
-**Nächster Schritt** – Den Unterschied zwischen erstem und wiederholtem Aufruf der Quellstellenprüfung aus P7k untersuchen. Dateizugriff, Hashbildung, Analyse und Cache-Treffer getrennt messen und die Wiederverwendung über PHP-Requests hinweg prüfen. Die Zielzeiten von P8 bleiben offen.
+## P7m · Quellstellenprüfung über mehrere PHP-Prozesse
+
+Messung auf `12ce18cf` mit temporär instrumentierten Klassen, schreibgeschütztem PostgreSQL-Snapshot je PHP-CLI-Prozess und separatem PostgreSQL-Cache über einen lokalen Unix-Socket. Wie bei P7l jeweils Seite 1 mit 25 Einträgen für Deutsch ohne archivierte Findings. Die Zeiten in ms enthalten weder HTTP noch Livewire oder Browser. P7k hatte einen prozesslokalen Array-Cache. Die lokale App verwendet den Laravel-Datenbankcache.
+
+| Auswahl und Prozess | Treffer / Dateigruppen | Einzeln geprüfte Findings | Cache lesen | Quellstellen insgesamt | page() |
+|---|---:|---:|---:|---:|---:|
+| Offen A, Cache leer | 0 / 627 | 2.933 | 4,8 | 1.601 | 2.999 |
+| Offen A, wiederholt | 624 / 627 | 12 | 70,2 | 88 | 965 |
+| Offen B, neuer Prozess | 624 / 627 | 12 | 72,4 | 90 | 988 |
+| Save B, Filterwechsel | 1 / 16 | 27 | 0,6 | 62 | 495 |
+| Save C, neuer Prozess | 16 / 16 | 0 | 0,7 | 1,2 | 428 |
+| Offen D, Ablauf simuliert | 0 / 627 | 2.933 | 11,5 | 1.577 | 2.476 |
+
+Je Auswahl waren die Prüfsummen der vollständigen ersten Seite und der sortierten Prüfergebnisse stabil. Offen ergab 20.262 Treffer und 2.921 verifizierte Quellstellen, Save 336 und 28. Der Schlüssel in `SourceReplacementGroups` enthält Pfad, Dateihash und die nach ID sortierten Kandidaten. Ein Filter kann die Kandidaten einer Datei ändern. Nur vollständig bestätigte Gruppen mit passendem Hash werden für 300 Sekunden gespeichert. Drei Gruppen wurden bei Offen nicht gespeichert und wurden bei jedem Aufruf erneut untersucht.
+
+Bei leerem Cache brauchte `CopiedSourceContext::check()` 1.272 ms von 1.601 ms. Darin steckten 51 ms für die Dateiidentität. Außerhalb dieser Prüfung entfielen 12 ms auf das Einlesen, 32 ms auf Zeilen und Positionen, 56 ms auf das Parsen einzelner Ausdrücke und 128 ms auf Gruppen-, Inhalts- und abschließende Dateihashes. Nach künstlichem Ablauf im Testcache dauerte die Kontextprüfung 1.243 ms. Davon entfielen 953 ms auf Blade und 555 ms auf den PHP-Parser für alle Kontexte. Diese Zeiten überschneiden sich, weil Blade ebenfalls PHP parst.
+
+Bei gefülltem Cache sucht Laravels `DatabaseStore::many()` jeden Schlüssel per `firstWhere` in den geladenen Zeilen. Ein temporärer Vergleich bei Offen reduzierte die Lesezeit mit 64 Schlüsseln je Abfrage von 70 / 75 auf 17 / 14 ms bei gleichen Ergebnissen. Dafür waren zehn statt einer Abfrage nötig. Der Vorteil hängt von der Datenbanklatenz ab. Die Zielzeiten von P8 bleiben offen.
+
+**Nächster Schritt** – Zuerst die Kosten der Blade-Kontextprüfung bei leerem Cache aufschlüsseln. Dabei die teuersten Dateien und den Aufwand je Ausdruck ermitteln und die erkannten Aufrufe mit dem bisherigen Ergebnis vergleichen. Kleinere Cache-Abfragen separat bewerten.
