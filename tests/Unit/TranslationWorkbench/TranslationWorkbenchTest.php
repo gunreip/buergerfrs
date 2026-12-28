@@ -4359,6 +4359,28 @@ it('excludes automatic shared candidate reasons from manual choices and restored
         ->not->toContain(InitialTranslationDrafts::REASON);
 });
 
+it('keeps scan repair notes in history but out of manual reason selections', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $repair = 'Codex repair requested after scan 00000000-0000-4000-8000-000000000001. Restore key from finding #42 after verified cross-file extraction.';
+    $manual = 'Correct the assignment after a Codex repair.';
+    $context['finding']['assignment_reason'] = $repair;
+    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('assignmentReasons')->andReturn(["  $repair  ", $manual]);
+    $reference = [...$context['finding'], 'literal' => 'Save', 'candidates' => 2, 'shared' => 2];
+    $editor->shouldReceive('sharedSummaries')->andReturn([11 => $reference]);
+    $editor->shouldReceive('sharedFindings')->andReturn(new LengthAwarePaginator([$reference], 1, 25));
+    $editor->shouldReceive('sharedAssignmentReason')->with(11)->andReturn($repair);
+
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertSet('context.finding.assignment_reason', $repair)
+        ->assertSet('assignmentReason', '')
+        ->assertDontSeeHtml('value="'.$repair.'"')
+        ->call('openShared', 11)->assertSet('sharedReason', '')
+        ->assertDontSeeHtml('value="'.$repair.'"');
+
+    expect($component->get('assignmentReasonOptions'))->toContain($manual)->not->toContain($repair);
+});
+
 it('restores the recorded assignment reason when reopening a finding', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $context['finding']['assignment_reason'] = 'Previously linked for the same meaning.';

@@ -81,7 +81,8 @@ trait HasWorkflowReasons
     {
         $reason = trim($reason ?? '');
 
-        return str_ends_with($reason, '(Automatic workflow shared candidates)')
+        return str_starts_with($reason, 'Codex repair requested after scan ')
+            || str_ends_with($reason, '(Automatic workflow shared candidates)')
             || $reason === InitialTranslationDrafts::REASON ? '' : $reason;
     }
 
