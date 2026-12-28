@@ -20,6 +20,21 @@ final class WorkInProgress
         return (int) $this->query($sql.' SELECT count(*) FROM tasks'.self::OPEN, $params)->fetchColumn();
     }
 
+    /** Share the review and publication rows across tabs. Only tasks are actor-specific. */
+    public function tabCounts(string $target, ?int $actor): array
+    {
+        [$sql, $params] = $this->tasks($target, $actor);
+
+        return array_map('intval', $this->query($sql.', progressed AS MATERIALIZED (
+                SELECT revision FROM pending UNION SELECT revision FROM approved
+            )
+            SELECT (SELECT count(*) FROM tasks'.self::OPEN.') AS "in-progress",
+                (SELECT count(DISTINCT n.key_id)'.GenerationEditor::TRANSLATION_TASKS.') AS translations,
+                (SELECT count(*) FROM pending) AS review,
+                (SELECT count(*) FROM approved a WHERE '.ReviewWorklist::UNPUBLISHED.') AS publication,
+                (SELECT count(*) FROM published) AS published', $params)->fetch(PDO::FETCH_ASSOC));
+    }
+
     public function migratingSourceKeys(array $sourceKeys, string $target): array
     {
         if ($sourceKeys === []) {

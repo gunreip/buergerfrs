@@ -119,6 +119,17 @@ try {
 
     $check($work->page('de', 7, '', 1)->total() === 1, 'Shared findings must form one task');
     $check($work->page('de', null, '', 1)->total() === 2, 'All users must include both tasks');
+    $checkTabCounts = static function (?int $actor, string $target = 'de') use ($work, $editor, $check) {
+        $check($work->tabCounts($target, $actor) === [
+            'in-progress' => $work->page($target, $actor, '', 1)->total(),
+            'translations' => $editor->translationTasks('', 1)->total(),
+            'review' => $editor->reviewWorklist()->page('', 1)->total(),
+            'publication' => $editor->reviewWorklist()->publicationPage('', 1)->total(),
+            'published' => $editor->publishedWorklist()->page('', 1)->total(),
+        ], 'Combined counters must match each unfiltered list and scope only work to the requested actor');
+    };
+    $checkTabCounts(7);
+    $checkTabCounts(null);
     $row = $work->recent('de', 7)[0];
     $check((int) $row['finding_count'] === 2 && $row['step'] === 'translations', 'Initial saved assignment must be actionable');
     $check($work->page('de', 7, '', 1, findingId: (string) $two)->total() === 1, 'Find every shared member by finding ID');
@@ -170,8 +181,10 @@ try {
         $expected[$revision] = $snapshot['fingerprint'];
     }
     $editor->reviewWorklist()->submit($expected, 7);
+    $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'review', 'Submitted drafts should continue in Review');
     $editor->reviewMany($expected, true, 7, 'Approve both languages');
+    $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'publication', 'Approved drafts should continue in Publication');
     mkdir($dir.'/lang', 0700);
     $publisher = new GenerationPublisher($db, $dir.'/lang');
@@ -191,6 +204,7 @@ try {
     };
     $check(! isset($readEvidence()['ui.button.2fa_done']), 'Prepared publications are not scanner evidence');
     $publisher->publish($publication, $plan['fingerprint']);
+    $checkTabCounts(8);
     $check(($readEvidence()['ui.button.2fa_done']['value'] ?? null) === 'Done', 'Completed publication supplies verified English scanner evidence');
     $check($editor->sourceReplacementPage('ui.button.2fa_done', 1, findingId: (string) $doneFinding, keyId: (string) $done['key'])->total() === 1, 'Source replacement combines all filters');
     $check($editor->sourceReplacementPage('', 1, findingId: (string) $three, keyId: (string) $done['key'])->total() === 0, 'Source replacement requires both IDs to match');
@@ -264,6 +278,7 @@ try {
         $editor->assign($member, 0, null, 7, 'Start another task', 'ui.task.item'.$index);
     }
     $check(count($work->recent('de', 7)) === 5, 'Recent work is limited to five keys');
+    $checkTabCounts(7, 'fr');
     $pageOne = $work->page('de', 7, '', 1, 10);
     $pageTwo = $work->page('de', 7, '', 2, 10);
     $check($pageOne->total() === 13 && count($pageTwo->items()) === 3, 'Pagination must cover all unfinished keys');

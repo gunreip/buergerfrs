@@ -7,6 +7,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P2 · Ausführungspläne und vorhandene Indizes der teuersten Abfragen prüfen.
 - [x] P3 · Nachweis entfernter Fundstellen in der gemeinsamen SQL-Abfrage optimiert und geprüft.
 - [ ] P4 · Mehrfachberechnungen zwischen Findings, Übersicht und Zählern erfassen und soweit fachlich identisch zusammenführen.
+  - [x] P4a · Gemeinsame Workflow-Zähler in einer SQL-Abfrage berechnen.
+  - [ ] P4b · Bei geöffneter Übersicht und eigener Aufgabenliste die gemeinsame Aufgabenmenge prüfen.
 - [ ] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
 - [ ] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
 - [ ] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
@@ -86,3 +88,13 @@ Ein weiterer Backend-Lauf mit den Einstellungen aus P1 ergab folgende Zeiten. Di
 Die isolierte PostgreSQL-Aufgabenliste bestand vor und nach dem Umbau dieselben 194 Prüfungen einschließlich 13 offener Aufgaben über zwei Seiten, Zählerabgleich, fehlerhafter oder mehrfacher Entfernungsnachweise und widerrufener Freigaben. Editor und Quellcodeersetzung bestanden anschließend weitere 621 Prüfungen. Die Entwicklungsdatenbank wurde nur gelesen.
 
 **Nächster Schritt P4** – Die Ziele für Offen und ungecachte Zähler bleiben verfehlt. Pro Request erfassen, wo die rekursive Nachfolgerprüfung (`usage_walk`) und die Ermittlung der letzten Arbeit (`last_work`) mehrfach laufen. Vor einer Zusammenführung Zielsprache, Benutzerfilter, offene Freigaben und Datenstand vergleichen. Schreibaktionen müssen weiterhin frisch prüfen.
+
+## P4a · Gemeinsame Tab-Zähler
+
+`TabCounters` läuft als isolierter Livewire-Request. Die Findings-Seite und die Übersicht teilen mit ihm keinen lokalen PHP-Zustand. Innerhalb des Zähler-Requests nutzt [WorkInProgress](../../packages/gunreip/laravel-translation-workbench/src/Generation/WorkInProgress.php) die bereits ermittelten ausstehenden Reviews, Freigaben und Veröffentlichungen für fünf Zähler. Nur „In progress“ hängt vom Benutzer ab. Die Statistik bleibt unabhängig von der Aufgabenliste. Keine Änderung der fachlichen Regeln, Versionen oder Cache-Laufzeiten.
+
+Im selben schreibgeschützten Snapshot ergaben fünf Einzelabfragen und die gemeinsame Abfrage identische Zahlen für In progress (0), Translations (617), Review (0), Publication (0) und Published (1.062). Für alle Benutzer sank die Dauer von 6.924 auf 4.204 ms, für den letzten Ereignisakteur von 7.131 auf 4.372 ms. Sechs zusätzliche Vergleiche mit den jeweiligen Tabellen auf isoliertem PostgreSQL prüfen auch nicht leere Listen, andere Benutzer und einen Sprachwechsel.
+
+Der gesamte Zähleraufruf benötigte mit leerem Array-Cache 10.337 ms und direkt danach 66 ms. In einer getrennten Messung benötigte Source issues allein 3.403 ms, der anschließende Zähleraufruf 7.992 ms. Bei der Abschlussprüfung kamen 1.029 statt der 1.031 Zeilen aus P3 zurück. Der Quellstand hat sich geändert. Für den direkten Vergleich gilt daher die Messung der fünf Zähler im selben Snapshot.
+
+**P4b** – Bei geöffneter Übersicht lädt `recentWork` die letzten fünf eigenen Aufgaben inklusive abgeschlossener und archivierter Einträge. `currentWorkTasks` paginiert offene Aufgaben und kann zusätzlich nach Benutzer, Schlüssel, Fundstelle und Suchtext filtern. Nur bei gleichem Benutzer und gleicher Zielsprache ist die Grundmenge vor den Listenfiltern identisch. Für diesen Fall eine gemeinsame Abfrage gegen beide Einzelabfragen prüfen, insbesondere bei leerer Seite und gesetztem Schlüsselfilter. Die isolierten Tab-Zähler bleiben davon unabhängig.

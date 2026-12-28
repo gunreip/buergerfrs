@@ -249,7 +249,7 @@ class GenerationEditor
 
     private const TRANSLATION_PROGRESS = 'WITH progressed AS MATERIALIZED ('.ReviewWorklist::PROGRESSED.') ';
 
-    private const TRANSLATION_TASKS = " FROM translation_workbench_key_names n
+    public const TRANSLATION_TASKS = " FROM translation_workbench_key_names n
             JOIN translation_workbench_key_findings l ON l.key_id=n.key_id AND l.valid_to IS NULL
             JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'
             WHERE n.valid_to IS NULL AND (
@@ -1230,13 +1230,11 @@ class GenerationEditor
             $active = (int) $this->db->query("SELECT count(*) FROM translation_workbench_findings WHERE status='active'")->fetchColumn();
             $counts = [
                 'findings' => $active - $complete,
-                'in-progress' => (new WorkInProgress($this->db))->countOpen($target, $actor),
-                ...$this->workflowQueueCounts(),
+                ...(new WorkInProgress($this->db))->tabCounts($target, $actor),
                 'source-replacement' => (int) $this->db->query('SELECT count(*)'.$publishedSources)->fetchColumn() - $complete - $awaitingScan,
                 'completed' => $complete,
                 'source-issues' => count($this->sourceIssues($testToken)),
             ];
-            $counts['published'] = (int) $this->db->query('SELECT count(*) FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') eligible')->fetchColumn();
             try {
                 $service = app(GenerationCaseDecisions::class);
                 $snapshot = $service->snapshot();

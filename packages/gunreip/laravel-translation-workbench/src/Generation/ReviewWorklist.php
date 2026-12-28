@@ -73,8 +73,10 @@ final class ReviewWorklist
 
     public const PROGRESSED = self::PENDING.' UNION '.self::APPROVED;
 
-    public const PUBLICATION_PENDING = 'SELECT a.* FROM ('.self::APPROVED.<<<'SQL'
-        ) a WHERE NOT EXISTS (
+    public const PUBLICATION_PENDING = 'SELECT a.* FROM ('.self::APPROVED.') a WHERE '.self::UNPUBLISHED;
+
+    public const UNPUBLISHED = <<<'SQL'
+        NOT EXISTS (
             SELECT 1 FROM translation_workbench_publication_runs p,
                 jsonb_array_elements(p.plan::jsonb->'contexts') c
             WHERE p.state='complete'
