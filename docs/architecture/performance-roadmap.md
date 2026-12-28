@@ -25,6 +25,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7k · Offene Liste erneut aufschlüsseln und die Suche nach Scanbestätigungen vergleichen.
 - [x] P7l · Acht jüngste Scans vorprüfen und ältere Bestätigungen für verbleibende Findings absichern.
 - [x] P7m · Quellstellenprüfung und Wiederverwendung des Datenbankcaches über Prozessgrenzen messen.
+- [x] P7n · Blade-Analyse nach Dateien und PHP-Fragmenten aufschlüsseln und kleinere Tokenfenster vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -509,4 +510,29 @@ Bei leerem Cache brauchte `CopiedSourceContext::check()` 1.272 ms von 1.601 ms. 
 
 Bei gefülltem Cache sucht Laravels `DatabaseStore::many()` jeden Schlüssel per `firstWhere` in den geladenen Zeilen. Ein temporärer Vergleich bei Offen reduzierte die Lesezeit mit 64 Schlüsseln je Abfrage von 70 / 75 auf 17 / 14 ms bei gleichen Ergebnissen. Dafür waren zehn statt einer Abfrage nötig. Der Vorteil hängt von der Datenbanklatenz ab. Die Zielzeiten von P8 bleiben offen.
 
-**Nächster Schritt** – Zuerst die Kosten der Blade-Kontextprüfung bei leerem Cache aufschlüsseln. Dabei die teuersten Dateien und den Aufwand je Ausdruck ermitteln und die erkannten Aufrufe mit dem bisherigen Ergebnis vergleichen. Kleinere Cache-Abfragen separat bewerten.
+## P7n · Aufwand der Blade-Kontextprüfung
+
+Grundlage war `34be0d6a` mit der Auswahl Offen aus P7m. Ein schreibgeschützter PostgreSQL-Snapshot lieferte die Kandidaten. Der CLI-Vergleich verwendete die eingelesenen Blade-Dateien und alle Positionen, an denen der gespeicherte Ausdruck noch exakt stand. Pro Datei und Durchgang entstand eine neue Instanz von `CopiedSourceContext`. Die Zeiten für `check()` enthalten die Identitätsprüfung und die Suche nach der Position. Datenbank, Dateizugriff und Ergebnisvergleich lagen außerhalb der Messung.
+
+Die 590 Dateien enthielten 2.711 Prüfpositionen. Die teuersten Dateien im ersten instrumentierten Durchgang waren folgende.
+
+| Datei | Regionen | Prüfpositionen | Zeit in ms |
+|---|---:|---:|---:|
+| `workflow/target-ui.blade.php` | 406 | 6 | 40,3 |
+| `graph-preview/tw-graph-data-driven.blade.php` | 456 | 16 | 28,0 |
+| `strang/merge-left.blade.php` | 438 | 36 | 24,9 |
+| `strang/merge-right.blade.php` | 438 | 36 | 24,4 |
+
+Von 1.013 ms in `blade()` entfielen 582 ms auf 27.056 PHP-Fragmente (im Mittel 21,5 µs je Fragment, davon 15,2 µs im Parser), 175 ms auf 18.890 Suchen nach Ausdrucksenden und 88 ms auf 66.134 Prüfungen bereits erfasster Bereiche. Ein zweiter Durchgang trennte die Fragmente nach enthaltenen Prüfpositionen. 2.608 Fragmente enthielten mindestens eine Position (63 ms), 24.448 keine (523 ms). Diese 523 ms sind keine garantierte Einsparung. Die Regionsgrenzen und die Zuordnung von Komponentenattributen müssen auch für spätere Aufrufe korrekt bleiben.
+
+Temporäre Kopien änderten ausschließlich die anfängliche Fenstergröße in `close()`. Bei fehlendem Abschluss verdoppelt sich das Fenster weiterhin bis zum Dateiende. Nach Aufwärmen und Instrumentierung liefen die Varianten in der Reihenfolge 1.024, 128, 256, 256, 128, 1.024 Byte.
+
+| Startfenster in Byte | Gesamtdauer aller check()-Aufrufe in ms |
+|---|---:|
+| 1.024 (Bestand) | 1.032 / 1.016 |
+| 128 | 919 / 895 |
+| 256 | 930 / 929 |
+
+Alle Rückgaben und die Prüfsummen der vollständigen Regionsdaten stimmten mit dem Original überein (30.257 Regionen, 19.648 Einträge in den Aufruflisten). Das Ergebnis gilt für den gemessenen Bestand. Die temporären Varianten wurden nicht in die Workbench übernommen.
+
+**Nächster Schritt** – Das Startfenster von 128 Byte mit gezielten Grenzfällen für Strings, Kommentare, verschachtelte Klammern und lange Ausdrücke absichern und den Effekt auf die gesamte Quellstellenprüfung messen. Danach untersuchen, ob sich die PHP-Analyse erst beim ersten Zugriff auf eine Region ausführen lässt.
