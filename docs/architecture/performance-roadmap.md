@@ -22,6 +22,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7h · Nachfolgerprüfung über die Link-ID starten und die vollständige Findings-Abfrage vergleichen.
 - [x] P7i · Aufwand der Entfernungsnachweise messen und gezielte Suche mit Rückfall prüfen.
 - [x] P7j · Gezielte Entfernungsprüfung mit zeitunabhängiger Rückfallprüfung und Begrenzung für große Gruppen umsetzen.
+- [x] P7k · Offene Liste erneut aufschlüsseln und die Suche nach Scanbestätigungen vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -438,4 +439,40 @@ Schreibgeschützter PostgreSQL-Snapshot, Vergleich mit `013166bc`, Seite 1, Deut
 
 Die Seiten und Statuszeilen stimmten einschließlich Reihenfolge überein. Die Pläne zeigten 47 beziehungsweise zwei gezielte Suchen. Die zeitunabhängige Prüfung wurde in diesen beiden Fällen nicht benötigt.
 
-**Nächster Schritt** – Die verbleibende Zeit von `page()` erneut auf Vorauswahl, Prüfung der Quellstellen, Scanbestätigungen, Status, Zählung und Seitendaten aufteilen. Besonders die 113 Einzelabfragen für Scanbestätigungen aus P7b auf aktuellen Umfang und Bündelungsmöglichkeiten prüfen. Die Zielzeiten von P8 bleiben offen.
+## P7k · Scanbestätigungen für die offene Liste
+
+Stand `d5c9748a`, Workbench 0.26.11. Messungen mit einer temporär instrumentierten Kopie von `GenerationEditor` in schreibgeschützten PostgreSQL-Transaktionen mit `REPEATABLE READ`. Seite 1, 25 Einträge, Zielsprache Deutsch, ohne archivierte Findings. Die Zeiten in ms enthalten PHP und Datenbankzugriffe, keine Livewire- oder Browserzeiten. Produktcode und Schema blieben unverändert.
+
+### Zeitanteile von page()
+
+| Abschnitt | Ohne Suche, erster Aufruf | Ohne Suche, warm | Save, warm |
+|---|---:|---:|---:|
+| Vorauswahl | 185 | 146 / 144 | 157 / 151 |
+| Quellstellen prüfen | 1.637 | 18 / 18 | 1 / 1 |
+| Scanläufe ermitteln | 382 | 69 / 69 | 2 / 2 |
+| Scanbestätigungen prüfen | 299 | 267 / 265 | 52 / 48 |
+| Abschlussstatus und Sprachbelege | 614 | 536 / 545 | 172 / 170 |
+| Treffer zählen | 29 | 30 / 30 | 62 / 60 |
+| Seite und verschachtelte Findings | 36 | 33 / 33 | 63 / 62 |
+| Gesamt | 3.182 | 1.098 / 1.104 | 507 / 492 |
+
+Die Quellstellenprüfung dominierte den ersten Aufruf mit leerem prozesslokalem Cache. Warm war der Abschlussstatus der größte Posten. Für 2.921 verifizierte Findings ermittelte die Abfrage 1.799 Scanläufe. Das erste Paket von 16 Läufen bestätigte 2.898 IDs. Die übrigen 112 Pakete bestätigten keine weitere. Bei „Save“ bestätigte das erste Paket 25 von 28 IDs, die weiteren 26 Pakete blieben ohne Treffer.
+
+### Paketgröße und Reihenfolge
+
+Bei unveränderter Vorauswahl reduzierten Pakete von 64 Läufen die reine Bestätigungsphase inklusive Laufsuche von 338 / 357 auf 290 / 310 ms. Bei „Save“ stieg die Zeit von 51 / 51 auf 119 / 122 ms. Alle Läufe in einem Paket benötigten ohne Suche 1.940 / 1.571 ms. Größere Pakete verarbeiten mehr Inventare, bevor bereits bestätigte IDs entfallen.
+
+Der zweite Versuch prüfte zunächst die jüngsten abgeschlossenen Läufe in der bestehenden Reihenfolge nach Zeit und ID. Erst für die verbliebenen IDs wurden alle zugehörigen abgeschlossenen Läufe ermittelt. Bereits geprüfte Läufe entfielen. Der historische Vergleich in Paketen zu 16 blieb erhalten. Abfragezahlen enthalten die Suche nach Läufen. Reihenfolge nach Aufwärmen jeweils Original, ein Lauf, acht Läufe, acht Läufe, ein Lauf, Original.
+
+| Auswahl | Vorab geprüfte Läufe | Abfragen | Bestätigungen inkl. Laufsuche in ms | page() in ms |
+|---|---:|---:|---:|---:|
+| Offen | 0 | 114 | 326 / 318 | 1.099 / 1.085 |
+| Offen | 1 | 11 | 146 / 138 | 920 / 871 |
+| Offen | 8 | 5 | 152 / 147 | 901 / 900 |
+| Save | 0 | 28 | 45 / 49 | 451 / 457 |
+| Save | 1 | 4 | 17 / 16 | 429 / 424 |
+| Save | 8 | 4 | 16 / 18 | 418 / 437 |
+
+Die bestätigten ID-Mengen und die paginierten Ergebnisse einschließlich Reihenfolge stimmten je Filter überein. Offen ergab 20.262 Treffer, „Save“ 336. Nach acht jüngsten Läufen blieben 32 beziehungsweise drei ältere Läufe zu prüfen. Die Zeiten für einen und acht Läufe lagen nahe beieinander. Acht Läufe erforderten bei der offenen Liste weniger Abfragen.
+
+**Nächster Schritt** – Acht jüngste abgeschlossene Läufe vorab prüfen und dieselbe Prüflogik für die Historie wiederverwenden. Vor Übernahme gezielt zurückgesetzte Dateien, ältere Belege, unbeteiligte jüngste Scans, fehlende Bestätigungen und den Pfad mit kompakten Bestätigungen isoliert testen. Wenn die jüngsten Läufe keine relevanten Findings enthalten, verursacht die Vorauswahl Mehraufwand. Die Zielzeiten von P8 bleiben offen.
