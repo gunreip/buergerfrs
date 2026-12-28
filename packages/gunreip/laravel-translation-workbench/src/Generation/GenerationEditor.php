@@ -423,25 +423,26 @@ class GenerationEditor
                 SELECT key_id,locale,revision,working_state
                 FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') publications
             ), '.$scope.'approved AS ('.$approved."),
-            published AS MATERIALIZED (
-                SELECT key_id,locale,max(revision) AS published_revision,
-                    max(revision) FILTER (WHERE working_state=0) AS current_revision
-                FROM current_publications
-                GROUP BY key_id,locale
+            scalar_slots AS MATERIALIZED (
+                SELECT v.key_id,v.locale,v.current_revision_id,max(pub.revision) AS published_revision,
+                    max(pub.revision) FILTER (WHERE pub.working_state=0) AS current_revision
+                FROM translation_workbench_value_slots v
+                LEFT JOIN current_publications pub ON pub.key_id=v.key_id AND pub.locale=v.locale
+                WHERE v.kind='scalar'
+                GROUP BY v.id
             )
             SELECT f.id AS finding_id,s.locale,r.id AS revision,
-                CASE WHEN a.revision IS NOT NULL AND pub.current_revision IS NOT NULL THEN 'published'
+                CASE WHEN a.revision IS NOT NULL AND s.current_revision IS NOT NULL THEN 'published'
                     WHEN a.revision IS NOT NULL THEN 'approved'
                     $pendingState
                     ELSE 'draft' END AS state,
-                pub.published_revision
+                s.published_revision
             FROM translation_workbench_findings f
             JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
-            JOIN translation_workbench_value_slots s ON s.key_id=l.key_id AND s.kind='scalar'
+            JOIN scalar_slots s ON s.key_id=l.key_id
             JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id
             $pendingJoin
             LEFT JOIN approved a ON a.revision=r.id
-            LEFT JOIN published pub ON pub.key_id=s.key_id AND pub.locale=s.locale
             WHERE f.status='active' AND f.id IN ($findings)
             ORDER BY f.id,s.locale";
         $result = [];

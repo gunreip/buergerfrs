@@ -242,8 +242,11 @@ try {
     $editor->reviewWorklist()->submit($expected, 7);
     $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'review', 'Submitted drafts should continue in Review');
-    $check(array_column($editor->workflowStates([$doneFinding])[$doneFinding], 'state', 'locale') === ['de' => 'review', 'en' => 'review'],
+    $pendingStates = $editor->workflowStates([$doneFinding])[$doneFinding];
+    $check(array_column($pendingStates, 'state', 'locale') === ['de' => 'review', 'en' => 'review'],
         'Both locales must retain their pending review after resolving the submitted links');
+    $check(array_column($pendingStates, 'published_revision') === [null, null],
+        'Unpublished scalar slots must remain visible without publication evidence');
     $editor->reviewMany($expected, true, 7, 'Approve both languages');
     $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'publication', 'Approved drafts should continue in Publication');
@@ -283,6 +286,9 @@ try {
     $states = $editor->workflowStates([$doneFinding], includePending: false);
     $check($states === $editor->workflowStates([$doneFinding]) && array_column($states[$doneFinding], 'state', 'locale') === ['de' => 'published', 'en' => 'published'],
         'Multiple publication destinations must yield one workflow state per locale');
+    $check(count($states[$doneFinding]) === 2
+        && array_column($states[$doneFinding], 'published_revision') === array_column($pendingStates, 'revision'),
+        'Each locale must keep its own published revision without duplicate rows across destinations');
     $db->rollBack();
 
     $check($editor->sourceReplacementPage('ui.button.2fa_done', 1, findingId: (string) $doneFinding, keyId: (string) $done['key'])->total() === 1, 'Source replacement combines all filters');

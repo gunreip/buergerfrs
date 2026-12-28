@@ -29,6 +29,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7o · Startfenster für Blade-Ausdrücke verkleinern, Grenzfälle prüfen und vollständige Quellstellenprüfung vergleichen.
 - [x] P7p · PHP-Fragmente bei Bedarf analysieren und die Ergebnisse in beiden Abfragereihenfolgen vergleichen.
 - [x] P7q · Gesamtdauer der offenen Liste mit PostgreSQL-Cache vergleichen und den nächsten Engpass bestimmen.
+- [x] P7r · Veröffentlichungen pro Sprachwert zusammenfassen und Workflow-Status und Seiten gegen den Bestand prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -593,4 +594,28 @@ Alle ersten Seiten einschließlich Reihenfolge und Trefferzahlen (20.262 / 336) 
 
 Separate Ausführungspläne mit `EXPLAIN (ANALYZE, BUFFERS)` für `workflowStates(..., includePending: false)` zeigten bei Offen 496 Schlüssel und 995 Statuszeilen. PostgreSQL durchlief die 1.062 Zeilen von `published` 995-mal und verwarf 1.055.695 Kombinationen im Join. Auch `usage_walk` wurde 498-mal durchsucht. Bei Save gab es 19 Schlüssel und 39 Statuszeilen, aber weiterhin 1.062 Veröffentlichungszeilen. Die Planzeiten sind wegen der zusätzlichen Instrumentierung separat zu bewerten.
 
-**Nächster Schritt** – Für die Statusabfrage zuerst eine mengenbasierte Verknüpfung der veröffentlichten Revisionen mit den benötigten Schlüssel-Sprach-Paaren vergleichen. Dabei die jüngste Veröffentlichung weiterhin je Verzeichnis, Namespace, Name und Sprache bestimmen, damit eine frühere Schlüsselzuordnung keine neuere Veröffentlichung verdrängt. Statuszeilen, Reihenfolge und vollständige Seiten gegen den Bestand prüfen.
+## P7r · Veröffentlichungen je Sprachwert
+
+Workbench 0.26.15 verknüpft in `GenerationEditor::workflowStates()` die aktuellen Veröffentlichungen einmal mit den skalaren Sprachwerten und gruppiert nach deren Primärschlüssel. Der Left Join erhält Sprachwerte ohne Veröffentlichung. Mehrere Veröffentlichungsziele liefern weiterhin genau eine Statuszeile je Finding und Sprache. Die bisherige Bestimmung der jüngsten Veröffentlichung je Verzeichnis, Namespace, Name und Sprache sowie die Prüfungen für Freigaben bleiben unverändert.
+
+Der Plan für Offen las die 1.069 zusammengefassten Sprachwerte einmal. Im Bestand durchlief er die 1.062 Veröffentlichungszeilen 995-mal. Eine zusätzliche Einschränkung auf die angefragten Schlüssel führte im Versuch zu einem langsameren Plan. Die neue Abfrage berücksichtigt daher beim Gruppieren alle skalaren Sprachwerte. Bei stark wachsender Zahl unveröffentlichter Werte den Aufwand erneut prüfen.
+
+### Vergleich mit 3d8d465f
+
+Vier Messungen je Variante im selben schreibgeschützten Snapshot, Reihenfolge neu, alt, alt, neu, alt, neu, neu, alt. Mittelwerte für die Statusabfrage ohne ausstehende Freigaben in ms.
+
+| Auswahl | Schlüssel | Statuszeilen | Vorher | Nachher |
+|---|---:|---:|---:|---:|
+| Offen | 496 | 995 | 531,7 | 485,0 |
+| Save | 19 | 39 | 158,7 | 157,2 |
+
+Die Statuszeilen einschließlich Reihenfolge stimmten auch für Einzelabfragen und mit ausstehenden Freigaben überein. In einem separaten Vergleich nach P7q mit isoliertem PostgreSQL-Cache ergaben beide Varianten identische erste und zweite Seiten mit 20.262 bzw. 336 Treffern. Mittelwerte aus zwei Durchgängen je Variante für `page()->toArray()` in ms, jeweils vorher → nachher.
+
+| Auswahl | Seite 1, leer | Seite 1, gefüllt | Seite 2, gefüllt |
+|---|---:|---:|---:|
+| Offen | 1.926 → 1.906 | 997 → 980 | 999 → 969 |
+| Save | 485 → 506 | 451 → 449 | 448 → 466 |
+
+Die Statusabfrage für Offen benötigte im Mittel 8,8 % weniger Zeit. Bei Save ist kein durchgängiger Vorteil erkennbar. Für die gesamte Liste bleiben die Zielzeiten von P8 offen. Der isolierte PostgreSQL-Test prüft zusätzlich fehlende Veröffentlichungsbelege und die Revisionszuordnung bei mehreren Zielen.
+
+**Nächster Schritt** – Die 498 Durchläufe von `usage_walk` im Ausführungsplan für Offen aufschlüsseln. Prüfen, wie sich die Nachweise gemeinsamer Findings für mehrere Schlüssel zusammen ermitteln lassen. Die Prüfung aller aktiven Verknüpfungen und der historischen Nachfolger muss erhalten bleiben.
