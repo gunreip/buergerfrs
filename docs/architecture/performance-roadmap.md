@@ -11,7 +11,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
   - [x] P4b · Übersicht und eigene Aufgabenliste aus derselben Aufgabenmenge laden.
 - [x] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
 - [x] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
-- [ ] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
+- [x] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -122,7 +122,7 @@ Die zweite Anfrage wartet auf die erste. Der Gewinn liegt in der vermiedenen Dat
 
 ## P6 · PostgreSQL-Varianten im Vergleich
 
-**Empfehlung** – Die Freigabe vor Schreibaktionen weiterhin unmittelbar prüfen. Für häufige Lesezugriffe ist die Zuordnung von Bearbeitungsereignissen zu Schlüsseln der erste Kandidat für eine Vorberechnung. Vor einer Schemaänderung in P7 die Häufigkeit und den Anteil an der Wartezeit im Browser ermitteln. Die Messung ändert weder das Anwendungsschema noch die Versionen.
+**Empfehlung** – Die Freigabe vor Schreibaktionen weiterhin unmittelbar prüfen. Für häufige Lesezugriffe ist die Zuordnung von Bearbeitungsereignissen zu Schlüsseln der erste Kandidat für eine Vorberechnung. In P7 vor einer möglichen Schemaänderung die Häufigkeit und den Anteil an der Wartezeit im Browser ermitteln. Die Messung ändert weder das Anwendungsschema noch die Versionen.
 
 ### Messaufbau
 
@@ -152,4 +152,44 @@ Ein zweiter Versuch speicherte die 9.941 Ereignis-Schlüssel-Zuordnungen aus `ev
 
 Für einen späteren Prototyp Ereignis, Schlüssel, Akteur und Zeitpunkt einschließlich vorbereiteter Vorgänge erhalten. Neue Einträge transaktionsgebunden ergänzen und einen vollständigen Neuaufbau mit Ergebnisvergleich vorsehen. Nach Scan, Verschiebung, Zuordnung oder Widerruf müssen aktuelle Verknüpfungen, Nachfolger und Freigaben weiterhin live geprüft werden. Externe Dateiänderungen erzeugen kein verlässliches Datenbankereignis. Die Inhaltsprüfung aus P5 bleibt erforderlich.
 
-**Nächster Schritt P7** – In einer separaten Testanwendung die Wartezeit bis zur Bedienbarkeit bei geschlossener und geöffneter Übersicht, persönlichen und globalen Aufgaben sowie kalten und warmen Zählern messen. Die isolierte Zähleranfrage und den Hauptrequest getrennt auswerten.
+## P7 · Was beim Öffnen der Workbench passiert
+
+**Befund** – Beim Start von Findings sendet Chromium einen GET und anschließend einen gemeinsamen Livewire-POST für `refreshCounts` und `refreshScanFreshness`. Trotz `#[Isolate]` auf `TabCounters` standen beide Komponenten im selben Request. Der Scan-Hinweis löst eine zweite Ausgabe der gesamten Hauptkomponente aus. Das erklärt, warum selbst bei warmem Zählercache noch mehrere Sekunden vergehen.
+
+### Seitenstart mit geschlossener Übersicht
+
+Zeiten in ms ab Navigation für die beiden Browserereignisse. Serverzeiten je Anfrage in ms. Die Größen beziehen sich auf die Antwortkörper in dezimalen MB ohne statische Ressourcen.
+
+| Seite | GET Server | GET MB | Erster Tab bedienbar | POST Server | POST MB | Zählerereignis |
+|---|---:|---:|---:|---:|---:|---:|
+| Findings offen, Cache geleert | 4.736 | 2,41 | 5.177 | 12.934 | 1,54 | 18.111 |
+| Findings offen, direkt erneut | 2.989 | 2,41 | 3.354 | 3.100 | 1,54 | 6.449 |
+| In progress, persönlich, direkt danach | 4.195 | 1,55 | 4.455 | 4.256 | 0,65 | 8.663 |
+
+Ein weiterer Kaltlauf nach Ablauf des Zählercaches ergab 2.992 ms für den GET und 12.337 ms für den POST. Danach wurden beide Methoden einzeln auf derselben Findings-Seite aufgerufen.
+
+| Livewire-Aufruf | Server ms | PostgreSQL ms | Hauptansicht ms | Bytes |
+|---|---:|---:|---:|---:|
+| Beide, kalt | 12.337 | 11.805 | 112 | 1.543.650 |
+| Beide, warm im ersten Vergleich | 3.100 | 2.793 | 113 | 1.543.650 |
+| Nur Zähler, warm | 124 | 75 | 0 | 1.050 |
+| Nur Scan-Hinweis | 2.896 | 2.631 | 107 | 1.542.628 |
+
+### In progress im laufenden Browser
+
+Pro Zeile ein POST für die Änderung. Beim Wechsel der Zuständigkeit folgt jeweils ein separater POST für die Zähler. Die Zeiten der Zusatzanfrage sind in der letzten Spalte separat ausgewiesen.
+
+| Änderung | Server ms | PostgreSQL ms | Hauptansicht ms | MB | Tab wieder bedienbar nach ms | Zähler-POST ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Persönlich, Übersicht öffnen | 8.659 | 6.199 | 706 | 8,30 | 9.519 | – |
+| Auf alle wechseln, Übersicht offen | 12.665 | 10.323 | 673 | 8,31 | 13.147 | 9.579 |
+| Alle, Übersicht schließen | 4.199 | 4.077 | 52 | 0,65 | 4.345 | – |
+| Auf persönlich wechseln, Übersicht zu | 4.509 | 4.428 | 51 | 0,65 | 4.614 | 7.494 |
+
+### Messgrenzen
+
+Stand `c539fae7`, Workbench 0.26.5. Playwright mit Chromium 159, 1440 × 1000, de, lokale PHP-8.5-Testinstanz mit vier CLI-Server-Workern. Separater PostgreSQL-18-Cluster mit kopierten Workbench-Tabellen und Indizes, vereinfachtem Schema, synthetischem Admin und eigenem Datenbankcache. Persönliche und globale Aufgaben zeigten jeweils null offene Einträge. Nur der Anwendungscache wurde vor dem ersten Aufruf geleert. Browser-Routing beschränkte Zugriffe auf die Testinstanz und deaktivierte den HTTP-Cache. Beim Findings-Kontrolllauf kamen zu GET und POST zehn Ressourcen für Schriften, CSS und JavaScript hinzu.
+
+Playwright prüfte den ersten Tab nach Livewire-Initialisierung bzw. nach Abschluss von `$set` per Probeklick ohne Auslösung. Das Zählerereignis misst den Empfang vor dem nächsten Bildaufbau. Größen aus `decodedBodySize` ohne Header. Serverzeit bis zur Antworterstellung, PostgreSQL über protokollierte Statement-Zeiten je Request, Hauptansicht über den Livewire-Render-Hook nach Aufbau der View-Daten. Die Zeiten können sich überschneiden. Einzelmessungen erlauben keine Aussage über Lastbetrieb.
+
+**Nächster Schritt vor P8** – Den Scan-Hinweis getrennt aktualisieren und prüfen, ob der zweite Listenaufbau entfällt. Beim Öffnen des letzten Scans muss die Aktualität weiterhin geprüft werden. Dieselben Browserfälle wiederholen und die korrekte Anzeige aller Scan-Aktionen testen. Die kalte Zählerberechnung und die große geöffnete Übersicht bleiben eigene Optimierungsziele.
