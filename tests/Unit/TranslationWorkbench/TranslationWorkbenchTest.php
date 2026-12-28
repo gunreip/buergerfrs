@@ -23,6 +23,7 @@ use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
 use Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan;
 use Gunreip\TranslationWorkbench\Livewire\PackageTranslations;
 use Gunreip\TranslationWorkbench\Livewire\ScanProgress;
+use Gunreip\TranslationWorkbench\Livewire\ScanStatus;
 use Gunreip\TranslationWorkbench\Livewire\SourceReplacementTable;
 use Gunreip\TranslationWorkbench\Livewire\TabCounters;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbench;
@@ -3210,7 +3211,10 @@ it('opens the scan workflow and confirms only a completed server preview', funct
     [$editor] = translationWorkbenchFixture();
     $editor->shouldReceive('scanPage')->with('saved-run', 'created', 1)->andReturn(new LengthAwarePaginator([], 0, 25));
     $freshness = Mockery::mock(ScanResultFreshness::class);
-    $freshness->shouldReceive('inspect')->once()->andReturn(['reusable' => true, 'run' => 'saved-run']);
+    $freshness->shouldReceive('inspect')->twice()->andReturn(
+        ['reusable' => false, 'reason' => 'No completed scan is available.'],
+        ['reusable' => true, 'run' => 'saved-run'],
+    );
     app()->instance(ScanResultFreshness::class, $freshness);
     $user = new User;
     $user->id = 7;
@@ -3232,6 +3236,7 @@ it('opens the scan workflow and confirms only a completed server preview', funct
     );
     app()->instance(ScanRunCoordinator::class, $coordinator);
     Livewire::test('translation-workbench.entries')->call('openScanWorkflow')->assertHasNoErrors()
+        ->assertSee('No completed scan is available.')
         ->assertSee('Scan scope')->assertDontSeeHtml('wire:click="confirmScan"')
         ->set('scanPositionPath', 'previous.php')->call('gotoPage', 2, 'scanPositionPage')
         ->call('startScanPreview')->assertHasNoErrors()->assertSee('Save scan results to database')
@@ -3239,6 +3244,7 @@ it('opens the scan workflow and confirms only a completed server preview', funct
         ->assertSet('sourceReplacementCheckVersion', 1)
         ->call('confirmScan')->assertHasNoErrors()->assertSee('Checking and saving scan results')
         ->call('pollScanWorkflow')->assertSet('scanWorkflow.state', 'complete')
+        ->assertDontSee('No completed scan is available.')
         ->assertSet('sourceReplacementCheckVersion', 2)->assertDispatched('workbench-tab-counts-invalidated')
         ->call('showWorkflowScanResult')->assertHasNoErrors()->assertSet('sourceReplacementCheckVersion', 2)
         ->assertSet('scanWorkflowOpen', false)->assertSet('scanOpen', true)->assertSet('selectedScan', 'saved-run');
@@ -3330,6 +3336,18 @@ it('disables the last scan shortcuts at the configured age limit', function () {
     $component->call('openScan', 'old-run')->assertSet('scanOpen', true)->assertSet('selectedScan', 'old-run');
 });
 
+it('refreshes the workbench only when the scan summary changes', function () {
+    [$editor] = translationWorkbenchFixture();
+    $summary = ['required' => false, 'last_scan_id' => 'first'];
+    $editor->shouldReceive('scanRequirementSummary')->twice()->andReturn($summary, ['required' => false, 'last_scan_id' => 'second']);
+    $status = Livewire::test(ScanStatus::class, [
+        'fingerprint' => ScanStatus::fingerprint($summary), 'testToken' => '',
+    ])->call('refreshScanFreshness')->assertNotDispatched('scan-status-changed');
+    expect($status->effects)->not->toHaveKey('html');
+    $status->call('refreshScanFreshness')->assertDispatched('scan-status-changed');
+    expect($status->effects)->not->toHaveKey('html');
+});
+
 it('opens a new scan when finding positions need checking despite a reusable file inventory', function () {
     app()->setLocale('en');
     [$editor] = translationWorkbenchFixture();
@@ -3341,7 +3359,8 @@ it('opens a new scan when finding positions need checking despite a reusable fil
     $service->shouldReceive('target')->once()->andReturn(['database' => 'fixture', 'schema' => 'fixture', 'paths' => []]);
     app()->instance(WorkingScanService::class, $service);
 
-    Livewire::test(TranslationWorkbench::class)->call('refreshScanFreshness')
+    Livewire::test(TranslationWorkbench::class)->assertSeeLivewire(ScanStatus::class)
+        ->assertDontSeeHtml('wire:init="refreshScanFreshness"')
         ->assertSee('New scan required')->assertSee(__('Run new scan'))
         ->assertSee(__('Open last scan'))
         ->assertSeeHtml('wire:click="openNewSourceScan"')
@@ -3360,9 +3379,9 @@ it('rechecks scan freshness on click instead of trusting the previous button sta
     );
     app()->instance(ScanResultFreshness::class, $freshness);
     $service = Mockery::mock(WorkingScanService::class);
-    $service->shouldReceive('target')->once()->andReturn(['database' => 'fixture', 'schema' => 'fixture', 'paths' => []]);
+    $service->shouldReceive('target')->twice()->andReturn(['database' => 'fixture', 'schema' => 'fixture', 'paths' => []]);
     app()->instance(WorkingScanService::class, $service);
-    Livewire::test(TranslationWorkbench::class)->call('refreshScanFreshness')->assertSee(__('Open last scan'))
+    Livewire::test(TranslationWorkbench::class)->call('openNewSourceScan')->assertSee(__('Open last scan'))->set('scanWorkflowOpen', false)
         ->call('openCurrentScan')->assertHasNoErrors()->assertSet('scanOpen', false)->assertSet('scanWorkflowOpen', true)
         ->assertSee(__('Run new scan'))->assertSee('Source files changed.');
 });

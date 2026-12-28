@@ -1,19 +1,6 @@
 <div
     class="relative space-y-6"
-    x-data="{
-        scanRefresh: null,
-        refreshScanWhenIdle() {
-            if (document.hidden || document.querySelector('dialog:modal') || this.scanRefresh) return;
-            const finished = () => { this.scanRefresh = null };
-            this.scanRefresh = $wire.refreshScanFreshness().then(finished, finished);
-        },
-        destroy() { clearTimeout(this.$el.scanExpiryTimer) }
-    }"
-    wire:init="refreshScanFreshness"
-    wire:poll.60s.visible="refreshScanFreshness"
-    x-on:focus.window.debounce.500ms="refreshScanWhenIdle()"
-    x-on:visibilitychange.document="refreshScanWhenIdle()"
-    x-effect="clearTimeout($el.scanExpiryTimer); if ($wire.scanFreshness.reusable) $el.scanExpiryTimer = setTimeout(() => refreshScanWhenIdle(), Math.max(1000, $wire.scanFreshness.expires * 1000 - Date.now()))"
+    x-data
     x-on:workbench-edit-key-finding.window="if ($event.detail.component === $wire.$id) $wire.editKeyFinding($event.detail.finding)"
     x-on:workbench-open-reserving-publication.window="if ($event.detail.component === $wire.$id) $wire.openPublication($event.detail.run)"
     x-on:workbench-open-automatic-workflow-results.window="if ($event.detail.component === $wire.$id) Flux.modal('workbench-automatic-workflow-results').show()"
@@ -140,6 +127,13 @@
             @include('translation-workbench::livewire.translation-workbench.shared.automatic-follow-up-status')
         </div>
     @endif
+
+    <livewire:translation-workbench.scan-status
+        :fingerprint="$scanFingerprint"
+        :test-token="$testToken"
+        :key="'scan-status-' . $testToken . '-' . $scanFingerprint"
+        @scan-status-changed="$refresh"
+    />
 
     @include('translation-workbench::livewire.translation-workbench.overview.index')
 

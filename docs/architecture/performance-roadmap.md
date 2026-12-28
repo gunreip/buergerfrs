@@ -12,6 +12,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
 - [x] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
 - [x] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
+- [x] P7a · Hintergrundprüfung des Scan-Hinweises vom Listenaufbau trennen und im Browser nachmessen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -192,4 +193,22 @@ Stand `c539fae7`, Workbench 0.26.5. Playwright mit Chromium 159, 1440 × 1000, d
 
 Playwright prüfte den ersten Tab nach Livewire-Initialisierung bzw. nach Abschluss von `$set` per Probeklick ohne Auslösung. Das Zählerereignis misst den Empfang vor dem nächsten Bildaufbau. Größen aus `decodedBodySize` ohne Header. Serverzeit bis zur Antworterstellung, PostgreSQL über protokollierte Statement-Zeiten je Request, Hauptansicht über den Livewire-Render-Hook nach Aufbau der View-Daten. Die Zeiten können sich überschneiden. Einzelmessungen erlauben keine Aussage über Lastbetrieb.
 
-**Nächster Schritt vor P8** – Den Scan-Hinweis getrennt aktualisieren und prüfen, ob der zweite Listenaufbau entfällt. Beim Öffnen des letzten Scans muss die Aktualität weiterhin geprüft werden. Dieselben Browserfälle wiederholen und die korrekte Anzeige aller Scan-Aktionen testen. Die kalte Zählerberechnung und die große geöffnete Übersicht bleiben eigene Optimierungsziele.
+## P7a · Scan-Hinweis und Listenaufbau
+
+Beim Laden liefert die Workbench bereits den Scanstatus. Die neue Livewire-Komponente `ScanStatus` prüft die Zusammenfassung danach bei Fokus, Rückkehr zum Tab und im Minutentakt. Bei einer Änderung aktualisiert sie die Hauptansicht über `scan-status-changed`. Die Schaltflächen überwachen weiterhin die Altersgrenze. Der Scan-Dialog prüft den aktuellen Dateibestand beim Öffnen. Bei einem gespeicherten Scan wird die Prüfung erneuert.
+
+### Vergleich mit P7
+
+Erneute Einzelmessung mit Chromium 159 und separater PostgreSQL-Kopie nach dem Aufbau aus P7. Zeiten in ms. Die beiden ersten Zeitspalten beginnen mit der Navigation. Die letzten Spalten zeigen die Serverzeit und die Größe der nachgeladenen Livewire-Antwort. Die Tests liefen teilweise parallel zur Messung. Die Werte sind Richtwerte.
+
+| Seite | Tab bedienbar | Zählerereignis | POST vorher | POST jetzt | Bytes jetzt |
+|---|---:|---:|---:|---:|---:|
+| Findings offen, Cache geleert | 5.060 | 14.842 | 12.934 | 9.844 | 1.052 |
+| Findings offen, direkt erneut | 3.412 | 3.455 | 3.100 | 121 | 1.052 |
+| In progress, persönlich | 4.481 | 4.566 | 4.256 | 133 | 1.052 |
+
+Der Browser schickte nach jedem GET nur `refreshCounts`. Der Render-Hook der Hauptansicht wurde dabei nie aufgerufen. Ein Fokuswechsel ohne Änderung benötigte 46 ms und 872 Bytes. Nach Änderung des letzten Scanzeitpunkts in der Testkopie löste der Statusabruf genau einen zusätzlichen Listenaufbau aus. Danach ließ sich der Dialog für einen neuen Scan öffnen.
+
+Die Hauptanfrage für Findings dauerte warm weiterhin 3.034 ms. Das Öffnen der Übersicht bei persönlichen Aufgaben kostete 8.536 ms und 8,30 MB. Der Wechsel zu allen Aufgaben bei geöffneter Übersicht benötigte 12.561 ms und 8,31 MB. Schließen und Rückkehr zur persönlichen Ansicht kosteten 4.117 und 4.471 ms. Die separaten Zählerabrufe nach dem Wechsel der Zuständigkeit dauerten 9.612 und 7.520 ms.
+
+**Nächster Schritt** – P8 bleibt offen. Beim ersten Laden von Findings die Kosten der Abfragen für die Trefferzahl und die erste Seite getrennt messen. Die kalte Zählerberechnung und der Umfang der geöffneten Übersicht bleiben weitere Ziele.

@@ -9,6 +9,7 @@ use Gunreip\TranslationWorkbench\Generation\ScanCacheMaintenance;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
+use Gunreip\TranslationWorkbench\Livewire\ScanStatus;
 use Livewire\Attributes\Locked;
 
 trait ManagesScanWorkflow
@@ -41,9 +42,13 @@ trait ManagesScanWorkflow
     #[Locked]
     public array $scanFreshness = [];
 
-    public function refreshScanFreshness(): void
+    // openCurrentScan may fall back to the dialog in the same request.
+    private bool $scanFreshnessChecked = false;
+
+    private function refreshScanFreshness(): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
+        $this->scanFreshnessChecked = true;
         $this->scanFreshness = ['reusable' => false];
         if ($this->testToken !== '') {
             return;
@@ -121,6 +126,9 @@ trait ManagesScanWorkflow
     public function openScanWorkflow(): void
     {
         app(TranslationWorkbenchEditorAccess::class)->authorize();
+        if (! $this->scanFreshnessChecked) {
+            $this->refreshScanFreshness();
+        }
         $this->resetValidation('scanWorkflow');
         $this->scanWorkflowOpen = true;
         if ($this->testToken !== '') {
@@ -241,6 +249,7 @@ trait ManagesScanWorkflow
         $scanRequirement = $repository->scanRequirementSummary();
 
         return [
+            'scanFingerprint' => ScanStatus::fingerprint($scanRequirement),
             'scanRequirement' => $scanRequirement,
             'automaticWorkflowFollowUpRunning' => $this->automaticWorkflowFollowUpRunning(),
             'lastScanExpires' => ScanResultFreshness::expiresAt($scanRequirement['last_scan_at'] ?? null),
