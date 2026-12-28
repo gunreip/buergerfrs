@@ -26,15 +26,19 @@ final class CopiedSourceContext
             if (str_ends_with($path, '.blade.php')) {
                 $this->blade($bytes);
             } else {
-                $this->php($bytes, 0, 0, strlen($bytes), 'php_file');
+                $this->registerPhp($bytes, 0, 0, strlen($bytes), 'php_file');
             }
         }
-        foreach ($this->regions as $region) {
+        foreach ($this->regions as $index => $region) {
             if ($offset < $region['start'] || $offset >= $region['end']) {
                 continue;
             }
             if (isset($region['state'])) {
                 return ['state' => $region['state'], 'context' => $region['context']];
+            }
+            if (isset($region['php'])) {
+                $region = $this->analyzePhp($region);
+                $this->regions[$index] = $region;
             }
             if (isset($region['calls'][$offset])) {
                 $result = ['state' => 'confirmed_call', 'context' => $region['context'], 'call' => $region['calls'][$offset]];
@@ -60,8 +64,16 @@ final class CopiedSourceContext
         return ['state' => 'unresolved', 'context' => 'outside_supported_code_region'];
     }
 
-    private function php(string $php, int $shift, int $start, int $end, string $context): void
+    // Blade needs the bounds immediately to skip nested openers. Parse only on first access.
+    private function registerPhp(string $php, int $shift, int $start, int $end, string $context, ?int $directiveOffset = null): void
     {
+        $this->regions[] = compact('start', 'end', 'context', 'php', 'shift', 'directiveOffset');
+    }
+
+    private function analyzePhp(array $region): array
+    {
+        ['php' => $php, 'shift' => $shift, 'context' => $context, 'directiveOffset' => $directiveOffset] = $region;
+        unset($region['php'], $region['shift'], $region['directiveOffset']);
         $excluded = [];
         $position = 0;
         foreach (token_get_all($php) as $token) {
@@ -83,10 +95,14 @@ final class CopiedSourceContext
                     $calls[$node->getStartFilePos() + $shift] = $node->class->toString().'::'.$node->name->toString();
                 }
             }
+            if ($directiveOffset !== null) {
+                $calls[$directiveOffset] = $context;
+            }
         } catch (Error) {
-            $context .= '_parse_failed';
+            $region['context'] .= '_parse_failed';
         }
-        $this->regions[] = compact('start', 'end', 'context', 'calls', 'excluded') + ['array_keys' => $arrayKeys ?? []];
+
+        return $region + ['calls' => $calls, 'excluded' => $excluded, 'array_keys' => $arrayKeys ?? []];
     }
 
     private function staticArrayCallKeys(array $nodes, int $shift): array
@@ -120,10 +136,7 @@ final class CopiedSourceContext
         $code = substr($bytes, $start, $end - $start);
         // Wrapping as an array also supports comma-separated directive arguments.
         $prefix = '<?php [';
-        $this->php($prefix.$code.'];', $start - strlen($prefix), $directiveOffset ?? $start, $end, $context);
-        if ($directiveOffset !== null && ! str_ends_with($this->regions[array_key_last($this->regions)]['context'], '_parse_failed')) {
-            $this->regions[array_key_last($this->regions)]['calls'][$directiveOffset] = $context;
-        }
+        $this->registerPhp($prefix.$code.'];', $start - strlen($prefix), $directiveOffset ?? $start, $end, $context, $directiveOffset);
     }
 
     private function covered(int $offset): bool
@@ -199,7 +212,7 @@ final class CopiedSourceContext
                         break;
                     }
                 }
-                $this->php(substr($bytes, $offset, $end - $offset), $offset, $offset, $end, 'blade_native_php');
+                $this->registerPhp(substr($bytes, $offset, $end - $offset), $offset, $offset, $end, 'blade_native_php');
             } elseif ($opening === '@php') {
                 if (preg_match('/^\s*\(/', substr($bytes, $offset + 4))) {
                     $start = strpos($bytes, '(', $offset + 4) + 1;
@@ -222,7 +235,7 @@ final class CopiedSourceContext
                     $position += strlen(is_array($token) ? $token[1] : $token);
                 }
                 if ($end !== false) {
-                    $this->php('<?php '.substr($bytes, $offset + 4, $end - $offset - 4), $offset - 2, $offset, $end + 7, 'blade_php_block');
+                    $this->registerPhp('<?php '.substr($bytes, $offset + 4, $end - $offset - 4), $offset - 2, $offset, $end + 7, 'blade_php_block');
                 }
             } elseif (str_contains($opening, '{{') || str_contains($opening, '{!!')) {
                 $delimiter = str_contains($opening, '{!!') ? '!!}' : '}}';
@@ -245,7 +258,7 @@ final class CopiedSourceContext
                 $supported = ['lang', 'js', 'if', 'elseif', 'unless', 'switch', 'case', 'include', 'includeIf', 'includeWhen', 'includeUnless', 'props', 'aware', 'class', 'style', 'section', 'yield', 'checked', 'selected', 'disabled', 'readonly', 'required'];
                 if (in_array($name, ['foreach', 'forelse', 'for', 'while'], true)) {
                     $prefix = '<?php '.($name === 'forelse' ? 'foreach' : $name).'(';
-                    $this->php($prefix.substr($bytes, $start, $end - $start).') {}', $start - strlen($prefix), $offset, $end + 1, 'blade_loop_'.$name);
+                    $this->registerPhp($prefix.substr($bytes, $start, $end - $start).') {}', $start - strlen($prefix), $offset, $end + 1, 'blade_loop_'.$name);
                 } elseif (in_array($name, $supported, true)) {
                     $this->expression($bytes, $start, $end, 'blade_directive_'.$name, in_array($name, ['lang', 'js'], true) ? $offset : null);
                 } else {

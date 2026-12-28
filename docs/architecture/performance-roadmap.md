@@ -27,6 +27,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7m · Quellstellenprüfung und Wiederverwendung des Datenbankcaches über Prozessgrenzen messen.
 - [x] P7n · Blade-Analyse nach Dateien und PHP-Fragmenten aufschlüsseln und kleinere Tokenfenster vergleichen.
 - [x] P7o · Startfenster für Blade-Ausdrücke verkleinern, Grenzfälle prüfen und vollständige Quellstellenprüfung vergleichen.
+- [x] P7p · PHP-Fragmente bei Bedarf analysieren und die Ergebnisse in beiden Abfragereihenfolgen vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -549,4 +550,19 @@ Vergleich von `SourceReplacementGroups::verifiedAssignedOccurrences()` mit `8623
 
 Bei leerem Cache sank die mittlere Prüfzeit um 145 ms (8,8 %). Die Messung umfasst die Quellstellenprüfung inklusive Dateizugriff. Die Laufzeit der gesamten Seite und der Datenbankcache aus P7m wurden hier nicht gemessen.
 
-**Nächster Schritt** – Die PHP-Analyse pro Blade-Region erst beim ersten Zugriff erproben. Regionsgrenzen, Ausschlüsse und Komponentenattribute müssen unabhängig von der Abfragereihenfolge erhalten bleiben. Dafür die Ergebnisse bei vorwärts, rückwärts und wiederholt angefragten Positionen vergleichen.
+## P7p · PHP-Analyse beim ersten Zugriff
+
+Workbench 0.26.14 erfasst in `CopiedSourceContext` weiterhin alle Blade-Regionen in Quellreihenfolge. Die Grenzen verhindern, dass beispielsweise ein String im PHP-Block eine weitere Blade-Region öffnet. Erst beim ersten Zugriff auf eine PHP-Region ermittelt die Prüfung Aufrufe, Ausschlüsse und statische Array-Schlüssel. Das Ergebnis ersetzt das gespeicherte Fragment. Ändert sich Pfad oder Dateiinhalt, verwirft die Instanz alle Regionen. Auch bei einer fehlerhaften Direktive bleibt das Analyseergebnis für wiederholte Zugriffe erhalten.
+
+Vergleich mit `aada7607` im Messaufbau von P7o. Beide Varianten erhielten dieselben 2.933 Kandidaten der Auswahl Offen aus einem schreibgeschützten Snapshot. Nach einem Aufwärmpaar folgten alt, neu, neu, alt, neu, alt, alt, neu. Alle Aufrufe von `verifiedAssignedOccurrences()` lieferten dieselben 2.921 verifizierten Einträge einschließlich Pfad, Hash und Reihenfolge.
+
+| PHP-Analyse | Leerer Array-Cache in ms | Mittel in ms | Gefüllter Array-Cache in ms |
+|---|---|---:|---|
+| Alle Regionen | 1.517 / 1.538 / 1.520 / 1.496 | 1.518 | 20,0 / 19,6 / 19,6 / 19,9 |
+| Bei Bedarf | 999 / 996 / 1.017 / 981 | 998 | 18,6 / 19,6 / 19,5 / 19,4 |
+
+Bei leerem Cache sank die Prüfzeit im Mittel um 520 ms (34,2 %). Die Messung betrifft die Quellstellenprüfung allein. Die Zeit für die vollständige Liste bleibt separat zu prüfen.
+
+Für den zusätzlichen Kontextvergleich wurden alle 591 Blade-Dateien der Kandidaten berücksichtigt, auch wenn der gespeicherte Ausdruck an der alten Position fehlte. Aus den Regionen des bisherigen Codes ergaben sich 96.181 unterschiedliche Positionen aus Regionsanfängen, 19.675 Aufruf-Einträgen und Anfängen ausgeschlossener Bereiche. Alle Rückgaben stimmten bei aufsteigender und absteigender Abfrage und jeweils einer Wiederholung überein. Die Unit-Tests zählen außerdem Parser-Aufrufe und prüfen Änderungen am Dateiinhalt, Komponentenattribute und fehlerhafte Direktiven.
+
+**Nächster Schritt** – Die gesamte offene Liste und den Filter Save mit isoliertem PostgreSQL-Cache erneut messen. Anhand der Restzeiten den nächsten Engpass für P8 auswählen.
