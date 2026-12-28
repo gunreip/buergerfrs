@@ -14,17 +14,19 @@ final class PublishedWorklist
 
     public const CURRENT_PUBLICATIONS = <<<'SQL'
             WITH latest AS (
-                SELECT DISTINCT ON (p.plan::jsonb->>'directory', c->>'namespace', c->>'full_name', c->>'locale')
+                SELECT DISTINCT ON (parsed.doc->>'directory', c->>'namespace', c->>'full_name', c->>'locale')
                     p.id AS run, e.id AS event_id, e.occurred_at, e.actor_id,
                     (c->>'revision_id')::bigint AS revision, (c->>'key_id')::bigint AS key_id,
                     c->>'namespace' AS namespace, c->>'full_name' AS full_name,
                     c->>'locale' AS locale, c->>'value' AS value
                 FROM translation_workbench_publication_runs p
                 JOIN translation_workbench_events e ON e.operation_id=p.id AND e.event_type='revisions_published'
-                CROSS JOIN LATERAL jsonb_array_elements(p.plan::jsonb->'contexts') item
+                -- Keep the text-to-JSONB conversion per run, before expanding contexts.
+                CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
+                CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') item
                 CROSS JOIN LATERAL (SELECT item->'context' AS c) context
                 WHERE p.state='complete' AND c->>'kind'='scalar'
-                ORDER BY p.plan::jsonb->>'directory', c->>'namespace', c->>'full_name', c->>'locale', e.id DESC
+                ORDER BY parsed.doc->>'directory', c->>'namespace', c->>'full_name', c->>'locale', e.id DESC
             )
             SELECT p.*, s.current_revision_id,
                 CASE WHEN n.full_name IS DISTINCT FROM p.full_name OR n.namespace IS DISTINCT FROM p.namespace THEN 2

@@ -417,13 +417,16 @@ class GenerationEditor
             SELECT finding_id,key_id FROM translation_workbench_key_findings
             WHERE valid_to IS NULL AND finding_id IN ($marks)
         ), ";
-        $approved = $includePending ? ReviewWorklist::APPROVED : ReviewWorklist::APPROVED_FOR_FINDINGS;
+        $approved = $includePending ? ReviewWorklist::APPROVED_FOR_WORKFLOW : ReviewWorklist::APPROVED_FOR_FINDINGS;
         $findings = $includePending ? $marks : 'SELECT finding_id FROM wanted';
-        $sql = 'WITH '.$scope.'approved AS ('.$approved.'),
+        $sql = 'WITH current_publications AS MATERIALIZED (
+                SELECT key_id,locale,revision,working_state
+                FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') publications
+            ), '.$scope.'approved AS ('.$approved."),
             published AS MATERIALIZED (
                 SELECT key_id,locale,max(revision) AS published_revision,
                     max(revision) FILTER (WHERE working_state=0) AS current_revision
-                FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.") publications
+                FROM current_publications
                 GROUP BY key_id,locale
             )
             SELECT f.id AS finding_id,s.locale,r.id AS revision,

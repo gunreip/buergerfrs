@@ -17,6 +17,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7c · Filter für unzugewiesene Findings über die Join-Spalte auswerten und die Freigabeprüfung untersuchen.
 - [x] P7d · Freigaben auf benötigte Schlüssel begrenzen und identische Nachfolgerprüfungen zusammenfassen.
 - [x] P7e · Grundaufwand der Freigabeprüfung messen und Varianten für die Veröffentlichungen vergleichen.
+- [x] P7f · Veröffentlichungen in der Zustandsabfrage gemeinsam auswerten und Publikationspläne einmal je Lauf einlesen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -318,4 +319,19 @@ Alle Statuszeilen einschließlich Reihenfolge stimmten je Vergleich überein. Ei
 
 In der offenen Liste die Spalten `key_id`, `locale`, `revision` und `working_state` einmal als materialisierte CTE bereitstellen. In [PublishedWorklist](../../packages/gunreip/laravel-translation-workbench/src/Generation/PublishedWorklist.php) wurde dafür im Versuch `CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed` vor der Aufteilung der Kontexte eingesetzt. Das Verzeichnis und die Kontexte stammen aus demselben Dokument. Weiterhin zuerst die letzte Veröffentlichung je Ziel über alle Schlüssel ermitteln, damit frühere Revisionen bei einer Suche nicht wieder erscheinen.
 
-**Nächster Schritt** – Nach Abstimmung die Kombination umsetzen. Im isolierten PostgreSQL insbesondere mehrere Ziele, neuere Veröffentlichungen, Widerrufe und zusätzliche Verwendungen prüfen. Auch andere Leser von `CURRENT_PUBLICATIONS` und die vollständige Laufzeit von `page()` vergleichen. Bei „Save“ entfielen danach im Versuchsplan noch 133 ms auf das Auslesen der Entfernungsnachweise. Ohne Suche blieben 498 sequenzielle Durchläufe der Verknüpfungstabelle. P8 bleibt offen.
+## P7f · Gemeinsame Veröffentlichungsdaten
+
+Workbench 0.26.9 übernimmt die laterale Variante aus P7e in `PublishedWorklist::CURRENT_PUBLICATIONS`. Damit profitieren auch die Abfragen für Scanner, Zähler, Veröffentlichungen und Quellcode-Ersetzung von der einmaligen JSONB-Konvertierung. Beide Varianten von `GenerationEditor::workflowStates()` teilen die vier benötigten Spalten innerhalb derselben SQL-Anweisung zwischen Freigabe und Sprachstatus. Andere Freigabeabfragen bleiben eigenständig. Schema und Cache bleiben unverändert.
+
+Vergleich mit `996eac88` in einem schreibgeschützten PostgreSQL-Snapshot nach einem Aufwärmlauf, Reihenfolge alt, neu, neu, alt. Zeiten in ms, Seite 1, Zielsprache Deutsch. `page()` beinhaltet Zählung und verschachtelte Findings. Die Zustandsabfrage wurde separat erneut ausgeführt. Livewire und Browser sind nicht enthalten.
+
+| Messung | Alt | Neu |
+|---|---:|---:|
+| Ohne Suche, page() | 2.265 / 2.332 | 1.515 / 1.558 |
+| Ohne Suche, 995 Statuszeilen | 1.435 / 1.397 | 861 / 881 |
+| Save, page() | 1.489 / 1.449 | 720 / 679 |
+| Save, 39 Statuszeilen | 850 / 901 | 338 / 343 |
+
+Der Vergleich bestätigte identische paginierte Ergebnisse, Statuszeilen und alle Spalten der 1.062 Veröffentlichungen. Für „Save“ stimmte auch der Status einschließlich ausstehender Reviews überein. Die isolierten PostgreSQL-Tests für Arbeitsliste, Editor und Quellcode-Ersetzung enthalten jetzt auch einen Fall mit zwei Zielverzeichnissen, zwei Sprachen und einer erneuten Veröffentlichung in nur einem Verzeichnis. Jede Sprache liefert genau einen Workflow-Status.
+
+**Nächster Schritt** – Die 498 sequenziellen Durchläufe der Verknüpfungstabelle bei der Nachfolgerprüfung aus P7e untersuchen und Varianten mit identischen Ergebnissen für beide Auswahlgrößen vergleichen. Die Zielzeiten von P8 bleiben offen.

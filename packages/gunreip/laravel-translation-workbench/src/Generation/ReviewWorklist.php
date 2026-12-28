@@ -64,7 +64,7 @@ final class ReviewWorklist
 
     // RESOLVED only returns active links of this key and requires continuity for
     // every reviewed usage. Only a current publication can cover additional links.
-    public const APPROVED = <<<'SQL'
+    private const APPROVAL_QUERY = <<<'SQL'
         SELECT r.id AS revision,s.key_id,s.locale,n.namespace,n.full_name,
             NULL::bigint AS submission,d.actor_id,NULL::timestamptz AS occurred_at
         FROM translation_workbench_value_slots s
@@ -81,9 +81,14 @@ final class ReviewWorklist
                 JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'
                 WHERE l.key_id=s.key_id AND l.valid_to IS NULL
             ) OR r.id IN
-        SQL.self::PUBLISHED_REVISIONS.<<<'SQL'
-            )
         SQL;
+
+    public const APPROVED = self::APPROVAL_QUERY.self::PUBLISHED_REVISIONS.')';
+
+    // Both workflow status queries share the current_publications CTE with the locale summary.
+    private const CURRENT_REVISIONS = '(SELECT revision FROM current_publications WHERE working_state=0)';
+
+    public const APPROVED_FOR_WORKFLOW = self::APPROVAL_QUERY.self::CURRENT_REVISIONS.')';
 
     // wanted limits keys only. A review covers all active links, including
     // siblings outside the search. Locales may share a walk, never a decision.
@@ -107,9 +112,7 @@ final class ReviewWorklist
         SELECT r.revision FROM reviews r JOIN resolved c USING (review_key,review_usages)
         JOIN active_links al ON al.key_id=r.review_key
         WHERE c.links IS NOT NULL AND (c.links=al.usages OR r.revision IN
-        SQL.self::PUBLISHED_REVISIONS.<<<'SQL'
-        )
-        SQL;
+        SQL.self::CURRENT_REVISIONS.')';
 
     public const PROGRESSED = self::PENDING.' UNION '.self::APPROVED;
 

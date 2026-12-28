@@ -236,6 +236,24 @@ try {
     $publisher->publish($publication, $plan['fingerprint']);
     $checkTabCounts(8);
     $check(($readEvidence()['ui.button.2fa_done']['value'] ?? null) === 'Done', 'Completed publication supplies verified English scanner evidence');
+    // A later publication supersedes both locales only within the same destination.
+    $db->beginTransaction();
+    $originalPlan = json_decode($q('SELECT plan FROM translation_workbench_publication_runs WHERE id=?', [$publication])->fetchColumn(), true, flags: JSON_THROW_ON_ERROR);
+    $otherDirectory = (string) Str::uuid();
+    $newer = (string) Str::uuid();
+    foreach ([$otherDirectory => $dir.'/other', $newer => $originalPlan['directory']] as $id => $directory) {
+        $copy = json_encode(['directory' => $directory] + $originalPlan, JSON_THROW_ON_ERROR);
+        $q("INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,'complete')", [$id, $copy, hash('sha256', $copy)]);
+        $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES(?,'revisions_published',7,'Test destination','{}')", [$id]);
+    }
+    $published = $editor->publishedWorklist()->page('ui.button.2fa_done', 1)->items();
+    $check(count($published) === 4 && array_count_values(array_column($published, 'run')) === [$newer => 2, $otherDirectory => 2],
+        'Only the latest publication per directory and locale should be visible');
+    $states = $editor->workflowStates([$doneFinding], includePending: false);
+    $check($states === $editor->workflowStates([$doneFinding]) && array_column($states[$doneFinding], 'state', 'locale') === ['de' => 'published', 'en' => 'published'],
+        'Multiple publication destinations must yield one workflow state per locale');
+    $db->rollBack();
+
     $check($editor->sourceReplacementPage('ui.button.2fa_done', 1, findingId: (string) $doneFinding, keyId: (string) $done['key'])->total() === 1, 'Source replacement combines all filters');
     $check($editor->sourceReplacementPage('', 1, findingId: (string) $three, keyId: (string) $done['key'])->total() === 0, 'Source replacement requires both IDs to match');
     $check($editor->sourceReplacementPage('', 1, keyId: 'invalid')->total() === 0, 'Invalid key ID returns no source replacements');
