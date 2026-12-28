@@ -28,6 +28,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7n · Blade-Analyse nach Dateien und PHP-Fragmenten aufschlüsseln und kleinere Tokenfenster vergleichen.
 - [x] P7o · Startfenster für Blade-Ausdrücke verkleinern, Grenzfälle prüfen und vollständige Quellstellenprüfung vergleichen.
 - [x] P7p · PHP-Fragmente bei Bedarf analysieren und die Ergebnisse in beiden Abfragereihenfolgen vergleichen.
+- [x] P7q · Gesamtdauer der offenen Liste mit PostgreSQL-Cache vergleichen und den nächsten Engpass bestimmen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -565,4 +566,31 @@ Bei leerem Cache sank die Prüfzeit im Mittel um 520 ms (34,2 %). Die Messung be
 
 Für den zusätzlichen Kontextvergleich wurden alle 591 Blade-Dateien der Kandidaten berücksichtigt, auch wenn der gespeicherte Ausdruck an der alten Position fehlte. Aus den Regionen des bisherigen Codes ergaben sich 96.181 unterschiedliche Positionen aus Regionsanfängen, 19.675 Aufruf-Einträgen und Anfängen ausgeschlossener Bereiche. Alle Rückgaben stimmten bei aufsteigender und absteigender Abfrage und jeweils einer Wiederholung überein. Die Unit-Tests zählen außerdem Parser-Aufrufe und prüfen Änderungen am Dateiinhalt, Komponentenattribute und fehlerhafte Direktiven.
 
-**Nächster Schritt** – Die gesamte offene Liste und den Filter Save mit isoliertem PostgreSQL-Cache erneut messen. Anhand der Restzeiten den nächsten Engpass für P8 auswählen.
+## P7q · Findings-Liste nach den Blade-Optimierungen
+
+Vergleich von `8623dbd0` vor P7o und `b73c85c5` nach P7p. Temporär instrumentierte Klassen lasen denselben schreibgeschützten PostgreSQL-Snapshot. Gemessen wurde `GenerationEditor::page()->toArray()` für Offen, Seite 1 mit 25 Einträgen, Deutsch, ohne archivierte Findings. Die Zeiten enthalten weder Livewire-Rendering noch HTTP oder Browser. Nach einem Aufwärmpaar pro Auswahl folgten alt, neu, neu, alt. Vor jedem Paar wurde nur der separate PostgreSQL-Testcache geleert. „Leer“ bezeichnet den Laravel-Cache. Datenbankpuffer und Dateisystem blieben warm.
+
+| Auswahl | Cache | Vorher in ms | Nachher in ms |
+|---|---|---:|---:|
+| Offen | leer | 2.446,5 / 2.453,6 | 1.861,2 / 1.844,8 |
+| Offen | gefüllt | 958,8 / 959,9 | 954,6 / 951,8 |
+| Save | leer | 491,1 / 486,3 | 464,7 / 473,6 |
+| Save | gefüllt | 430,3 / 413,5 | 422,2 / 424,1 |
+
+Alle ersten Seiten einschließlich Reihenfolge und Trefferzahlen (20.262 / 336) sowie die Mengen der verifizierten (2.921 / 28), scanbestätigten und abgeschlossenen Findings (je 2.898 / 25) stimmten pro Auswahl überein. Offen benötigte bei leerem Cache im Mittel 597 ms weniger (24,4 %). Bei gefülltem Cache blieb die Gesamtdauer für beide Auswahlen praktisch gleich. Die Zielzeiten von P8 sind noch offen.
+
+### Zeitanteile bei gefülltem Cache nach P7p
+
+| Abschnitt | Offen in ms | Save in ms |
+|---|---:|---:|
+| Vorauswahl | 146,7 / 140,6 | 140,9 / 143,4 |
+| Quellstellen prüfen | 88,7 / 89,5 | 1,2 / 1,4 |
+| Scanbestätigungen | 142,7 / 139,2 | 16,5 / 15,9 |
+| Zuordnungen nach Schlüssel gruppieren und Workflow-Status ermitteln | 504,3 / 506,3 | 150,8 / 153,9 |
+| Sprachbelege laden und Abschluss ermitteln | 10,8 / 12,6 | 0,6 / 0,5 |
+| Treffer zählen | 29,2 / 29,7 | 55,3 / 54,7 |
+| Seite und verschachtelte Findings | 32,2 / 33,9 | 56,7 / 54,1 |
+
+Separate Ausführungspläne mit `EXPLAIN (ANALYZE, BUFFERS)` für `workflowStates(..., includePending: false)` zeigten bei Offen 496 Schlüssel und 995 Statuszeilen. PostgreSQL durchlief die 1.062 Zeilen von `published` 995-mal und verwarf 1.055.695 Kombinationen im Join. Auch `usage_walk` wurde 498-mal durchsucht. Bei Save gab es 19 Schlüssel und 39 Statuszeilen, aber weiterhin 1.062 Veröffentlichungszeilen. Die Planzeiten sind wegen der zusätzlichen Instrumentierung separat zu bewerten.
+
+**Nächster Schritt** – Für die Statusabfrage zuerst eine mengenbasierte Verknüpfung der veröffentlichten Revisionen mit den benötigten Schlüssel-Sprach-Paaren vergleichen. Dabei die jüngste Veröffentlichung weiterhin je Verzeichnis, Namespace, Name und Sprache bestimmen, damit eine frühere Schlüsselzuordnung keine neuere Veröffentlichung verdrängt. Statuszeilen, Reihenfolge und vollständige Seiten gegen den Bestand prüfen.
