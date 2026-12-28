@@ -6,9 +6,9 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P1 · Backend-Lesezeiten der Workbench erfassen.
 - [x] P2 · Ausführungspläne und vorhandene Indizes der teuersten Abfragen prüfen.
 - [x] P3 · Nachweis entfernter Fundstellen in der gemeinsamen SQL-Abfrage optimiert und geprüft.
-- [ ] P4 · Mehrfachberechnungen zwischen Findings, Übersicht und Zählern erfassen und soweit fachlich identisch zusammenführen.
+- [x] P4 · Mehrfachberechnungen zwischen Findings, Übersicht und Zählern erfassen und soweit fachlich identisch zusammenführen.
   - [x] P4a · Gemeinsame Workflow-Zähler in einer SQL-Abfrage berechnen.
-  - [ ] P4b · Bei geöffneter Übersicht und eigener Aufgabenliste die gemeinsame Aufgabenmenge prüfen.
+  - [x] P4b · Übersicht und eigene Aufgabenliste aus derselben Aufgabenmenge laden.
 - [ ] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
 - [ ] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
 - [ ] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
@@ -97,4 +97,10 @@ Im selben schreibgeschützten Snapshot ergaben fünf Einzelabfragen und die geme
 
 Der gesamte Zähleraufruf benötigte mit leerem Array-Cache 10.337 ms und direkt danach 66 ms. In einer getrennten Messung benötigte Source issues allein 3.403 ms, der anschließende Zähleraufruf 7.992 ms. Bei der Abschlussprüfung kamen 1.029 statt der 1.031 Zeilen aus P3 zurück. Der Quellstand hat sich geändert. Für den direkten Vergleich gilt daher die Messung der fünf Zähler im selben Snapshot.
 
-**P4b** – Bei geöffneter Übersicht lädt `recentWork` die letzten fünf eigenen Aufgaben inklusive abgeschlossener und archivierter Einträge. `currentWorkTasks` paginiert offene Aufgaben und kann zusätzlich nach Benutzer, Schlüssel, Fundstelle und Suchtext filtern. Nur bei gleichem Benutzer und gleicher Zielsprache ist die Grundmenge vor den Listenfiltern identisch. Für diesen Fall eine gemeinsame Abfrage gegen beide Einzelabfragen prüfen, insbesondere bei leerer Seite und gesetztem Schlüsselfilter. Die isolierten Tab-Zähler bleiben davon unabhängig.
+## P4b · Übersicht und eigene Aufgabenliste
+
+Bei geöffneter Übersicht und aktivem Tab In progress mit eigenen Aufgaben berechnet PostgreSQL die Aufgaben für denselben Benutzer und dieselbe Zielsprache einmal. Die Übersicht erhält die letzten fünf Aufgaben einschließlich abgeschlossener und archivierter Einträge. Nur für die Tabelle gelten Offen-Filter, Suche, Schlüssel-ID, Finding-ID und Pagination. Bei allen Benutzern bleibt die Übersicht auf die eigene Arbeit beschränkt und wird separat geladen. Bei geschlossener Übersicht entfällt die Abfrage der letzten Arbeiten.
+
+Im selben schreibgeschützten Snapshot sank die Dauer beider Backend-Aufrufe zusammen ohne Suche von 8.579 auf 3.951 ms und bei einer Suche ohne Treffer von 5.276 auf 4.119 ms. Beide Vergleiche ergaben dieselben fünf letzten Aufgaben und eine leere Tabelle. Auf isoliertem PostgreSQL wurden außerdem nicht leere Seiten, Archivierung, Suchfilter und IDs gegen die Einzelabfragen geprüft. Das interne Refactoring lässt die fachlichen Regeln und Versionen unverändert.
+
+**Nächster Schritt P5** – Cache-Treffer und gleichzeitige Neuberechnungen für Tab-Zähler und Source issues messen. Prüfen, wann Änderungen an Quelldateien, Scan oder Zuordnung die Ergebnisse aktualisieren. Schreibaktionen bleiben unabhängig von Anzeige-Caches.

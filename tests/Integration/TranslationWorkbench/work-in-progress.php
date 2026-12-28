@@ -166,6 +166,17 @@ try {
     $check($work->page('de', 7, '', 1)->total() === 0, 'Keys without active members leave the active queue');
     $check($work->recent('de', 7)[0]['step'] === 'archived', 'Archived work remains accessible from recent work');
 
+    $checkWorkLists = static function (string $search = '', int $page = 1, string $findingId = '', string $keyId = '') use ($editor, $check) {
+        $args = ['de', 7, $search, $page, 10, false, false, $findingId, $keyId];
+        $combined = $editor->workTasksWithRecent(...$args);
+        $expected = $editor->workTasks(...$args);
+        $check($combined['recent'] === $editor->recentWork('de', 7), 'Overview must retain its independent latest five tasks');
+        $check($combined['page']->items() === $expected->items()
+            && $combined['page']->total() === $expected->total()
+            && $combined['page']->currentPage() === $expected->currentPage(), 'Combined work page must match standalone pagination and filters');
+    };
+    $checkWorkLists();
+
     $doneFinding = $create(5, 'ui.button.2fa_done');
     $done = $editor->assign($doneFinding, 0, null, 7, 'Start complete workflow', 'ui.button.2fa_done');
     $q('INSERT INTO translation_workbench_scan_findings VALUES(?,?)', [$scan, $doneFinding]);
@@ -279,6 +290,12 @@ try {
     }
     $check(count($work->recent('de', 7)) === 5, 'Recent work is limited to five keys');
     $checkTabCounts(7, 'fr');
+    $checkWorkLists();
+    $checkWorkLists('item', 2);
+    $checkWorkLists('no-match', 99);
+    $checkWorkLists(findingId: (string) $member);
+    $checkWorkLists(keyId: (string) $done['key']);
+    $checkWorkLists(keyId: 'invalid');
     $pageOne = $work->page('de', 7, '', 1, 10);
     $pageTwo = $work->page('de', 7, '', 2, 10);
     $check($pageOne->total() === 13 && count($pageTwo->items()) === 3, 'Pagination must cover all unfinished keys');

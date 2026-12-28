@@ -75,13 +75,28 @@ final class WorkInProgress
 
     public function page(string $target, ?int $actor, string $search, int $page, int $perPage = 25, bool $caseSensitive = false, bool $wholeWord = false, string $findingId = '', string $keyId = ''): LengthAwarePaginator
     {
+        return $this->lists($target, $actor, $search, $page, $perPage, $caseSensitive, $wholeWord, $findingId, $keyId)['page'];
+    }
+
+    /** @return array{page: LengthAwarePaginator, recent: array} */
+    public function lists(string $target, ?int $actor, string $search, int $page, int $perPage = 25, bool $caseSensitive = false, bool $wholeWord = false, string $findingId = '', string $keyId = '', bool $includeRecent = false): array
+    {
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
         $keyId = trim($keyId);
+        $includeRecent = $includeRecent && $actor !== null;
         if ($keyId !== '' && (! ctype_digit($keyId) || strlen($keyId) > 18)) {
-            return new LengthAwarePaginator([], 0, $perPage, 1, ['pageName' => 'workPage']);
+            return [
+                'page' => new LengthAwarePaginator([], 0, $perPage, 1, ['pageName' => 'workPage']),
+                'recent' => $includeRecent ? $this->recent($target, $actor) : [],
+            ];
         }
-        [$sql, $params] = $this->tasks($target, $actor, $keyId === '' ? null : (int) $keyId);
+        [$sql, $params] = $this->tasks($target, $actor, $includeRecent || $keyId === '' ? null : (int) $keyId);
         $where = self::OPEN;
+        // A key filter belongs only to the page when the overview shares the tasks CTE.
+        if ($includeRecent && $keyId !== '') {
+            $where .= ' AND tasks.key_id=?';
+            $params[] = (int) $keyId;
+        }
         if (trim($search) !== '') {
             [$operator, $pattern] = FindingSearch::condition($search, $caseSensitive, $wholeWord);
             $where .= " AND (full_name {$operator} ? OR EXISTS (
@@ -102,27 +117,43 @@ final class WorkInProgress
                 $params[] = $findingId;
             }
         }
-        // Evaluate the workflow once for both the total and the requested page.
-        $rows = $this->query($sql.', filtered AS MATERIALIZED (SELECT * FROM tasks'.$where.')
-            SELECT filtered.*, count(*) OVER () AS filtered_total FROM filtered
+        $sql .= ', filtered AS MATERIALIZED (SELECT * FROM tasks'.$where.')
+            (SELECT filtered.*, count(*) OVER () AS filtered_total FROM filtered
             ORDER BY occurred_at DESC,event_id DESC,key_id DESC LIMIT ?
-            OFFSET (SELECT LEAST(?::bigint, GREATEST(count(*) - 1, 0) / ?) * ? FROM filtered)',
-            [...$params, $perPage, max(1, $page) - 1, $perPage, $perPage])->fetchAll(PDO::FETCH_ASSOC);
-        $total = (int) ($rows[0]['filtered_total'] ?? 0);
-        $page = max(1, min($page, (int) ceil($total / $perPage)));
-        foreach ($rows as &$row) {
-            unset($row['filtered_total']);
+            OFFSET (SELECT LEAST(?::bigint, GREATEST(count(*) - 1, 0) / ?) * ? FROM filtered))';
+        if ($includeRecent) {
+            // NULL distinguishes overview rows even when the filtered page is empty.
+            $sql .= ' UNION ALL (SELECT tasks.*, NULL AS filtered_total FROM tasks'.self::RECENT.')
+                ORDER BY occurred_at DESC,event_id DESC,key_id DESC';
         }
-        unset($row);
+        $result = $this->query($sql, [...$params, $perPage, max(1, $page) - 1, $perPage, $perPage]);
+        $rows = $recent = [];
+        $total = 0;
+        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
+            $count = $row['filtered_total'];
+            unset($row['filtered_total']);
+            if ($count === null) {
+                $recent[] = $row;
+            } else {
+                $total = (int) $count;
+                $rows[] = $row;
+            }
+        }
+        $page = max(1, min($page, (int) ceil($total / $perPage)));
 
-        return new LengthAwarePaginator($rows, $total, $perPage, $page, ['pageName' => 'workPage']);
+        return [
+            'page' => new LengthAwarePaginator($rows, $total, $perPage, $page, ['pageName' => 'workPage']),
+            'recent' => $recent,
+        ];
     }
+
+    private const RECENT = ' ORDER BY occurred_at DESC,event_id DESC,key_id DESC LIMIT 5';
 
     public function recent(string $target, int $actor): array
     {
         [$sql, $params] = $this->tasks($target, $actor);
 
-        return $this->query($sql.' SELECT * FROM tasks ORDER BY occurred_at DESC,event_id DESC,key_id DESC LIMIT 5', $params)->fetchAll(PDO::FETCH_ASSOC);
+        return $this->query($sql.' SELECT * FROM tasks'.self::RECENT, $params)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function find(int $key, string $target): ?array

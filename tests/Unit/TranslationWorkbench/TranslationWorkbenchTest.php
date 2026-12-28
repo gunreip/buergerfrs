@@ -3528,6 +3528,22 @@ it('skips hidden overview and findings queries when opening the translations tab
         ->assertSet('tab', 'translations')->assertDontSee('Recently edited');
 });
 
+it('shares the work page query only with an open overview for the same actor', function () {
+    [$editor] = translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $empty = new LengthAwarePaginator([], 0, 25);
+    $editor->shouldReceive('workTasks')->with('de', 7, '', 1, 25, false, false, '', '')->once()->andReturn($empty);
+    $editor->shouldReceive('workTasksWithRecent')->with('de', 7, '', 1, 25, false, false, '', '')->once()
+        ->andReturn(['page' => $empty, 'recent' => []]);
+    $editor->shouldReceive('workTasks')->with('de', null, '', 1, 25, false, false, '', '')->once()->andReturn($empty);
+    $editor->shouldReceive('recentWork')->with('de', 7)->once()->andReturn([]);
+
+    Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
+        ->set('overviewOpen', true)->set('workOnlyMine', '0');
+});
+
 it('lists manually started shared work and resets its filters independently', function () {
     app()->setLocale('en');
     [$editor, $context] = translationWorkbenchFixture();
@@ -3537,6 +3553,9 @@ it('lists manually started shared work and resets its filters independently', fu
     $row = ['key_id' => 8, 'namespace' => '', 'full_name' => 'ui.button.save', 'finding_count' => 22,
         'finding_id' => 505, 'locales' => 'de, de-AT, en', 'step' => 'translations',
         'source_pending' => 20, 'occurred_at' => '2026-11-08 10:00:00+00', 'actor_id' => 7];
+    $editor->shouldReceive('workTasksWithRecent')->with('de', 7, '', 1, 25, false, false, '', '')->once()
+        ->andReturn(['page' => new LengthAwarePaginator([$row], 1, 25), 'recent' => [$row]]);
+    $editor->shouldReceive('workTasksWithRecent')->andReturn(['page' => new LengthAwarePaginator([], 0, 25), 'recent' => [$row]]);
     $editor->shouldReceive('recentWork')->with('de', 7)->andReturn([$row]);
     $editor->shouldReceive('workTasks')->with('de', 7, '', 1, 25, false, false, '', '')
         ->andReturn(new LengthAwarePaginator([$row], 1, 25));

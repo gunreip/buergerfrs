@@ -1826,22 +1826,33 @@ class TranslationWorkbench extends Component
         $this->resetErrorBag('scanReview');
     }
 
+    /** @return array{page: ?LengthAwarePaginator, recent: ?array} */
     #[Computed]
-    public function currentWorkTasks(): ?LengthAwarePaginator
+    public function currentWorkLists(): array
     {
-        return $this->tab === 'in-progress'
-            ? app(GenerationEditor::class)->workTasks(
-                $this->reasonTargetLocale(),
-                $this->workOnlyMine === '1' ? (int) auth()->id() : null,
-                $this->workSearch,
-                (int) $this->getPage('workPage'),
-                $this->workPerPage,
-                caseSensitive: $this->textSearchOptions['workSearch']['case'] ?? false,
-                wholeWord: $this->textSearchOptions['workSearch']['word'] ?? false,
-                findingId: $this->workFindingId,
-                keyId: $this->workKeyId
-            )
-            : null;
+        if ($this->tab !== 'in-progress') {
+            return ['page' => null, 'recent' => null];
+        }
+
+        $repository = app(GenerationEditor::class);
+        $actor = $this->workOnlyMine === '1' ? (int) auth()->id() : null;
+        $arguments = [
+            $this->reasonTargetLocale(),
+            $actor,
+            $this->workSearch,
+            (int) $this->getPage('workPage'),
+            $this->workPerPage,
+            $this->textSearchOptions['workSearch']['case'] ?? false,
+            $this->textSearchOptions['workSearch']['word'] ?? false,
+            $this->workFindingId,
+            $this->workKeyId,
+        ];
+
+        if ($this->overviewOpen && $actor !== null) {
+            return $repository->workTasksWithRecent(...$arguments);
+        }
+
+        return ['page' => $repository->workTasks(...$arguments), 'recent' => null];
     }
 
     public function render()
@@ -1849,8 +1860,9 @@ class TranslationWorkbench extends Component
         $repository = app(GenerationEditor::class);
 
         $workTarget = $this->reasonTargetLocale();
-        $recentWork = $this->overviewOpen ? $repository->recentWork($workTarget, (int) auth()->id()) : [];
-        $workTasks = $this->currentWorkTasks;
+        $lists = $this->currentWorkLists;
+        $recentWork = $this->overviewOpen ? ($lists['recent'] ?? $repository->recentWork($workTarget, (int) auth()->id())) : [];
+        $workTasks = $lists['page'];
         $automaticWorkflowEligible = $this->automaticWorkflowEligible($workTasks);
         $this->retainVisibleAutomaticWorkflowKeys($automaticWorkflowEligible);
         $workActors = [];

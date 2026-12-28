@@ -315,6 +315,12 @@ class GenerationEditor
         return (new WorkInProgress($this->db))->page($target, $actor, $search, $page, $perPage, $caseSensitive, $wholeWord, $findingId, $keyId);
     }
 
+    /** @return array{page: LengthAwarePaginator, recent: array} */
+    public function workTasksWithRecent(string $target, int $actor, string $search, int $page, int $perPage = 25, bool $caseSensitive = false, bool $wholeWord = false, string $findingId = '', string $keyId = ''): array
+    {
+        return (new WorkInProgress($this->db))->lists($target, $actor, $search, $page, $perPage, $caseSensitive, $wholeWord, $findingId, $keyId, includeRecent: true);
+    }
+
     public function workItem(int $key, string $target): ?array
     {
         return (new WorkInProgress($this->db))->find($key, $target);

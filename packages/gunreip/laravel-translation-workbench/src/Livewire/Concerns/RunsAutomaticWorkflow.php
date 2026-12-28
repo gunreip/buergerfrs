@@ -66,7 +66,7 @@ trait RunsAutomaticWorkflow
     {
         $this->authorizeAutomaticWorkflow();
         $this->resetValidation('automaticWorkflow');
-        $this->retainVisibleAutomaticWorkflowKeys($this->automaticWorkflowEligible($this->currentWorkTasks));
+        $this->retainVisibleAutomaticWorkflowKeys($this->automaticWorkflowEligible($this->currentWorkLists['page']));
         $selection = $this->validate([
             'automaticWorkflowKeys' => 'required|array|min:1',
             'automaticWorkflowKeys.*' => 'required|integer|min:1',
