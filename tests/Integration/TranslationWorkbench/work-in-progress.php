@@ -111,6 +111,16 @@ try {
     $db->beginTransaction();
     $usages = $q('SELECT id AS link, finding_id AS finding FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL ORDER BY id', [$key])->fetchAll(PDO::FETCH_ASSOC);
     $resolve = static fn () => ReviewUsageContinuity::resolveUsages($db, $usages, $key, null);
+    foreach ([null, [(string) Str::uuid()]] as $batches) {
+        $check(ReviewUsageContinuity::resolveUsages($db, $usages, $key, $batches) === $usages,
+            'Unchanged links must resolve with or without a workflow batch restriction');
+        $mismatched = $usages;
+        $mismatched[0]['finding'] = $usages[1]['finding'];
+        $check(ReviewUsageContinuity::resolveUsages($db, $mismatched, $key, $batches) === null,
+            'A valid link ID cannot substitute for the reviewed finding');
+        $check(ReviewUsageContinuity::resolveUsages($db, $usages, $other['key'], $batches) === null,
+            'A valid link and finding cannot substitute for the reviewed key');
+    }
     $receipt = static fn ($result, $kind = 'complete_rescan') => $q('INSERT INTO translation_workbench_operations VALUES(?,?,?,?::jsonb,now())', [
         (string) Str::uuid(), $kind, str_repeat('a', 64), json_encode($result, JSON_THROW_ON_ERROR),
     ]);
@@ -213,6 +223,8 @@ try {
     $editor->reviewWorklist()->submit($expected, 7);
     $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'review', 'Submitted drafts should continue in Review');
+    $check(array_column($editor->workflowStates([$doneFinding])[$doneFinding], 'state', 'locale') === ['de' => 'review', 'en' => 'review'],
+        'Both locales must retain their pending review after resolving the submitted links');
     $editor->reviewMany($expected, true, 7, 'Approve both languages');
     $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'publication', 'Approved drafts should continue in Publication');

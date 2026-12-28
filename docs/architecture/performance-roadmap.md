@@ -19,6 +19,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7e · Grundaufwand der Freigabeprüfung messen und Varianten für die Veröffentlichungen vergleichen.
 - [x] P7f · Veröffentlichungen in der Zustandsabfrage gemeinsam auswerten und Publikationspläne einmal je Lauf einlesen.
 - [x] P7g · Wiederholte Tabellendurchläufe beim Einstieg in die Nachfolgerprüfung untersuchen.
+- [x] P7h · Nachfolgerprüfung über die Link-ID starten und die vollständige Findings-Abfrage vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -356,4 +357,23 @@ Die eigenständige Freigabeabfrage lieferte dieselben 1.031 Zeilen nach Sortieru
 
 **Empfehlung** – Nur den Einstieg über die Link-ID übernehmen. Der Direktvergleich sparte lediglich 10 von 498 beziehungsweise 1 von 19 Prüfungen. Bei der kleinen Suche ist kein verlässlicher Zeitgewinn erkennbar. Schema und Produktcode blieben im Versuch unverändert.
 
-**Nächster Schritt** – Nach Abstimmung den gemeinsamen Einstieg umstellen und insbesondere ausstehende Reviews, falsche Link- oder Schlüsselzuordnungen, Verschiebungen, Entfernungsnachweise und die eingeschränkte Prüfung innerhalb eines automatischen Laufs isoliert testen. Anschließend die gesamte Seite erneut messen. P8 bleibt offen.
+## P7h · Direkter Zugriff über die Link-ID
+
+Workbench 0.26.10 verwendet in `ReviewUsageContinuity::WALK` die laterale Abfrage aus P7g. Der Join prüft weiterhin die Finding-ID und den Schlüssel. Die rekursiven Schritte und die Anforderungen an die Nachweise bleiben unverändert.
+
+Vergleich mit `a5887960` in einem schreibgeschützten PostgreSQL-Snapshot nach einem Aufwärmlauf. Seite 1, Zielsprache Deutsch, Reihenfolge alt, neu, neu, alt. Zeiten in ms. Die separat wiederholte Zustandsabfrage ist bereits in `page()` enthalten. Livewire und Browser sind ausgenommen.
+
+| Messung | Alt | Neu |
+|---|---:|---:|
+| Ohne Suche, page() | 1.482 / 1.441 | 1.287 / 1.247 |
+| Ohne Suche, 995 Statuszeilen | 839 / 837 | 664 / 675 |
+| Save, page() | 681 / 645 | 613 / 634 |
+| Save, 39 Statuszeilen | 304 / 318 | 295 / 311 |
+
+Paginierte Ergebnisse und Statuszeilen einschließlich Reihenfolge stimmten überein. Ohne Suche benötigte `page()` im Mittel rund 13 % weniger Zeit. Bei „Save“ reichen zwei Messungen für eine belastbare Aussage zum kleineren Unterschied nicht aus.
+
+Der Ausführungsplan bestätigt weiterhin 498 beziehungsweise 19 rekursive Prüfungen. Die wiederholten sequenziellen Tabellendurchläufe beim Einstieg entfallen. PostgreSQL nutzte den vorhandenen Primärschlüssel 2.893 beziehungsweise 27 Mal. Ein gemeinsamer Durchlauf für die aktiven Verknüpfungen bleibt erhalten.
+
+Der isolierte PostgreSQL-Test prüft unveränderte Links sowie unpassende Finding- und Schlüssel-IDs mit und ohne Einschränkung auf einen Workflow-Lauf. Zudem bestätigt er ausstehende Reviews in beiden Sprachen.
+
+**Nächster Schritt** – Die Kosten der Entfernungsnachweise aus P7f untersuchen. Im schreibgeschützten Vergleich prüfen, ob sich das Auslesen der Scan-Ergebnisse auf Fälle mit tatsächlich entfernten Verwendungen beschränken lässt. P8 bleibt offen.

@@ -14,8 +14,13 @@ final class ReviewUsageContinuity
         (WITH RECURSIVE usage_walk AS (
             SELECT l.id AS link, f.id AS finding
             FROM jsonb_array_elements(review_usages) u
-            JOIN translation_workbench_key_findings l ON l.id=(u->>'link')::bigint
-                AND l.finding_id=(u->>'finding')::bigint AND l.key_id=review_key
+            -- OFFSET 0 keeps the primary-key lookup separate from the per-review key filter.
+            JOIN LATERAL (
+                SELECT id, finding_id, key_id
+                FROM translation_workbench_key_findings
+                WHERE id=(u->>'link')::bigint
+                OFFSET 0
+            ) l ON l.finding_id=(u->>'finding')::bigint AND l.key_id=review_key
             JOIN translation_workbench_findings f ON f.id=l.finding_id
             UNION ALL
             SELECT next_link.id, successor.id
