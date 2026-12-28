@@ -103,6 +103,35 @@ Dies ist ein Laravel 13.x Projekt mit Livewire, Fortify, Horizon, Telescope und 
 
 ---
 
+## Formatierung in VS Code
+
+Für PHP verwendet die offizielle Laravel-Erweiterung beim Speichern `vendor/bin/pint` mit [pint.json](../../pint.json). Der Eintrag `notName` lässt die Erweiterung Blade-Dateien beim Speichern überspringen. Für Blade verwendet Shufo die [Projektkonfiguration](../../.bladeformatterrc.json). Die bisherige Zeilenbreite von 120 und mehrzeilige Attribute ab zwei Attributen halten die Positionen der Workbench-Fundstellen möglichst stabil. Die Reihenfolge der HTML-Attribute und Tailwind-Klassen bleibt erhalten.
+
+Für neue Arbeitskopien die folgenden Einstellungen in die lokale, von Git ignorierte `.vscode/settings.json` integrieren. Bei WSL beide Erweiterungen im WSL-Fenster installieren. Die PHP-Formatierung läuft über den eigenen Speicherbefehl der Laravel-Erweiterung. Deshalb bleibt der zweite Formatierungsweg über den Editor für PHP ausgeschaltet.
+
+```json
+{
+    "Laravel.pint.runOnSave": true,
+    "laravel-pint.enable": false,
+    "intelephense.format.enable": false,
+    "[php]": {
+        "editor.defaultFormatter": null,
+        "editor.formatOnSave": false,
+        "editor.formatOnPaste": false,
+        "editor.formatOnType": false
+    },
+    "[blade]": {
+        "editor.defaultFormatter": "shufo.vscode-blade-formatter",
+        "editor.formatOnSave": true,
+        "editor.formatOnPaste": false,
+        "editor.formatOnType": false,
+        "files.trimTrailingWhitespace": true
+    }
+}
+```
+
+`composer lint:check` prüft die PHP-Formatierung ohne Änderungen. `composer lint` schreibt Änderungen. Für Blade den Editor verwenden, da ein expliziter Dateipfad an der Pint-Kommandozeile den Ausschluss umgehen kann. Vor Regeländerungen an Kopien zweimal formatieren und die Positionen der Übersetzungsaufrufe vergleichen.
+
 ## CI/CD & Linting
 
 - GitHub prüft Composer-Metadaten, Dokumentationslinks und PHP-Syntax mit PHP 8.5.
