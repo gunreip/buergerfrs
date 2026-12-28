@@ -14,8 +14,12 @@ use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Generation\WorkInProgress;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
 use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
+use Illuminate\Cache\DatabaseStore;
+use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Config\Repository;
+use Illuminate\Database\PostgresConnection;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
@@ -229,6 +233,41 @@ try {
         'mode' => 'generation_rescan', 'inventory' => ['hashes' => ['fixture.php' => hash('sha256', $sourceBytes)]],
     ]), $scan]);
     $lists = new GenerationEditor($db, $dir, $dir.'/lang');
+    // Exercise both UI caches against the isolated database and a real source file.
+    $db->exec('CREATE TEMP TABLE cache (key text PRIMARY KEY, value text, expiration integer)');
+    $db->exec('CREATE TEMP TABLE cache_locks (key text PRIMARY KEY, owner text, expiration integer)');
+    $app->instance('cache', new CacheRepository(new DatabaseStore(new PostgresConnection($db), 'cache')));
+    file_put_contents($dir.'/snapshot.json', '{"database":"editor","cases":[]}');
+    $app->instance(GenerationCaseDecisions::class, new GenerationCaseDecisions($dir, $dir.'/snapshot.json', $db));
+    $counts = $lists->tabCounts('de', 7, '');
+    $check($counts['completed'] === 1 && $counts['source-issues'] === 0, 'Initial counts reflect the confirmed source');
+    $check($lists->tabCounts('de', 7, '') === $counts, 'A repeated read preserves the display counts');
+    $check($lists->tabCounts('fr', 7, '')['completed'] === 0, 'The target locale separates cached counts');
+    $mtime = filemtime($sourceFile);
+    file_put_contents($sourceFile, str_replace('2fa_done', '2fa_gone', $sourceBytes));
+    touch($sourceFile, $mtime);
+    $issues = $lists->sourceIssues('');
+    $changedCounts = $lists->tabCounts('de', 7, '');
+    $check($changedCounts['completed'] === 0 && count($issues) > 0 && $changedCounts['source-issues'] === count($issues),
+        'A same-size source edit with unchanged mtime invalidates both displays immediately');
+    file_put_contents($sourceFile, $sourceBytes);
+    $check($lists->sourceIssues('') === [] && $lists->tabCounts('de', 7, '') === $counts, 'Restoring the original bytes restores the display');
+    $check($lists->tabCounts('de', null, '')['in-progress'] > $counts['in-progress'], 'Personal and global counts have distinct cache entries');
+    $db->beginTransaction();
+    $newScan = (string) Str::uuid();
+    $scope = ['reviews' => ['fixture.php' => ['preserved' => [$doneFinding]]]];
+    $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$newScan, json_encode($scope)]);
+    $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now())", [$newScan, str_repeat('c', 64)]);
+    $check($lists->tabCounts('de', 7, '')['source-issues'] === 1 && count($lists->sourceIssues('')) === 1,
+        'A completed scan invalidates both displays even without an assignment event');
+    $event('key_assigned', ['key' => $other['key'], 'finding' => $three]);
+    $check($lists->tabCounts('de', 7, '')['in-progress'] === $counts['in-progress'] + 1,
+        'An assignment event refreshes the personal work count');
+    $db->rollBack();
+    $check((int) $q('SELECT count(*) FROM cache_locks')->fetchColumn() === 0, 'Read locks are released after a cache fill');
+    $app->forgetInstance('cache');
+    $app->forgetInstance(GenerationCaseDecisions::class);
+
     $listCount = fn (bool $completed, string $target = 'de') => $lists->sourceReplacementPage('', 1,
         keyId: (string) $done['key'], completed: $completed, target: $target)->total();
     $findingCount = fn (string $status, string $target) => $lists->page('', (string) $doneFinding, $status, 1, target: $target)->total();

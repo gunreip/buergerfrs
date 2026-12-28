@@ -9,7 +9,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P4 · Mehrfachberechnungen zwischen Findings, Übersicht und Zählern erfassen und soweit fachlich identisch zusammenführen.
   - [x] P4a · Gemeinsame Workflow-Zähler in einer SQL-Abfrage berechnen.
   - [x] P4b · Übersicht und eigene Aufgabenliste aus derselben Aufgabenmenge laden.
-- [ ] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
+- [x] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
 - [ ] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
 - [ ] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
@@ -103,4 +103,21 @@ Bei geöffneter Übersicht und aktivem Tab In progress mit eigenen Aufgaben bere
 
 Im selben schreibgeschützten Snapshot sank die Dauer beider Backend-Aufrufe zusammen ohne Suche von 8.579 auf 3.951 ms und bei einer Suche ohne Treffer von 5.276 auf 4.119 ms. Beide Vergleiche ergaben dieselben fünf letzten Aufgaben und eine leere Tabelle. Auf isoliertem PostgreSQL wurden außerdem nicht leere Seiten, Archivierung, Suchfilter und IDs gegen die Einzelabfragen geprüft. Das interne Refactoring lässt die fachlichen Regeln und Versionen unverändert.
 
-**Nächster Schritt P5** – Cache-Treffer und gleichzeitige Neuberechnungen für Tab-Zähler und Source issues messen. Prüfen, wann Änderungen an Quelldateien, Scan oder Zuordnung die Ergebnisse aktualisieren. Schreibaktionen bleiben unabhängig von Anzeige-Caches.
+## P5 · Cache für Tab-Zähler und Source issues
+
+Workbench 0.26.5. [WorkflowReadCache](../../packages/gunreip/laravel-translation-workbench/src/Generation/WorkflowReadCache.php) berücksichtigt Datenbank, Schema, letztes Ereignis, letzte Operation, Quell- und Sprachverzeichnis sowie Testkennung. Die Tab-Zähler unterscheiden zusätzlich Zielsprache und Benutzer. Die Liste der aktiven zugeordneten Quellpfade bleibt je Datenstand bis zu fünf Minuten im Cache. Jeder Abruf prüft den Inhalt dieser Dateien per SHA-256. So werden auch gleich lange Änderungen bei unverändertem Zeitstempel beim nächsten Abruf erkannt. Externe Änderungen an Sprachdateien sind von dieser Inhaltsprüfung ausgenommen.
+
+Die Anzeigeeinträge laufen weiterhin nach 30 Sekunden ab. Der Zähler für Source issues wird aus demselben Eintrag wie die Liste abgeleitet und erhält keine zweite Laufzeit. Bei einem Cache mit Sperren prüft der wartende Prozess nach dem Sperrerwerb erneut, ob bereits ein Ergebnis vorliegt. Die Sperre läuft spätestens nach 60 Sekunden aus. Nach 15 Sekunden Wartezeit darf ein Prozess bei weiterhin fehlendem Ergebnis selbst rechnen. Schreibprüfungen bleiben unverändert.
+
+### Parallelmessung
+
+Zwei gleichzeitig gestartete PHP-Prozesse auf demselben lokalen Datenstand mit eigenem gemeinsamem temporärem Dateicache und schreibgeschütztem PostgreSQL-Zugriff. Zuerst Source issues und danach Tab-Zähler mit bereits gefülltem Source-issues-Cache. Gemessen wurden vorbereitete PDO-Aufrufe über execute, ohne direkte query-Aufrufe und Zugriffe des Cache-Treibers.
+
+| Aufruf | Vorher je Prozess | Nachher je Prozess | Dauer beider Einzelaufrufe danach |
+|---|---:|---:|---:|
+| Source issues | 18 / 18 | 18 / 0 | 3.402 / 3.551 ms |
+| Tab-Zähler | 118 / 118 | 118 / 0 | 7.703 / 7.852 ms |
+
+Die zweite Anfrage wartet auf die erste. Der Gewinn liegt in der vermiedenen Datenbankarbeit. Bei erneuten Abrufen lagen die Tab-Zähler mit 695 geprüften Quellpfaden bei 87–91 ms gegenüber rund 80 ms zuvor. Die Zeiten sind Einzelmessungen. Die isolierte PostgreSQL-Integration prüft mit dem Laravel-Datenbankcache außerdem getrennte Benutzer und Sprachen, Dateiänderung und Wiederherstellung, Scan, Zuordnungsereignis und Freigabe der Sperren.
+
+**Nächster Schritt P6** – Die erste Berechnung bleibt teuer. Die Kosten der Nachfolgerprüfung und der letzten Bearbeitung mit den Kosten einer Datenbank-View, einer Funktion oder einer vorberechneten Projektion vergleichen. Für vorberechnete Daten zuerst die Aktualisierung nach Scan, Zuordnung und Widerruf sowie den Umgang mit externen Dateiänderungen klären.

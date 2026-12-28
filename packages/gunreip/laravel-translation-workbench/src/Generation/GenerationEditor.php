@@ -862,17 +862,21 @@ class GenerationEditor
         return array_map(static fn ($row) => $prefix.$row['segment'].($row['complete'] ? '' : '.'), $rows);
     }
 
+    private function readCache(string $testToken): WorkflowReadCache
+    {
+        return new WorkflowReadCache($this->db, $this->sourceRoot ?? base_path(), $this->languageRoot ?? lang_path(), $testToken);
+    }
+
     /** One case per active finding, with the replacements actually blocked by it. */
     public function sourceIssues(string $testToken): array
     {
-        $version = $this->db->query('SELECT current_database(), current_schema(),
-            (SELECT max(id) FROM translation_workbench_events) AS event,
-            (SELECT id FROM translation_workbench_operations ORDER BY completed_at DESC,id DESC LIMIT 1) AS operation
-        ')->fetch(PDO::FETCH_ASSOC);
-        $root = $this->sourceRoot ?? base_path();
-        $cacheKey = 'tw-source-issues:'.hash('sha256', json_encode([$version, $root, $testToken]));
+        return $this->cachedSourceIssues($this->readCache($testToken));
+    }
 
-        return cache()->remember($cacheKey, 30, function () use ($root) {
+    private function cachedSourceIssues(WorkflowReadCache $cache): array
+    {
+        return $cache->remember('source-issues', [], function () {
+            $root = $this->sourceRoot ?? base_path();
             $rows = $this->query("WITH latest AS (
                 SELECT s.scope_snapshot->'reviews' AS reviews FROM translation_workbench_operations o
                 JOIN translation_workbench_scan_runs s USING (id) WHERE o.kind='complete_rescan'
@@ -1223,12 +1227,8 @@ class GenerationEditor
 
     public function tabCounts(string $target, ?int $actor, string $testToken): array
     {
-        $version = $this->db->query('SELECT current_database(), current_schema(),
-            (SELECT max(id) FROM translation_workbench_events) AS event,
-            (SELECT id FROM translation_workbench_operations ORDER BY completed_at DESC,id DESC LIMIT 1) AS operation
-        ')->fetch(PDO::FETCH_ASSOC);
-        $key = 'tw-tab-counts-v3:'.hash('sha256', json_encode([$version, $this->sourceRoot ?? base_path(), $testToken, $target, $actor]));
-        $counts = cache()->remember($key, 30, function () use ($target, $actor, $testToken) {
+        $cache = $this->readCache($testToken);
+        $counts = $cache->remember('tab-counts', [$target, $actor], function () use ($target, $actor) {
             $publishedSources = self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION;
             $completion = $this->sourceCompletion($publishedSources, [], $target, compactConfirmations: true);
             $complete = count($completion['finished']);
@@ -1239,7 +1239,6 @@ class GenerationEditor
                 ...(new WorkInProgress($this->db))->tabCounts($target, $actor),
                 'source-replacement' => (int) $this->db->query('SELECT count(*)'.$publishedSources)->fetchColumn() - $complete - $awaitingScan,
                 'completed' => $complete,
-                'source-issues' => count($this->sourceIssues($testToken)),
             ];
             try {
                 $service = app(GenerationCaseDecisions::class);
@@ -1253,6 +1252,7 @@ class GenerationEditor
             return $counts;
         });
 
+        $counts['source-issues'] = count($this->cachedSourceIssues($cache));
         $fileCounts = (new TranslationFileInventory)->statusCounts($this->languageRoot ?? lang_path(), $this->db);
         $counts['translation-files'] = $fileCounts['warning'] ?: $fileCounts['allowed'];
         $counts['translation-files-warning'] = $fileCounts['warning'];
