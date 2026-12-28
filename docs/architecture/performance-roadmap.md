@@ -13,6 +13,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
 - [x] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
 - [x] P7a · Hintergrundprüfung des Scan-Hinweises vom Listenaufbau trennen und im Browser nachmessen.
+- [x] P7b · Abschlussprüfung, Trefferzahl und Seitenabfrage für offene Findings getrennt messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -211,4 +212,43 @@ Der Browser schickte nach jedem GET nur `refreshCounts`. Der Render-Hook der Hau
 
 Die Hauptanfrage für Findings dauerte warm weiterhin 3.034 ms. Das Öffnen der Übersicht bei persönlichen Aufgaben kostete 8.536 ms und 8,30 MB. Der Wechsel zu allen Aufgaben bei geöffneter Übersicht benötigte 12.561 ms und 8,31 MB. Schließen und Rückkehr zur persönlichen Ansicht kosteten 4.117 und 4.471 ms. Die separaten Zählerabrufe nach dem Wechsel der Zuständigkeit dauerten 9.612 und 7.520 ms.
 
-**Nächster Schritt** – P8 bleibt offen. Beim ersten Laden von Findings die Kosten der Abfragen für die Trefferzahl und die erste Seite getrennt messen. Die kalte Zählerberechnung und der Umfang der geöffneten Übersicht bleiben weitere Ziele.
+## P7b · Trefferzahl und erste Seite
+
+Stand `6f05cadf`, Workbench 0.26.6, PostgreSQL, Generation `current_generation_v2` mit Schema-Version 4. Messung von [GenerationEditor::page](../../packages/gunreip/laravel-translation-workbench/src/Generation/GenerationEditor.php) mit PHP CLI, Array-Cache, Zielsprache de, ID absteigend und 25 Einträgen pro Seite. Die Messreihe lief in einer schreibgeschützten Transaktion mit `REPEATABLE READ`. Die Zeit für SQL umfasst den PDO-Aufruf `execute`. Gesamtzeit inklusive PHP und verschachtelter Findings, ohne Livewire und Browser. Zeiten in ms, gerundet.
+
+| Aufruf | Treffer | Vor dem Zählen | COUNT | Seitenabfrage | Gesamt |
+|---|---:|---:|---:|---:|---:|
+| Offen, Seite 1, leerer Array-Cache | 20.262 | 4.272 | 29 | 31 | 4.334 |
+| Offen, Seite 1, Wiederholung | 20.262 | 2.759 | 26 | 30 | 2.816 |
+| Offen, Seite 2 | 20.262 | 2.729 | 29 | 32 | 2.792 |
+| Offen, nur unzugewiesen | 19.205 | 0 | 35 | 1.141 | 1.177 |
+| Offen, Suche nach Save | 336 | 1.310 | 59 | 58 | 1.428 |
+| Offen, Seite 1, abschließend | 20.262 | 2.759 | 29 | 31 | 2.820 |
+
+### Offen
+
+Die Abschlussprüfung vor der Pagination beanspruchte warm rund 98 % der Gesamtdauer. Sie schließt erledigte Findings aus derselben Grundmenge für Trefferzahl und Liste aus. Die erste Seite blieb über alle drei Aufrufe identisch.
+
+- Die Vorauswahl von 2.933 Kandidaten dauerte 309 ms. Bis zur nächsten SQL-Abfrage vergingen beim ersten Aufruf 1.545 ms, bei Wiederholung 21 ms. In diesem Abschnitt liegen das Einlesen der Ergebnisse und die Prüfung der Quellstellen mit inhaltsabhängigem Cache.
+- Für 2.921 verifizierte Fundstellen ermittelte die Workbench 1.799 Scanläufe. 113 Abfragen mit jeweils bis zu 16 Läufen bestätigten 2.898 Positionen. Die SQL-Zeit einschließlich der Suche nach Läufen betrug warm 317 ms. Der [Arbeitsstand zu Schema 5](../development/work-status.md#translation-workbench--kompakte-scanbestätigungen) beschreibt den separaten Versuch mit kompakten Bestätigungen. Das aktive Schema blieb unverändert.
+- `workflowStates(..., includePending: false)` benötigte 2.085 ms für 995 Ergebniszeilen. Im Ausführungsplan wurde die rekursive Nachfolgermenge `usage_walk` 1.065-mal gelesen. Die Prüfung der Freigaben muss auch Widerrufe und zwischenzeitlich geänderte Zuordnungen berücksichtigen.
+
+In einem Vergleich mit denselben Parametern lieferten die Wiederverwendung der aktuellen Veröffentlichungen in einer gemeinsamen CTE, die explizite Materialisierung der Freigaben und die Kombination jeweils dieselben 995 Zeilen. Zwei Durchgänge in umgekehrter Reihenfolge ergaben 1.993 bis 2.140 ms gegenüber 2.063 bis 2.074 ms im Original. Daraus ergibt sich kein verlässlicher Vorteil.
+
+### Nur unzugewiesen
+
+Hier entfällt die Abschlussprüfung. PostgreSQL schätzte für `l.key_id IS NULL` nur eine Zeile. Tatsächlich blieben 19.205 Zeilen übrig. Der Plan durchlief die Tabellen der Quelldateien und Schlüsselnamen jeweils 19.205-mal vor dem Sortieren.
+
+Im zweiten schreibgeschützten Snapshot wurde ausschließlich im Messprozess `l.finding_id IS NULL` als Alternative geprüft. Der LEFT JOIN verbindet aktive Zuordnungen über `l.finding_id = f.id`. Laut [Schema](../../packages/gunreip/laravel-translation-workbench/database/generations/v1/baseline.sql) und geprüftem Datenbankkatalog sind beide Spalten einer Zuordnung zwingend belegt. Beide Bedingungen erkennen daher das Fehlen einer aktiven Zuordnung. Mit der Join-Spalte plante PostgreSQL einen Anti Join über den Index der aktiven Zuordnungen.
+
+| SQL, zwei Durchgänge in ms | Original | Vergleich |
+|---|---:|---:|
+| Trefferzahl | 35,6 / 34,7 | 24,2 / 23,8 |
+| Erste 25 | 1.115,3 / 1.112,3 | 18,2 / 14,6 |
+| Zweite 25 | 1.119,1 / 1.116,5 | 13,1 / 13,4 |
+| Letzte 5 | 1.126,7 / 1.169,6 | 61,1 / 51,4 |
+| Alle Zeilen ohne LIMIT | 78,5 / 71,1 | 80,4 / 81,1 |
+
+Trefferzahl, Seiten und sämtliche 19.205 Zeilen einschließlich Reihenfolge stimmten überein. Ohne LIMIT ergab sich kein Zeitgewinn. Die Messung änderte weder Produktcode noch Schema.
+
+**Nächster Schritt** – Nach Abstimmung den Filter für unzugewiesene Findings anpassen. Auf isoliertem PostgreSQL aktive, frühere und fehlende Zuordnungen mit Suche, Sortierung und Pagination vergleichen. Für die normale offene Liste separat die wiederholte Nachfolgerprüfung untersuchen. P8 bleibt offen.
