@@ -26,6 +26,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7l · Acht jüngste Scans vorprüfen und ältere Bestätigungen für verbleibende Findings absichern.
 - [x] P7m · Quellstellenprüfung und Wiederverwendung des Datenbankcaches über Prozessgrenzen messen.
 - [x] P7n · Blade-Analyse nach Dateien und PHP-Fragmenten aufschlüsseln und kleinere Tokenfenster vergleichen.
+- [x] P7o · Startfenster für Blade-Ausdrücke verkleinern, Grenzfälle prüfen und vollständige Quellstellenprüfung vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -535,4 +536,17 @@ Temporäre Kopien änderten ausschließlich die anfängliche Fenstergröße in `
 
 Alle Rückgaben und die Prüfsummen der vollständigen Regionsdaten stimmten mit dem Original überein (30.257 Regionen, 19.648 Einträge in den Aufruflisten). Das Ergebnis gilt für den gemessenen Bestand. Die temporären Varianten wurden nicht in die Workbench übernommen.
 
-**Nächster Schritt** – Das Startfenster von 128 Byte mit gezielten Grenzfällen für Strings, Kommentare, verschachtelte Klammern und lange Ausdrücke absichern und den Effekt auf die gesamte Quellstellenprüfung messen. Danach untersuchen, ob sich die PHP-Analyse erst beim ersten Zugriff auf eine Region ausführen lässt.
+## P7o · Kleineres Startfenster für Blade-Ausdrücke
+
+Workbench 0.26.13 beginnt die Suche nach dem Ende eines Blade-Ausdrucks in `CopiedSourceContext::close()` mit 128 statt 1.024 Byte. Fehlt der Abschluss, verdoppelt sich das Fenster wie bisher bis zum Dateiende. 36 zusätzliche Prüfungen decken die Bytepositionen 127 bis 129 und 255 bis 257 für normale und unmaskierte Ausgaben, Strings, Kommentare und verschachtelte Aufrufe ab.
+
+Vergleich von `SourceReplacementGroups::verifiedAssignedOccurrences()` mit `8623dbd0` für die Auswahl Offen aus P7m. Beide Varianten erhielten dieselben 2.933 Kandidaten aus einem schreibgeschützten PostgreSQL-Snapshot. Nach einem Aufwärmpaar folgten alt, neu, neu, alt, neu, alt, alt, neu. Vor jedem Durchgang wurde der isolierte Array-Cache geleert und anschließend direkt ein zweites Mal gemessen. Alle Aufrufe lieferten dieselben 2.921 verifizierten Einträge einschließlich Pfad, Hash und Reihenfolge.
+
+| Startfenster | Leerer Cache in ms | Mittel in ms | Gefüllter Array-Cache in ms |
+|---|---|---:|---|
+| 1.024 Byte | 1.615 / 1.707 / 1.649 / 1.638 | 1.652 | 20,8 / 21,4 / 18,1 / 19,7 |
+| 128 Byte | 1.457 / 1.496 / 1.563 / 1.511 | 1.507 | 18,7 / 18,9 / 19,5 / 19,0 |
+
+Bei leerem Cache sank die mittlere Prüfzeit um 145 ms (8,8 %). Die Messung umfasst die Quellstellenprüfung inklusive Dateizugriff. Die Laufzeit der gesamten Seite und der Datenbankcache aus P7m wurden hier nicht gemessen.
+
+**Nächster Schritt** – Die PHP-Analyse pro Blade-Region erst beim ersten Zugriff erproben. Regionsgrenzen, Ausschlüsse und Komponentenattribute müssen unabhängig von der Abfragereihenfolge erhalten bleiben. Dafür die Ergebnisse bei vorwärts, rückwärts und wiederholt angefragten Positionen vergleichen.

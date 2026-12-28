@@ -142,7 +142,7 @@ final class CopiedSourceContext
     {
         // Most Blade expressions are short. Only tokenize more of the file when needed.
         $remaining = strlen($bytes) - $start;
-        for ($length = min(1024, $remaining); ; $length = min($length * 2, $remaining)) {
+        for ($length = min(128, $remaining); ; $length = min($length * 2, $remaining)) {
             $position = $start;
             $depth = 0;
             $tokens = token_get_all('<?php '.substr($bytes, $start, $length));

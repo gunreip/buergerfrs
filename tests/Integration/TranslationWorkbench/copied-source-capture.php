@@ -95,6 +95,20 @@ SOURCE, "__('Fake')", 'excluded_string', 'fixture.php');
     $assertContext("@{{ __('Escaped') }}", "__('Escaped')", 'excluded_escaped_blade');
     $assertContext("{!! __('Raw echo') !!}", "__('Raw echo')", 'confirmed_call');
     $assertContext("@if(__('Condition')) yes @endif", "__('Condition')", 'confirmed_call');
+    foreach ([127, 128, 129, 255, 256, 257] as $position) {
+        // Byte offset relative to the start of the expression, after the Blade opener.
+        $echo = str_pad("__('Boundary')", $position);
+        $assertContext('{{'.$echo.'}}', "__('Boundary')", 'confirmed_call');
+        $assertContext('{!!'.$echo.'!!}', "__('Boundary')", 'confirmed_call');
+        $string = str_pad("'", $position, 'x');
+        $assertContext('{{'.$string."}}' . __('After string') }}", "__('After string')", 'confirmed_call');
+        $comment = str_pad('/*', $position, 'x');
+        $condition = '@if('.$comment.") __('Ignored') */ strlen(__('Visible')) > 0) yes @endif";
+        $assertContext($condition, "__('Ignored')", 'excluded_comment');
+        $assertContext($condition, "__('Visible')", 'confirmed_call');
+        $nested = str_pad("strlen(__('Nested')", $position);
+        $assertContext('@if('.$nested.") && __('After nested call')) yes @endif", "__('After nested call')", 'confirmed_call');
+    }
     $padding = str_repeat('x', 5000);
     $assertContext("{{ '$padding }}' . __('After long string') }}", "__('After long string')", 'confirmed_call');
     $assertContext("@if(/* $padding ) */ strlen(__('Nested condition')) > 0) yes @endif",
