@@ -10,7 +10,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
   - [x] P4a · Gemeinsame Workflow-Zähler in einer SQL-Abfrage berechnen.
   - [x] P4b · Übersicht und eigene Aufgabenliste aus derselben Aufgabenmenge laden.
 - [x] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
-- [ ] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
+- [x] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
 - [ ] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
@@ -120,4 +120,36 @@ Zwei gleichzeitig gestartete PHP-Prozesse auf demselben lokalen Datenstand mit e
 
 Die zweite Anfrage wartet auf die erste. Der Gewinn liegt in der vermiedenen Datenbankarbeit. Bei erneuten Abrufen lagen die Tab-Zähler mit 695 geprüften Quellpfaden bei 87–91 ms gegenüber rund 80 ms zuvor. Die Zeiten sind Einzelmessungen. Die isolierte PostgreSQL-Integration prüft mit dem Laravel-Datenbankcache außerdem getrennte Benutzer und Sprachen, Dateiänderung und Wiederherstellung, Scan, Zuordnungsereignis und Freigabe der Sperren.
 
-**Nächster Schritt P6** – Die erste Berechnung bleibt teuer. Die Kosten der Nachfolgerprüfung und der letzten Bearbeitung mit den Kosten einer Datenbank-View, einer Funktion oder einer vorberechneten Projektion vergleichen. Für vorberechnete Daten zuerst die Aktualisierung nach Scan, Zuordnung und Widerruf sowie den Umgang mit externen Dateiänderungen klären.
+## P6 · PostgreSQL-Varianten im Vergleich
+
+**Empfehlung** – Die Freigabe vor Schreibaktionen weiterhin unmittelbar prüfen. Für häufige Lesezugriffe ist die Zuordnung von Bearbeitungsereignissen zu Schlüsseln der erste Kandidat für eine Vorberechnung. Vor einer Schemaänderung in P7 die Häufigkeit und den Anteil an der Wartezeit im Browser ermitteln. Die Messung ändert weder das Anwendungsschema noch die Versionen.
+
+### Messaufbau
+
+Ausgangsstand `e60862aa`, Workbench 0.26.5. Pro Versuch neun Tabellen aus einem schreibgeschützten PostgreSQL-Snapshot in eine eigene temporäre PostgreSQL-18-Instanz mit lokalem Unix-Socket kopiert. Spaltentypen und Indizes übernommen und Statistiken mit `ANALYZE` erzeugt. Die Kopien enthielten 46.652 Findings, 10.786 Verknüpfungen, 1.233 Schlüsselnamen, 12.059 Ereignisse, 10.899 Operationen, 526 Publikationsläufe, 1.211 Reviews, 1.081 Revisionen und 1.069 Sprachplätze. Die Kopien ohne Schreibtrigger dienten nur der Leseanalyse und wurden danach entfernt.
+
+Verglichen wurden [ReviewWorklist::APPROVED](../../packages/gunreip/laravel-translation-workbench/src/Generation/ReviewWorklist.php) und der Abschnitt bis einschließlich `last_work` aus [WorkInProgress::tasks](../../packages/gunreip/laravel-translation-workbench/src/Generation/WorkInProgress.php) für alle Benutzer. Jeweils dieselbe Abfrage direkt, als View, als SQL-Funktion (`STABLE`, Rückgabetyp der View) und als materialisierte View mit eindeutigem Index auf Revision bzw. Schlüssel. Nach einem Referenzlauf alle Zeilen in zwei Durchgängen mit umgekehrter Reihenfolge abgerufen und nach ID sortiert strikt verglichen. Alle vier Varianten lieferten dieselben Zeilen. Zeiten in Millisekunden einschließlich PDO-Abruf, ohne Livewire, Browser oder andere Teile des jeweiligen Tabs.
+
+| Teilabfrage | Direkt | View | SQL-Funktion | Materialisierte View |
+|---|---:|---:|---:|---:|
+| Freigaben, 1.031 Zeilen | 1.568 / 1.588 | 1.573 / 1.563 | 1.564 / 1.571 | 1,30 / 0,73 |
+| Letzte Bearbeitung, 535 Zeilen | 831 / 822 | 825 / 819 | 811 / 833 | 0,79 / 0,56 |
+
+View und SQL-Funktion könnten die SQL-Definition zentralisieren. In diesen Messungen blieb die Rechenzeit nahezu gleich. Der zusätzliche Aufwand für Installation und Versionswechsel je Workbench-Schema lohnt sich allein für die Laufzeit kaum.
+
+### Aktualität und Kosten
+
+| Materialisierte View | Aufbau mit Index | REFRESH | REFRESH CONCURRENTLY nach Änderung |
+|---|---:|---:|---:|
+| Freigaben | 1.584 ms | 1.579 ms | 1.573 ms |
+| Letzte Bearbeitung | 828 ms | 828 ms | 817 ms |
+
+In der Kopie wurde einmal die jüngste Freigabe einer Revision auf widerrufen gesetzt und einmal ein neueres Zuordnungsereignis hinzugefügt. Beide materialisierten Views lieferten bis zum Refresh den alten Stand. Danach stimmten die Ergebnisse wieder mit der direkten Abfrage überein. Gemessen wurde die Dauer der Aktualisierung ohne konkurrierende Leser. Ein vollständiger Refresh beider Views nach jeder Änderung würde in dieser Stichprobe seriell rund 2,4 Sekunden kosten.
+
+### Persönliche und globale Aufgaben
+
+Ein zweiter Versuch speicherte die 9.941 Ereignis-Schlüssel-Zuordnungen aus `event_keys` vor der Auswahl der letzten Bearbeitung. Für den einzigen vorhandenen Bearbeiter ergaben sich zunächst dieselben 535 Schlüssel. Nach einer simulierten Bearbeitung durch einen zweiten Benutzer fehlte beim nachträglichen Filtern der global letzten Bearbeitungen ein Schlüssel. Mit Benutzerfilter **vor** der Auswahl der letzten Bearbeitung blieben persönliche und globale Liste jeweils exakt gleich zur Direktabfrage. Persönlich dauerte die Abfrage direkt 1.017 / 1.010 ms und mit vorbereiteten Zuordnungen 2,92 / 2,94 ms, der vollständige Refresh 817 ms.
+
+Für einen späteren Prototyp Ereignis, Schlüssel, Akteur und Zeitpunkt einschließlich vorbereiteter Vorgänge erhalten. Neue Einträge transaktionsgebunden ergänzen und einen vollständigen Neuaufbau mit Ergebnisvergleich vorsehen. Nach Scan, Verschiebung, Zuordnung oder Widerruf müssen aktuelle Verknüpfungen, Nachfolger und Freigaben weiterhin live geprüft werden. Externe Dateiänderungen erzeugen kein verlässliches Datenbankereignis. Die Inhaltsprüfung aus P5 bleibt erforderlich.
+
+**Nächster Schritt P7** – In einer separaten Testanwendung die Wartezeit bis zur Bedienbarkeit bei geschlossener und geöffneter Übersicht, persönlichen und globalen Aufgaben sowie kalten und warmen Zählern messen. Die isolierte Zähleranfrage und den Hauptrequest getrennt auswerten.
