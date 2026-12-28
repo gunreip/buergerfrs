@@ -15,6 +15,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7a · Hintergrundprüfung des Scan-Hinweises vom Listenaufbau trennen und im Browser nachmessen.
 - [x] P7b · Abschlussprüfung, Trefferzahl und Seitenabfrage für offene Findings getrennt messen.
 - [x] P7c · Filter für unzugewiesene Findings über die Join-Spalte auswerten und die Freigabeprüfung untersuchen.
+- [x] P7d · Freigaben auf benötigte Schlüssel begrenzen und identische Nachfolgerprüfungen zusammenfassen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -273,4 +274,19 @@ Im selben schreibgeschützten Snapshot wurden drei Varianten von `workflowStates
 
 Alle Ergebniszeilen stimmten einschließlich Reihenfolge überein. Die Gruppierung spart ohne Suche rund 14 %, belastet aber die kleinere Auswahl. Die produktive Freigabeprüfung bleibt unverändert.
 
-**Nächster Schritt** – Die Gruppierung auf die tatsächlich benötigten Schlüssel begrenzen und die Kosten der rekursiven Nachfolgerprüfung separat vergleichen. Vor einer Übernahme auch Widerrufe, neue Verknüpfungen, entfernte Verwendungen und verschobene Nachfolger isoliert prüfen. P8 bleibt offen.
+## P7d · Freigaben der offenen Findings
+
+Workbench 0.26.8 begrenzt in `workflowStates(..., includePending: false)` die Freigabeprüfung auf die angefragten Schlüssel. Zu jedem Schlüssel zählen weiterhin alle aktiven Verknüpfungen, auch außerhalb der Suche. Nur bei gleichem Schlüssel und identischer Liste der geprüften Verwendungen wird die Nachfolgerkette einmal gemeinsam aufgelöst. Die letzte Entscheidung und die Veröffentlichung gelten weiterhin je Revision.
+
+Vergleich mit `f717da03` im selben schreibgeschützten PostgreSQL-Snapshot, Zielsprache Deutsch, Seite 1. Reihenfolge alt, neu, neu, alt. Die Zeiten betreffen die SQL-Abfrage der Workflow-Zustände in Millisekunden. Die Anzahl rekursiver Durchläufe stammt aus einem separaten `EXPLAIN ANALYZE`.
+
+| Suche | Statuszeilen | Alt | Neu | Rekursive Durchläufe alt → neu |
+|---|---:|---:|---:|---:|
+| Ohne | 995 | 2.134 / 2.052 | 1.258 / 1.226 | 1.065 → 498 |
+| Save | 39 | 776 / 787 | 749 / 744 | 39 → 19 |
+
+Alle Statuszeilen einschließlich Reihenfolge sowie die vollständigen paginierten Ergebnisse stimmten überein. Bei der kleinen Auswahl schwankten die Zeiten in einer weiteren Messung zwischen 771 und 858 ms über beide Varianten. Ein stabiler Zeitgewinn für diese Suche ist damit offen. Eine reine Einschränkung der Schlüssel ohne Gruppierung wurde verworfen, weil sie bei „Save“ rund 2,7 s benötigte.
+
+Die isolierten PostgreSQL-Tests prüfen verschobene Nachfolger, fehlende und bestätigte Entfernungen, zusätzliche Verwendungen und den Widerruf in nur einer Sprache. Die Entwicklungsdaten für Findings blieben unverändert.
+
+**Nächster Schritt** – Der vollständige Aufruf von `page()` ohne Suche dauert weiterhin rund 2 s. Die verbleibenden Kosten der Freigabeprüfung anhand der Ausführungspläne für beide Auswahlgrößen aufteilen und insbesondere den hohen Grundaufwand bei 39 Zeilen untersuchen. P8 bleibt offen.

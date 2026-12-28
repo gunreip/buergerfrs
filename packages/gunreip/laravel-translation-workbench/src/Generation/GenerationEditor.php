@@ -413,7 +413,13 @@ class GenerationEditor
         $pending = $includePending ? 'pending AS ('.ReviewWorklist::PENDING.'), ' : '';
         $pendingState = $includePending ? "WHEN p.revision IS NOT NULL THEN 'review'" : '';
         $pendingJoin = $includePending ? 'LEFT JOIN pending p ON p.revision=r.id' : '';
-        $sql = 'WITH '.$pending.'approved AS ('.ReviewWorklist::APPROVED.'),
+        $scope = $includePending ? $pending : "wanted AS MATERIALIZED (
+            SELECT finding_id,key_id FROM translation_workbench_key_findings
+            WHERE valid_to IS NULL AND finding_id IN ($marks)
+        ), ";
+        $approved = $includePending ? ReviewWorklist::APPROVED : ReviewWorklist::APPROVED_FOR_FINDINGS;
+        $findings = $includePending ? $marks : 'SELECT finding_id FROM wanted';
+        $sql = 'WITH '.$scope.'approved AS ('.$approved.'),
             published AS MATERIALIZED (
                 SELECT key_id,locale,max(revision) AS published_revision,
                     max(revision) FILTER (WHERE working_state=0) AS current_revision
@@ -433,7 +439,7 @@ class GenerationEditor
             $pendingJoin
             LEFT JOIN approved a ON a.revision=r.id
             LEFT JOIN published pub ON pub.key_id=s.key_id AND pub.locale=s.locale
-            WHERE f.status='active' AND f.id IN ($marks)
+            WHERE f.status='active' AND f.id IN ($findings)
             ORDER BY f.id,s.locale";
         $result = [];
         foreach ($this->query($sql, $ids)->fetchAll(PDO::FETCH_ASSOC) as $row) {

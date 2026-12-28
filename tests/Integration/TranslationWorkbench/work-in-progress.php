@@ -705,6 +705,25 @@ try {
 
     $reviewedKeys = [$sharedKeys['A'], $sharedKeys['B']];
     $reviewFinding = $lists->workflowFindingForKey($sharedKeys['B']);
+    $checkStates = static function (array $ids) use ($lists, $check): array {
+        $states = $lists->workflowStates($ids, includePending: false);
+        $check($states === $lists->workflowStates($ids), 'Scoped and full approvals must agree without pending submissions');
+
+        return $states;
+    };
+    $sharedStates = static fn () => array_column($checkStates([$reviewFinding])[$reviewFinding], 'state', 'locale');
+    $check($sharedStates() === ['de' => 'published', 'en' => 'published'], 'Both locales must follow replacements outside the requested finding');
+
+    $db->beginTransaction();
+    $sibling = (int) $q('SELECT finding_id FROM translation_workbench_key_findings WHERE key_id=? AND finding_id<>? AND valid_to IS NULL',
+        [$sharedKeys['B'], $reviewFinding])->fetchColumn();
+    $q("UPDATE translation_workbench_findings SET status='obsolete', retired_at=now(), retired_reason='Absent from completed scan inventory' WHERE id=?", [$sibling]);
+    $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=? AND valid_to IS NULL', [$sibling]);
+    $check($sharedStates() === ['de' => 'draft', 'en' => 'draft'], 'A missing sibling requires removal evidence');
+    $receipt(['removed' => [$sibling]]);
+    $check($sharedStates() === ['de' => 'published', 'en' => 'published'], 'Confirmed removal must preserve both approvals');
+    $db->rollBack();
+
     $revision = (int) array_column($lists->workflowStates([$reviewFinding])[$reviewFinding], 'revision', 'locale')['de'];
     $snapshot = RevisionReviewContext::snapshot($db, $revision);
     $lists->review($revision, $snapshot['fingerprint'], false, 7, 'Explicitly revoke the approval');
@@ -718,6 +737,8 @@ try {
             [$file, $scan, $expression, $literal, $literal, 'ui.button.automatic_shared_'.strtolower($symbol)])->fetchColumn();
         $lists->assign($finding, $sharedKeys[$symbol], null, 7, 'Add a usage after publication');
     }
+    $checkStates([$lists->workflowFindingForKey($sharedKeys['A']), $reviewFinding]);
+    $check($sharedStates() === ['de' => 'draft', 'en' => 'published'], 'Only the revoked locale loses approval after adding a usage');
     $check($work->find($sharedKeys['A'], 'de')['step'] === 'source', 'Published translations only need source replacement for additional usages');
     $check($work->find($sharedKeys['B'], 'de')['step'] === 'translations', 'A revoked approval cannot cover additional usages');
     $reviewsBefore = $q('SELECT count(*) FROM translation_workbench_reviews')->fetchColumn();

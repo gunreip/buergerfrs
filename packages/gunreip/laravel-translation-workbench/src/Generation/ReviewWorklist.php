@@ -45,30 +45,70 @@ final class ReviewWorklist
             )
         SQL;
 
+    private const LATEST_REVIEW = <<<'SQL'
+        JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id
+        JOIN translation_workbench_key_names n ON n.key_id=s.key_id AND n.valid_to IS NULL
+        JOIN LATERAL (SELECT * FROM translation_workbench_reviews WHERE revision_id=r.id ORDER BY id DESC LIMIT 1) d ON true
+        SQL;
+
+    private const CURRENT_APPROVAL = <<<'SQL'
+        WHERE s.kind='scalar' AND d.decision='approved'
+            AND d.context_snapshot->>'key_name_id'=n.id::text
+        SQL;
+
+    private const PUBLISHED_REVISIONS = <<<'SQL'
+        (SELECT revision FROM (
+        SQL.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
+            ) published WHERE working_state=0)
+        SQL;
+
     // RESOLVED only returns active links of this key and requires continuity for
     // every reviewed usage. Only a current publication can cover additional links.
     public const APPROVED = <<<'SQL'
         SELECT r.id AS revision,s.key_id,s.locale,n.namespace,n.full_name,
             NULL::bigint AS submission,d.actor_id,NULL::timestamptz AS occurred_at
         FROM translation_workbench_value_slots s
-        JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id
-        JOIN translation_workbench_key_names n ON n.key_id=s.key_id AND n.valid_to IS NULL
-        JOIN LATERAL (SELECT * FROM translation_workbench_reviews WHERE revision_id=r.id ORDER BY id DESC LIMIT 1) d ON true
+        SQL."\n".self::LATEST_REVIEW."\n".<<<'SQL'
         JOIN LATERAL (SELECT d.context_snapshot->'usages' AS review_usages, s.key_id AS review_key) usage_inputs ON true
         JOIN LATERAL (SELECT
         SQL.ReviewUsageContinuity::RESOLVED.<<<'SQL'
             AS resolved OFFSET 0) continuity ON true
-        WHERE s.kind='scalar' AND d.decision='approved'
-            AND d.context_snapshot->>'key_name_id'=n.id::text
+        SQL."\n".self::CURRENT_APPROVAL."\n".<<<'SQL'
             AND continuity.resolved IS NOT NULL
             AND (continuity.resolved = (
                 SELECT COALESCE(jsonb_agg(jsonb_build_object('link',l.id,'finding',f.id) ORDER BY l.id),'[]'::jsonb)
                 FROM translation_workbench_key_findings l
                 JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'
                 WHERE l.key_id=s.key_id AND l.valid_to IS NULL
-            ) OR r.id IN (SELECT revision FROM (
-        SQL.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
-            ) published WHERE working_state=0))
+            ) OR r.id IN
+        SQL.self::PUBLISHED_REVISIONS.<<<'SQL'
+            )
+        SQL;
+
+    // wanted limits keys only. A review covers all active links, including
+    // siblings outside the search. Locales may share a walk, never a decision.
+    public const APPROVED_FOR_FINDINGS = <<<'SQL'
+        WITH active_links AS MATERIALIZED (
+            SELECT l.key_id, jsonb_agg(jsonb_build_object('link',l.id,'finding',f.id) ORDER BY l.id) AS usages
+            FROM translation_workbench_key_findings l
+            JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'
+            WHERE l.valid_to IS NULL AND l.key_id IN (SELECT key_id FROM wanted)
+            GROUP BY l.key_id
+        ), reviews AS MATERIALIZED (
+            SELECT r.id AS revision, s.key_id AS review_key, d.context_snapshot->'usages' AS review_usages
+            FROM active_links al JOIN translation_workbench_value_slots s ON s.key_id=al.key_id
+        SQL."\n".self::LATEST_REVIEW."\n".self::CURRENT_APPROVAL."\n".<<<'SQL'
+        ), resolved AS MATERIALIZED (
+            SELECT review_key, review_usages,
+        SQL.ReviewUsageContinuity::RESOLVED.<<<'SQL'
+                AS links
+            FROM (SELECT DISTINCT review_key, review_usages FROM reviews) inputs
+        )
+        SELECT r.revision FROM reviews r JOIN resolved c USING (review_key,review_usages)
+        JOIN active_links al ON al.key_id=r.review_key
+        WHERE c.links IS NOT NULL AND (c.links=al.usages OR r.revision IN
+        SQL.self::PUBLISHED_REVISIONS.<<<'SQL'
+        )
         SQL;
 
     public const PROGRESSED = self::PENDING.' UNION '.self::APPROVED;
