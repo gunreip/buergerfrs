@@ -16,6 +16,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7b · Abschlussprüfung, Trefferzahl und Seitenabfrage für offene Findings getrennt messen.
 - [x] P7c · Filter für unzugewiesene Findings über die Join-Spalte auswerten und die Freigabeprüfung untersuchen.
 - [x] P7d · Freigaben auf benötigte Schlüssel begrenzen und identische Nachfolgerprüfungen zusammenfassen.
+- [x] P7e · Grundaufwand der Freigabeprüfung messen und Varianten für die Veröffentlichungen vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -289,4 +290,32 @@ Alle Statuszeilen einschließlich Reihenfolge sowie die vollständigen paginiert
 
 Die isolierten PostgreSQL-Tests prüfen verschobene Nachfolger, fehlende und bestätigte Entfernungen, zusätzliche Verwendungen und den Widerruf in nur einer Sprache. Die Entwicklungsdaten für Findings blieben unverändert.
 
-**Nächster Schritt** – Der vollständige Aufruf von `page()` ohne Suche dauert weiterhin rund 2 s. Die verbleibenden Kosten der Freigabeprüfung anhand der Ausführungspläne für beide Auswahlgrößen aufteilen und insbesondere den hohen Grundaufwand bei 39 Zeilen untersuchen. P8 bleibt offen.
+## P7e · Kosten der Veröffentlichungen in der Freigabeprüfung
+
+Ausgangsstand `072d9c49`, Workbench 0.26.8, Filter wie in P7d. Alle SQL-Varianten liefen ausschließlich im Messprozess. Jeder Vergleich nutzte eine schreibgeschützte PostgreSQL-Transaktion mit `REPEATABLE READ`. Die Zeiten beziehen sich auf die Zustandsabfrage und enthalten keine UI-Zeiten.
+
+### Ausführungspläne
+
+Bei „Save“ entfielen in `EXPLAIN (ANALYZE, BUFFERS)` 294 und 286 von insgesamt 744 ms auf zwei Berechnungen der letzten Veröffentlichungen. Ohne Suche waren es 287 und 290 von 1.277 ms. [GenerationEditor](../../packages/gunreip/laravel-translation-workbench/src/Generation/GenerationEditor.php) benötigt die Daten für den Sprachstatus, [ReviewWorklist](../../packages/gunreip/laravel-translation-workbench/src/Generation/ReviewWorklist.php) für zusätzliche Verwendungen. Die Abfrage verarbeitet in beiden Fällen 525 Publikationsläufe. Der Plan liegt als Text vor. PostgreSQL wandelt ihn für die Kontexte und das Zielverzeichnis wiederholt in JSONB um.
+
+### Varianten
+
+Zeiten in ms, jeweils zwei Durchgänge in umgekehrter Reihenfolge. Die erste Messreihe trennt den Nutzen der Wiederverwendung und der vorgezogenen Extraktion. Die zweite vergleicht zwei Varianten mit nur einer JSONB-Konvertierung pro Lauf.
+
+| Reihe | Variante | Ohne Suche, 995 Zeilen | Save, 39 Zeilen |
+|---|---|---:|---:|
+| 1 | Original | 1.205 / 1.200 | 747 / 745 |
+| 1 | Veröffentlichungen einmal als gemeinsame CTE | 930 / 918 | 457 / 464 |
+| 1 | Verzeichnis und Kontexte vorab je Lauf extrahieren | 1.012 / 1.005 | 560 / 560 |
+| 1 | Beide Maßnahmen | 816 / 811 | 365 / 359 |
+| 2 | Original | 1.213 / 1.192 | 732 / 758 |
+| 2 | Gemeinsame CTE und JSONB je Lauf in weiterer CTE | 771 / 763 | 308 / 305 |
+| 2 | Gemeinsame CTE und JSONB je Lauf per LATERAL | 749 / 754 | 296 / 294 |
+
+Alle Statuszeilen einschließlich Reihenfolge stimmten je Vergleich überein. Ein separater Vergleich aller Spalten der 1.062 Veröffentlichungen in stabiler Sortierung ergab für die laterale Variante ebenfalls identische Ergebnisse. Die Wiederverwendung allein brachte bei P7b keinen verlässlichen Vorteil. Im aktuellen Plan nach P7d ist der Gewinn in beiden Auswahlgrößen messbar.
+
+### Empfehlung
+
+In der offenen Liste die Spalten `key_id`, `locale`, `revision` und `working_state` einmal als materialisierte CTE bereitstellen. In [PublishedWorklist](../../packages/gunreip/laravel-translation-workbench/src/Generation/PublishedWorklist.php) wurde dafür im Versuch `CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed` vor der Aufteilung der Kontexte eingesetzt. Das Verzeichnis und die Kontexte stammen aus demselben Dokument. Weiterhin zuerst die letzte Veröffentlichung je Ziel über alle Schlüssel ermitteln, damit frühere Revisionen bei einer Suche nicht wieder erscheinen.
+
+**Nächster Schritt** – Nach Abstimmung die Kombination umsetzen. Im isolierten PostgreSQL insbesondere mehrere Ziele, neuere Veröffentlichungen, Widerrufe und zusätzliche Verwendungen prüfen. Auch andere Leser von `CURRENT_PUBLICATIONS` und die vollständige Laufzeit von `page()` vergleichen. Bei „Save“ entfielen danach im Versuchsplan noch 133 ms auf das Auslesen der Entfernungsnachweise. Ohne Suche blieben 498 sequenzielle Durchläufe der Verknüpfungstabelle. P8 bleibt offen.
