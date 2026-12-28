@@ -18,6 +18,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7d · Freigaben auf benötigte Schlüssel begrenzen und identische Nachfolgerprüfungen zusammenfassen.
 - [x] P7e · Grundaufwand der Freigabeprüfung messen und Varianten für die Veröffentlichungen vergleichen.
 - [x] P7f · Veröffentlichungen in der Zustandsabfrage gemeinsam auswerten und Publikationspläne einmal je Lauf einlesen.
+- [x] P7g · Wiederholte Tabellendurchläufe beim Einstieg in die Nachfolgerprüfung untersuchen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -334,4 +335,25 @@ Vergleich mit `996eac88` in einem schreibgeschützten PostgreSQL-Snapshot nach e
 
 Der Vergleich bestätigte identische paginierte Ergebnisse, Statuszeilen und alle Spalten der 1.062 Veröffentlichungen. Für „Save“ stimmte auch der Status einschließlich ausstehender Reviews überein. Die isolierten PostgreSQL-Tests für Arbeitsliste, Editor und Quellcode-Ersetzung enthalten jetzt auch einen Fall mit zwei Zielverzeichnissen, zwei Sprachen und einer erneuten Veröffentlichung in nur einem Verzeichnis. Jede Sprache liefert genau einen Workflow-Status.
 
-**Nächster Schritt** – Die 498 sequenziellen Durchläufe der Verknüpfungstabelle bei der Nachfolgerprüfung aus P7e untersuchen und Varianten mit identischen Ergebnissen für beide Auswahlgrößen vergleichen. Die Zielzeiten von P8 bleiben offen.
+## P7g · Einstieg in die Nachfolgerprüfung
+
+Stand `afb6f836`, Workbench 0.26.9. Im nichtrekursiven Teil von [ReviewUsageContinuity::WALK](../../packages/gunreip/laravel-translation-workbench/src/Generation/ReviewUsageContinuity.php) wählte PostgreSQL einen Hash Join. Für jede geprüfte Verwendungsliste durchsuchte es zunächst die Tabelle `translation_workbench_key_findings` nach `key_id`. Erst danach folgte der Abgleich mit den Einträgen aus `jsonb_array_elements(review_usages)`. Ohne Suche kosteten diese 498 Durchläufe allein 125 ms und 46.314 Puffertreffer. Bei „Save“ waren es 19 Durchläufe mit knapp 5 ms. Die rekursiven Schritte für alte und neue Verknüpfungen nutzten bereits Indizes.
+
+### Vergleich im Messprozess
+
+Schreibgeschützte PostgreSQL-Transaktionen mit `REPEATABLE READ`, Filter wie P7f. Zeiten der Zustandsabfrage in ms bei zwei Durchgängen mit umgekehrter Reihenfolge. Alle Varianten lieferten dieselben Statuszeilen in derselben Reihenfolge.
+
+| Variante | Ohne Suche, 995 Zeilen | Save, 39 Zeilen |
+|---|---:|---:|
+| Original | 764 / 753 | 295 / 295 |
+| Einstieg über Link-ID | 623 / 624 | 291 / 294 |
+| Vollständig identische Verwendungslisten direkt übernehmen | 754 / 756 | 297 / 289 |
+| Kombination | 618 / 624 | 294 / 290 |
+
+Der Versuch mit Link-ID sucht pro JSON-Eintrag mittels `JOIN LATERAL` die Zeile über `id=(u->>'link')::bigint`. `OFFSET 0` hält die Suche im Testplan separat. Die Bedingungen für Finding und Schlüssel bleiben am Join erhalten. Alle 498 beziehungsweise 19 Nachfolgerprüfungen liefen weiter. Nur der einmalige sequenzielle Durchlauf für die aktiven Verknüpfungen blieb bestehen. Ein zweiter Vergleich bestätigte ohne Suche 2.893 Zugriffe auf den vorhandenen Primärschlüssel mit 8.768 Puffertreffern.
+
+Die eigenständige Freigabeabfrage lieferte dieselben 1.031 Zeilen nach Sortierung und benötigte 1.269 / 1.260 statt 1.573 / 1.538 ms. Die Abfrage ausstehender Reviews lieferte auf beiden Wegen null Zeilen bei rund 490 ms. Positive Fälle sind daher separat zu testen.
+
+**Empfehlung** – Nur den Einstieg über die Link-ID übernehmen. Der Direktvergleich sparte lediglich 10 von 498 beziehungsweise 1 von 19 Prüfungen. Bei der kleinen Suche ist kein verlässlicher Zeitgewinn erkennbar. Schema und Produktcode blieben im Versuch unverändert.
+
+**Nächster Schritt** – Nach Abstimmung den gemeinsamen Einstieg umstellen und insbesondere ausstehende Reviews, falsche Link- oder Schlüsselzuordnungen, Verschiebungen, Entfernungsnachweise und die eingeschränkte Prüfung innerhalb eines automatischen Laufs isoliert testen. Anschließend die gesamte Seite erneut messen. P8 bleibt offen.
