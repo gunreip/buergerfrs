@@ -2357,6 +2357,19 @@ class GenerationEditor
         }
 
         $remaining = array_column($verified, null, 'id');
+        // Try recent inventories before enumerating the entire confirmation history.
+        $recent = $this->query("SELECT id FROM translation_workbench_scan_runs
+            WHERE status='completed' ORDER BY created_at DESC,id DESC LIMIT 8")->fetchAll(PDO::FETCH_COLUMN);
+        if (! $recent) {
+            return [];
+        }
+
+        $confirmed = $this->confirmedIdsInScans($remaining, $recent);
+        $remaining = array_diff_key($remaining, array_flip($confirmed));
+        if (! $remaining) {
+            return $confirmed;
+        }
+
         // Only runs that recorded a confirmation can contain evidence for these findings.
         $scans = $this->query("SELECT s.id FROM translation_workbench_scan_runs s
             JOIN (
@@ -2365,9 +2378,22 @@ class GenerationEditor
             ) confirmed_runs ON confirmed_runs.scan_run_id=s.id
             WHERE s.status='completed' ORDER BY s.created_at DESC,s.id DESC",
             [json_encode(array_keys($remaining), JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
-        $confirmed = [];
-        foreach (array_chunk($scans, 16) as $batch) {
-            $ids = $this->query(<<<'SQL'
+        foreach (array_chunk(array_diff($scans, $recent), 16) as $batch) {
+            foreach ($this->confirmedIdsInScans($remaining, $batch) as $id) {
+                $confirmed[] = $id;
+                unset($remaining[$id]);
+            }
+            if (! $remaining) {
+                break;
+            }
+        }
+
+        return $confirmed;
+    }
+
+    private function confirmedIdsInScans(array $remaining, array $batch): array
+    {
+        return $this->query(<<<'SQL'
             WITH candidates AS MATERIALIZED (
                 SELECT * FROM jsonb_to_recordset(?::jsonb) AS v(id bigint,path text,hash text)
             ), inventories AS MATERIALIZED (
@@ -2387,17 +2413,7 @@ class GenerationEditor
             JOIN matching_files m ON m.path=v.path AND m.hash=v.hash
             JOIN translation_workbench_scan_findings sf ON sf.scan_run_id=m.scan_id AND sf.finding_id=v.id
             SQL,
-                [json_encode(array_values($remaining), JSON_THROW_ON_ERROR), json_encode($batch, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
-            foreach ($ids as $id) {
-                $confirmed[$id] = true;
-                unset($remaining[$id]);
-            }
-            if ($remaining === []) {
-                break;
-            }
-        }
-
-        return array_keys($confirmed);
+            [json_encode(array_values($remaining), JSON_THROW_ON_ERROR), json_encode($batch, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public function publishedWorklist(): PublishedWorklist

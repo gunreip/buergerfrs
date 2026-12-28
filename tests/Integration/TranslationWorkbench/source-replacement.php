@@ -1245,6 +1245,23 @@ try {
     $confirmations = new ReflectionMethod(GenerationEditor::class, 'scanConfirmedFindingIds');
     $candidate = ['id' => $auditFinding, 'path' => $auditPath, 'hash' => $auditHash];
     $check(array_map('intval', $confirmations->invoke($editor, [$candidate])) === [$auditFinding], 'Older valid scan confirmation was skipped');
+    $peer = (int) $q('SELECT max(id) FROM translation_workbench_findings')->fetchColumn();
+    $peerCandidate = ['id' => $peer] + $candidate;
+    for ($i = 0; $i < 8; $i++) {
+        $recent = (string) Str::uuid();
+        $q("INSERT INTO translation_workbench_scan_runs VALUES (?,'completed',?::jsonb,now()+interval '2 days')", [$recent,
+            json_encode(['mode' => 'generation_rescan', 'inventory' => ['hashes' => [$auditPath => $auditHash]]])]);
+        $q('INSERT INTO translation_workbench_scan_findings VALUES (?,?)', [$recent, $peer]);
+    }
+    $check($confirmations->invoke($editor, [$candidate]) === [$auditFinding], 'Unrelated recent runs must not hide an older confirmation');
+    $check($confirmations->invoke($editor, [$peerCandidate, $candidate]) === [$peer, $auditFinding],
+        'Combine recent and historical confirmations without duplicating findings');
+    $q('INSERT INTO translation_workbench_finding_confirmations VALUES (?,1,?,now(),?)
+        ON CONFLICT (finding_id) DO UPDATE SET source_sha256=excluded.source_sha256', [$auditFinding, $newScan, hash('sha256', 'other bytes')]);
+    $compact = new ReflectionMethod(GenerationEditor::class, 'currentScanConfirmedFindingIds');
+    $check($compact->invoke($editor, [$candidate]) === [$auditFinding], 'Reverted files must fall back from compact evidence to older scans');
+    $unlinked = ['id' => 0] + $candidate;
+    $check($confirmations->invoke($editor, [$peerCandidate, $unlinked]) === [$peer], 'A matching file hash alone cannot confirm a finding');
     $candidate['hash'] = hash('sha256', 'unscanned bytes');
     $check($confirmations->invoke($editor, [$candidate]) === [], 'Changed file was confirmed by a different hash');
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'group_profile' => $groupProfile, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;

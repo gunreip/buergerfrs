@@ -23,6 +23,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7i · Aufwand der Entfernungsnachweise messen und gezielte Suche mit Rückfall prüfen.
 - [x] P7j · Gezielte Entfernungsprüfung mit zeitunabhängiger Rückfallprüfung und Begrenzung für große Gruppen umsetzen.
 - [x] P7k · Offene Liste erneut aufschlüsseln und die Suche nach Scanbestätigungen vergleichen.
+- [x] P7l · Acht jüngste Scans vorprüfen und ältere Bestätigungen für verbleibende Findings absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -475,4 +476,17 @@ Der zweite Versuch prüfte zunächst die jüngsten abgeschlossenen Läufe in der
 
 Die bestätigten ID-Mengen und die paginierten Ergebnisse einschließlich Reihenfolge stimmten je Filter überein. Offen ergab 20.262 Treffer, „Save“ 336. Nach acht jüngsten Läufen blieben 32 beziehungsweise drei ältere Läufe zu prüfen. Die Zeiten für einen und acht Läufe lagen nahe beieinander. Acht Läufe erforderten bei der offenen Liste weniger Abfragen.
 
-**Nächster Schritt** – Acht jüngste abgeschlossene Läufe vorab prüfen und dieselbe Prüflogik für die Historie wiederverwenden. Vor Übernahme gezielt zurückgesetzte Dateien, ältere Belege, unbeteiligte jüngste Scans, fehlende Bestätigungen und den Pfad mit kompakten Bestätigungen isoliert testen. Wenn die jüngsten Läufe keine relevanten Findings enthalten, verursacht die Vorauswahl Mehraufwand. Die Zielzeiten von P8 bleiben offen.
+## P7l · Vorprüfung der acht jüngsten Scans
+
+Workbench 0.26.12 prüft in `GenerationEditor::scanConfirmedFindingIds()` die acht jüngsten abgeschlossenen Läufe zuerst. Nur für verbleibende Findings ermittelt die Workbench die zugehörigen Läufe und überspringt bereits geprüfte Scans. Beide Wege verwenden dieselbe Prüfung für Scanmodus, Pfad, Dateihash und Finding-ID. Die kompakte Bestätigung hat weiterhin Vorrang, sofern verfügbar. Für unbeteiligte jüngste Läufe können zwei zusätzliche Abfragen anfallen.
+
+Vergleich mit `a68254b4` im selben schreibgeschützten PostgreSQL-Snapshot nach einem Aufwärmlauf je Filter. Seite 1 mit 25 Einträgen, Deutsch, ohne archivierte Findings. Reihenfolge alt, neu, neu, alt. Zeiten in ms ohne Livewire und Browser. Die Scanzeit reicht vom Beginn der ersten Laufsuche bis zur Ausführung der letzten Bestätigungsabfrage und ist in `page()` enthalten.
+
+| Auswahl | Scanabfragen alt → neu | Scanzeit alt | Scanzeit neu | page() alt | page() neu |
+|---|---:|---:|---:|---:|---:|
+| Offen | 114 → 5 | 323 / 313 | 140 / 146 | 1.079 / 1.053 | 904 / 930 |
+| Save | 28 → 4 | 47 / 46 | 16 / 16 | 454 / 459 | 425 / 422 |
+
+Die bestätigten ID-Mengen (2.898 und 25), Trefferzahlen (20.262 und 336) und vollständigen ersten Seiten einschließlich Reihenfolge stimmten überein. Der isolierte PostgreSQL-Test prüft ältere Nachweise hinter acht unbeteiligten Scans, gemischte Treffer ohne Duplikate, zurückgesetzte Dateien mit abweichender kompakter Bestätigung und einen passenden Dateihash ohne bestätigte Finding-ID.
+
+**Nächster Schritt** – Den Unterschied zwischen erstem und wiederholtem Aufruf der Quellstellenprüfung aus P7k untersuchen. Dateizugriff, Hashbildung, Analyse und Cache-Treffer getrennt messen und die Wiederverwendung über PHP-Requests hinweg prüfen. Die Zielzeiten von P8 bleiben offen.
