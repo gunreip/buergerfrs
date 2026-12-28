@@ -88,6 +88,21 @@ try {
     $first = $editor->assign($one, 0, null, 7, 'Assign first', 'ui.button.example');
     $key = $first['key'];
     $editor->assign($two, $key, null, 7, 'Share the key');
+    $db->beginTransaction();
+    $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=?', [$two]);
+    $expected = [$two, $three];
+    foreach (range(4, 13) as $line) {
+        $expected[] = $create($line);
+    }
+    $create(14, 'different');
+    foreach (['asc' => $expected, 'desc' => array_reverse($expected)] as $direction => $ids) {
+        foreach (array_chunk($ids, 10) as $index => $pageIds) {
+            $page = $editor->page('Example', '', 'open', $index + 1, 'source', $direction, 10, unassignedOnly: true);
+            $check($page->total() === count($ids) && array_column($page->items(), 'id') === $pageIds,
+                'Unassigned pages include expired and missing links, excluding active links and nonmatches');
+        }
+    }
+    $db->rollBack();
     $check($editor->inProgressFindingIds([$one, $two, $three], 'de') === [$one, $two],
         'Scan results show open work for both active members of a shared key, but not for untouched findings');
     $check($work->migratingSourceKeys(['legacy.button.example', 'legacy.button.other'], 'de') === ['legacy.button.example'],

@@ -14,6 +14,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7 · Livewire und Browser getrennt messen. Anzahl der Requests, übertragene Daten, Renderzeit und Zeit bis zur Bedienbarkeit erfassen.
 - [x] P7a · Hintergrundprüfung des Scan-Hinweises vom Listenaufbau trennen und im Browser nachmessen.
 - [x] P7b · Abschlussprüfung, Trefferzahl und Seitenabfrage für offene Findings getrennt messen.
+- [x] P7c · Filter für unzugewiesene Findings über die Join-Spalte auswerten und die Freigabeprüfung untersuchen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -251,4 +252,25 @@ Im zweiten schreibgeschützten Snapshot wurde ausschließlich im Messprozess `l.
 
 Trefferzahl, Seiten und sämtliche 19.205 Zeilen einschließlich Reihenfolge stimmten überein. Ohne LIMIT ergab sich kein Zeitgewinn. Die Messung änderte weder Produktcode noch Schema.
 
-**Nächster Schritt** – Nach Abstimmung den Filter für unzugewiesene Findings anpassen. Auf isoliertem PostgreSQL aktive, frühere und fehlende Zuordnungen mit Suche, Sortierung und Pagination vergleichen. Für die normale offene Liste separat die wiederholte Nachfolgerprüfung untersuchen. P8 bleibt offen.
+## P7c · Nur unzugewiesene Findings und Freigabeprüfung
+
+Workbench 0.26.7 verwendet in [GenerationEditor::page](../../packages/gunreip/laravel-translation-workbench/src/Generation/GenerationEditor.php) für den Filter `l.finding_id IS NULL`. Damit kann PostgreSQL den in P7b gemessenen Anti Join planen. Die Bedingung gilt für die Trefferzahl und die Seitenabfrage. Das Schema bleibt unverändert.
+
+Der vollständige Repository-Aufruf einschließlich Zählung und verschachtelter Findings benötigte im schreibgeschützten Vergleich mit den P7b-Filtern bei 19.205 Treffern auf Seite 1 zunächst 77 ms und bei Wiederholung 36 ms. Seite 2 benötigte 31 ms, die letzte Seite mit fünf Treffern 127 ms. In P7b dauerte Seite 1 mit dem alten Filter 1.177 ms. Diese Einzelmessungen umfassen keine Browser- oder Livewire-Zeiten.
+
+Der [isolierte PostgreSQL-Test](../../tests/Integration/TranslationWorkbench/work-in-progress.php) prüft nun über zwei Seiten in beiden Sortierrichtungen, dass die Suche frühere und fehlende Zuordnungen einschließt sowie aktive Zuordnungen und abweichende Texte auslässt. 227 Integrationsprüfungen und sieben gezielte Pest-Tests mit 55 Assertions bestanden.
+
+### Freigaben für die normale offene Liste
+
+Im selben schreibgeschützten Snapshot wurden drei Varianten von `workflowStates(..., includePending: false)` ausschließlich im Messprozess verglichen. Die erste gruppiert alle aktiven Zuordnungen einmal je Schlüssel und verknüpft sie mit den Freigaben. Die zweite sucht die aktive Zuordnung am Ende der Nachfolgerkette über eine laterale Unterabfrage nach ID. Die dritte kombiniert beide Verfahren. Zeiten in ms bei zwei Durchgängen mit umgekehrter Reihenfolge.
+
+| Variante | Ohne Suche, 995 Zeilen | Suche nach Save, 39 Zeilen |
+|---|---:|---:|
+| Original | 2.055 / 2.037 | 775 / 771 |
+| Gruppierung | 1.764 / 1.754 | 794 / 803 |
+| Laterale Abfrage | 2.014 / 2.044 | 778 / 777 |
+| Kombination | 1.767 / 1.755 | 817 / 792 |
+
+Alle Ergebniszeilen stimmten einschließlich Reihenfolge überein. Die Gruppierung spart ohne Suche rund 14 %, belastet aber die kleinere Auswahl. Die produktive Freigabeprüfung bleibt unverändert.
+
+**Nächster Schritt** – Die Gruppierung auf die tatsächlich benötigten Schlüssel begrenzen und die Kosten der rekursiven Nachfolgerprüfung separat vergleichen. Vor einer Übernahme auch Widerrufe, neue Verknüpfungen, entfernte Verwendungen und verschobene Nachfolger isoliert prüfen. P8 bleibt offen.

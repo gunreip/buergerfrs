@@ -142,7 +142,8 @@ class GenerationEditor
         if ($sort !== 'id') {
             $order[] = 'f.id '.$direction;
         }
-        $where = $unassignedOnly ? ['l.key_id IS NULL'] : [];
+        // Test the join column so PostgreSQL can use an anti join for paginated results.
+        $where = $unassignedOnly ? ['l.finding_id IS NULL'] : [];
         $parameters = [];
         if ($sourceArea !== 'all') {
             $where[] = FindingSourceArea::condition($sourceArea);
