@@ -5,7 +5,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] Ausgangsstand pushen und prüfen. 3.683 Pest-Tests, 164.784 Assertions, Pint, 97 Markdown-Dateien und GitHub Static checks erfolgreich.
 - [x] P1 · Backend-Lesezeiten der Workbench erfassen.
 - [x] P2 · Ausführungspläne und vorhandene Indizes der teuersten Abfragen prüfen.
-- [ ] P3 · Nach Freigabe den Nachweis entfernter Fundstellen in der gemeinsamen SQL-Abfrage optimieren. Zuerst die unten beschriebenen Grenzfälle isoliert prüfen.
+- [x] P3 · Nachweis entfernter Fundstellen in der gemeinsamen SQL-Abfrage optimiert und geprüft.
 - [ ] P4 · Mehrfachberechnungen zwischen Findings, Übersicht und Zählern erfassen und soweit fachlich identisch zusammenführen.
 - [ ] P5 · Cache-Treffer, konkurrierende Neuberechnungen und Invalidierung nach Änderungen prüfen.
 - [ ] P6 · Verbleibende Kosten gegen Aufwand und Aktualitätsrisiko von Views, Funktionen oder vorberechneten Zuständen abwägen.
@@ -63,3 +63,26 @@ Jeweils die Originalabfrage und danach eine nur im Messprozess umgeschriebene Va
 | translationTasks, Hauptabfrage inkl. Gesamtzahl | 8.204 ms | 2.272 ms | 25 |
 
 Das sind Einzelmessungen der SQL-Abfragen. Die Gleichheit der ersten Seite und eines leeren Zählers belegt noch keine vollständige Äquivalenz. Vor Übernahme in P3 mehrere Seiten und nicht leere Aufgabenlisten auf einer isolierten PostgreSQL-Instanz vergleichen. Fehlende, leere und doppelte Entfernungsnachweise, andere Operationsarten, veränderte Verknüpfungen, verschobene Nachfolger und widerrufene Freigaben abdecken. Die gemeinsamen Filter für Zähler und Tabelle und die Prüfungen vor Schreibaktionen müssen erhalten bleiben.
+
+## P3 · Entfernungsnachweise einmal auswerten
+
+Die gemeinsame Review-Prüfung verwendet die in P2 gemessene Variante. Im Ausführungsplan für Abschlussprüfung und Aufgabenzähler expandierte PostgreSQL jeweils einmal 494 Einträge aus 517 vollständigen Scans in rund 135 ms. Keine neuen Indizes, Tabellen oder Anwendungs-Caches. Die fachlichen Regeln bleiben gleich, daher keine Versionsänderung.
+
+Im selben schreibgeschützten Snapshot lieferten bisherige und neue SQL-Abfragen identische Zeilen einschließlich Reihenfolge. Die Abschlussprüfung mit 1.031 Zeilen sank von 8.363 auf 2.096 ms, der Aufgabenzähler von 10.005 auf 3.788 ms. Die beiden Übersetzungsseiten mit jeweils 25 Zeilen benötigten 2.285 und 2.294 ms gegenüber 8.305 und 8.255 ms.
+
+Ein weiterer Backend-Lauf mit den Einstellungen aus P1 ergab folgende Zeiten. Die Zähler liefen zuerst mit leerem Anwendungs-Cache.
+
+| Leseweg | Dauer in ms |
+|---|---:|
+| Tab-Zähler ohne Cache | 11.634 |
+| Tab-Zähler, unmittelbar erneut | 68 |
+| Offen, 20.227 Treffer, Seite 1 | 2.641 |
+| Offen, Seite 2 | 2.658 |
+| In progress, alle Benutzer, 0 Treffer | 3.743 |
+| Translations, 617 Treffer | 2.263 |
+| Source replacement | 3.188 |
+| Completed | 3.177 |
+
+Die isolierte PostgreSQL-Aufgabenliste bestand vor und nach dem Umbau dieselben 194 Prüfungen einschließlich 13 offener Aufgaben über zwei Seiten, Zählerabgleich, fehlerhafter oder mehrfacher Entfernungsnachweise und widerrufener Freigaben. Editor und Quellcodeersetzung bestanden anschließend weitere 621 Prüfungen. Die Entwicklungsdatenbank wurde nur gelesen.
+
+**Nächster Schritt P4** – Die Ziele für Offen und ungecachte Zähler bleiben verfehlt. Pro Request erfassen, wo die rekursive Nachfolgerprüfung (`usage_walk`) und die Ermittlung der letzten Arbeit (`last_work`) mehrfach laufen. Vor einer Zusammenführung Zielsprache, Benutzerfilter, offene Freigaben und Datenstand vergleichen. Schreibaktionen müssen weiterhin frisch prüfen.

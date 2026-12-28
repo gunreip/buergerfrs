@@ -57,6 +57,8 @@ final class ReviewUsageContinuity
                 )
         SQL;
 
+    // Keep removal IDs independent of the usage walk so PostgreSQL can hash them once.
+    // JSONB equality distinguishes numeric finding IDs from strings.
     private const RESOLVE = <<<'SQL'
             JOIN translation_workbench_key_findings next_link ON next_link.finding_id=successor.id
                 AND next_link.key_id=old_link.key_id AND next_link.valid_from=old_link.valid_to
@@ -70,8 +72,12 @@ final class ReviewUsageContinuity
             WHERE f.status='obsolete' AND f.retired_at=l.valid_to
                 AND f.retired_reason IN ('Absent from completed scan inventory',
                     'Surplus capture: all matching source occurrences already covered')
-                AND EXISTS (SELECT 1 FROM translation_workbench_operations scan
-                    WHERE scan.kind='complete_rescan' AND scan.result->'removed' @> jsonb_build_array(f.id))
+                AND to_jsonb(f.id) IN (
+                    SELECT jsonb_array_elements(CASE WHEN jsonb_typeof(scan.result->'removed')='array'
+                        THEN scan.result->'removed' ELSE '[]'::jsonb END)
+                    FROM translation_workbench_operations scan
+                    WHERE scan.kind='complete_rescan'
+                )
         )=jsonb_array_length(review_usages)
             THEN COALESCE(jsonb_agg(jsonb_build_object('link',w.link,'finding',w.finding) ORDER BY w.link),'[]'::jsonb)
             ELSE NULL END

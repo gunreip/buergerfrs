@@ -8,6 +8,7 @@ use Gunreip\TranslationWorkbench\Generation\FindingSearch;
 use Gunreip\TranslationWorkbench\Generation\GenerationDatabase;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
+use Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity;
 use Gunreip\TranslationWorkbench\Generation\RevisionReviewContext;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
@@ -88,6 +89,34 @@ try {
     $check($work->migratingSourceKeys(['legacy.button.example', 'legacy.button.other'], 'de') === ['legacy.button.example'],
         'The legacy source key must match the open task for its newly assigned key');
     $other = $editor->assign($three, 0, null, 8, 'Other user', 'ui.button.other');
+    $db->beginTransaction();
+    $usages = $q('SELECT id AS link, finding_id AS finding FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL ORDER BY id', [$key])->fetchAll(PDO::FETCH_ASSOC);
+    $resolve = static fn () => ReviewUsageContinuity::resolveUsages($db, $usages, $key, null);
+    $receipt = static fn ($result, $kind = 'complete_rescan') => $q('INSERT INTO translation_workbench_operations VALUES(?,?,?,?::jsonb,now())', [
+        (string) Str::uuid(), $kind, str_repeat('a', 64), json_encode($result, JSON_THROW_ON_ERROR),
+    ]);
+    $q("UPDATE translation_workbench_findings SET status='obsolete', retired_at=now(), retired_reason='Absent from completed scan inventory' WHERE id=?", [$two]);
+    $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=? AND valid_to IS NULL', [$two]);
+    $check($resolve() === null, 'Retirement alone cannot preserve a review');
+    $receipt(['removed' => [$two]], 'fixture');
+    $receipt(['confirmed' => 1]);
+    foreach ([[], null, $two, ['id' => $two], [(string) $two], [$three]] as $removed) {
+        $receipt(['removed' => $removed]);
+        $check($resolve() === null, 'Only a numeric ID in a complete rescan removal array counts');
+    }
+    $receipt(['removed' => [$two]]);
+    $check($resolve() == [$usages[0]], 'A confirmed removal preserves the remaining usage');
+    $receipt(['removed' => [$two, $two]]);
+    $check($resolve() == [$usages[0]], 'Repeated removal evidence must count only once');
+    $db->rollBack();
+
+    $db->beginTransaction();
+    $q("UPDATE translation_workbench_findings SET status='obsolete', retired_at=now(), retired_reason='Moved' WHERE id=?", [$two]);
+    $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=? AND valid_to IS NULL', [$two]);
+    $receipt(['removed' => [$two]]);
+    $check($resolve() === null, 'A removal receipt cannot substitute for a missing successor');
+    $db->rollBack();
+
     $check($work->page('de', 7, '', 1)->total() === 1, 'Shared findings must form one task');
     $check($work->page('de', null, '', 1)->total() === 2, 'All users must include both tasks');
     $row = $work->recent('de', 7)[0];
@@ -238,6 +267,7 @@ try {
     $pageOne = $work->page('de', 7, '', 1, 10);
     $pageTwo = $work->page('de', 7, '', 2, 10);
     $check($pageOne->total() === 13 && count($pageTwo->items()) === 3, 'Pagination must cover all unfinished keys');
+    $check($work->countOpen('de', 7) === $pageOne->total() && $pageTwo->total() === $pageOne->total(), 'Open count must match both pages');
     $check(array_intersect(array_column($pageOne->items(), 'key_id'), array_column($pageTwo->items(), 'key_id')) === [], 'Pages must not repeat work items');
     $check($work->page('de', 7, '%', 1)->total() === 0, 'Search wildcards must be literal');
     $check($q('SELECT count(*) FROM public.translation_workbench_findings')->fetchColumn() == 1, 'Legacy table untouched');
