@@ -7,7 +7,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 
-/** Resolve repeated calls only when another distinct call corroborates every shift. */
+/** Resolve repeated calls using unchanged methods or corroborating neighbouring calls. */
 final class ShiftedSourceBlocks
 {
     public static function methods(string $source): array
@@ -63,6 +63,7 @@ final class ShiftedSourceBlocks
             $groups[$finding['raw_expression']][] = $index;
         }
 
+        $result = [];
         $candidates = [];
         foreach ($pending as $expression => $findings) {
             $indices = $groups[$expression];
@@ -117,6 +118,18 @@ final class ShiftedSourceBlocks
                     + ['method' => $method, 'window' => $window];
             }
             $candidates += $pairs;
+            // Confirmed occurrences already constrain the rank above. Their neighbours
+            // may have moved in a previous scan, leaving no second pending group.
+            foreach ($pairs as $pair) {
+                if ($pair['method'] === null || ! $history?->sameMethod($findings[$pair['id']], $pair['offset'], $pair['method'], $current)) {
+                    continue 2;
+                }
+            }
+            foreach ($pairs as $pair) {
+                $result[$expression][$pair['id']] = [$pair['id'], $pair['position'], [
+                    'method' => 'unchanged_php_method', 'source_method' => $pair['method'], 'line_offset' => $pair['offset'],
+                ]];
+            }
         }
 
         // Replacing a neighbouring literal with a key can change one of the two windows.
@@ -132,7 +145,6 @@ final class ShiftedSourceBlocks
         }
 
         // Accept a pair of expressions only if the same adjacency holds for every occurrence.
-        $result = [];
         foreach ($support as $left => $neighbours) {
             foreach ($neighbours as $right => $links) {
                 if (count($links) !== count($pending[$left]) || count($links) !== count($pending[$right])) {

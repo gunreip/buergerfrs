@@ -135,10 +135,15 @@
                 heading="Translation file path"
                 text="{{ __('Source usage is based on the latest captured findings. Dynamic key construction may require a separate usage decision.') }}"
             >
-                <x-translation-workbench::ui.common.path-preview
-                    :path="$fileDetail['path']"
-                    :length="100"
-                />
+                <x-translation-workbench::ui.common.details>
+                    <x-translation-workbench::ui.common.details.item label="{{ __('Translation file path/name') }}">
+                        <x-translation-workbench::ui.common.path-preview
+                            heading="{{ __('Translation file path') }}"
+                            :path="$fileDetail['path']"
+                            :length="100"
+                        />
+                    </x-translation-workbench::ui.common.details.item>
+                </x-translation-workbench::ui.common.details>
             </flux:callout>
 
             <flux:callout
@@ -199,24 +204,32 @@
                             </flux:button>
                         </flux:button.group>
                     @endif
-                    <flux:toggle
-                        class="shrink-0 hover:cursor-pointer"
-                        size="sm"
-                        wire:model.live="translationFileKeysOnlyUnused"
-                        on:label="{{ __('translation-workbench.translation.all_translation_keys') }}"
-                        off:label="{{ __('No active findings only') }}"
-                    >
-                        <x-slot:icon>
-                            <flux:icon.list-checks
-                                class="group-data-checked:block hidden size-5 text-green-500/85 dark:text-green-500/80"
-                                variant="outline"
-                            />
-                            <flux:icon.list-todo
-                                class="group-data-checked:hidden size-5 text-red-500/85 dark:text-red-500/80"
-                                variant="outline"
-                            />
-                        </x-slot:icon>
-                    </flux:toggle>
+                    <flux:tooltip>
+                        <div class="inline-flex">
+                            <flux:toggle
+                                class="shrink-0 hover:cursor-pointer"
+                                size="sm"
+                                wire:model.live="translationFileKeysOnlyUnused"
+                                on:label="{{ __('translation-workbench.translation.all_translation_keys') }}"
+                                off:label="{{ __('No active findings only') }}"
+                            >
+                                <x-slot:icon>
+                                    <flux:icon.list-checks
+                                        class="group-data-checked:block hidden size-5 text-green-500/85 dark:text-green-500/80"
+                                        variant="outline"
+                                    />
+                                    <flux:icon.list-todo
+                                        class="group-data-checked:hidden size-5 text-red-500/85 dark:text-red-500/80"
+                                        variant="outline"
+                                    />
+                                </x-slot:icon>
+                            </flux:toggle>
+                        </div>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            heading="{{ __('translation-workbench.translation.all_translation_keys') }}"
+                            text="{{ __('Show all translation keys, including those without active findings.') }}"
+                        />
+                    </flux:tooltip>
                     <div class="shrink-0">
                         <flux:input.group>
                             <x-translation-workbench::ui.common.per-page-prefix />
@@ -394,6 +407,8 @@
                                             <flux:button.group>
                                                 <flux:button
                                                     size="sm"
+                                                    variant="outline"
+                                                    color="sky"
                                                     square
                                                     :disabled="$entry['findings'] === 0 && !$showArchivedFindings"
                                                     wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }}, {{ $showArchivedFindings ? 'true' : 'false' }})"
@@ -402,6 +417,8 @@
                                                 </flux:button>
                                                 <flux:button
                                                     size="sm"
+                                                    variant="outline"
+                                                    color="sky"
                                                     :disabled="$entry['findings'] === 0 && !$showArchivedFindings"
                                                     wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }}, {{ $showArchivedFindings ? 'true' : 'false' }})"
                                                 >

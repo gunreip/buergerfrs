@@ -29,7 +29,10 @@
             >{{ __('translation-workbench.scan.open_last_scan') }}</x-translation-workbench::ui.common.action-button-group>
             <x-translation-workbench::ui.common.tooltip-content :heading="__('translation-workbench.scan.open_last_scan')">
                 <span x-show="!expired">{{ __('View the results of the last saved scan.') }}</span>
-                <span x-show="expired" x-cloak>{{ __('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit') }}</span>
+                <span
+                    x-show="expired"
+                    x-cloak
+                >{{ __('translation-workbench.buttons.tooltips.the_last_scan_has_reached_the_configured_age_limit') }}</span>
             </x-translation-workbench::ui.common.tooltip-content>
         </flux:tooltip>
     </div>
@@ -43,7 +46,7 @@
     >{{ __('translation-workbench.buttons.run_new_scan') }}</x-translation-workbench::ui.common.action-button-group>
     <x-translation-workbench::ui.common.tooltip-content
         :heading="__('translation-workbench.buttons.run_new_scan')"
-        :text="__('Open the scan dialog to check the configured source paths for new, moved or removed translation calls. You can preview the results before saving them to the database.')"
+        :text="__('translation-workbench.literal.open_the_scan_dialog_to_check_the_configured_source_paths_for_new_moved_or_removed_tr')"
     >
         @if ($automaticWorkflowFollowUpRunning)
             <span>{{ __('Wait for the automatic follow-up scan to finish before starting a new scan.') }}</span>

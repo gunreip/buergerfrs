@@ -37,11 +37,11 @@
                 </flux:table.column>
                 {{-- Table Header Row Column Status --}}
                 <flux:table.column>
-                    <flux:callout.heading>{{ __('Status') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('ui.state.status') }}</flux:callout.heading>
                 </flux:table.column>
                 {{-- Table Header Row Column Actions --}}
                 <flux:table.column align="center">
-                    <flux:callout.heading>{{ __('Actions') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.action.actions') }}</flux:callout.heading>
                 </flux:table.column>
             </flux:table.columns>
             {{-- Table Body Rows --}}

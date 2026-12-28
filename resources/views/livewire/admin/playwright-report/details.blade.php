@@ -174,7 +174,7 @@
                                     row-gap=".2rem"
                                 >
                                     <x-translation-workbench::ui.common.details.item
-                                        :label="__('Name')"
+                                        :label="__('translation-workbench.name.name')"
                                         :item="$attachment['name']"
                                     />
                                     <x-translation-workbench::ui.common.details.item

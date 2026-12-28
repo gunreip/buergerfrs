@@ -3,6 +3,7 @@
 <flux:button
     size="sm"
     variant="outline"
+    color="teal"
     square
     :href="route('admin.tw-graph.data-driven.datasets', ['workingFinding' => $finding, 'locale' => $locale])"
     target="_blank"

@@ -233,6 +233,7 @@ return [
         'findings_to_link' => 'Fundstellen verknüpfen',
         'reason_for_additional_findings' => 'Grund für die zusätzlichen Fundstellen',
         'no_findings_match_these_filters' => 'Es wurden keine Ergebnisse gefunden, die diesen Filtern entsprechen.',
+        'affected_findings_first_five' => 'Betroffene Fundstellen – die ersten fünf',
     ],
     'header' => [],
     'history' => [
@@ -359,6 +360,12 @@ return [
         'side_must_be_left_or_right_length_props_must_resolve_to_positive_rem_values_including' => 'Die Seite muss „links“ oder „rechts“ lauten. Längenangaben müssen zu positiven rem-Werten aufgelöst werden (einschließlich auflösbarer calc-Ausdrücke). Ein unaufgelöstes „attach-to“ ist ein Fehler. Abmessungen werden nicht stillschweigend reduziert, um sie an das Beispiel anzupassen. Die entfernten globalen Attribute „before-length“, „after-length“, „label-gap“, „bridge-length“ und „bridge-out-length“ werden abgelehnt, anstatt als ungenutzte Attribute akzeptiert zu werden. Der Autor muss ausreichend Platz für Beschriftungen lassen; diese Komponente vermeidet Kollisionen nicht automatisch und gewährleistet keine Beendigung.',
         'review_the_file_operations_and_confirm_to_write_the_changes' => 'Überprüfen Sie die Dateioperationen und bestätigen Sie das Speichern der Änderungen.',
         'more_than_one_current_key_matches_review_the_key_records_first' => 'Es wurde mehr als ein aktueller Schlüssel gefunden. Überprüfen Sie zunächst die Schlüsselsätze.',
+        'checks_the_stored_positions_of_active_findings_against_the_current_source_files_and_r' => 'Vergleicht die gespeicherten Positionen aktiver Befunde mit den aktuellen Quelldateien und aktualisiert diese Meldung sofort, wobei das zwischengespeicherte Ergebnis umgangen wird. Dabei wird weder der Scanner ausgeführt, noch werden Befunddatensätze aktualisiert oder Quell- bzw. Übersetzungsdateien geändert. Verwenden Sie „Scan ausführen“, um Änderungen an den Quelldateien im Rahmen des regulären Scan-Workflows zu erfassen.',
+        'no_example_positions_are_available_refresh_the_source_check_to_see_which_findings_sti' => 'Es sind keine Beispielpositionen verfügbar. Aktualisieren Sie die Quellenprüfung, um zu sehen, welche Ergebnisse noch bearbeitet werden müssen.',
+        'the_source_check_could_not_verify_the_saved_positions_listed_below_run_a_new_scan_to' => 'Bei der Quelltextprüfung konnten die unten aufgeführten gespeicherten Positionen nicht verifiziert werden. Führen Sie einen neuen Scan durch, um zu sehen, welche Übersetzungsaufrufe verschoben, geändert oder entfernt wurden.',
+        'open_the_scan_dialog_to_check_the_configured_source_paths_for_new_moved_or_removed_tr' => 'Öffnen Sie den Scan-Dialog, um die konfigurierten Quellpfade auf neue, verschobene oder entfernte Übersetzungsaufrufe zu überprüfen. Sie können eine Vorschau der Ergebnisse anzeigen, bevor Sie diese in der Datenbank speichern.',
+        'the_last_saved_scan_flagged_these_findings_for_manual_review_open_source_issues_to_co' => 'Der zuletzt gespeicherte Scan hat diese Befunde zur manuellen Überprüfung markiert. Eröffnen Sie Issues, um die betroffenen Vorkommnisse zu vergleichen.',
+        'findings_key_assignments_and_translation_drafts' => 'Ergebnisse, wichtige Aufgaben und Übersetzungsentwürfe.',
     ],
     'literal-blade-value' => [
         'key_key_files_files_run_a_new_scan_to_confirm_the_updated_source_positions' => 'Schlüssel #:key · Dateien: :files. Führen Sie einen neuen Scan durch, um die aktualisierten Quellpositionen zu überprüfen.',
@@ -746,5 +753,8 @@ return [
     ],
     'since' => [
         'since' => 'Seit',
+    ],
+    'components' => [
+        'components' => 'Komponenten',
     ],
 ];

@@ -35,6 +35,8 @@
                 <flux:button.group>
                     <flux:button
                         size="sm"
+                        variant="outline"
+                        color="red"
                         square
                         wire:click="$parent.openNewSourceScan"
                         :disabled="$testToken !== ''"
@@ -44,6 +46,8 @@
                     </flux:button>
                     <flux:button
                         size="sm"
+                        variant="outline"
+                        color="red"
                         wire:click="$parent.openNewSourceScan"
                         :disabled="$testToken !== ''"
                         x-bind:disabled="followUpScanRunning || @js($testToken !== '')"
@@ -337,9 +341,12 @@
                     <flux:table.cell>
                         @php
                             $nextStep = match ($task['check_detail']) {
-                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVISION_REQUIRED => __('Save source-language draft'),
-                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVIEW_REQUIRED => __('Approve source-language revision'),
-                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::PUBLICATION_REQUIRED => __('Publish source-language revision'),
+                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVISION_REQUIRED
+                                    => __('Save source-language draft'),
+                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::REVIEW_REQUIRED
+                                    => __('Approve source-language revision'),
+                                \Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview::PUBLICATION_REQUIRED
+                                    => __('Publish source-language revision'),
                                 default => null,
                             };
                         @endphp
@@ -352,19 +359,20 @@
                                     }"
                                     size="sm"
                                 >
-                                    {{ $nextStep ?? match ($task['check_state']) {
-                                        'ready' => __('Source occurrence matches'),
-                                        'already_set' => __('Assigned key already in source'),
-                                        'scan_move' => __('Move detected — save scan'),
-                                        'scan_surplus' => __('translation-workbench.finding.surplus_finding_archive_when_saving_the_scan'),
-                                        'scan_required' => __('Source position changed'),
-                                        'possible_move' => __('Possible move'),
-                                        'source_unavailable' => __('translation-workbench.source.source_unavailable'),
-                                        'source_changed' => __('Changed during check'),
-                                        'expression_missing' => __('Expression not found'),
-                                        'ambiguous_matches' => __('translation-workbench.ambiguous.ambiguous_matches'),
-                                        default => __('translation-workbench.attention.needs_attention'),
-                                    } }}
+                                    {{ $nextStep ??
+                                        match ($task['check_state']) {
+                                            'ready' => __('Source occurrence matches'),
+                                            'already_set' => __('Assigned key already in source'),
+                                            'scan_move' => __('Move detected — save scan'),
+                                            'scan_surplus' => __('translation-workbench.finding.surplus_finding_archive_when_saving_the_scan'),
+                                            'scan_required' => __('Source position changed'),
+                                            'possible_move' => __('Possible move'),
+                                            'source_unavailable' => __('translation-workbench.source.source_unavailable'),
+                                            'source_changed' => __('Changed during check'),
+                                            'expression_missing' => __('Expression not found'),
+                                            'ambiguous_matches' => __('translation-workbench.ambiguous.ambiguous_matches'),
+                                            default => __('translation-workbench.attention.needs_attention'),
+                                        } }}
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('Current source check')"
@@ -372,12 +380,15 @@
                                 >
                                     <div class="space-y-2 tabular-nums">
                                         @if ($task['check_state'] === 'ready')
-                                            <p>{{ __('This check confirms this source occurrence only. The replacement preview also checks other findings in the same file and whether the selected changes can be applied safely.') }}</p>
+                                            <p>{{ __('This check confirms this source occurrence only. The replacement preview also checks other findings in the same file and whether the selected changes can be applied safely.') }}
+                                            </p>
                                         @endif
                                         @if ($task['check_state'] === 'scan_required')
-                                            <p>{{ __('The captured call no longer matches at the recorded position.') }}</p>
+                                            <p>{{ __('The captured call no longer matches at the recorded position.') }}
+                                            </p>
                                             @if (($task['raw_source_code_literal'] ?? null) === $task['full_name'])
-                                                <p>{{ __('This finding was already captured with its assigned translation key.') }}</p>
+                                                <p>{{ __('This finding was already captured with its assigned translation key.') }}
+                                                </p>
                                             @endif
                                         @endif
                                         <p>{{ __('translation-workbench.position.captured_position') }}:
@@ -429,6 +440,7 @@
                                 <flux:button
                                     size="sm"
                                     variant="outline"
+                                    color="amber"
                                     square
                                     wire:click="$parent.openWorkflowStatus({{ $task['id'] }})"
                                     wire:loading.attr="disabled"
@@ -449,6 +461,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="sky"
                                         square
                                         wire:click="$parent.openSourceComparison({{ $task['id'] }})"
                                         wire:loading.attr="disabled"
@@ -459,6 +472,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="sky"
                                         wire:click="$parent.openSourceComparison({{ $task['id'] }})"
                                         wire:loading.attr="disabled"
                                         x-bind:disabled="!selected"
@@ -478,6 +492,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="teal"
                                         square
                                         wire:click="$parent.previewSelectedSource({{ $task['id'] }})"
                                         wire:loading.attr="disabled"
@@ -490,6 +505,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="teal"
                                         wire:click="$parent.previewSelectedSource({{ $task['id'] }})"
                                         wire:loading.attr="disabled"
                                         x-bind:disabled="!selected ||

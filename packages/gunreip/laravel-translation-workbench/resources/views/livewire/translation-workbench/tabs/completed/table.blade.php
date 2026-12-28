@@ -17,7 +17,8 @@
                 wire:click="sortBy('finding')"
             >
                 <flux:tooltip>
-                    <flux:callout.heading class="ml-2">{{ __('translation-workbench.finding.finding_id') }}</flux:callout.heading>
+                    <flux:callout.heading class="ml-2">{{ __('translation-workbench.finding.finding_id') }}
+                    </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.finding.finding_id')"
                         :text="__(
@@ -84,7 +85,7 @@
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.action.actions')"
-                                :text="__('View the workflow status or edit this completed finding.')"
+                        :text="__('View the workflow status or edit this completed finding.')"
                     />
                 </flux:tooltip>
             </flux:table.column>
@@ -156,6 +157,8 @@
                         <div class="flex items-center justify-center gap-2">
                             <flux:button
                                 size="sm"
+                                variant="outline"
+                                color="amber"
                                 square
                                 :tooltip="__('translation-workbench.workflow.workflow_status')"
                                 :aria-label="__('translation-workbench.workflow.workflow_status')"
@@ -169,13 +172,25 @@
                                     :locale="$targetLocale"
                                 />
                             @endif
-                            <flux:button
-                                size="sm"
-                                variant="filled"
-                                color="sky"
-                                icon="package-open"
-                                wire:click="$parent.open({{ $task['id'] }})"
-                            >{{ __('translation-workbench.finding.edit_finding') }}</flux:button>
+                            <flux:button.group>
+                                <flux:button
+                                    size="sm"
+                                    variant="outline"
+                                    color="sky"
+                                    square
+                                    wire:click="$parent.open({{ $task['id'] }})"
+                                >
+                                    <flux:icon.package-open class="size-5" />
+                                </flux:button>
+                                <flux:button
+                                    size="sm"
+                                    variant="outline"
+                                    color="sky"
+                                    wire:click="$parent.open({{ $task['id'] }})"
+                                >
+                                    {{ __('translation-workbench.finding.edit_finding') }}
+                                </flux:button>
+                            </flux:button.group>
                         </div>
                     </flux:table.cell>
                 </flux:table.row>

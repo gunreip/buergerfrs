@@ -69,9 +69,10 @@
                         )"
                     />
                 </flux:tooltip>
-                <flux:button.group class="ml-2">
+                <flux:button.group class="mx-2">
                     <flux:button
                         variant="filled"
+                        color="red"
                         square
                         size="sm"
                         wire:click="openPublicationTask"
@@ -83,6 +84,7 @@
                     </flux:button>
                     <flux:button
                         variant="filled"
+                        color="red"
                         size="sm"
                         wire:click="openPublicationTask"
                         :color="$selectedCount > 0 ? 'green' : null"

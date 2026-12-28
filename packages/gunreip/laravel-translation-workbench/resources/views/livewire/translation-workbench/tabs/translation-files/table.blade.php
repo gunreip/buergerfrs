@@ -11,7 +11,9 @@
                 <flux:callout.heading class="ml-2">{{ __('Translation group') }}</flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('Translation group')"
-                    :text="__('The group comes from the PHP filename. Namespaced files also show their Laravel namespace.')"
+                    :text="__(
+                        'The group comes from the PHP filename. Namespaced files also show their Laravel namespace.',
+                    )"
                 />
             </flux:tooltip>
         </flux:table.column>
@@ -69,7 +71,9 @@
                 <flux:callout.heading>{{ __('ui.state.status') }}</flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('ui.state.status')"
-                    :text="__('Shows whether the group is allowed, needs migration, or uses a separate naming scheme. Additional badges show synchronization, unused files, or files that need inspection.')"
+                    :text="__(
+                        'Shows whether the group is allowed, needs migration, or uses a separate naming scheme. Additional badges show synchronization, unused files, or files that need inspection.',
+                    )"
                 />
             </flux:tooltip>
         </flux:table.column>
@@ -79,7 +83,9 @@
                 <flux:callout.heading>{{ __('translation-workbench.action.actions') }}</flux:callout.heading>
                 <x-translation-workbench::ui.common.tooltip-content
                     :heading="__('translation-workbench.action.actions')"
-                    :text="__('Open file details or use the available actions to sort the file or review migration or removal.')"
+                    :text="__(
+                        'Open file details or use the available actions to sort the file or review migration or removal.',
+                    )"
                 />
             </flux:tooltip>
         </flux:table.column>
@@ -240,6 +246,8 @@
                         <flux:button.group>
                             <flux:button
                                 size="sm"
+                                variant="outline"
+                                color="amber"
                                 square
                                 wire:click="showTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
                             >
@@ -247,6 +255,8 @@
                             </flux:button>
                             <flux:button
                                 size="sm"
+                                variant="outline"
+                                color="amber"
                                 wire:click="showTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
                             >
                                 {{ __('translation-workbench.details.details') }}
@@ -257,6 +267,8 @@
                                 <flux:button
                                     aria-label="{{ __('translation-workbench.sort.sort_language_file') }}"
                                     size="sm"
+                                    variant="outline"
+                                    color="teal"
                                     square
                                     wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
                                     wire:loading.attr="disabled"
@@ -266,6 +278,8 @@
                                 </flux:button>
                                 <flux:button
                                     size="sm"
+                                    variant="outline"
+                                    color="teal"
                                     wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
                                     wire:loading.attr="disabled"
                                     wire:target="confirmTranslationFileSort, sortTranslationFile"

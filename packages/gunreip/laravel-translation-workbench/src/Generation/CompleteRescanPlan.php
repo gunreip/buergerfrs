@@ -827,6 +827,9 @@ final class CompleteRescanPlan
                 }
                 $pairs = $pairs ?: ($history?->pairs($expression, $ids, $positions, $ordered, $blocked) ?? []);
             }
+            if (! $pairs && count($ids) === 1 && $oldCounts[$expression] === 1 && count($positions) > 1) {
+                $pairs = $history?->tabPair($unmatched[$ids[0]], $positions, $remaining, $blocked) ?? [];
+            }
             if (! $pairs && count($ids) > count($positions)) {
                 $pairs = $this->survivingWindows($ids, $positions, $unmatched, $remaining, $blocked, $windowChecks);
             }
@@ -878,7 +881,7 @@ final class CompleteRescanPlan
             }
         }
 
-        if (count($pendingBlocks) > 1) {
+        if ($pendingBlocks !== []) {
             $blocks = (new ShiftedSourceBlocks)->pairs($pendingBlocks, $old, $ordered, $blocked,
                 $source, $history, $this->compatibleBladeAttributes(...), $observations);
             foreach ($blocks as $expression => $pairs) {

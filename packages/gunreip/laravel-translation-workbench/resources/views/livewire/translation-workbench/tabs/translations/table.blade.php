@@ -137,12 +137,19 @@
                                 true,
                             );
                             $translationGroupIssue = $invalidTranslationGroup
-                                ? \Gunreip\TranslationWorkbench\Generation\TranslationKeySegments::configured()->publicationIssue($task['full_name'])
+                                ? \Gunreip\TranslationWorkbench\Generation\TranslationKeySegments::configured()->publicationIssue(
+                                    $task['full_name'],
+                                )
                                 : null;
                         @endphp
                         @if ($translationGroupIssue)
                             <flux:tooltip>
-                                <flux:badge as="button" size="sm" color="amber" icon="exclamation-triangle">
+                                <flux:badge
+                                    as="button"
+                                    size="sm"
+                                    color="amber"
+                                    icon="exclamation-triangle"
+                                >
                                     {{ __('Invalid translation group') }}
                                 </flux:badge>
                                 <x-translation-workbench::ui.common.tooltip-content
@@ -210,6 +217,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="amber"
                                 square
                                 wire:click="openWorkflowStatus({{ $task['finding_id'] }})"
                                 :aria-label="__('translation-workbench.workflow.workflow_status')"
@@ -218,7 +226,9 @@
                             </flux:button>
                             <x-translation-workbench::ui.common.tooltip-content
                                 :heading="__('translation-workbench.workflow.workflow_status')"
-                                :text="__('translation-workbench.workflow.view_the_workflow_status_for_this_finding')"
+                                :text="__(
+                                    'translation-workbench.workflow.view_the_workflow_status_for_this_finding',
+                                )"
                             />
                         </flux:tooltip>
                         {{-- Button Edit Translations --}}
@@ -227,6 +237,7 @@
                                 <flux:button
                                     size="sm"
                                     variant="outline"
+                                    color="sky"
                                     square
                                     wire:click="open({{ $task['finding_id'] }})"
                                 >
@@ -235,6 +246,7 @@
                                 <flux:button
                                     size="sm"
                                     variant="outline"
+                                    color="sky"
                                     wire:click="open({{ $task['finding_id'] }})"
                                 >
                                     {{ __('translation-workbench.edits.edit_translations') }}

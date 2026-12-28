@@ -468,7 +468,7 @@
                             <flux:button.group>
                                 <flux:button
                                     size="sm"
-                                    variant="filled"
+                                    variant="outline"
                                     color="sky"
                                     square
                                     wire:click="open({{ $row['id'] }})"
@@ -477,7 +477,7 @@
                                 </flux:button>
                                 <flux:button
                                     size="sm"
-                                    variant="filled"
+                                    variant="outline"
                                     color="sky"
                                     wire:click="open({{ $row['id'] }})"
                                 >

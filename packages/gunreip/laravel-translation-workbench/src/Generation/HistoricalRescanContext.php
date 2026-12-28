@@ -9,6 +9,8 @@ final class HistoricalRescanContext
 {
     private array $snapshots = [];
 
+    private array $methodRanges = [];
+
     private ?array $current = null;
 
     public function __construct(private CommittedSourceVersions $versions, private array $lines, private Closure $captures) {}
@@ -16,7 +18,6 @@ final class HistoricalRescanContext
     public function phpMethods(array $ids): array
     {
         $methods = [];
-        $versions = [];
         foreach (($this->captures)($ids, true) as $capture) {
             if ($capture['id'] !== $capture['root']) {
                 continue;
@@ -25,15 +26,89 @@ final class HistoricalRescanContext
             if (isset($capture['source_method'])) {
                 $methods[$id] = $capture['source_method'];
             } elseif ($hash = $capture['capture_hash'] ?? null) {
-                if (! isset($versions[$hash])) {
-                    $lines = $this->versions->lines($hash);
-                    $versions[$hash] = $lines ? ShiftedSourceBlocks::methods(implode("\n", $lines)) : [];
+                if (! isset($this->methodRanges[$hash])) {
+                    $lines = $this->committedSnapshot($hash)['lines'] ?? null;
+                    $this->methodRanges[$hash] = $lines ? ShiftedSourceBlocks::methods(implode("\n", $lines)) : [];
                 }
-                $methods[$id] = ShiftedSourceBlocks::methodAt($versions[$hash], $capture['source_line']);
+                $methods[$id] = ShiftedSourceBlocks::methodAt($this->methodRanges[$hash], $capture['source_line']);
             }
         }
 
         return $methods;
+    }
+
+    /** Preserve token boundaries, literal contents and relative line numbers across formatting. */
+    public function sameMethod(array $finding, int $offset, string $method, array $current): bool
+    {
+        $hash = $finding['capture_hash'];
+        $lines = $this->committedSnapshot($hash)['lines'] ?? null;
+        $line = $finding['source_line'];
+        $expression = $finding['raw_expression'];
+        if (! $lines || substr($lines[$line - 1] ?? '', $finding['source_column'] - 1, strlen($expression)) !== $expression) {
+            return false;
+        }
+        $this->methodRanges[$hash] ??= ShiftedSourceBlocks::methods(implode("\n", $lines));
+        $named = static fn ($range) => $range[2] === $method;
+        $before = array_values(array_filter($this->methodRanges[$hash], $named));
+        $after = array_values(array_filter($current, $named));
+        if (count($before) !== 1 || count($after) !== 1) {
+            return false;
+        }
+        [$start, $end] = $before[0];
+        if ($line < $start || $line > $end || $after[0] !== [$start + $offset, $end + $offset, $method]) {
+            return false;
+        }
+
+        return $this->methodTokens($lines, $start, $end) === $this->methodTokens($this->lines, $start + $offset, $end + $offset);
+    }
+
+    private function methodTokens(array $lines, int $start, int $end): array
+    {
+        $source = implode("\n", array_slice($lines, $start - 1, $end - $start + 1));
+        $tokens = [];
+        foreach (\PhpToken::tokenize('<?php '.$source) as $token) {
+            if ($token->id !== T_WHITESPACE) {
+                $tokens[] = [$token->line, $token->id, $token->text];
+            }
+        }
+
+        return $tokens;
+    }
+
+    /** A named tab may gain an icon and line breaks while retaining its label and counter. */
+    public function tabPair(array $finding, array $positions, array $rows, array $blocked): array
+    {
+        if (($finding['captured_context'] ?? null) !== 'blade_echo'
+            || empty($finding['capture_hash']) || empty($finding['source_window'])) {
+            return [];
+        }
+        $line = $this->versions->tabLine($finding['capture_hash'], $finding['source_window']);
+        if (! $line || ! preg_match('~^\s*<flux:tab name="([\w.-]+)">(\{\{ .+? \}\}.*?)</flux:tab>\s*$~', $line, $match)
+            || ! str_starts_with($match[2], '{{ '.$finding['raw_expression'].' }}')
+            || strpos($line, '__(') + 1 !== (int) $finding['source_column']) {
+            return [];
+        }
+        $opening = '<flux:tab name="'.$match[1].'">';
+        $namedTab = '~<flux:tab\s[^>]*?\bname\s*=\s*(["\'])'.preg_quote($match[1], '~').'\1~';
+        if (preg_match_all($namedTab, implode("\n", $this->lines)) !== 1) {
+            return [];
+        }
+        foreach ($positions as $position) {
+            $row = $rows[$position];
+            $index = $row['source_line'] - 1;
+            if (isset($blocked[$position]) || $row['source_context']['context'] !== 'blade_echo'
+                || trim($this->lines[$index - 1] ?? '') !== $opening
+                || trim($this->lines[$index + 1] ?? '') !== '</flux:tab>') {
+                continue;
+            }
+            $label = preg_replace('~^<flux:icon\.[\w-]+\s*/>\s*~', '', trim($this->lines[$index]));
+            if ($label === $match[2] && strpos($this->lines[$index], '__(') + 1 === $row['source_column']) {
+                return [[$finding['id'], $position, ['method' => 'named_blade_tab', 'tab' => $match[1],
+                    'window' => $finding['source_window'], 'to' => $position]]];
+            }
+        }
+
+        return [];
     }
 
     public function pairs(string $expression, array $ids, array $positions, array $rows, array $blocked, bool $accordion = false): array

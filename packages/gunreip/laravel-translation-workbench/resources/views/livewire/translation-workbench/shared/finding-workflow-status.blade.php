@@ -8,6 +8,7 @@
     <flux:badge
         size="sm"
         color="amber"
+        icon="shield-exclamation-point"
     >{{ __('translation-workbench.assigned.not_assigned') }}</flux:badge>
 @elseif ($workflowStates === [])
     <flux:badge

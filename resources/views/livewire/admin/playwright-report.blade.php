@@ -151,7 +151,7 @@
                     </flux:input.group>
                 </flux:field>
                 <flux:field>
-                    <flux:label>{{ __('Status') }}</flux:label>
+                    <flux:label>{{ __('ui.state.status') }}</flux:label>
                     <flux:input.group>
                         <flux:input.group.prefix>
                             <flux:icon.list-bullet class="size-4" />
@@ -181,7 +181,7 @@
                     {{-- Table Header Row Column Status --}}
                     <flux:table.column>
                         <flux:callout.heading>
-                            {{ __('Status') }}
+                            {{ __('ui.state.status') }}
                         </flux:callout.heading>
                     </flux:table.column>
                     {{-- Table Header Row Column Duration --}}
@@ -193,7 +193,7 @@
                     {{-- Table Header Row Column Actions --}}
                     <flux:table.column align="center">
                         <flux:callout.heading>
-                            {{ __('Actions') }}
+                            {{ __('translation-workbench.action.actions') }}
                         </flux:callout.heading>
                     </flux:table.column>
                 </flux:table.columns>

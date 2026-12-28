@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## Scanprüfung vom 22. Dezember 2026
+
+- Bereits bestätigte Vorkommen sichern die Reihenfolge wiederholter PHP-Aufrufe. Bei gleichem Versatz und gleicher Spalte darf der Scan die übrigen Positionen zuordnen, wenn die historische und aktuelle Methode bis auf Leerraum dieselben Tokens in denselben relativen Zeilen enthalten.
+- Bei einem umgebauten Flux-Tab kann das gespeicherte Drei-Zeilen-Fenster aus der Git-Historie den ursprünglichen Tab-Namen belegen. Name und Beschriftung einschließlich Zähler müssen eindeutig passen.
+- Die schreibgeschützte Vorschau erkannte zwölf der dreizehn mehrdeutigen Positionen. Zur Abnahme nach einem regulär gespeicherten Scan die Nachfolger von #221 und #44993 prüfen. Bei #45013 passen zwei Button-Texte zum früheren Codeausschnitt. Die Auswahl zwischen dem deaktivierten und dem verlinkten Button erfordert eine manuelle Entscheidung.
+
 ## Sammelabschluss vom 21. Dezember 2026
 
 - BuergerFRS 0.6.1, Translation Workbench 0.24.2 und TW-Graph 0.4.5 enthalten die Korrekturen an den übersetzten Oberflächen. Die lokalen Playwright-Werkzeuge erhalten keine eigene Produktversion.

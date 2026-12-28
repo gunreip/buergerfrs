@@ -20,7 +20,7 @@
                 <button type="button" class="cursor-pointer text-left" aria-label="{{ __('File details') }}">
                     <span class="block">{{ __('ui.nouns.view') }}: {{ $fileShort($fileViewPath) }}</span>
                     @if ($fileLayoutPath)
-                        <span class="block">{{ __('Layout') }}: {{ $fileShort($fileLayoutPath) }}</span>
+                        <span class="block">{{ __('translation-workbench.tw-graph.layout.layout') }}: {{ $fileShort($fileLayoutPath) }}</span>
                     @endif
                 </button>
                 <flux:tooltip.content style="max-width:min(42rem, calc(100vw - 2rem));white-space:normal">

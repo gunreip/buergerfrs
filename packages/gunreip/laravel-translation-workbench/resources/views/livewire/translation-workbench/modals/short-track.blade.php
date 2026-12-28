@@ -42,7 +42,8 @@
         @endphp
         <div class="space-y-4">
             <flux:heading size="xl">
-                {{ __('Short track') }} · #{{ $selected }}
+                {{ __('Short track') }}
+                <flux:icon.dot class="size-4" />#{{ $selected }}
             </flux:heading>
 
             <flux:callout

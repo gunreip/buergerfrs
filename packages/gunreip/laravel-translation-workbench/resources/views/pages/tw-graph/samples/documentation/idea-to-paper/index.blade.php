@@ -33,7 +33,7 @@
                     size="sm"
                     color="red"
                     x-model="components"
-                    :label="__('Components')"
+                    :label="__('translation-workbench.components.components')"
                 >
                     <x-slot:icon>
                         <flux:icon.component class="size-4" />
@@ -41,7 +41,7 @@
                 </flux:toggle>
             </div>
             <x-translation-workbench::ui.common.tooltip-content
-                :heading="__('Components')"
+                :heading="__('translation-workbench.components.components')"
                 :text="__('Highlight shared UI components on this page. Graph components and individual Flux elements are excluded.')"
             />
         </flux:tooltip>

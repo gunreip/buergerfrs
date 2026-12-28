@@ -65,7 +65,7 @@
                 >
                     <flux:callout.heading>{{ $callout['title'] }}</flux:callout.heading>
                     <flux:callout.text>
-                        @if ($callout['title'] === __('Since') && !empty($summary['since_at']))
+                        @if ($callout['title'] === __('translation-workbench.since.since') && !empty($summary['since_at']))
                             <span class="whitespace-nowrap">
                                 <x-ui.date-time.date :value="$summary['since_at']" />
                                 <x-ui.date-time.time :value="$summary['since_at']" />

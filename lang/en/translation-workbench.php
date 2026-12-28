@@ -159,6 +159,7 @@ return [
         'findings_to_link' => 'Findings to link',
         'reason_for_additional_findings' => 'Reason for additional findings',
         'no_findings_match_these_filters' => 'No findings match these filters.',
+        'affected_findings_first_five' => 'Affected findings — first five',
     ],
     'header' => [],
     'information' => [
@@ -272,6 +273,12 @@ return [
         'side_must_be_left_or_right_length_props_must_resolve_to_positive_rem_values_including' => 'Side must be left or right. Length props must resolve to positive rem values (including resolvable calc expressions). An unresolved attach-to is an error. Dimensions are not silently reduced to fit the example. Removed global before-length, after-length, label-gap, bridge-length and bridge-out-length are rejected instead of being accepted as unused attributes. The author must leave enough label space; this component does not automatically avoid collisions or prove termination.',
         'review_the_file_operations_and_confirm_to_write_the_changes' => 'Review the file operations and confirm to write the changes.',
         'more_than_one_current_key_matches_review_the_key_records_first' => 'More than one current key matches. Review the key records first.',
+        'checks_the_stored_positions_of_active_findings_against_the_current_source_files_and_r' => 'Checks the stored positions of active findings against the current source files and refreshes this notice immediately, bypassing the cached result. This does not run the scanner, update finding records or change source or translation files. Use Run scan to record source changes through the regular scan workflow.',
+        'no_example_positions_are_available_refresh_the_source_check_to_see_which_findings_sti' => 'No example positions are available. Refresh the source check to see which findings still need attention.',
+        'the_source_check_could_not_verify_the_saved_positions_listed_below_run_a_new_scan_to' => 'The source check could not verify the saved positions listed below. Run a new scan to see which translation calls have moved, changed or been removed.',
+        'open_the_scan_dialog_to_check_the_configured_source_paths_for_new_moved_or_removed_tr' => 'Open the scan dialog to check the configured source paths for new, moved or removed translation calls. You can preview the results before saving them to the database.',
+        'the_last_saved_scan_flagged_these_findings_for_manual_review_open_source_issues_to_co' => 'The last saved scan flagged these findings for manual review. Open source issues to compare the affected occurrences.',
+        'findings_key_assignments_and_translation_drafts' => 'Findings, key assignments and translation drafts.',
     ],
     'literal-blade-value' => [
         'run_run_language_files_written_and_file_hashes_verified' => 'Run: :run. Language files written and file hashes verified.',
@@ -740,5 +747,8 @@ return [
     ],
     'since' => [
         'since' => 'Since',
+    ],
+    'components' => [
+        'components' => 'Components',
     ],
 ];

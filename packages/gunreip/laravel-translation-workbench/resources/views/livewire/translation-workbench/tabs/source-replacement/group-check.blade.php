@@ -70,6 +70,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="sky"
                                         square
                                         wire:click="openSourceComparison({{ $result['id'] }})"
                                         wire:loading.attr="disabled"
@@ -79,6 +80,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="sky"
                                         wire:click="openSourceComparison({{ $result['id'] }})"
                                         wire:loading.attr="disabled"
                                     >

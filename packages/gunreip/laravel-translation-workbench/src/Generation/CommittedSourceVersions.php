@@ -12,6 +12,8 @@ final class CommittedSourceVersions
 
     private array $objectsByHash = [];
 
+    private array $tabWindows = [];
+
     public function __construct(private string $root, private string $path) {}
 
     public function lines(string $hash): ?array
@@ -35,12 +37,32 @@ final class CommittedSourceVersions
             }
             $digest = hash('sha256', $bytes);
             $this->objectsByHash[$digest] = $blob;
+            // An uncommitted capture may share an exact three-line window with
+            // another revision. Only index self-contained named tab labels.
+            if (str_ends_with($this->path, '.blade.php') && str_contains($bytes, '<flux:tab ')) {
+                $lines = explode("\n", $bytes);
+                foreach ($lines as $index => $line) {
+                    if (str_contains($line, '<flux:tab ') && ($column = strpos($line, '__(')) !== false) {
+                        $window = CompleteRescanPlan::sourceWindow($lines, $index + 1, $column + 1);
+                        $this->tabWindows[$window] = $line;
+                    }
+                }
+            }
             if ($digest === $hash) {
                 return explode("\n", $bytes);
             }
         }
 
         return null;
+    }
+
+    public function tabLine(string $hash, string $window): ?string
+    {
+        if (! isset($this->tabWindows[$window]) && ! isset($this->objectsByHash[$hash])) {
+            $this->lines($hash);
+        }
+
+        return $this->tabWindows[$window] ?? null;
     }
 
     private function git(array $args): ?string

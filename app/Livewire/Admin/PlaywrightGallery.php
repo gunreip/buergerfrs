@@ -115,14 +115,14 @@ class PlaywrightGallery extends Component
                 'related' => ['edit-finding', 'workflow-status'],
                 'shots' => [
                     'run-scan' => __('Run scan'),
-                    'scan-results' => __('Scan results'),
+                    'scan-results' => __('translation-workbench.scan.scan_results'),
                     'captured-source-occurrences' => __('Captured source occurrences'),
                     'preserved-findings' => __('Preserved findings'),
-                    'classify-source-usage' => __('Classify source usage'),
+                    'classify-source-usage' => __('translation-workbench.source.classify_source_usage'),
                 ],
             ],
             'findings' => [
-                'title' => __('Findings'),
+                'title' => __('translation-workbench.tabs.findings'),
                 'related' => ['workflow-status', 'confirm-revision-approval', 'select-publication-languages'],
                 'shots' => [
                     'edit-finding' => __('translation-workbench.finding.edit_finding'),
@@ -136,17 +136,17 @@ class PlaywrightGallery extends Component
                 ],
             ],
             'in-progress' => [
-                'title' => __('In progress'),
+                'title' => __('translation-workbench.tabs.in_progress'),
                 'related' => ['edit-finding', 'workflow-status', 'review-selected-revisions', 'prepare-publication'],
                 'shots' => [],
             ],
             'translations' => [
-                'title' => __('Translations'),
+                'title' => __('translation-workbench.tabs.translations'),
                 'related' => ['edit-finding', 'create-translation-reason', 'workflow-status'],
                 'shots' => [],
             ],
             'review' => [
-                'title' => __('Review'),
+                'title' => __('translation-workbench.tabs.review'),
                 'related' => ['edit-finding', 'workflow-status'],
                 'shots' => [
                     'review-selected-revisions' => __('Review selected revisions'),
@@ -155,27 +155,27 @@ class PlaywrightGallery extends Component
                 ],
             ],
             'publication' => [
-                'title' => __('Publication'),
+                'title' => __('translation-workbench.tabs.publication'),
                 'related' => ['workflow-status'],
                 'shots' => [
                     'select-publication-languages' => __('Select publication languages'),
-                    'prepare-publication' => __('Prepare publication'),
+                    'prepare-publication' => __('translation-workbench.publication.prepare_publication'),
                     'create-publication-reason' => __('Create publication reason'),
                     'publication-preview' => __('Publication preview'),
                     'publication-result' => __('Publication result'),
                 ],
             ],
             'published' => [
-                'title' => __('Published'),
+                'title' => __('translation-workbench.tabs.published'),
                 'related' => ['publication-result', 'workflow-status'],
                 'shots' => [],
             ],
             'source-replacement' => [
-                'title' => __('Source replacement'),
+                'title' => __('translation-workbench.source.source_replacement'),
                 'related' => ['workflow-status', 'run-scan'],
                 'shots' => [
-                    'source-comparison' => __('Source comparison'),
-                    'source-replacement-preview' => __('Source replacement preview'),
+                    'source-comparison' => __('translation-workbench.source.source_comparison'),
+                    'source-replacement-preview' => __('translation-workbench.literal.source_replacement_preview'),
                     'source-replacement-group-preview' => __('Group preview for source replacement'),
                     'create-source-replacement-reason' => __('Create source replacement reason'),
                     'confirm-selected-source-replacements' => __('Confirm selected source replacements'),
@@ -184,17 +184,17 @@ class PlaywrightGallery extends Component
                 ],
             ],
             'source-issues' => [
-                'title' => __('Source issues'),
+                'title' => __('translation-workbench.tabs.source_issues'),
                 'related' => ['source-comparison', 'workflow-status', 'run-scan'],
                 'shots' => [],
             ],
             'completed' => [
-                'title' => __('Completed'),
+                'title' => __('translation-workbench.tabs.completed'),
                 'related' => ['workflow-status'],
                 'shots' => [],
             ],
             'source-usage' => [
-                'title' => __('Source usage decisions'),
+                'title' => __('translation-workbench.tabs.source_usage_decisions'),
                 'related' => ['classify-source-usage'],
                 'shots' => [
                     'source-usage-workflow' => __('Source usage workflow'),
@@ -203,17 +203,17 @@ class PlaywrightGallery extends Component
                 ],
             ],
             'translation-files' => [
-                'title' => __('Translation files'),
+                'title' => __('translation-workbench.tabs.translation_files'),
                 'related' => [],
                 'shots' => [
-                    'translation-file-details' => __('Translation file details'),
+                    'translation-file-details' => __('translation-workbench.translation.translation_file_details'),
                 ],
             ],
             'shared' => [
                 'title' => __('Shared views'),
                 'related' => [],
                 'shots' => [
-                    'workflow-status' => __('Workflow status'),
+                    'workflow-status' => __('translation-workbench.workflow.workflow_status'),
                 ],
             ],
             'other' => [

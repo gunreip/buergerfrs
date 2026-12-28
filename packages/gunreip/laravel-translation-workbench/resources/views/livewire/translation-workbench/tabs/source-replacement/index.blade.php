@@ -27,7 +27,8 @@
         >
             @if ($sourceReplacementGroup === [])
                 <div class="group-has-data-source-all-assigned/replacement:block hidden">
-                    <flux:callout.heading>{{ __('translation-workbench.selection.current_selection') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.selection.current_selection') }}
+                    </flux:callout.heading>
                     <flux:callout.text>{{ __('All matching findings already use their assigned key in source.') }}
                     </flux:callout.text>
                     <div class="group-has-data-source-awaiting-scan/replacement:block hidden">
@@ -36,7 +37,8 @@
                     </div>
                 </div>
                 <div class="group-has-data-source-list-empty/replacement:block hidden">
-                    <flux:callout.heading>{{ __('translation-workbench.selection.current_selection') }}</flux:callout.heading>
+                    <flux:callout.heading>{{ __('translation-workbench.selection.current_selection') }}
+                    </flux:callout.heading>
                     <flux:callout.text>{{ __('No findings match the current filters.') }}</flux:callout.text>
                 </div>
             @endif
@@ -89,7 +91,7 @@
                         <flux:button.group>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="sky"
                                 square
                                 wire:click="previewSelectedSourceGroup"
@@ -99,7 +101,7 @@
                             </flux:button>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="sky"
                                 wire:click="previewSelectedSourceGroup"
                                 wire:loading.attr="disabled"
@@ -110,7 +112,7 @@
                         <flux:button.group>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="green"
                                 square
                                 wire:click="checkSelectedSourceFindings"
@@ -120,7 +122,7 @@
                             </flux:button>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="green"
                                 wire:click="checkSelectedSourceFindings"
                                 wire:loading.attr="disabled"
@@ -131,7 +133,7 @@
                         <flux:button.group>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="red"
                                 square
                                 wire:click="releaseSourceReplacementGroup"
@@ -141,7 +143,7 @@
                             </flux:button>
                             <flux:button
                                 size="sm"
-                                variant="filled"
+                                variant="outline"
                                 color="red"
                                 wire:click="releaseSourceReplacementGroup"
                                 wire:loading.attr="disabled"
@@ -156,8 +158,6 @@
     </div>
 
     @include('translation-workbench::livewire.translation-workbench.tabs.source-replacement.filters')
-
-
 
     @include('translation-workbench::livewire.translation-workbench.tabs.source-replacement.group-check')
 

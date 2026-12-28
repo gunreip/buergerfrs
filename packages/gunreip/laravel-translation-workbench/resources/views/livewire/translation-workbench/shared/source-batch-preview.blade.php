@@ -198,7 +198,7 @@
                             @if (!empty($item['nested_parents']))
                                 <flux:callout.text class="basis-full whitespace-normal">
                                     {{ __('The replacement also updates the recorded expressions of enclosing findings :ids.', [
-                                        'ids' => '#'.implode(', #', $item['nested_parents']),
+                                        'ids' => '#' . implode(', #', $item['nested_parents']),
                                     ]) }}
                                 </flux:callout.text>
                             @endif
@@ -207,7 +207,7 @@
                                     {{ __('Finding #:inner is inside finding #:outer at :position.', [
                                         'inner' => $nested['inner_finding'],
                                         'outer' => $nested['outer_finding'],
-                                        'position' => $nested['outer_line'].':'.$nested['outer_column'],
+                                        'position' => $nested['outer_line'] . ':' . $nested['outer_column'],
                                     ]) }}
                                     <x-translation-workbench::ui.common.vsc-link
                                         :path="$item['path']"
@@ -222,28 +222,63 @@
                                     :line="$item['blocking_finding']['line']"
                                     :column="$item['blocking_finding']['column']"
                                 />
-                                <flux:button
-                                    size="sm"
-                                    icon="scale"
-                                    wire:click="openSourceIssue({{ $item['blocking_finding']['finding'] }})"
-                                >
-                                    {{ __('Compare blocking finding #:id', ['id' => $item['blocking_finding']['finding']]) }}
-                                </flux:button>
+                                <flux:button.group>
+                                    <flux:button
+                                        size="sm"
+                                        variant="outline"
+                                        color="red"
+                                        wire:click="openSourceIssue({{ $item['blocking_finding']['finding'] }})"
+                                    >
+                                        <flux:icon.scale class="size-5" />
+                                    </flux:button>
+                                    <flux:button
+                                        size="sm"
+                                        variant="outline"
+                                        color="red"
+                                        wire:click="openSourceIssue({{ $item['blocking_finding']['finding'] }})"
+                                    >
+                                        {{ __('Compare blocking finding #:id', ['id' => $item['blocking_finding']['finding']]) }}
+                                    </flux:button>
+                                </flux:button.group>
                             @elseif (isset($item['scan_position']) && !$item['ready'] && !$item['already_set'])
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    wire:click="openSourceComparison({{ $item['finding'] }})"
-                                >
-                                    {{ __('translation-workbench.source.compare_source') }}
-                                </flux:button>
+                                <flux:button.group>
+                                    <flux:button
+                                        size="sm"
+                                        variant="outline"
+                                        color="green"
+                                        wire:click="openSourceComparison({{ $item['finding'] }})"
+                                    >
+                                        <flux:icon.package-open class="size-5" />
+                                    </flux:button>
+                                    <flux:button
+                                        size="sm"
+                                        variant="outline"
+                                        color="green"
+                                        wire:click="openSourceComparison({{ $item['finding'] }})"
+                                    >
+                                        {{ __('translation-workbench.source.compare_source') }}
+                                    </flux:button>
+                                </flux:button.group>
                             @endif
                             @if (!empty($item['pending_run']))
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    wire:click="openSourceRun('{{ $item['pending_run'] }}')"
-                                >{{ __('Open prepared operation') }}</flux:button>
+                                <flux:button.group>
+                                    <flux:button
+                                        size="sm"
+                                        variant="outline"
+                                        color="amber"
+                                        wire:click="openSourceRun('{{ $item['pending_run'] }}')"
+                                    >
+                                        <flux:icon.package-open class="size-5" />
+                                    </flux:button>
+                                    <flux:button
+                                        size="sm"
+                                        variant="outline"
+                                        color="amber"
+                                        wire:click="openSourceRun('{{ $item['pending_run'] }}')"
+                                    >
+                                        {{ __('Open prepared operation') }}
+                                    </flux:button>
+                                </flux:button.group>
                             @endif
                         </flux:table.cell>
                     </flux:table.row>
@@ -263,8 +298,10 @@
     heading="{{ $sourcePreview['ready'] ? __('translation-workbench.ready.ready') : ($sourcePreview['blocked'] ? __('translation-workbench.blocked.blocked') : __('translation-workbench.pending.pending')) }}"
     text="{{ $sourcePreview['ready'] ? __('All required replacements can be prepared together. One shared reason applies to this group.') : ($sourcePreview['blocked'] ? __('Resolve the blocked findings or open file operations first. No partial selection will be prepared.') : __('All selected calls already use their assigned key. No replacement is required.')) }}"
 />
-@if (collect($sourcePreview['items'])->contains(fn ($item) => isset($item['nested_replacement'])))
-    <flux:callout color="amber" icon="information-circle"
+@if (collect($sourcePreview['items'])->contains(fn($item) => isset($item['nested_replacement'])))
+    <flux:callout
+        color="amber"
+        icon="information-circle"
         :heading="__('Nested translation call')"
         :text="__('Move the inner translation call outside the enclosing call while preserving its behavior, then save a new scan before retrying the replacement.')"
     />

@@ -126,6 +126,7 @@
                         <flux:button
                             size="sm"
                             variant="outline"
+                            color="sky"
                             square
                             wire:click="openUsageWorkflow('{{ $id }}')"
                             :aria-label="__('translation-workbench.workflow.workflow_status')"
@@ -144,6 +145,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="green"
                                 square
                                 wire:click="open('{{ $id }}')"
                             >
@@ -152,6 +154,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="green"
                                 wire:click="open('{{ $id }}')"
                             >
                                 {{ __('translation-workbench.tabs.review') }}

@@ -198,6 +198,7 @@
                             <flux:button
                                 size="sm"
                                 variant="outline"
+                                color="amber"
                                 square
                                 wire:click="openKeyWorkflowStatus({{ $task['key_id'] }})"
                                 :aria-label="__('translation-workbench.workflow.workflow_status')"
@@ -215,6 +216,7 @@
                                 <flux:button
                                     size="sm"
                                     variant="outline"
+                                    color="sky"
                                     square
                                     wire:click="openPublication('{{ $task['run'] }}')"
                                 >
@@ -223,6 +225,7 @@
                                 <flux:button
                                     size="sm"
                                     variant="outline"
+                                    color="sky"
                                     wire:click="openPublication('{{ $task['run'] }}')"
                                 >
                                     {{ __('Publication result') }}
@@ -241,6 +244,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="sky"
                                         square
                                         wire:click="open({{ $task['finding_id'] }})"
                                     >
@@ -249,6 +253,7 @@
                                     <flux:button
                                         size="sm"
                                         variant="outline"
+                                        color="sky"
                                         wire:click="open({{ $task['finding_id'] }})"
                                     >
                                         {{ __('translation-workbench.edits.edit_translations') }}

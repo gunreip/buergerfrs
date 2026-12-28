@@ -30,7 +30,8 @@
                     @endif
                     @if ($scanRequirement['last_scan_at'] ?? null)
                         <span class="inline-flex flex-wrap items-baseline gap-x-2 font-normal">
-                            {{ __('translation-workbench.scan.last_saved_regular_scan') }}
+                            <flux:icon.dot class="size-4" />
+                            {{ __('translation-workbench.scan.last_saved_regular_scan') }}:
                             <x-ui.date-time.date-time :value="$scanRequirement['last_scan_at']" />
                             <x-ui.date-time.ago :value="$scanRequirement['last_scan_at']" />
                         </span>
@@ -57,7 +58,7 @@
             color="amber"
             icon="scale"
             :heading="__('translation-workbench.source.source_review_pending')"
-            :text="__('The last saved scan flagged these findings for manual review. Open source issues to compare the affected occurrences.')"
+            :text="__('translation-workbench.literal.the_last_saved_scan_flagged_these_findings_for_manual_review_open_source_issues_to_co')"
         >
             <x-slot name="actions">
                 <flux:tooltip>
@@ -83,7 +84,7 @@
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.source.source_review_pending')"
                         :text="__(
-                            'The last saved scan flagged these findings for manual review. Open source issues to compare the affected occurrences.',
+                            'translation-workbench.literal.the_last_saved_scan_flagged_these_findings_for_manual_review_open_source_issues_to_co',
                         )"
                     />
                 </flux:tooltip>
@@ -109,7 +110,7 @@
                 name="actions"
             >
                 <div class="flex flex-wrap items-center justify-end gap-2">
-                    <flux:tooltip toggleable>
+                    <flux:tooltip>
                         <flux:button.group>
                             <flux:button
                                 size="sm"
@@ -130,11 +131,15 @@
                         <x-translation-workbench::ui.common.tooltip-content-tabular
                             max-width="32rem"
                             :heading="($scanRequirement['findings'] ?? 0) > 5
-                                ? __('Affected findings — first five')
+                                ? __('translation-workbench.findings.affected_findings_first_five')
                                 : __('translation-workbench.findings.affected_findings')"
                             :text="empty($scanRequirement['examples'])
-                                ? __('No example positions are available. Refresh the source check to see which findings still need attention.')
-                                : __('The source check could not verify the saved positions listed below. Run a new scan to see which translation calls have moved, changed or been removed.')"
+                                ? __(
+                                    'translation-workbench.literal.no_example_positions_are_available_refresh_the_source_check_to_see_which_findings_sti',
+                                )
+                                : __(
+                                    'translation-workbench.literal.the_source_check_could_not_verify_the_saved_positions_listed_below_run_a_new_scan_to',
+                                )"
                             :rows="collect($scanRequirement['examples'] ?? [])
                                 ->map(
                                     fn($example) => [
@@ -173,7 +178,7 @@
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('translation-workbench.source.refresh_source_check')"
                             :text="__(
-                                'Checks the stored positions of active findings against the current source files and refreshes this notice immediately, bypassing the cached result. This does not run the scanner, update finding records or change source or translation files. Use Run scan to record source changes through the regular scan workflow.',
+                                'translation-workbench.literal.checks_the_stored_positions_of_active_findings_against_the_current_source_files_and_r',
                             )"
                         />
                     </flux:tooltip>

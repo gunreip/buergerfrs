@@ -1,7 +1,7 @@
 <flux:modal
-    data-workbench-notice-form="source-preview"
     class="w-full max-w-7xl"
     name="generation-source-preview"
+    data-workbench-notice-form="source-preview"
     wire:model="sourcePreviewOpen"
 >
     <x-translation-workbench::ui.common.modal-loading
@@ -30,6 +30,7 @@
                         <flux:button
                             size="sm"
                             variant="outline"
+                            color="amber"
                             wire:click="{{ $sourcePreview['batch'] ?? false ? 'openKeyWorkflowStatus(' . $sourcePreview['key_id'] . ')' : 'openWorkflowStatus(' . $sourcePreview['finding'] . ')' }}"
                             wire:loading.attr="disabled"
                         >
@@ -38,6 +39,7 @@
                         <flux:button
                             size="sm"
                             variant="outline"
+                            color="amber"
                             wire:click="{{ $sourcePreview['batch'] ?? false ? 'openKeyWorkflowStatus(' . $sourcePreview['key_id'] . ')' : 'openWorkflowStatus(' . $sourcePreview['finding'] . ')' }}"
                             wire:loading.attr="disabled"
                         >
@@ -272,7 +274,6 @@
                     'reasonLabel' => __('Reason for source replacement'),
                 ])
             @endif
-
 
             <div class="flex items-center justify-end gap-3">
 
