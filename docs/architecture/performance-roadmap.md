@@ -30,6 +30,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7p · PHP-Fragmente bei Bedarf analysieren und die Ergebnisse in beiden Abfragereihenfolgen vergleichen.
 - [x] P7q · Gesamtdauer der offenen Liste mit PostgreSQL-Cache vergleichen und den nächsten Engpass bestimmen.
 - [x] P7r · Veröffentlichungen pro Sprachwert zusammenfassen und Workflow-Status und Seiten gegen den Bestand prüfen.
+- [x] P7s · Rekursive Nachfolgerprüfung und Kosten wiederholter Scan-Nachweise vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -618,4 +619,32 @@ Die Statuszeilen einschließlich Reihenfolge stimmten auch für Einzelabfragen u
 
 Die Statusabfrage für Offen benötigte im Mittel 8,8 % weniger Zeit. Bei Save ist kein durchgängiger Vorteil erkennbar. Für die gesamte Liste bleiben die Zielzeiten von P8 offen. Der isolierte PostgreSQL-Test prüft zusätzlich fehlende Veröffentlichungsbelege und die Revisionszuordnung bei mehreren Zielen.
 
-**Nächster Schritt** – Die 498 Durchläufe von `usage_walk` im Ausführungsplan für Offen aufschlüsseln. Prüfen, wie sich die Nachweise gemeinsamer Findings für mehrere Schlüssel zusammen ermitteln lassen. Die Prüfung aller aktiven Verknüpfungen und der historischen Nachfolger muss erhalten bleiben.
+## P7s · Historische Verknüpfungen und Scan-Nachweise
+
+Stand `be9d1c7b`, Workbench 0.26.15. Die 498 Rekursionen für Offen gehören zu 498 unterschiedlichen Kombinationen aus Schlüssel und geprüften Verknüpfungen bei 496 Schlüsseln. Nur zehn Kombinationen stimmen direkt mit den heutigen aktiven Verknüpfungen überein. Die Sprachen teilen sich bereits die Prüfung, wenn ihre Nachweise identisch sind.
+
+Im Ausführungsplan erzeugte `usage_walk` aus 2.893 Startzeilen und 4.467 bestätigten Übergängen insgesamt 7.360 Zeilen. Die Rekursion dauerte 292 ms, davon 283 ms für die Folgeschritte. Die zusammengefasste Variante führte die Rekursion einmal mit einer eigenen Gruppen-ID je Prüfstand aus. Sie lieferte dieselben 7.360 Zeilen und benötigte 285 ms. Die Zahl der gelesenen Pufferblöcke der Rekursion blieb bei 123.967 Treffern.
+
+| Bestätigte Übergänge | Offen | Save |
+|---|---:|---:|
+| Vollständiger Scan | 2.298 aus 174 Scans | 129 aus 63 Scans |
+| Quellcode-Ersetzung | 2.142 aus 1.403 Vorgängen | 26 aus 20 Vorgängen |
+| Positionsentscheidung | 27 aus 27 Vorgängen | 4 aus 4 Vorgängen |
+
+Bei Offen entfielen 1.303 Übergänge auf Scans mit mindestens 100 Einträgen in `moved`. Der größte beteiligte Scan enthielt 1.274 Einträge. Als weitere Variante wurde die allgemeine Prüfung eines Verschiebungspaars durch eine einmalige Extraktion von `moved` pro vollständigem Scan und einen Abgleich von Scan-ID, Vorgänger und Nachfolger ersetzt. Die zusätzlichen Nachweise für Dateiwechsel und Formatierung blieben erhalten.
+
+### Statusabfrage ohne ausstehende Freigaben
+
+Temporäre SELECT-Varianten im selben schreibgeschützten PostgreSQL-Snapshot je Vergleich. Kandidaten wie in P7r. Zeiten in ms einschließlich Abruf der Statuszeilen, ohne Seitenaufbau. Je Auswahl wurden die Varianten in der Reihenfolge A B C C B A A C B gemessen.
+
+| Variante | Offen, 995 Zeilen | Save, 39 Zeilen |
+|---|---:|---:|
+| A · Bestand | 463,8 / 461,1 / 472,7 | 154,8 / 155,5 / 158,6 |
+| B · Gemeinsame Rekursion | 467,8 / 461,4 / 464,4 | 168,3 / 166,5 / 173,8 |
+| C · Verschiebungspaare aller Scans | 393,8 / 385,6 / 387,8 | 228,6 / 225,7 / 225,1 |
+
+Statuszeilen und Reihenfolge stimmten überein. Ein separater Vergleich der aufgelösten Verknüpfungen ergab für alle 498 bzw. 19 Prüfstände identische Ergebnisse. Keine dieser Gruppen lieferte NULL. Fehlende oder widersprüchliche Nachweise brauchen vor einer Umsetzung eigene Regressionstests.
+
+Die gemeinsame Rekursion brachte keinen messbaren Vorteil. Die vollständige Extraktion sparte bei Offen im Mittel 77 ms und kostete bei Save zusätzlich 70 ms. Beide Varianten bleiben außerhalb des Produktcodes.
+
+**Nächster Schritt** – In einer isolierten Testdatenbank einen Index über extrahierte Verschiebungspaare mit der bisherigen JSON-Prüfung vergleichen. Die vollständige Scan-ID und beide numerischen Finding-IDs müssen zusammenpassen. Fehlende Indexdaten älterer Scans dürfen keine gültigen Nachweise verdrängen. Aufbaukosten, Speicherbedarf und Abfragezeiten für große und kleine Auswahlen getrennt prüfen.
