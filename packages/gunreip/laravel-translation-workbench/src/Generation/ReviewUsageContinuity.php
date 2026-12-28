@@ -62,8 +62,17 @@ final class ReviewUsageContinuity
                 )
         SQL;
 
-    // Keep removal IDs independent of the usage walk so PostgreSQL can hash them once.
-    // JSONB equality distinguishes numeric finding IDs from strings.
+    // Keep numeric JSONB IDs distinct from strings. Extract the array once per scan.
+    private const REMOVED_IDS = <<<'SQL'
+        SELECT jsonb_array_elements(CASE WHEN jsonb_typeof(ids.removed)='array'
+            THEN ids.removed ELSE '[]'::jsonb END)
+        FROM translation_workbench_operations scan
+        CROSS JOIN LATERAL (SELECT scan.result->'removed' AS removed OFFSET 0) ids
+        WHERE scan.kind='complete_rescan'
+        SQL;
+
+    // Bound timestamp probes per review (see performance roadmap P7j). For larger groups and
+    // misses PostgreSQL can hash the uncorrelated set of all removal IDs once.
     private const RESOLVE = <<<'SQL'
             JOIN translation_workbench_key_findings next_link ON next_link.finding_id=successor.id
                 AND next_link.key_id=old_link.key_id AND next_link.valid_from=old_link.valid_to
@@ -71,18 +80,21 @@ final class ReviewUsageContinuity
             WHERE old_link.valid_to IS NOT NULL
         )
         SELECT CASE WHEN count(*) > 0 AND count(*) + (
-            SELECT count(*) FROM usage_walk retired
-            JOIN translation_workbench_findings f ON f.id=retired.finding
-            JOIN translation_workbench_key_findings l ON l.id=retired.link
-            WHERE f.status='obsolete' AND f.retired_at=l.valid_to
-                AND f.retired_reason IN ('Absent from completed scan inventory',
-                    'Surplus capture: all matching source occurrences already covered')
-                AND to_jsonb(f.id) IN (
-                    SELECT jsonb_array_elements(CASE WHEN jsonb_typeof(scan.result->'removed')='array'
-                        THEN scan.result->'removed' ELSE '[]'::jsonb END)
-                    FROM translation_workbench_operations scan
-                    WHERE scan.kind='complete_rescan'
-                )
+            SELECT count(*) FROM (
+                SELECT f.id, f.retired_at, count(*) OVER () AS removals
+                FROM usage_walk retired
+                JOIN translation_workbench_findings f ON f.id=retired.finding
+                JOIN translation_workbench_key_findings l ON l.id=retired.link
+                WHERE f.status='obsolete' AND f.retired_at=l.valid_to
+                    AND f.retired_reason IN ('Absent from completed scan inventory',
+                        'Surplus capture: all matching source occurrences already covered')
+            ) candidate
+            WHERE CASE WHEN candidate.removals<=32 AND to_jsonb(candidate.id) IN (
+        SQL.self::REMOVED_IDS.<<<'SQL'
+                AND scan.completed_at=candidate.retired_at
+            ) THEN true ELSE to_jsonb(candidate.id) IN (
+        SQL.self::REMOVED_IDS.<<<'SQL'
+            ) END
         )=jsonb_array_length(review_usages)
             THEN COALESCE(jsonb_agg(jsonb_build_object('link',w.link,'finding',w.finding) ORDER BY w.link),'[]'::jsonb)
             ELSE NULL END

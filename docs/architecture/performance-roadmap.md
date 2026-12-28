@@ -21,6 +21,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7g · Wiederholte Tabellendurchläufe beim Einstieg in die Nachfolgerprüfung untersuchen.
 - [x] P7h · Nachfolgerprüfung über die Link-ID starten und die vollständige Findings-Abfrage vergleichen.
 - [x] P7i · Aufwand der Entfernungsnachweise messen und gezielte Suche mit Rückfall prüfen.
+- [x] P7j · Gezielte Entfernungsprüfung mit zeitunabhängiger Rückfallprüfung und Begrenzung für große Gruppen umsetzen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -406,4 +407,35 @@ Zeit in ms, jeweils zwei Durchgänge in umgekehrter Reihenfolge. Die letzte Spal
 
 Die Statuszeilen einschließlich Reihenfolge sowie die separat sortierten Review-Ergebnisse stimmten überein. Bei den regulären Messungen blieb die vollständige Rückfallprüfung ungenutzt. Bei den leeren Reviews wurde kein Entfernungsnachweis gelesen. Die gezielte Variante sucht pro betroffener Verwendung in den Operationsdaten. Bei den Freigaben waren das 95 Suchen. Bei vielen Entfernungen kann dieser Aufwand die Ersparnis aufzehren.
 
-**Nächster Schritt** – Nach Abstimmung die gezielte Variante mit vollständiger Rückfallprüfung umsetzen. Isoliert mehrere Scans zum selben Zeitpunkt, abweichende Zeiten, fehlende und doppelte Belege, falsche ID-Typen sowie viele Entfernungen testen. Die einfachere einmalige Array-Extraktion bleibt die Alternative bei ungünstiger Skalierung. Anschließend `page()` erneut vergleichen. P8 bleibt offen.
+## P7j · Entfernungsnachweise für kleine und große Gruppen
+
+Workbench 0.26.11 nutzt die Vorauswahl aus P7i für bis zu 32 mögliche Entfernungen je geprüfter Verwendungsliste. Bei einem fehlenden Treffer prüft die Abfrage die numerische ID in allen vollständigen Scans. Größere Gruppen verwenden direkt die vollständige Nachweismenge. Die Grenze betrifft nur den Abfrageweg. Alle Entfernungen müssen belegt sein.
+
+### Größenvergleich im isolierten PostgreSQL
+
+Die zusätzliche Messung nutzte die Testdaten aus `work-in-progress.php` mit einem verbleibenden aktiven Link, 1.000 stillgelegten Verknüpfungen, überlappenden Nachweisen sowie 10.899 weiteren Operationen, darunter 517 vollständige Scans mit synthetischen Ergebnissen. Median aus drei Durchläufen in ms je Aufruf von `resolveUsages()`.
+
+| Entfernungen | Bisher | Unbegrenzte Einzelsuche | Mit Grenze 32 |
+|---:|---:|---:|---:|
+| 1 | 12,7 | 2,5 | 2,4 |
+| 16 | 12,8 | 3,6 | 3,8 |
+| 32 | 13,2 | 5,2 | 4,8 |
+| 128 | 13,7 | 14,1 | 8,6 |
+| 1.000 | 15,3 | 183,2 | 10,6 |
+
+32 war die größte getestete Gruppe mit deutlichem Vorteil für die Einzelsuche. Der genaue Übergang hängt von den Daten ab. Bei vielen kleinen Gruppen werden weiterhin mehrere zeitbezogene Abfragen ausgeführt. Die Regressionstests decken abweichende und gleiche Zeitstempel, verschachtelte IDs, einen fehlenden Beleg und überlappende Nachweise ab.
+
+### Vergleich der offenen Liste
+
+Schreibgeschützter PostgreSQL-Snapshot, Vergleich mit `013166bc`, Seite 1, Deutsch, ein Aufwärmlauf, anschließend alt, neu, neu, alt. Zeiten in ms. Die Zustandsabfrage wurde separat wiederholt. Die Messung von `page()` beinhaltet Zählung und verschachtelte Findings, jedoch keine Livewire- oder Browserzeiten.
+
+| Messung | Alt | Neu |
+|---|---:|---:|
+| Ohne Suche, page() | 1.183 / 1.179 | 1.092 / 1.076 |
+| Ohne Suche, 995 Statuszeilen | 641 / 621 | 534 / 530 |
+| Save, page() | 650 / 590 | 456 / 459 |
+| Save, 39 Statuszeilen | 284 / 289 | 149 / 151 |
+
+Die Seiten und Statuszeilen stimmten einschließlich Reihenfolge überein. Die Pläne zeigten 47 beziehungsweise zwei gezielte Suchen. Die zeitunabhängige Prüfung wurde in diesen beiden Fällen nicht benötigt.
+
+**Nächster Schritt** – Die verbleibende Zeit von `page()` erneut auf Vorauswahl, Prüfung der Quellstellen, Scanbestätigungen, Status, Zählung und Seitendaten aufteilen. Besonders die 113 Einzelabfragen für Scanbestätigungen aus P7b auf aktuellen Umfang und Bündelungsmöglichkeiten prüfen. Die Zielzeiten von P8 bleiben offen.

@@ -129,14 +129,33 @@ try {
     $check($resolve() === null, 'Retirement alone cannot preserve a review');
     $receipt(['removed' => [$two]], 'fixture');
     $receipt(['confirmed' => 1]);
-    foreach ([[], null, $two, ['id' => $two], [(string) $two], [$three]] as $removed) {
+    foreach ([[], null, $two, ['id' => $two], [(string) $two], [[$two]], [$three]] as $removed) {
         $receipt(['removed' => $removed]);
         $check($resolve() === null, 'Only a numeric ID in a complete rescan removal array counts');
     }
+    $db->exec('SAVEPOINT older_receipt');
+    $q("INSERT INTO translation_workbench_operations VALUES(?,'complete_rescan',?,?::jsonb,now() - interval '1 day')", [
+        (string) Str::uuid(), str_repeat('a', 64), json_encode(['removed' => [$two]], JSON_THROW_ON_ERROR),
+    ]);
+    $check($resolve() === [$usages[0]], 'A matching receipt with a different timestamp must still count');
+    $db->exec('ROLLBACK TO SAVEPOINT older_receipt');
     $receipt(['removed' => [$two]]);
     $check($resolve() == [$usages[0]], 'A confirmed removal preserves the remaining usage');
     $receipt(['removed' => [$two, $two]]);
     $check($resolve() == [$usages[0]], 'Repeated removal evidence must count only once');
+
+    $bulkLinks = $q("WITH retired AS (
+        INSERT INTO translation_workbench_findings(source_file_id,captured_scan_id,source_line,source_column,raw_expression,provenance,status,retired_at,retired_reason)
+        SELECT ?,?,n,1,'example','{}','obsolete',now(),'Absent from completed scan inventory' FROM generate_series(1,1000) n
+        RETURNING id
+    ) INSERT INTO translation_workbench_key_findings(finding_id,key_id,valid_to)
+        SELECT id,?,now() FROM retired RETURNING id AS link,finding_id AS finding", [$file, $scan, $key])->fetchAll(PDO::FETCH_ASSOC);
+    $bulkIds = array_column($bulkLinks, 'finding');
+    $bulkResolve = static fn () => ReviewUsageContinuity::resolveUsages($db, [...$usages, ...$bulkLinks], $key, null);
+    $receipt(['removed' => array_slice($bulkIds, 1)]);
+    $check($bulkResolve() === null, 'A batch with one missing removal must invalidate the review');
+    $receipt(['removed' => $bulkIds]);
+    $check($bulkResolve() === [$usages[0]], 'Overlapping scan receipts must cover each removal exactly once');
     $db->rollBack();
 
     $db->beginTransaction();
