@@ -54,7 +54,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8s · Bei aktiven Zeilen mit Schlüssel die Kosten der Freigabeprüfung mit und ohne Verschiebungsindex isoliert vergleichen.
 - [x] P8t · Beide indizierten Prüfungen in workflowStates() einsetzen und den bisherigen Pfad für ältere Schemas absichern.
 - [x] P8u · Beim Öffnen des Editors die Kosten der erneuten Listendarstellung und die Größe der Livewire-Antwort isoliert messen.
-- [ ] P8v · In einer isolierten Livewire-Variante nur den Editor beim direkten Öffnen aktualisieren und die Aktualität der Liste prüfen.
+- [x] P8v · In einer isolierten Livewire-Variante nur den Editor beim direkten Öffnen aktualisieren und die Aktualität der Liste prüfen.
+- [ ] P8w · Nach Abstimmung die Editor-Island für einzelne direkte Aufrufe umsetzen und die Aktualisierung von Liste und Tab-Zählern im Browser absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1174,3 +1175,27 @@ Bei allen 36 Aufrufen waren die IDs der Schaltflächen zum Öffnen vor und nach 
 Auf den beiden Seiten mit 25 Findings entfielen 88 bis 90 % der Renderzeit des Findings-Bereichs auf die Tabelle. Der Verzicht auf die erneute Listendarstellung sparte 404 bzw. 506 ms bis zum sichtbaren Editor. Das Ziel von 500 ms bleibt offen.
 
 Ein dauerhaftes `wire:ignore` würde auch notwendige Aktualisierungen verhindern. Der Versuch prüfte ausschließlich das Öffnen. Für P8v isoliert prüfen, ob eine Livewire Island beim direkten Öffnen nur den Editor aktualisieren und dabei auch die Listenabfragen einsparen kann. Speichern, Neuzuordnung, Schließen, Filter, Seitenwechsel und gleichzeitig eintreffende Aktualisierungen müssen weiterhin die richtigen Zeilen und Zähler zeigen.
+
+## P8v · Finding-Editor als Livewire Island
+
+### Isolierter Versuch
+
+Eine temporäre Kopie der Komponente und der Modal-View kapselte den Finding-Editor als benannte Livewire Island mit `always: true`. Beim direkten Öffnen erzeugte `renderIsland()` das Fragment, `skipRender()` unterdrückte die vollständige Ansicht. Das Modal erhielt Sprachen, Flaggen und Shared-Zusammenfassung für das gewählte Finding separat. Bei regulären Aktualisierungen wurde auch der Editor neu gerendert.
+
+Chromium und PostgreSQL-Kopie wie bei P8u. Je Auswahl und Variante ein Aufwärmlauf und fünf gewertete Aufrufe in wechselnder Reihenfolge. Die Wertepaare zeigen die vollständige Ansicht und die Island. Zeiten sind Mediane in ms, Größen unkomprimierte JSON-Antworten in dezimalen kB.
+
+| Auswahl unter Aktiv | Klick bis sichtbar | Livewire | SQL | Vorbereitete Abfragen | Antwort in kB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| #46776 · Seite 1, 14 von 25 zugeordnet | 1.108 / 215 | 817 / 83 | 297 / 27 | 15 / 8 | 1.818 / 187 |
+| #46120 · Seite 22, alle 25 zugeordnet | 1.343 / 350 | 979 / 156 | 329 / 36 | 24 / 17 | 2.176 / 422 |
+| #40222 · ID-Filter, geteilter Schlüssel | 735 / 306 | 521 / 150 | 226 / 42 | 24 / 17 | 1.151 / 449 |
+
+Alle 36 Öffnungen ergaben je Auswahl denselben sichtbaren Modaltext und Editorkontext. Die IDs der Öffnen-Schaltflächen blieben in gleicher Reihenfolge. Die Island sparte unter anderem die Seitenabfrage und die Workflow-Zustände der Liste ein. Alle drei Mediane lagen im isolierten Aufbau unter 500 ms. Der Browserlauf verwendete ein simuliertes Livewire-Backend mit echter Komponente, deaktiviertem Zählerstart und direktem Aufruf. Er misst weder die vollständige Anwendung noch die nachträglich ergänzte Prüfung auf gebündelte Aktionen.
+
+### Grenzen und Folgeschritt
+
+- Bei einem gebündelten Wechsel des ID-Filters auf #40222 und Öffnen von #46776 blieb im ersten Versuch die alte Liste sichtbar. Im Livewire-Test lieferte eine Beschränkung auf genau einen Aufruf ohne weitere Feldänderungen für diesen Fall die korrekte vollständige Ansicht. Auch zwei Aktionen im selben Paket nutzten die vollständige Ansicht. Zeitlich überlappende separate Browseranfragen sind noch offen.
+- Die Livewire-Tests bestätigten Schließen auf Seite 22, ID-Filter mit passender Gesamtzahl, Schlüsselwechsel mit neuem Grund, Entwurf und erneutes Öffnen. Die Zeile zeigte den neuen Schlüssel und den Entwurfsstatus. Alle Schreibvorgänge liefen ausschließlich in der temporären Kopie. Testserver und Kopie wurden entfernt.
+- Im Test stieg der Zähler für „In Bearbeitung“ von 1 auf 2 und stimmte mit der Arbeitsliste überein. „Übersetzungen“ stieg von 618 auf 619. Die bestehenden Aktionen `assign()` und `saveDraft()` sendeten kein `workbench-tab-counts-invalidated`. Die separate Zählerkomponente fragt alle 60 Sekunden ab. Eine sofortige Anzeige ist damit offen.
+
+Für P8w die Island auf direktes Öffnen aus der Findings-Tabelle begrenzen. Für andere Einstiegspunkte, gebündelte Aktionen und Änderungen den regulären Renderweg beibehalten. Gemeinsame Editordaten zentral bereitstellen. Nach erfolgreicher Zuordnung und Speicherung die Zähleraktualisierung auslösen und im Browser einschließlich konkurrierender Antworten prüfen.
