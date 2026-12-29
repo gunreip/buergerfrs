@@ -2053,6 +2053,35 @@ it('offers review reasons in both review forms without mixing publication reason
     expect($component->instance()->workflowReasonOptions('publicationReason'))->not->toContain('New review explanation');
 });
 
+it('loads workflow states only for active assigned rows and keeps all shared summaries', function (array $kinds, array $workflowIds) {
+    [$editor, $context] = translationWorkbenchFixture();
+    $rows = [];
+    foreach ($kinds as $id => $kind) {
+        $rows[] = array_replace($context['finding'], ['id' => $id], match ($kind) {
+            'free' => ['key_id' => null, 'link_id' => null, 'full_name' => null],
+            'archived' => ['status' => 'obsolete', 'retired_reason' => 'Moved'],
+            default => [],
+        });
+    }
+    $editor->shouldReceive('page')->andReturn(new LengthAwarePaginator($rows, count($rows), 25));
+    if ($workflowIds) {
+        $editor->shouldReceive('workflowStates')->once()->with($workflowIds)->andReturn([]);
+    } else {
+        $editor->shouldNotReceive('workflowStates');
+    }
+    if ($rows) {
+        $editor->shouldReceive('sharedSummaries')->once()->with(array_keys($kinds))->andReturn([]);
+    } else {
+        $editor->shouldNotReceive('sharedSummaries');
+    }
+    Livewire::test(TranslationWorkbench::class)->assertViewHas('rows', fn ($page) => $page->items() === $rows && $page->total() === count($rows));
+})->with([
+    'empty' => [[], []],
+    'unassigned' => [[11 => 'free', 12 => 'free'], []],
+    'mixed' => [[11 => 'assigned', 12 => 'free', 13 => 'archived', 14 => 'assigned'], [11, 14]],
+    'assigned' => [[11 => 'assigned', 12 => 'assigned'], [11, 12]],
+]);
+
 it('renders per-language workflow badges rather than marking the whole finding published', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('page')->andReturn(new LengthAwarePaginator([$context['finding']], 1, 25));

@@ -1934,8 +1934,15 @@ class TranslationWorkbench extends Component
                 array_push($taskLocales, ...array_keys($item['languages']));
             }
         }
-        $findingIds = array_column($rows?->items() ?? [], 'id');
-        $findingStates = $findingIds ? $repository->workflowStates($findingIds) : [];
+        $findingIds = [];
+        $workflowIds = [];
+        foreach ($rows?->items() ?? [] as $row) {
+            $findingIds[] = $row['id'];
+            if ($row['status'] === 'active' && isset($row['key_id'])) {
+                $workflowIds[] = $row['id'];
+            }
+        }
+        $findingStates = $workflowIds ? $repository->workflowStates($workflowIds) : [];
         foreach ($findingStates as $states) {
             foreach ($states as $state) {
                 $taskLocales[] = $state['locale'];

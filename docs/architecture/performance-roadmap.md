@@ -50,7 +50,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8o · Schlüsselindex und Vorauswahl in Schema 7 implementieren, Upgrades und Schreibkosten prüfen und die Editorabfrage messen.
 - [x] P8p · Schema 7 lokal aktivieren, Katalog prüfen und die Editorantworten und Laufzeiten vergleichen.
 - [x] P8q · Klick bis zum sichtbaren Finding-Editor in Chromium messen und die Kosten der Liste eingrenzen.
-- [ ] P8r · Für Tabellenzeilen ohne Schlüssel die Abfrage der Workflow-Zustände vermeiden und leere, gemischte und vollständig zugeordnete Seiten vergleichen.
+- [x] P8r · Für Tabellenzeilen ohne Schlüssel die Abfrage der Workflow-Zustände vermeiden und leere, gemischte und vollständig zugeordnete Seiten vergleichen.
+- [ ] P8s · Bei aktiven Zeilen mit Schlüssel die Kosten der Freigabeprüfung mit und ohne Verschiebungsindex isoliert vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1076,3 +1077,24 @@ Der Versuch verwendete die Workbench-Komponente mit Livewire, Flux und kompilier
 Das Öffnen aktualisiert auch die Liste. Bei identischem Finding und ID-Filter sank die Gesamtzeit um 716 ms. Der Filter verändert sowohl die SQL-Arbeit als auch die Zahl der gerenderten Zeilen. Auf der offenen ersten Seite entfielen 280 ms auf Abfragen aus `workflowStates()` und 159 ms auf die Kandidatenabfrage in `sourceCompletion()`. Alle 25 angezeigten Zeilen hatten keinen Schlüssel. Die direkte Prüfung von `workflowStates()` für diese 25 IDs lieferte keine Zustände.
 
 Für P8r in `TranslationWorkbench::render()` nur die an `workflowStates()` übergebenen IDs auf aktive Zeilen mit Schlüssel begrenzen. Die vollständige ID-Liste für die Shared-Zusammenfassungen bleibt erhalten. Die separate Auswertung für den Offen-Filter muss erhalten bleiben. Tabellenzeilen, Zähler und angezeigte Zustände vor und nach der Änderung vergleichen. Danach die wiederholte Darstellung der Liste beim Öffnen separat bewerten.
+
+## P8r · Workflow-Zustände für aktive Zeilen mit Schlüssel
+
+Workbench 0.26.26 übergibt beim Rendern der Findings nur aktive Zeilen mit Schlüssel an `workflowStates()`. Ohne solche Zeilen entfällt der Aufruf. Die Shared-Zusammenfassungen erhalten weiterhin alle IDs der Seite. Der Offen-Filter prüft die Zustände wie bisher separat.
+
+Vier Livewire-Tests prüfen die übergebenen IDs für leere, unzugeordnete, gemischte und vollständig zugeordnete Seiten. Der gemischte Fall enthält auch eine archivierte Zeile mit Schlüssel.
+
+### Messung am 29. Dezember 2026
+
+Isolierter Aufbau wie bei P8q mit PostgreSQL-Kopie und Chromium. Je Filter und Version ein Aufwärmlauf und fünf gewertete Aufrufe in wechselnder Reihenfolge. Die erste offene Seite enthielt jetzt 13 zugeordnete und 12 freie Zeilen. Der Vergleich erfolgt deshalb paarweise innerhalb von P8r. Die Spalte SQL zählt die vorbereiteten Aufrufe auf der Workbench-Verbindung und zeigt deren Gesamtdauer. Alle Zeiten sind Mediane in ms.
+
+| Finding und Filter | SQL vorher | SQL nachher | Klick bis sichtbar vorher | Klick bis sichtbar nachher |
+| --- | ---: | ---: | ---: | ---: |
+| #46776 · Offen, 25 gemischte Zeilen | 22 / 1.040 | 22 / 1.039 | 1.972 | 2.023 |
+| #46776 · Offen, nur unzugeordnet, 25 Zeilen | 15 / 71 | 14 / 71 | 950 | 893 |
+| #46776 · Offen, nach ID gefiltert | 16 / 189 | 15 / 41 | 614 | 499 |
+| #40222 · Aktiv, nach ID gefiltert, geteilter Schlüssel | 24 / 264 | 24 / 241 | 893 | 829 |
+
+Alle 48 Aufrufe lieferten je Filter identische Zeilen, Gesamtzahl, Workflow-Zustände, Shared-Zusammenfassungen und Editorkontext. Die Messung lief nach Abschluss der Tests. Beim Vorlauf parallel zu Pest schwankten die Klickzeiten teils in die Gegenrichtung. Nur für die freie Einzelzeile war der Zeitgewinn in beiden Reihen deutlich. Für 25 freie Zeilen entfiel eine Abfrage von rund 6 ms. Testserver und Datenkopie wurden entfernt.
+
+Auf der gemischten Seite dauerten die Abfragen aus `workflowStates()` einschließlich Offen-Filter weiterhin rund 786 ms. Für P8s die Abfrage mit `includePending=true` separat messen und mit `INDEXED_APPROVED_FOR_WORKFLOW` vergleichen. Dabei die Zustände pro Finding und Sprache einschließlich ausstehender Reviews prüfen.
