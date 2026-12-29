@@ -33,6 +33,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7s · Rekursive Nachfolgerprüfung und Kosten wiederholter Scan-Nachweise vergleichen.
 - [x] P7t · Indizierte Verschiebungsnachweise in isolierter Kopie messen und fehlende und widersprüchliche Belege testen.
 - [x] P7u · Verschiebungspaare in Schema 6 automatisch ableiten, schützen und mit der vollständigen Findings-Abfrage prüfen.
+- [x] P8a · Schema 6 aktivieren, Scan-Nachweise und Listen vergleichen, langsame Tab-Zähler eingrenzen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -693,4 +694,25 @@ Vergleich von `GenerationEditor::page` aus `50e0d20b` und der neuen Implementier
 
 Die offene Liste war in beiden Reihen rund 27 bis 28 % schneller. Beim Suchbegriff Save lag der Unterschied bei rund 3 bis 5 %. Während der Messung liefen auch lokale Tests. Die kleinen Stichproben erlauben keine Aussage über Lastbetrieb.
 
-**Nächster Schritt** – Für P8 die verbleibende Zeit der offenen und gefilterten Liste getrennt nach Filterung, Statusprüfung und Seitenaufbau messen. Beide liegen noch über den Zielzeiten. Das Upgrade der Entwicklungsdatenbank steht separat aus.
+## P8a · Abnahme des Upgrades und verbleibende Wartezeiten
+
+Am 29. Dezember 2026 wurde die Entwicklungsgeneration `current_generation_v2` mit dem Artisan-Upgrade von Version 4 auf 6 angehoben und der Katalog erneut geprüft. Bei beiden Prüfungen vor dem Upgrade lagen keine konkurrierenden Schreibsperren auf den geprüften Scan-, Operations- und Findings-Tabellen vor. Vor und nach dem Upgrade blieben 2.571 Scan-Läufe, 10.900.452 Scan-Zuordnungen, 46.685 Findings und 10.900 Operationen erhalten. Die unabhängige Berechnung über Vorgängerketten ergab für alle 45.852 Bestätigungen identische Zähler und letzte Zeitpunkte. Kein indizierbares Paar fehlte unter den 20.004 Verschiebungsnachweisen.
+
+Stand `40bf0afa`, PHP CLI, PostgreSQL, pro Messreihe eine schreibgeschützte Transaktion mit REPEATABLE READ. Seite 1, 25 Einträge, Offen, ohne archivierte Einträge, ID absteigend, de. Je ein Aufwärmlauf und fünf Messungen. Mediane in ms, ohne Livewire und Browser. Die SQL-Spalten messen PDO execute, die Gesamtzeit enthält auch PHP und Paginator-Ausgabe. Einzelmediane sind nicht additiv.
+
+| Suche | Schema | Gesamt | Kandidaten | Scan-Nachweise | Workflow-Status | Anzahl und Seite |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Leer | 4 | 833,8 | 139,3 | 0,8 + 80,1 | 517,3 | 59,3 |
+| Leer | 6 | 465,5 | 140,2 | 4,8 | 228,3 | 56,9 |
+| Save | 4 | 420,8 | 140,9 | 0,7 + 9,2 | 153,8 | 109,8 |
+| Save | 6 | 390,5 | 143,3 | 0,3 | 137,9 | 106,1 |
+
+Die Prüfsummen der vollständigen ersten Seiten samt Gesamtzahlen (20.227 bzw. 333) und sämtliche Tab-Zähler stimmten vor und nach dem Upgrade überein. Das Ziel für Offen ist in dieser Messung erreicht. Die Suche liegt weiterhin über 300 ms.
+
+### Tab-Zähler und Source issues
+
+Drei weitere Messpaare auf Schema 6 mit prozesslokalem Array-Cache, de und ohne Benutzerfilter ergaben im Median 5.843 ms bei leerem und 81 ms bei gefülltem Cache. Alle drei Paare lieferten jeweils identische Zähler. Die gemeinsame Abfrage in `WorkInProgress::tabCounts` beanspruchte 3.524 ms, die Auswahl der letzten Scan-Reviews in `GenerationEditor::cachedSourceIssues` weitere 1.295 ms.
+
+Der PostgreSQL-Plan der zweiten Abfrage führt vor LIMIT einen Hash Join mit 518 Zeilen aus. Im schreibgeschützten Versuch wurde zuerst nur die ID des neuesten passenden Scans materialisiert (gleicher Join, gleiche Sortierung nach completed_at und ID), anschließend dessen Reviews. Vier Aufrufe je Variante ergaben 1.133–1.174 ms gegenüber 4–7 ms. Aktuell gab es keine Treffer. Bei sechs zusätzlichen Stichproben mit OFFSET 0, 5, 50, 100, 200 und 350 ohne Aktivfilter stimmten die vollständigen Ergebniszeilen einschließlich Reihenfolge überein. Die letzte Stichprobe enthielt 199 Zeilen. Die Variante ist noch nicht im Anwendungscode.
+
+**Nächster Schritt** – Nach Abstimmung die Auswahl der letzten Scan-ID in Source issues vorziehen und mit aktiven Treffern, Zeitgleichheit und fehlenden Scans testen. Danach die gemeinsame Abfrage der Workflow-Zähler untersuchen. Nach dem nächsten regulären Scan die neu erzeugten Nachweise und die Tab-Zähler erneut abgleichen.

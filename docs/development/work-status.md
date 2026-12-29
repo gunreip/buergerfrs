@@ -3,8 +3,8 @@
 ## Findings-Abfrage vom 29. Dezember 2026
 
 - Workbench 0.26.16 ergänzt Schema 6 für Verschiebungsnachweise. Ergebnisse und Laufzeiten stehen in der [Performance-Roadmap unter P7u](../architecture/performance-roadmap.md#p7u--automatische-ableitung-der-verschiebungspaare).
-- Die isolierten PostgreSQL-Tests decken Upgrades von 2 bis 5, Schreibschutz, Rollback und JSON-Rückgriff ab. Die Entwicklungsdatenbank blieb laut schreibgeschützter Prüfung auf Version 4. Bis zur Freigabe des Upgrades verwendet sie weiter die JSON-Prüfung.
-- Nach Freigabe in einem Zeitfenster ohne laufenden Scan die Zielgeneration mit `php artisan translation-workbench:upgrade-scan-schema` prüfen und mit `--apply` auf Version 6 anheben. Dabei wird auch Version 5 installiert. Danach die Version erneut prüfen und die offene Liste, die Suche nach Save und die Scan-Zähler vor und nach einem regulären Scan vergleichen.
+- Das freigegebene Upgrade der Entwicklungsdatenbank von Schema 4 auf 6 ist abgeschlossen. Katalog, Bestätigungen und Verschiebungspaare sind geprüft. Die offene Liste sank im Median von 834 auf 466 ms, die Suche nach Save von 421 auf 391 ms. Beide ersten Seiten und alle Tab-Zähler blieben gleich.
+- [P8a](../architecture/performance-roadmap.md#p8a--abnahme-des-upgrades-und-verbleibende-wartezeiten) dokumentiert den Vergleich. Die Tab-Zähler benötigen bei leerem Cache noch rund 5,8 s. Als Nächstes die schnellere Auswahl des letzten Scans für Source issues abstimmen. Ein neuer schreibender Scan war nicht Teil der Messung. Nach dem nächsten regulären Scan die laufende Fortschreibung der Nachweise kontrollieren.
 
 ## Scanprüfung vom 22. Dezember 2026
 
