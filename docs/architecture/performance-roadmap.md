@@ -43,6 +43,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8h · JSON-Ergebnisse vorbereiteter Ersetzungen einmal lesen und alle Tab-Zähler vergleichen.
 - [x] P8i · Aufwand offener Quellcode-Ersetzungen messen und die gemeinsame Auswertung mit der letzten Bearbeitung vergleichen.
 - [x] P8j · Vorbereitete Ersetzungen gemeinsam auswerten, offene Vorgänge über Benutzer hinweg prüfen und Einzelabfragen messen.
+- [x] P8k · Editorabfragen nach Schlüsselzuordnung messen und die vier Prüfungen der Scan-Historie mit einmaligem JSON-Zugriff vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -928,4 +929,29 @@ Alle Zähler, die sortierten Zeilen von `last_work` und die Ergebnisse der Einze
 
 Für die Einzelabfragen wurde ein Schlüssel mit 366 aktiven Verknüpfungen und das zugehörige aktive Finding mit der höchsten ID verwendet. `workItem()` ruft beim Wiederaufnehmen einer Aufgabe die geänderte Abfrage auf. Das direkte Laden der Editordaten über `inspect()` verwendet einen eigenen, unveränderten Abfrageweg und je Aufruf eine eigene Lesetransaktion. Die Messung erfasst keine Browserzeiten.
 
-**Nächster Schritt** – Beim direkten Öffnen von Findings die einzelnen SQL-Abfragen von `inspect()` für einen häufig geteilten Schlüssel, einen einzeln verknüpften Schlüssel und ein Finding ohne Zuordnung vergleichen.
+## P8k · Abfragen beim Öffnen eines Findings
+
+Am 29. Dezember 2026 wurde `GenerationEditor::inspect()` auf Stand `c1cc8bd8` mit einer temporären Variante von `findingHistory()` verglichen. Workbench 0.26.22, PostgreSQL-Schema 6, Zielsprache de, 519 vollständige Scans. Jeder Editoraufruf verwendete eine eigene schreibgeschützte REPEATABLE-READ-Transaktion.
+
+### Stichprobe und Messung
+
+Je ein aktives Finding der drei am häufigsten verknüpften Schlüssel (366, 98 und 89 aktive Verknüpfungen), die drei höchsten aktiven Finding-IDs mit einem nur einmal aktiv verknüpften Schlüssel und die drei höchsten aktiven Finding-IDs ohne Zuordnung. Bei geteilten Schlüsseln wurde jeweils die höchste aktive Finding-ID verwendet. Je Finding und Variante ein Aufwärmlauf und fünf gewertete Aufrufe in wechselnder Reihenfolge. Die Tabelle zeigt Mediane aus je 15 Aufrufen in ms. Die SQL-Zeiten umfassen die Ausführung über PDO. Die Gesamtzeit umfasst zusätzlich unter anderem Abruf und Aufbereitung der Daten. Die Mediane sind nicht additiv.
+
+| Messgröße | Geteilt | Einzeln | Ohne Schlüssel |
+| --- | ---: | ---: | ---: |
+| Anzahl vorbereiteter SQL-Aufrufe | 15 | 15 | 6 |
+| Finding und Zuordnung | 2 | 2 | 2 |
+| Ereignishistorie | 109 | 110 | 108 |
+| Scan-Historie | 289 | 286 | 283 |
+| Letzte Veröffentlichung für die Sprache | 106 | 107 | 106 |
+| Gesamtzeit bisher | 544 | 525 | 500 |
+| Scan-Historie im Versuch | 77 | 78 | 78 |
+| Gesamtzeit im Versuch | 321 | 321 | 298 |
+
+### Ursache und Versuch
+
+Die Scan-Historie prüft das JSON-Ergebnis jeder Operation vom Typ `complete_rescan` auf Erstellung, Entfernung und Verschiebung als Vorgänger oder Nachfolger. Der Versuch stellt das Dokument mit `CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r` einmal bereit. Alle vier Bedingungen verwenden `r.doc`. Rückgabefelder, Sortierung und Begrenzung auf 50 Einträge bleiben gleich. Beim ersten geteilten Schlüssel zeigte EXPLAIN ANALYZE mit BUFFERS für die Scan-Historie 22.488 Puffertreffer in der bisherigen Abfrage und 5.937 im Versuch.
+
+Die vollständigen Editordaten waren in allen 54 Paarvergleichen identisch. Eine zusätzliche schreibgeschützte Stichprobe verglich die Historie mit jeweils einem realen Beispiel für jede der vier Trefferarten. Auch dort stimmten die Einträge überein. Gemessen wurde die PHP-Methode ohne Livewire und Browser. Die Ergebnisse sind eine lokale Stichprobe.
+
+**Nächster Schritt** – Für P8l den einmaligen Zugriff in `findingHistory()` abstimmen. Die vier Trefferarten sowie Sortierung und Begrenzung in der isolierten PostgreSQL-Umgebung prüfen und die drei Gruppen erneut messen. Die beiden Abfragen für Ereignisse und Veröffentlichung prüfen jeweils Veröffentlichungspläne und bleiben für eine spätere getrennte Untersuchung offen.
