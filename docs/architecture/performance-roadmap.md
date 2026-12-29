@@ -37,6 +37,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8b · Letzten passenden Scan vor dem Lesen der Review-Daten auswählen und Workflow-Zähler messen.
 - [x] P8c · Verschiebungsindex für die Workflow-Zähler nutzen und Benutzerfilter sowie offene Revisionen prüfen.
 - [x] P8d · Aktuelle Veröffentlichungen für die Workflow-Zähler einmal ermitteln und je Ziel und Revision prüfen.
+- [x] P8e · Kosten von `last_work` je Ereignisquelle und Benutzerfilter messen und Lesevarianten vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -762,4 +763,48 @@ Drei weitere Messpaare für sämtliche Tab-Zähler mit prozesslokalem Array-Cach
 
 Eine schreibgeschützte Variante prüfte per CASE zuerst, ob eine spätere Freigabe oder ein Widerruf vorlag, und erst danach die Nachfolger der Fundstellen. Bei identischen Zählern stieg der Median von 2.470 auf 2.824 ms. Diese Variante wurde verworfen.
 
-**Nächster Schritt** – Im Ausführungsplan von `last_work` die Kosten der Ereignisse und der vorbereiteten Quellcode-Ersetzungen getrennt messen. Die Ergebnisse für alle Benutzer und für einzelne Benutzer vergleichen.
+## P8e · Letzte Bearbeitung nach Ereignisquelle und Benutzerfilter
+
+Am 29. Dezember 2026 auf Stand `e4c9d92d`, Workbench 0.26.19, PostgreSQL-Schema 6. Reine Leseversuche mit PHP CLI und Zielsprache de. Jede Messreihe lief in einer eigenen schreibgeschützten REPEATABLE-READ-Transaktion. Alle 535 letzten Bearbeitungen gehörten demselben Benutzer. Verglichen wurden die Gesamtansicht, dieser Benutzer und eine synthetische Benutzer-ID ohne Treffer. Eine Verteilung über mehrere aktive Benutzer lässt sich daraus nicht ableiten.
+
+### Ausführungsplan der fünf Workflow-Zähler
+
+Je ein EXPLAIN ANALYZE mit BUFFERS. Zeiten in ms einschließlich der jeweiligen Unterknoten. Die fünf Zweige von `event_keys` sind Teil von `last_work`. Materialisierung und Abruf der manuellen Ereignisse können sich überschneiden.
+
+| Teil | Alle | Aktiver Benutzer | Ohne Treffer |
+| --- | ---: | ---: | ---: |
+| Manuelle Ereignisse lesen | 1,4 | 1,1 | 0,7 |
+| Direkte Schlüssel | 4,3 | 3,3 | 0,7 |
+| Revisionen | 4,0 | 3,5 | ≤ 0,1 |
+| Ereignisse mit Veröffentlichungsplan | 186,7 | 180,8 | ≤ 0,1 |
+| Vorbereitete Veröffentlichungen | 300,2 | 409,3 | 100,9 |
+| Vorbereitete Quellcode-Ersetzungen | 366,8 | 471,7 | 252,9 |
+| Gesamtes last_work | 869,7 | 1.076,5 | 355,3 |
+
+Ohne Filter liefern die beiden Veröffentlichungszweige jeweils 1.066 Zeilen aus 526 Plänen. Die vorbereiteten Ersetzungen liefern 1.861 Zeilen. Der Benutzerfilter verlangt zusätzliche Zugriffe auf die Benutzerkennung im JSON. Die beiden direkten Ereigniszweige sind im Vergleich günstig.
+
+### Vergleich der Lesevarianten
+
+Für die Veröffentlichungen wurde der Plan je Lauf einmal nach JSONB konvertiert und eine gemeinsame Ergebnismenge aus Lauf-ID, Benutzer und Schlüssel für beide Zweige gebildet. Für die Ersetzungen las `jsonb_to_record` die Felder `actor` und `preview` zusammen. Alle 1.861 geprüften Ergebnisse waren JSON-Objekte.
+
+Mediane in ms nach einem Aufwärmlauf und drei gewerteten Aufrufen je Variante in wechselnder Folge. Gemessen wurde bis einschließlich `last_work` mit sortiertem PDO-Abruf. Schlüssel, Ereignis-ID, Zeitpunkt und Benutzer waren in sämtlichen Zeilen identisch.
+
+| Filter | Bisher | Nur Pläne | Nur Ersetzungen | Beides |
+| --- | ---: | ---: | ---: | ---: |
+| Alle | 835 | 507 | 607 | 269 |
+| Aktiver Benutzer | 1.046 | 610 | 710 | 273 |
+| Ohne Treffer | 370 | 393 | 245 | 265 |
+
+Bei der vollständigen Abfrage der fünf Workflow-Zähler ergab die kombinierte Variante in einer eigenen Messreihe mit gleichem Ablauf folgende Mediane. Alle Ergebnisse stimmten überein. In progress, Review und Publication waren leer, Translations enthielt 617 und Published 1.062 Einträge. Andere Tab-Zähler, Livewire und Browser sind hier nicht enthalten.
+
+| Filter | Bisher | Kombiniert |
+| --- | ---: | ---: |
+| Alle | 2.465 | 2.013 |
+| Aktiver Benutzer | 2.933 | 2.157 |
+| Ohne Treffer | 1.726 | 1.624 |
+
+### Grenzen und nächster Schritt
+
+Das Schema schreibt für `result` keinen JSON-Objekttyp vor. Die bisherigen JSON-Operatoren tolerieren andere Formen, während `jsonb_to_record` bei skalaren Werten scheitern kann. Eine weitere Variante beschränkte die Pläne auf referenzierte Läufe und prüfte den Objekttyp vor der Extraktion. Bei identischen Zeilen sank die Zeit für `last_work` von 858 auf 401 ms bzw. von 1.061 auf 399 ms. Ohne Treffer stieg sie von 362 auf 389 ms. Die beiden zusätzlichen Maßnahmen wurden zusammen gemessen.
+
+**Nächster Schritt** – Die gemeinsame Auswertung der Pläne und die robuste Extraktion der Ersetzungsdaten für die Workflow-Zähler abstimmen. Vor der Übernahme mehrere Benutzer, abweichende Akteure bei Vorbereitung und Veröffentlichung, fehlende oder ungewöhnlich geformte JSON-Felder und leere Filter isoliert prüfen. Die vollständige Zählerabfrage mit diesen Schutzmaßnahmen erneut messen.

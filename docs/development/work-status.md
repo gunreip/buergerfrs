@@ -7,7 +7,8 @@
 - [P8b](../architecture/performance-roadmap.md#p8b--reviews-des-letzten-scans) ist mit Workbench 0.26.17 umgesetzt. Die Abfrage der letzten Scan-Reviews liegt bei 6,4 ms. Die Tab-Zähler benötigen mit leerem Cache noch 4,48 s.
 - Der letzte reguläre Scan bestätigte #46673 und #46674 mit unveränderten Positionen und passenden Datei-Hashes.
 - [P8c](../architecture/performance-roadmap.md#p8c--verschiebungsindex-für-workflow-zähler) nutzt den Verschiebungsindex für die Workflow-Zähler in Workbench 0.26.18. Alle Tab-Zähler zusammen benötigen bei leerem Cache noch 3,73 s.
-- [P8d](../architecture/performance-roadmap.md#p8d--aktuelle-veröffentlichungen-gemeinsam-auswerten) ist mit Workbench 0.26.19 umgesetzt. Die gemeinsame Abfrage der fünf Workflow-Zähler sank von 2,90 auf 2,50 s. Alle Tab-Zähler zusammen benötigen mit leerem Cache noch 3,41 s. Als Nächstes die Kosten von `last_work` mit und ohne Benutzerfilter untersuchen.
+- [P8d](../architecture/performance-roadmap.md#p8d--aktuelle-veröffentlichungen-gemeinsam-auswerten) ist mit Workbench 0.26.19 umgesetzt. Die gemeinsame Abfrage der fünf Workflow-Zähler sank von 2,90 auf 2,50 s. Alle Tab-Zähler zusammen benötigen mit leerem Cache noch 3,41 s.
+- [P8e](../architecture/performance-roadmap.md#p8e--letzte-bearbeitung-nach-ereignisquelle-und-benutzerfilter) grenzt die Hauptkosten von `last_work` auf Veröffentlichungspläne und vorbereitete Quellcode-Ersetzungen ein. Die Messungen waren schreibgeschützt. Für die Umsetzung noch den Umgang mit abweichenden JSON-Typen und die Prüfung mehrerer aktiver Benutzer berücksichtigen. Die lokale Messreihe enthielt nur einen aktiven Benutzer.
 
 ## Scanprüfung vom 22. Dezember 2026
 
