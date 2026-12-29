@@ -56,6 +56,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8u · Beim Öffnen des Editors die Kosten der erneuten Listendarstellung und die Größe der Livewire-Antwort isoliert messen.
 - [x] P8v · In einer isolierten Livewire-Variante nur den Editor beim direkten Öffnen aktualisieren und die Aktualität der Liste prüfen.
 - [x] P8w · Editor-Island für einzelne direkte Aufrufe umsetzen und die Aktualisierung von Liste und Tab-Zählern im Browser absichern.
+- [x] P8x · Direkte Editoraufrufe im vollständigen App-Layout mit aktiven Tab-Zählern messen.
+- [ ] P8y · Bei den Tab-Zählern SQL-Zeit, Cache-Zugriffe und übrige HTTP-Laufzeit getrennt messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1224,4 +1226,35 @@ Wie bei P8v wurden beide Renderwege im isolierten Chromium-Aufbau abwechselnd ge
 | #46120 · Seite 22 | 1.338 / 344 | 24 / 17 | 2.204 / 422 |
 | #40222 · ID-Filter | 741 / 283 | 24 / 17 | 1.178 / 449 |
 
-Bei allen 36 Aufrufen stimmten der sichtbare Modaltext und der Editorkontext je Auswahl überein. Die IDs der Öffnen-Schaltflächen blieben in gleicher Reihenfolge. Alle drei Mediane unterschritten im isolierten Aufbau 500 ms. Für die Abnahme bleibt die Messung im vollständigen App-Layout mit aktiven Zählern offen.
+Bei allen 36 Aufrufen stimmten der sichtbare Modaltext und der Editorkontext je Auswahl überein. Die IDs der Öffnen-Schaltflächen blieben in gleicher Reihenfolge. Alle drei Mediane unterschritten im isolierten Aufbau 500 ms. Die Messung im vollständigen App-Layout mit aktiven Zählern folgt in P8x.
+
+## P8x · Finding-Editor im vollständigen App-Layout
+
+Der reguläre Scan vom 29. Dezember 2026 um 20:19 Uhr bestätigte 23.095 Findings und verschob 65. Es kamen keine Findings hinzu und keine entfielen.
+
+Chromium (1920 × 1080) rief die Admin-Route über einen lokalen PHP-Testserver mit vier Workern auf. Der Versuch verwendete das vollständige App-Layout mit Sidebar, kompilierten Assets, Middleware und aktiven Tab-Zählern. Die Workbench lief schreibgeschützt auf einer privaten PostgreSQL-Kopie mit synthetischem Super-Admin, deutscher Oberfläche, deaktiviertem Inspector und ohne Untersprachen. Die Anmeldung wurde im Testaufbau vorgegeben. Der Entwicklungs-Webserver und dessen TLS-Konfiguration waren nicht Teil der Messung.
+
+### Vom Klick bis zum sichtbaren Editor
+
+Nach abgeschlossener erster Zählerabfrage je Auswahl ein Aufwärmlauf und fünf gewertete Aufrufe. Chromium klickte den Tabellenbutton, wartete auf das sichtbare Modal mit Inhalt und schloss es jeweils mit Escape.
+
+| Auswahl | Median in ms | Spanne in ms |
+| --- | ---: | ---: |
+| #46850 · Offen, Seite 1 | 207 | 201–216 |
+| #46835 · Aktiv, Seite 1 | 216 | 205–254 |
+| #46120 · Aktiv, Seite 22 | 274 | 263–282 |
+| #40222 · Aktiv, ID-Filter | 268 | 264–279 |
+
+Alle 20 gewerteten Aufrufe lieferten ein Island-Fragment und zeigten die erwartete Finding-ID. Nach dem Schließen blieben die IDs der Tabellenzeilen und ihre Reihenfolge erhalten. Der Editor erreichte das Ziel unter 500 ms in allen vier Fällen.
+
+### Öffnen während der Zählerabfrage
+
+Bei fünf weiteren Seitenaufrufen mit jeweils leerem Laravel-Dateicache öffnete Chromium #46850, während die erste Zählerabfrage noch lief. Die PostgreSQL-Puffer blieben erhalten. Der Editor war nach 217–269 ms sichtbar (Median 229 ms). Bei allen fünf Aufrufen zeigte der Findings-Zähler anschließend 20.227 an.
+
+| HTTP-Anfrage | Median in ms | Spanne in ms |
+| --- | ---: | ---: |
+| Tab-Zähler mit leerem Cache | 2.563 | 2.501–2.627 |
+| Editor parallel zur ersten Zählerabfrage | 106 | 96–113 |
+| Tab-Zähler bei direkter Wiederholung | 119 | 117–122 |
+
+Beide Zählerabrufe überschritten die Zielzeiten von 1.000 bzw. 100 ms. Für P8y die Zeitanteile der SQL-Abfragen und Cache-Zugriffe innerhalb der HTTP-Anfragen messen, um die Ursache einzugrenzen. Der isolierte PostgreSQL-Server wurde anschließend gestoppt und die temporäre Kopie entfernt.
