@@ -48,6 +48,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8m · Historie beim ersten Aufklappen laden und nach Änderungen aktualisieren.
 - [x] P8n · Kosten der letzten Veröffentlichung im Finding-Editor messen und zwei GIN-Indizes isoliert vergleichen.
 - [x] P8o · Schlüsselindex und Vorauswahl in Schema 7 implementieren, Upgrades und Schreibkosten prüfen und die Editorabfrage messen.
+- [x] P8p · Schema 7 lokal aktivieren, Katalog prüfen und die Editorantworten und Laufzeiten vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1034,4 +1035,18 @@ Die isolierten PostgreSQL-Prüfungen umfassten Neuinstallation, Upgrades von Ver
 
 ### Lokaler Ausgangsstand
 
-Die schreibgeschützte Vergleichsmessung der neun Findings aus P8m auf Schema 6 ergab 124,03 ms für geteilte Schlüssel, 129,14 ms für einzelne Schlüssel und 107,79 ms ohne Zuordnung. Davon entfielen rund 104 ms auf die Veröffentlichung. Die Entscheidung zur lokalen Aktivierung über den [Upgrade-Befehl](../../packages/gunreip/laravel-translation-workbench/database/generations/README.md) steht noch aus. Danach den Katalog verifizieren, die neun Editorantworten vergleichen und die Ausführungspläne und Mediane erneut prüfen.
+Die schreibgeschützte Vergleichsmessung der neun Findings aus P8m auf Schema 6 ergab 124,03 ms für geteilte Schlüssel, 129,14 ms für einzelne Schlüssel und 107,79 ms ohne Zuordnung. Davon entfielen rund 104 ms auf die Veröffentlichung.
+
+## P8p · Lokale Aktivierung von Schema 7
+
+Am 29. Dezember 2026 wurde `buergerfrs / current_generation_v2` mit dem [Upgrade-Befehl](../../packages/gunreip/laravel-translation-workbench/database/generations/README.md) von Version 6 auf 7 aktualisiert. Die Katalog- und Manifestprüfung war vor und nach dem Upgrade erfolgreich. Die Anzahl der Findings (46.685), Revisionen (1.081) und Veröffentlichungspläne (526) blieb gleich.
+
+Unmittelbar vor und nach dem Upgrade wurde `GenerationEditor::inspectForEditor()` für `de` schreibgeschützt gemessen. Je Finding ein Aufwärmlauf und fünf gewertete Aufrufe, je Gruppe der Median aus 15 Messungen in ms. Die Editorzeit enthält die Veröffentlichungsabfrage. Livewire und Browser sind ausgenommen.
+
+| Gruppe und Finding-IDs | Editor vorher | Editor nachher | Veröffentlichung vorher | Veröffentlichung nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Geteilt · 40222, 44651, 46588 | 119,59 | 22,76 | 100,63 | 0,85 |
+| Einzeln · 46685, 46682, 46681 | 121,25 | 23,02 | 99,70 | 0,53 |
+| Ohne Schlüssel · 46680, 46679, 46678 | 103,38 | 3,00 | 100,31 | 0,22 |
+
+Die gemeinsame Prüfsumme über alle 54 serialisierten Editorantworten einschließlich der Aufwärmläufe war identisch. Für Finding 40222 zeigte EXPLAIN ANALYZE vor dem Upgrade einen sequenziellen Scan und danach einen Bitmap Index Scan über `workbench_publication_key_ids`.
