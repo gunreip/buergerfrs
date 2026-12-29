@@ -39,6 +39,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8d · Aktuelle Veröffentlichungen für die Workflow-Zähler einmal ermitteln und je Ziel und Revision prüfen.
 - [x] P8e · Kosten von `last_work` je Ereignisquelle und Benutzerfilter messen und Lesevarianten vergleichen.
 - [x] P8f · Veröffentlichungspläne für die letzte Bearbeitung gemeinsam lesen und die Benutzerfilter prüfen.
+- [x] P8g · Planauswahl und JSON-Typprüfung getrennt messen und einmaligen Zugriff auf das JSON-Dokument prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -826,4 +827,36 @@ Der Filter ohne Treffer benötigte rund 5 % mehr Zeit. In der isolierten Postgre
 
 Für alle Tab-Zähler zusammen ohne Benutzerfilter sank der Median bei leerem Anwendungscache von 3.793 auf 3.319 ms, bei gefülltem Cache von 98 auf 96 ms. Die Ergebnisse waren identisch. Parallel lief die Pest-Prüfung. Die Zeiten sind innerhalb dieser Messreihe vergleichbar.
 
-**Nächster Schritt** – Beim Benutzerfilter ohne Treffer den Aufwand für die Ermittlung der relevanten Pläne und die Typprüfung der Ersetzungsdaten getrennt messen. Dabei die häufigeren Fälle mit und ohne Benutzerfilter als Vergleich beibehalten.
+## P8g · Kosten der Planauswahl und der JSON-Typprüfung
+
+Schreibgeschützte Messung vom 29. Dezember 2026 auf `88977a9f`, Schema 6, Zielsprache de. Pro Messreihe eine REPEATABLE-READ-Transaktion. Nach einem Aufwärmlauf je Variante wechselte die Reihenfolge bei jeder Wiederholung. Alle 535 letzten Bearbeitungen gehörten demselben Benutzer. Der Filter ohne Treffer verwendete die synthetische ID −1.
+
+### Vergleich bis einschließlich last_work
+
+Mediane in ms aus fünf Durchläufen mit sortiertem PDO-Abruf. Die Spalte „Ohne Planauswahl“ lässt den Join auf die referenzierten Lauf-IDs weg. „Ohne Typprüfung“ übergibt das Ergebnis direkt an `jsonb_to_record`. Das war als Kontrollmessung möglich, weil alle 1.861 vorbereiteten Ersetzungen im Snapshot JSON-Objekte enthielten. Das Schema garantiert diese Form nicht.
+
+| Filter | P8d | P8f | Ohne Planauswahl | Ohne Typprüfung | Ohne beides | Einmaliger Zugriff |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Alle | 878 | 399 | 398 | 291 | 289 | 296 |
+| Aktiver Benutzer | 1.107 | 409 | 408 | 293 | 286 | 279 |
+| Ohne Treffer | 380 | 417 | 414 | 285 | 283 | 291 |
+
+Die Planauswahl veränderte die Mediane bei aktiver Typprüfung um höchstens 3 ms. Der zusätzliche Zugriff auf `result` für die Typprüfung kostete in dieser Messung rund 108 bis 131 ms. Bei einem Benutzer ohne Treffer kompensieren die Einsparungen gegenüber P8d diesen Aufwand nur teilweise.
+
+Die Versuchsabfrage behält die Planauswahl bei. Sie liest das vollständige Dokument mit `CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r` und verwendet `r.doc->>'actor'` sowie `r.doc->'preview'->>'key_id'`. Der leere Pfad liefert das gesamte JSON-Dokument. Die Unterabfrage hält diesen Zugriff von den beiden Feldzugriffen getrennt. Damit entfällt die Voraussetzung von `jsonb_to_record`, dass ein Objekt vorliegt.
+
+Beim Filter ohne Treffer zeigte EXPLAIN ANALYZE mit BUFFERS für die Extraktion bei 1.861 Aufrufen 23.242 Puffertreffer und 266 ms unter P8f, mit einmaligem Zugriff 11.621 Puffertreffer und 141 ms. Das sind Zugriffe auf bereits gepufferte Blöcke. Alle Varianten lieferten dieselben sortierten Zeilen. Bei 14 zusätzlichen JSON-Beispielen einschließlich Skalaren, Arrays, JSON-null sowie fehlenden und abweichenden Vorschaufeldern stimmten beide Feldwerte mit den ursprünglichen JSON-Operatoren überein.
+
+### Vollständige Abfrage der fünf Workflow-Zähler
+
+Die erste Reihe verglich drei Varianten mit je drei gewerteten Aufrufen. Die zweite Reihe verglich nur P8f und den einmaligen Zugriff mit je fünf gewerteten Aufrufen. Alle fünf Zähler stimmten in jedem Vergleich überein. Mediane in ms.
+
+| Filter | P8d (1) | P8f (1) | Versuch (1) | P8f (2) | Versuch (2) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Alle | 2.497 | 2.033 | 1.940 | 2.284 | 2.140 |
+| Aktiver Benutzer | 3.107 | 2.365 | 2.365 | 2.268 | 2.182 |
+| Ohne Treffer | 2.023 | 2.115 | 1.922 | 1.968 | 1.841 |
+
+Ohne Treffer lag der Median in beiden Reihen niedriger als bei P8f. In der ersten Reihe gab es beim aktiven Benutzer kaum einen Unterschied. Die Laufzeiten streuen stärker als bei der getrennten Messung von `last_work`. In der zweiten Reihe lagen die Zeiten ohne Treffer bei 1.851 bis 2.194 ms für P8f und bei 1.793 bis 1.975 ms für den Versuch. Daraus lässt sich keine feste Ersparnis pro Aufruf ableiten.
+
+**Nächster Schritt** – Für P8h den einmaligen Zugriff in `WorkInProgress::tasks` abstimmen. Die Auswahl der referenzierten Pläne beibehalten, die JSON-Beispiele im isolierten PostgreSQL-Test absichern und die vollständigen Tab-Zähler erneut vergleichen.
