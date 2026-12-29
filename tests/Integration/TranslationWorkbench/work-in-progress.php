@@ -245,7 +245,7 @@ try {
         $expected[$revision] = $snapshot['fingerprint'];
     }
     $editor->reviewWorklist()->submit($expected, 7);
-    $checkMovedCounts = static function (string $tab) use ($db, $q, $work, $doneFinding, $done, $checkTabCounts, $check) {
+    $checkMovedCounts = static function (string $tab) use ($db, $q, $work, $editor, $doneFinding, $done, $checkTabCounts, $check) {
         $db->beginTransaction();
         try {
             $move = (string) Str::uuid();
@@ -263,6 +263,10 @@ try {
                 [$move, str_repeat('a', 64), json_encode($result, JSON_THROW_ON_ERROR)]);
             $counts = $work->tabCounts('de', 7);
             $check($counts[$tab] === 2, 'The moved finding must retain both locales in '.$tab);
+            $states = $editor->workflowStates([$doneFinding, $next]);
+            $expectedState = $tab === 'review' ? 'review' : 'approved';
+            $check(array_keys($states) === [$next] && array_column($states[$next], 'state', 'locale') === ['de' => $expectedState, 'en' => $expectedState],
+                'Only the successor must retain both workflow states in '.$tab);
             foreach ([7, 8, null] as $actor) {
                 $checkTabCounts($actor);
             }
@@ -271,8 +275,10 @@ try {
                 'The scan must have recorded the movement');
             $db->exec('ALTER TABLE translation_workbench_scan_movements ENABLE TRIGGER immutable_scan_movements');
             $check($work->tabCounts('de', 7) === $counts, 'A missing pair must use the original receipt for '.$tab);
+            $check($editor->workflowStates([$doneFinding, $next]) === $states, 'A missing pair must preserve workflow states for '.$tab);
             $db->exec('ALTER TABLE translation_workbench_scan_movements RENAME TO unavailable_movements');
             $check($work->tabCounts('de', 7) === $counts, 'A missing table must preserve counts for '.$tab);
+            $check($editor->workflowStates([$doneFinding, $next]) === $states, 'A missing table must preserve workflow states for '.$tab);
         } finally {
             $db->rollBack();
         }

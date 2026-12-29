@@ -410,16 +410,17 @@ class GenerationEditor
             return [];
         }
         $marks = implode(',', array_fill(0, count($ids), '?'));
-        $pending = $includePending ? 'pending AS ('.ReviewWorklist::PENDING.'), ' : '';
+        $indexed = WorkingGenerationSchema::hasScanMovements($this->db);
+        $pending = $indexed ? ReviewWorklist::INDEXED_PENDING : ReviewWorklist::PENDING;
         $pendingState = $includePending ? "WHEN p.revision IS NOT NULL THEN 'review'" : '';
         $pendingJoin = $includePending ? 'LEFT JOIN pending p ON p.revision=r.id' : '';
-        $scope = $includePending ? $pending : "wanted AS MATERIALIZED (
+        $scope = $includePending ? 'pending AS ('.$pending.'), ' : "wanted AS MATERIALIZED (
             SELECT finding_id,key_id FROM translation_workbench_key_findings
             WHERE valid_to IS NULL AND finding_id IN ($marks)
         ), ";
         $approved = match (true) {
-            $includePending => ReviewWorklist::APPROVED_FOR_WORKFLOW,
-            WorkingGenerationSchema::hasScanMovements($this->db) => ReviewWorklist::INDEXED_APPROVED_FOR_FINDINGS,
+            $includePending => $indexed ? ReviewWorklist::INDEXED_APPROVED_FOR_WORKFLOW : ReviewWorklist::APPROVED_FOR_WORKFLOW,
+            $indexed => ReviewWorklist::INDEXED_APPROVED_FOR_FINDINGS,
             default => ReviewWorklist::APPROVED_FOR_FINDINGS,
         };
         $findings = $includePending ? $marks : 'SELECT finding_id FROM wanted';

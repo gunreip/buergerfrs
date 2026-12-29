@@ -52,7 +52,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8q · Klick bis zum sichtbaren Finding-Editor in Chromium messen und die Kosten der Liste eingrenzen.
 - [x] P8r · Für Tabellenzeilen ohne Schlüssel die Abfrage der Workflow-Zustände vermeiden und leere, gemischte und vollständig zugeordnete Seiten vergleichen.
 - [x] P8s · Bei aktiven Zeilen mit Schlüssel die Kosten der Freigabeprüfung mit und ohne Verschiebungsindex isoliert vergleichen.
-- [ ] P8t · Nach Abstimmung beide indizierten Prüfungen in workflowStates() einsetzen und den bisherigen Pfad für ältere Schemas absichern.
+- [x] P8t · Beide indizierten Prüfungen in workflowStates() einsetzen und den bisherigen Pfad für ältere Schemas absichern.
+- [ ] P8u · Beim Öffnen des Editors die Kosten der erneuten Listendarstellung und die Größe der Livewire-Antwort isoliert messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1126,3 +1127,25 @@ Alle vier Varianten lieferten bei jeder Auswahl identische sortierte Ergebniszei
 ### Empfehlung
 
 Bei 25 zugeordneten Findings sank die SQL-Zeit mit beiden indizierten Prüfungen um rund 63 %. Beim einzelnen Finding mit geteiltem Schlüssel blieb die Zeit praktisch gleich. Für P8t beide Prüfungen bei vorhandenem Verschiebungsindex aktivieren, den bisherigen Pfad für ältere Schemas erhalten und die Anzeige bei offenen Reviews sowie nach Verschiebungen prüfen. Die Klickzeit auf gemischten Seiten anschließend separat messen.
+
+## P8t · Workflow-Zustände mit Verschiebungsindex
+
+Workbench 0.26.27 prüft in `GenerationEditor::workflowStates()` bei nicht leerer Auswahl einmal, ob das aktive Schema Verschiebungen unterstützt. Ab Schema 6 mit vorhandener Tabelle nutzen ausstehende Reviews und Freigaben den Verschiebungsindex. Fehlt ein Paar, bleibt der Scan-Beleg maßgeblich. Bei älteren Schemas oder fehlender Tabelle gelten die bisherigen Abfragen. Die auf ausgewählte Schlüssel begrenzte Prüfung ohne ausstehende Reviews bleibt unverändert.
+
+Der PostgreSQL-Test für die Arbeitsliste prüft für Deutsch und Englisch, dass nach einer Verschiebung nur der Nachfolger den Status `review` bzw. `approved` erhält. Beide Zustände bleiben auch bei fehlendem Paar und fehlender Tabelle erhalten. Die Integrationsläufe für Arbeitsliste und Quellcode-Ersetzung bestanden 299 und 594 Prüfungen.
+
+### Messung am 29. Dezember 2026
+
+Isolierter Chromium-Aufbau wie bei P8q mit dem Scan von 17:16 Uhr. Verglichen wurden die bisherige und die neue Version von `GenerationEditor` auf derselben Datenkopie. Der Filter „Aktiv“ erlaubt den Vergleich einer gemischten Seite mit einer vollständig zugeordneten Seite. Die Zeit vom Klick bis zum sichtbaren Editor umfasst den Livewire-Aufruf und die Darstellung im Browser. Die SQL-Zeit umfasst die vorbereiteten Workbench-Abfragen. Die zusätzliche Schemaprüfung über PDO::query ist in der Klickzeit enthalten.
+
+Je Auswahl und Version ein Aufwärmlauf und fünf gewertete Aufrufe in wechselnder Reihenfolge. Alle Zeiten sind Mediane in ms. Seite 22 wurde direkt über den Seitenparameter geladen, da ein vorab simulierter Seitenwechsel im Testaufbau keinen initialen Livewire-Snapshot lieferte.
+
+| Finding und Auswahl | SQL vorher | SQL nachher | Klick vorher | Klick nachher | View nachher |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| #46776 · Aktiv, Seite 1, 13 von 25 zugeordnet | 552 | 289 | 1.379 | 1.128 | 514 |
+| #46120 · Aktiv, Seite 22, alle 25 zugeordnet | 440 | 294 | 1.353 | 1.274 | 593 |
+| #40222 · Aktiv, ID-Filter, geteilter Schlüssel | 222 | 233 | 729 | 715 | 274 |
+
+Die 36 gültigen Aufrufe lieferten je Auswahl identische Tabellenzeilen, Gesamtzahlen, Workflow-Zustände, Shared-Zusammenfassungen und Editordaten. Seite 22 enthält andere IDs als die 25 neuesten zugeordneten Findings in P8s. Beim einzelnen geteilten Schlüssel ist kein klarer Vorteil erkennbar. Testserver und Datenkopie wurden entfernt.
+
+Die Antworten für Seite 1 und 22 umfassten weiterhin 1,83 und 2,20 MB unkomprimiert. Für P8u die Renderzeit und den Anteil der Liste an der Antwort beim Öffnen separat bestimmen. Das Ziel von 500 ms bis zum sichtbaren Editor bleibt offen.
