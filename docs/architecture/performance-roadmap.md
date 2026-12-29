@@ -51,7 +51,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8p · Schema 7 lokal aktivieren, Katalog prüfen und die Editorantworten und Laufzeiten vergleichen.
 - [x] P8q · Klick bis zum sichtbaren Finding-Editor in Chromium messen und die Kosten der Liste eingrenzen.
 - [x] P8r · Für Tabellenzeilen ohne Schlüssel die Abfrage der Workflow-Zustände vermeiden und leere, gemischte und vollständig zugeordnete Seiten vergleichen.
-- [ ] P8s · Bei aktiven Zeilen mit Schlüssel die Kosten der Freigabeprüfung mit und ohne Verschiebungsindex isoliert vergleichen.
+- [x] P8s · Bei aktiven Zeilen mit Schlüssel die Kosten der Freigabeprüfung mit und ohne Verschiebungsindex isoliert vergleichen.
+- [ ] P8t · Nach Abstimmung beide indizierten Prüfungen in workflowStates() einsetzen und den bisherigen Pfad für ältere Schemas absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1098,3 +1099,30 @@ Isolierter Aufbau wie bei P8q mit PostgreSQL-Kopie und Chromium. Je Filter und V
 Alle 48 Aufrufe lieferten je Filter identische Zeilen, Gesamtzahl, Workflow-Zustände, Shared-Zusammenfassungen und Editorkontext. Die Messung lief nach Abschluss der Tests. Beim Vorlauf parallel zu Pest schwankten die Klickzeiten teils in die Gegenrichtung. Nur für die freie Einzelzeile war der Zeitgewinn in beiden Reihen deutlich. Für 25 freie Zeilen entfiel eine Abfrage von rund 6 ms. Testserver und Datenkopie wurden entfernt.
 
 Auf der gemischten Seite dauerten die Abfragen aus `workflowStates()` einschließlich Offen-Filter weiterhin rund 786 ms. Für P8s die Abfrage mit `includePending=true` separat messen und mit `INDEXED_APPROVED_FOR_WORKFLOW` vergleichen. Dabei die Zustände pro Finding und Sprache einschließlich ausstehender Reviews prüfen.
+
+## P8s · Verschiebungsindex für Freigaben und ausstehende Reviews
+
+Der reguläre Scan vom 29. Dezember 2026 um 17:16 Uhr bestätigte 23.160 Findings ohne neue, verschobene oder entfernte Findings. Die ersten 25 offenen Zeilen für Deutsch hatten alle keinen Schlüssel. P8r überspringt dort die direkte Statusabfrage.
+
+### Versuchsaufbau
+
+Auf einer isolierten PostgreSQL-18-Kopie von Schema 7 wurde die SQL-Abfrage aus `GenerationEditor::workflowStates()` mit `includePending=true` schreibgeschützt ausgeführt. Als Varianten dienten `INDEXED_APPROVED_FOR_WORKFLOW`, `INDEXED_PENDING` und beide zusammen. Gemessen wurde die Zeit vom Vorbereiten der Abfrage bis zum Abrufen aller Zeilen, ohne Offen-Filter, Rendering oder Browser.
+
+Verglichen wurden je ein Finding mit geteiltem Schlüssel (366 aktive Verknüpfungen) und eigenem Schlüssel sowie die 13 und 25 aktiven zugeordneten Findings mit den höchsten IDs. Die 13 IDs bilden die Gruppengröße aus P8r nach. Die damalige gemischte Seite hat sich seit dem Scan verändert.
+
+### Ergebnisse
+
+Je Zelle stehen die Mediane der beiden Messreihen in ms. Pro Variante und Reihe gab es einen Aufwärmlauf und fünf gewertete Aufrufe. Die Reihenfolge wechselte nach jedem Durchgang und die zweite Reihe startete in umgekehrter Reihenfolge.
+
+| Auswahl | Bisher | Nur Freigaben | Nur ausstehende Reviews | Beide |
+| --- | ---: | ---: | ---: | ---: |
+| Geteilter Schlüssel | 168 / 160 | 169 / 160 | 168 / 159 | 170 / 161 |
+| Eigener Schlüssel | 170 / 159 | 161 / 150 | 160 / 151 | 152 / 144 |
+| 13 Findings | 444 / 429 | 328 / 314 | 334 / 325 | 208 / 205 |
+| 25 Findings | 699 / 670 | 487 / 471 | 464 / 456 | 259 / 246 |
+
+Alle vier Varianten lieferten bei jeder Auswahl identische sortierte Ergebniszeilen. Ohne ID-Einschränkung stimmten alle 5.940 veröffentlichten Sprachzustände überein. Zwei zusätzliche SQL-Simulationen prüften die übrigen Zustände. Ohne gültige Veröffentlichungen ergaben sich 4.170 Freigaben und 1.770 Entwürfe. Mit Einreichungen und ausgeblendeten Review-Entscheidungen ergaben sich 4.168 ausstehende Reviews und 1.772 Entwürfe. Auch diese Ergebnisse waren in allen Varianten gleich. Testserver und Kopie wurden entfernt.
+
+### Empfehlung
+
+Bei 25 zugeordneten Findings sank die SQL-Zeit mit beiden indizierten Prüfungen um rund 63 %. Beim einzelnen Finding mit geteiltem Schlüssel blieb die Zeit praktisch gleich. Für P8t beide Prüfungen bei vorhandenem Verschiebungsindex aktivieren, den bisherigen Pfad für ältere Schemas erhalten und die Anzeige bei offenen Reviews sowie nach Verschiebungen prüfen. Die Klickzeit auf gemischten Seiten anschließend separat messen.
