@@ -47,7 +47,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8l · Scan-Historie mit einmaligem JSON-Zugriff laden, die jüngsten 50 Einträge prüfen und das spätere Laden der Historie bewerten.
 - [x] P8m · Historie beim ersten Aufklappen laden und nach Änderungen aktualisieren.
 - [x] P8n · Kosten der letzten Veröffentlichung im Finding-Editor messen und zwei GIN-Indizes isoliert vergleichen.
-- [ ] P8o · Nach Freigabe den Schlüsselindex samt Vorauswahl in der nächsten Schemaversion erproben und die vollständige Editorabfrage prüfen.
+- [x] P8o · Schlüsselindex und Vorauswahl in Schema 7 implementieren, Upgrades und Schreibkosten prüfen und die Editorabfrage messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1010,6 +1010,28 @@ Beide Indizes verwendeten `jsonb_path_ops`. Beim ersten geteilten Schlüssel zei
 
 Alle neun Ergebnisse stimmten je Variante mit dem Editor überein, auch bei einer Zusatzprüfung mit generischem Plan für die Vorauswahl. Ein separater Vergleich mit vorhandenen Plänen und fünf künstlichen mehrsprachigen Plänen prüfte unter anderem JSON-Null, Zahl, Zeichenkette, Array und Wahrheitswert als Schlüssel-ID. Von 1.607 Plan-Suchwert-Paaren erfüllten 1.076 die bisherige Bedingung. Die Vorauswahl verlor keinen dieser Treffer.
 
-### Nächster Schritt
+### Prüfauftrag für P8o
 
 Für P8o zuerst das Schema-Upgrade und die geänderte Abfrage zusammen abstimmen. Ohne passenden Index kann die Vorauswahl zusätzliche JSON-Konvertierungen verursachen. Vor einer Aktivierung im Entwicklungsbestand in einer isolierten Datenbank Neuinstallation und Upgrade, Schreibkosten, mehrere Läufe je Schlüssel, fehlende Zuordnung, unterschiedliche Sprachen und den Ausführungsplan mit realistischen Tabellengrößen prüfen. Die Zeiten oben beschreiben nur die Veröffentlichungsabfrage. Die gesamte Ladezeit des Editors nach einer Umstellung ist noch offen.
+
+## P8o · Veröffentlichungsindex in Schema 7
+
+Workbench 0.26.25 führt den [GIN-Index für Schlüssel-IDs](../../packages/gunreip/laravel-translation-workbench/database/generations/v7/publication-key-index.sql) ein. `GenerationEditor::latestPublication()` prüft die Verfügbarkeit im aktuellen Schema. Ab Version 7 mit Index übergibt die Vorauswahl die Schlüssel-ID als JSON-Array. Die vollständige Bedingung prüft weiterhin Schlüssel und Sprache im selben Kontext. Reihenfolge und Statusauswahl bleiben erhalten. Ältere Schemata verwenden die bisherige Abfrage.
+
+### Isolierter Vergleich vom 29. Dezember 2026
+
+PostgreSQL 18, zwei isolierte Schemata mit je 526 kopierten Veröffentlichungsplänen und den zugehörigen Zeitstempeln. Die neun künstlichen Findings entsprechen den Schlüssel-IDs aus P8m. Die übrigen Daten der Entwicklungsumgebung wie Revisionen und Verknüpfungen wurden nicht kopiert. Ein Aufwärmdurchlauf und fünf gewertete Durchläufe in wechselnder Reihenfolge. Mediane in ms für `de` ohne Livewire und Browser.
+
+| Finding | Veröffentlichung vorher | Veröffentlichung mit Index | Editor vorher | Editor mit Index |
+| --- | ---: | ---: | ---: | ---: |
+| Geteilt | 101,88 | 0,62 | 105,26 | 3,57 |
+| Einzeln | 102,59 | 0,50 | 105,36 | 3,23 |
+| Ohne Schlüssel | 102,35 | 0,22 | 103,44 | 1,46 |
+
+Alle Editordaten waren paarweise identisch. EXPLAIN ANALYZE zeigte beim ersten geteilten Schlüssel nach VACUUM ANALYZE einen Bitmap Index Scan statt des sequenziellen Scans. Das Einfügen aller 526 Pläne in einer Transaktion benötigte im Median 790,53 ms ohne und 847,14 ms mit Index. Die Mehrkosten betrugen rund 7,2 % oder rechnerisch 0,11 ms je Plan. Der Versuch misst das Einfügen der Pläne ohne den übrigen Veröffentlichungsablauf.
+
+Die isolierten PostgreSQL-Prüfungen umfassten Neuinstallation, Upgrades von Version 2 bis 6, Katalogprüfung und erneuten Aufruf des Upgrades. 594 Prüfungen für Quellcode-Ersetzung und Schema, 145 für den Editor und 293 für laufende Arbeiten waren erfolgreich. Die Testfälle unterscheiden mehrere Läufe je Schlüssel, unterschiedliche Sprachen desselben Schlüssels, gemischte Kontexte und Findings ohne Zuordnung.
+
+### Lokaler Ausgangsstand
+
+Die schreibgeschützte Vergleichsmessung der neun Findings aus P8m auf Schema 6 ergab 124,03 ms für geteilte Schlüssel, 129,14 ms für einzelne Schlüssel und 107,79 ms ohne Zuordnung. Davon entfielen rund 104 ms auf die Veröffentlichung. Die Entscheidung zur lokalen Aktivierung über den [Upgrade-Befehl](../../packages/gunreip/laravel-translation-workbench/database/generations/README.md) steht noch aus. Danach den Katalog verifizieren, die neun Editorantworten vergleichen und die Ausführungspläne und Mediane erneut prüfen.

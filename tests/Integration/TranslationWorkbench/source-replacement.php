@@ -77,15 +77,19 @@ try {
     preg_match('/CREATE FUNCTION tw_capture_guard\(\).*?END \$\$;/s', $baselineSql, $guard);
     $check(isset($guard[0]), 'Original capture guard not found');
     $hashMethod = new ReflectionMethod(WorkingGenerationSchema::class, 'catalogHash');
-    foreach ([2, 3, 4, 5] as $version) {
+    foreach ([2, 3, 4, 5, 6] as $version) {
         $schema = 'upgrade_fixture_'.$version;
         $legacyGeneration = (string) Str::uuid();
         $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP TRIGGER record_scan_movements ON translation_workbench_operations;
-            DROP TABLE translation_workbench_scan_movements;
-            DROP FUNCTION tw_record_scan_movements(), tw_validate_scan_movements(), tw_backfill_scan_movements(), tw_movement_pairs(jsonb)');
-        $manifest = "manifest-'v6/scan-movements.sql'";
+        $db->exec('DROP INDEX workbench_publication_key_ids');
+        $manifest = "manifest-'v7/publication-key-index.sql'";
+        if ($version < 6) {
+            $db->exec('DROP TRIGGER record_scan_movements ON translation_workbench_operations;
+                DROP TABLE translation_workbench_scan_movements;
+                DROP FUNCTION tw_record_scan_movements(), tw_validate_scan_movements(), tw_backfill_scan_movements(), tw_movement_pairs(jsonb)');
+            $manifest .= "-'v6/scan-movements.sql'";
+        }
         if ($version < 5) {
             $db->exec('DROP TRIGGER record_finding_confirmations ON translation_workbench_operations;
                 DROP FUNCTION tw_record_finding_confirmations();
@@ -131,11 +135,44 @@ try {
                 ('00000000-0000-0000-0000-000000000002','source_movement_reconciled',repeat('b',64),'{}','2026-01-02'),
                 ('00000000-0000-0000-0000-000000000003','automatic_source_confirmation',repeat('c',64),'{}','2026-01-03');
             SQL);
-        $check(! WorkingGenerationSchema::hasScanMovements($db) && (new GenerationEditor($db))->workflowStates([1], false) === [],
+        $check(WorkingGenerationSchema::hasScanMovements($db) === ($version >= 6), 'Unexpected movement support');
+        $check((new GenerationEditor($db))->workflowStates([1], false) === [],
             'Legacy findings must work without the movement table');
         $check(array_sum((new WorkInProgress($db))->tabCounts('de', null)) === 0, 'Legacy workflow counters must work without the movement table');
+        $check(! WorkingGenerationSchema::hasPublicationKeyIndex($db), 'Legacy schema must use the original lookup');
+        $db->exec(<<<'SQL'
+            INSERT INTO translation_workbench_keys DEFAULT VALUES;
+            INSERT INTO translation_workbench_key_names(key_id,full_name) VALUES (1,'ui.test');
+            INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES (1,1);
+            INSERT INTO translation_workbench_operations VALUES
+                ('00000000-0000-0000-0000-000000000011','publication',repeat('d',64),'{}','2026-01-01'),
+                ('00000000-0000-0000-0000-000000000012','publication',repeat('e',64),'{}','2026-01-02'),
+                ('00000000-0000-0000-0000-000000000013','publication',repeat('f',64),'{}','2026-01-03');
+            INSERT INTO translation_workbench_publication_runs VALUES
+                ('00000000-0000-0000-0000-000000000011','{"contexts":[{"context":{"key_id":1,"locale":"de"}}]}','a','complete',NULL),
+                ('00000000-0000-0000-0000-000000000012','{"contexts":[{"context":{"key_id":1,"locale":"de"}}]}','b','interrupted',NULL),
+                ('00000000-0000-0000-0000-000000000013','{"contexts":[{"context":{"key_id":1,"locale":"en"}},{"context":{"key_id":2,"locale":"de"}}]}','c','prepared',NULL);
+            SQL);
+        $legacyEditor = new GenerationEditor($db, $dir, $dir.'/lang');
+        $inspectPublication = static function (bool $indexed) use ($db, $legacyEditor, $check) {
+            $db->preparedStatements = [];
+            $db->measureStatements = true;
+            $result = $legacyEditor->inspectForEditor(1, 'de');
+            $db->measureStatements = false;
+            $check(str_contains(implode("\n", array_keys($db->preparedStatements)), '$.contexts[*].context.key_id') === $indexed,
+                'Only the indexed schema should prefilter publication keys');
+
+            return $result;
+        };
+        $before = $inspectPublication(false);
+        $check($before['publication'] === ['id' => '00000000-0000-0000-0000-000000000012', 'state' => 'interrupted'],
+            'Latest publication must match key and locale in one context');
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
         $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === WorkingGenerationSchema::VERSION, 'Upgraded catalog verification failed');
+        $check(WorkingGenerationSchema::hasPublicationKeyIndex($db), 'Missing publication index after upgrade');
+        $check($inspectPublication(true) === $before, 'Upgrade changed editor data');
+        $check($legacyEditor->inspectForEditor(1, 'en')['publication']['state'] === 'prepared'
+            && $legacyEditor->inspectForEditor(2, 'de')['publication'] === null, 'Unexpected locale or unassigned publication');
         $check(WorkingGenerationSchema::hasScanMovements($db)
             && $db->query('SELECT predecessor_id, successor_id FROM translation_workbench_scan_movements')->fetchAll(PDO::FETCH_NUM) === [[1, 2]]
             && $db->query('SELECT tw_backfill_scan_movements()')->fetchColumn() === 0, 'Backfill must deduplicate numeric pairs and ignore strings');

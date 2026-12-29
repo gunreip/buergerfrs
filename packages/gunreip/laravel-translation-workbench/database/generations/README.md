@@ -1,11 +1,18 @@
 # Versionierte Arbeitsgeneration
 
-Aktueller Installationsstand: **Version 4**. Die Dateiprüfsummen der
-vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata der
-Versionen 2 und 3 anhand ihrer jeweiligen Manifestdateien. Der explizite
-Befehl `php artisan translation-workbench:upgrade-scan-schema --apply`
-ergänzt die fehlenden Schemaänderungen. Version 4 fügt Indizes für die
-Zuordnungshistorie und die Scan-Bestätigung je Fundstelle hinzu.
+Neue Arbeitsgenerationen verwenden **Version 7**. Die Dateiprüfsummen der
+vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata ab
+Version 2 anhand ihrer jeweiligen Manifestdateien. Der explizite Befehl
+`php artisan translation-workbench:upgrade-scan-schema --apply` ergänzt die
+fehlenden Schemaänderungen. Ohne `--apply` prüft er nur den aktuellen Stand.
+
+Version 4 ergänzt Indizes für die Zuordnungshistorie und die Scan-Bestätigung
+je Fundstelle. Version 5 speichert Scan-Bestätigungen, Version 6 die
+Verschiebungspaare. Version 7 ergänzt den GIN-Index
+`workbench_publication_key_ids` für die letzte Veröffentlichung im Editor.
+Der Aufbau kann Schreibzugriffe auf Veröffentlichungspläne kurz blockieren.
+Die Workbench verwendet die Vorauswahl erst ab Version 7 mit vorhandenem
+Index und prüft weiterhin Schlüssel und Sprache im selben Kontext.
 
 `v1/` ist die zentrale PostgreSQL-Schemagrundlage der neuen Arbeitsgeneration.
 Sie ist **nicht** als automatisch laufende Laravel-Migration registriert.
