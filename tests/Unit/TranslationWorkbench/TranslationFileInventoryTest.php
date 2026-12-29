@@ -70,3 +70,38 @@ it('counts active and archived file usage separately without counting an assigne
         rmdir($root);
     }
 });
+
+it('checks active literals and current namespaced assignments for each file', function () {
+    $root = sys_get_temp_dir().'/tw-file-inventory-'.bin2hex(random_bytes(8));
+    mkdir($root.'/vendor/shop/en', 0700, true);
+    $path = $root.'/vendor/shop/en/ui.php';
+    config(['cache.default' => 'array']);
+    $db = new PDO('sqlite::memory:');
+    $db->exec("CREATE TABLE translation_workbench_findings (id INTEGER, status TEXT, raw_source_code_literal TEXT);
+        CREATE TABLE translation_workbench_key_findings (finding_id INTEGER, key_id INTEGER, valid_to TEXT);
+        CREATE TABLE translation_workbench_key_names (key_id INTEGER, namespace TEXT, full_name TEXT, valid_to TEXT);
+        INSERT INTO translation_workbench_findings VALUES
+            (1,'active','shop::ui.literal'), (2,'active',NULL), (3,'obsolete','shop::ui.archived'), (4,'active','ui.other');
+        INSERT INTO translation_workbench_key_names VALUES
+            (10,'shop','ui.linked',NULL), (10,'shop','ui.renamed','2026-01-01'),
+            (11,'shop','ui.expired',NULL), (12,'shop','ui.obsolete',NULL);
+        INSERT INTO translation_workbench_key_findings VALUES
+            (1,10,NULL), (2,10,NULL), (2,11,'2026-01-01'), (3,12,NULL);");
+
+    try {
+        $inventory = new TranslationFileInventory;
+        file_put_contents($path, "<?php return ['literal' => 'Literal', 'linked' => 'Linked'];");
+        expect($inventory->statusCounts($root, $db)['discrepancy'])->toBe(0);
+
+        foreach (['renamed', 'expired', 'archived', 'obsolete', 'other'] as $key) {
+            file_put_contents($path, "<?php return ['{$key}' => 'Missing'];");
+            expect($inventory->statusCounts($root, $db)['discrepancy'])->toBe(1);
+        }
+    } finally {
+        unlink($path);
+        rmdir($root.'/vendor/shop/en');
+        rmdir($root.'/vendor/shop');
+        rmdir($root.'/vendor');
+        rmdir($root);
+    }
+});

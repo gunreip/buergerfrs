@@ -349,6 +349,10 @@ try {
     $inventory = new TranslationFileInventory;
     $sortedFiles = array_column($inventory->inspect($dir.'/lang', $db), null, 'relative');
     $check($sortedFiles['de/ui.php']['sorted_at'] !== null, 'Inventory must show the verified sort timestamp');
+    $discrepancies = array_filter($sortedFiles, static fn (array $file): bool => $file['error'] === null
+        && $file['used'] < count($file['keys']));
+    $check($inventory->statusCounts($dir.'/lang', $db)['discrepancy'] === count($discrepancies),
+        'The file counter must match the files with unused keys in the detailed inventory');
     file_put_contents($dir.'/lang/de/ui.php', $sortedBytes."\n");
     $sortedFiles = array_column($inventory->inspect($dir.'/lang', $db), null, 'relative');
     $check($sortedFiles['de/ui.php']['sorted_at'] === null, 'A later file change must invalidate the sorted badge');

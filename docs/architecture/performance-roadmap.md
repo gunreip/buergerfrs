@@ -59,7 +59,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8x · Direkte Editoraufrufe im vollständigen App-Layout mit aktiven Tab-Zählern messen.
 - [x] P8y · Bei den Tab-Zählern SQL-Zeit, Cache-Zugriffe und übrige HTTP-Laufzeit getrennt messen.
 - [x] P8z · Für die Sprachdateizähler eine reine Existenzabfrage mit der bisherigen Nutzungsauswertung vergleichen.
-- [ ] P8aa · Nach Abstimmung die aktiven Namen für die Sprachdateizähler per UNION ermitteln und die Übereinstimmung mit der Detailansicht absichern.
+- [x] P8aa · Aktive Namen für die Sprachdateizähler per UNION ermitteln und die Übereinstimmung mit der Detailansicht absichern.
+- [ ] P8ab · Den PostgreSQL-Ausführungsplan der fünf gemeinsamen Workflow-Zähler mit und ohne Benutzerfilter untersuchen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1304,3 +1305,13 @@ Alle 108 gewerteten Aufrufe lieferten dieselben 13 Zähler und lagen unter 100 m
 Alle Varianten lieferten dieselben 10.384 aktiven Namen und identische Details für 28 Sprachdateien, sechs davon mit Abweichungen. Eine zusätzliche SQL-Stichprobe mit acht Findings prüfte mehrfach verwendete Namen, Überschneidungen zwischen Literal und Zuordnung, Namespaces, abgelaufene Zuordnungen und Namen, archivierte Findings sowie die Zeichenfolgen `0` und `001`.
 
 Für P8aa empfiehlt sich `UNION`. Der zusätzliche PHP-Speicherbedarf lag unter der Hälfte von `UNION ALL` bei weniger als 2 ms Unterschied im HTTP-Median. Vor der Übernahme die gemeinsame Auswahl der beiden Namensquellen und die Tests für die Detailzählung abstimmen. Die rund 1,6 s der gemeinsamen Workflow-Abfrage aus P8y bleiben separat zu untersuchen.
+
+## P8aa · Sprachdateizähler mit aktiven Namen
+
+Workbench 0.26.29 verwendet für Zähler und Detailansicht dieselben Quellen in `TranslationFileInventory::usageSql`. Die Zähler lesen mit `UNION` nur die Namen aus aktiven Zuordnungen und Literalen. Für die Detailansicht bleiben Finding-ID und Status erhalten. So zählt ein Finding mit identischem Literal und zugeordnetem Namen nur einmal pro Schlüssel. Archivierte Findings erscheinen weiterhin separat.
+
+In einer schreibgeschützten PostgreSQL-Transaktion wurden die alte und neue Fassung von `statusCounts` mit aufgewärmtem Array-Cache jeweils zwölfmal in wechselnder Reihenfolge gemessen. Der Median sank von 56,17 auf 35,43 ms (rund 37 %). Diese Messung umfasst ausschließlich die Sprachdateizähler. Die vollständigen HTTP-Zeiten der Versuchsvarianten stehen in P8z.
+
+Alle 13 Tab-Zähler stimmten beim Neuaufbau und beim direkten Wiederholungsabruf mit der Vorversion überein. Die Detaildaten aller 28 Dateien blieben identisch. Beide Fassungen lieferten 28 erlaubte Dateien, keine Warnungen und sechs Dateien mit Abweichungen. Der neue Pest-Test prüft auch Namensräume und abgelaufene Zuordnungen. Der isolierte PostgreSQL-Test vergleicht den Abweichungszähler mit den tatsächlich ungenutzten Schlüsseln in der Detailansicht.
+
+Als Nächstes in P8ab die gemeinsame SQL-Abfrage in `WorkInProgress::tabCounts` mit `EXPLAIN (ANALYZE, BUFFERS)` messen. Ohne Benutzerfilter, mit einem aktiven Benutzer und mit einem Benutzer ohne Treffer die teuersten Teilabfragen vergleichen und die fünf Zähler als Referenz festhalten.

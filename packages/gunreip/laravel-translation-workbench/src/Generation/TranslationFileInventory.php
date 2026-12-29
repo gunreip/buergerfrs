@@ -16,7 +16,7 @@ final class TranslationFileInventory
             return $files;
         }
         [$recordedHashes, $lastSorts] = $this->recordedFileStates(realpath($root), $db);
-        $usage = $this->sourceUsage($db, includeArchived: true);
+        $usage = $this->sourceUsage($db);
         foreach ($this->scan($root) as $file) {
             $keys = [];
             foreach ($file['entries'] as $entry) {
@@ -42,18 +42,26 @@ final class TranslationFileInventory
         return $files;
     }
 
-    private function sourceUsage(PDO $db, bool $includeArchived = false): array
+    /** UNION deduplicates names for counters and individual findings for details. */
+    private function usageSql(bool $details): string
     {
-        $statuses = $includeArchived ? "'active','obsolete'" : "'active'";
-        $counts = $db->query("SELECT name,status,count(DISTINCT id) AS total FROM (
-            SELECT f.id,f.status,COALESCE(nullif(n.namespace,'') || '::','') || n.full_name AS name
+        $identity = $details ? 'f.id,f.status,' : '';
+        $status = $details ? "f.status IN ('active','obsolete')" : "f.status='active'";
+
+        return "SELECT {$identity}COALESCE(nullif(n.namespace,'') || '::','') || n.full_name AS name
             FROM translation_workbench_findings f
             JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
             JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
-            WHERE f.status IN ($statuses)
+            WHERE {$status}
             UNION
-            SELECT id,status,raw_source_code_literal FROM translation_workbench_findings WHERE status IN ($statuses)
-        ) occurrences GROUP BY name,status")->fetchAll(PDO::FETCH_ASSOC);
+            SELECT {$identity}f.raw_source_code_literal FROM translation_workbench_findings f WHERE {$status}";
+    }
+
+    private function sourceUsage(PDO $db): array
+    {
+        $sql = $this->usageSql(details: true);
+        $counts = $db->query("SELECT name,status,count(DISTINCT id) AS total
+            FROM ({$sql}) occurrences GROUP BY name,status")->fetchAll(PDO::FETCH_ASSOC);
         $usage = [];
         foreach ($counts as $count) {
             $usage[$count['name']][$count['status']] = (int) $count['total'];
@@ -112,7 +120,9 @@ final class TranslationFileInventory
     public function statusCounts(string $root, ?PDO $db = null): array
     {
         $allowed = $warning = $discrepancy = 0;
-        $usage = $db === null ? null : $this->sourceUsage($db);
+        $usage = $db === null ? null : array_fill_keys(
+            $db->query($this->usageSql(details: false))->fetchAll(PDO::FETCH_COLUMN), true
+        );
         foreach ($this->scan($root) as $file) {
             if ($file['status'] === 'allowed' && $file['error'] === null) {
                 $allowed++;
