@@ -61,7 +61,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8z · Für die Sprachdateizähler eine reine Existenzabfrage mit der bisherigen Nutzungsauswertung vergleichen.
 - [x] P8aa · Aktive Namen für die Sprachdateizähler per UNION ermitteln und die Übereinstimmung mit der Detailansicht absichern.
 - [x] P8ab · Den PostgreSQL-Ausführungsplan der fünf gemeinsamen Workflow-Zähler mit und ohne Benutzerfilter untersuchen.
-- [ ] P8ac · Auf einer isolierten Datenkopie zwei partielle Indizes einzeln und gemeinsam gegen den Ausgangsstand messen.
+- [x] P8ac · Auf einer isolierten Datenkopie zwei partielle Indizes einzeln und gemeinsam gegen den Ausgangsstand messen.
+- [ ] P8ad · Nach Freigabe beide Indizes in Schema 8 aufnehmen und Neuinstallation sowie Upgrade von Schema 7 isoliert prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1340,3 +1341,29 @@ Die letzten beiden Spalten sind Planwerte einzelner Scan-Knoten, jeweils die mit
 ### Nächster Vergleich
 
 Für P8ac auf einer privaten Kopie den Ausgangsstand, jeden Index einzeln und beide gemeinsam vergleichen. Kandidaten sind ein Index auf `(details->>'revision', id DESC)` für `event_type='revision_submitted'` und ein Index auf `(key_id, id)` für `valid_to IS NULL` mit `finding_id` als zusätzlicher Rückgabespalte. Nach ANALYZE dieselben Filter und Planwerte sowie die Indexgrößen prüfen. Neben den fünf Zählern die Revisionsmengen von `pending` und `approved` vergleichen. Schema 7 bleibt bis zur Entscheidung unverändert.
+
+## P8ac · Indexvergleich für die Workflow-Zähler
+
+Am 30. Dezember 2026 auf Stand `47c24b4b` mit PostgreSQL 18.7 und Zielsprache de. Eine private Kopie des Schemas 7 diente für alle vier Varianten. Jede Variante lief nach ANALYZE in einer eigenen Transaktion, die anschließend zurückgerollt wurde. Je Variante und Filter ein Aufwärmlauf, fünf gewertete Aufrufe von `WorkInProgress::tabCounts` in wechselnder Filterreihenfolge und drei separate Ausführungspläne mit ANALYZE und BUFFERS.
+
+### Mediane der fünf Workflow-Zähler in Millisekunden
+
+| Variante | Alle | Aktiver Benutzer | Ohne Treffer |
+| --- | ---: | ---: | ---: |
+| Ausgangsstand | 1.547 | 1.548 | 1.471 |
+| Nur Einreichungen | 1.090 | 1.078 | 1.020 |
+| Nur Zuordnungen | 1.377 | 1.364 | 1.308 |
+| Beide Indizes | 904 | 885 | 832 |
+
+Mit beiden Indizes lagen alle 15 gewerteten Aufrufe zwischen 819 und 910 ms (nach außen gerundet). Ohne Filter sank der Median um rund 42 %. Die Messung umfasst die gemeinsame Abfrage der fünf Workflow-Zähler. Für die gesamte HTTP-Anfrage aller 13 Tab-Zähler bleibt das Ziel unter einer Sekunde offen.
+
+### Zugriffswege und Platzbedarf
+
+- Der partielle Index auf `translation_workbench_events ((details->>'revision'), id DESC) WHERE event_type='revision_submitted'` belegte 56 KiB. Bei den 1.081 Suchen sank die Zahl der Puffertreffer ohne Benutzerfilter von 447.367 auf 3.229.
+- Der partielle Index auf `translation_workbench_key_findings (key_id, id) INCLUDE (finding_id) WHERE valid_to IS NULL` belegte 176 KiB. Bei den 1.031 Abgleichen der Zuordnungen sank die Zahl der Puffertreffer von 101.038 auf 2.085. PostgreSQL wechselte vom Bitmap Heap Scan über `current_assignment` zum Index Only Scan. In P8ab verwendete der Entwicklungsserver hier einen sequenziellen Scan. Die Zeitvergleiche beziehen sich deshalb ausschließlich auf die Kopie.
+
+### Gleichheit und Empfehlung
+
+Alle 60 gewerteten Aufrufe ergaben die Referenzwerte aus P8ab. Für alle zwölf Kombinationen aus Variante und Filter stimmten die sortierten Revisionslisten exakt überein (0 ausstehend, 1.031 genehmigt). Die 535 letzten Bearbeitungen stammten von einem Benutzer. Eine temporäre Fassung von `work-in-progress.php` mit beiden Indizes bestand auf einem eigenen PostgreSQL-Server alle 299 Prüfungen, darunter offene Einreichungen und mehrere Benutzer.
+
+Für P8ad beide Indizes gemeinsam in Schema 8 vorsehen. Neuinstallation, Upgrade von 7 und Katalogprüfung isoliert absichern und die Zähler erneut vergleichen. Die Entwicklungsdatenbank blieb auf Schema 7. Die Messung erfasst keine laufenden Schreibkosten.
