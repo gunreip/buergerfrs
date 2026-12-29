@@ -34,6 +34,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7t · Indizierte Verschiebungsnachweise in isolierter Kopie messen und fehlende und widersprüchliche Belege testen.
 - [x] P7u · Verschiebungspaare in Schema 6 automatisch ableiten, schützen und mit der vollständigen Findings-Abfrage prüfen.
 - [x] P8a · Schema 6 aktivieren, Scan-Nachweise und Listen vergleichen, langsame Tab-Zähler eingrenzen.
+- [x] P8b · Letzten passenden Scan vor dem Lesen der Review-Daten auswählen und Workflow-Zähler messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -715,4 +716,14 @@ Drei weitere Messpaare auf Schema 6 mit prozesslokalem Array-Cache, de und ohne 
 
 Der PostgreSQL-Plan der zweiten Abfrage führt vor LIMIT einen Hash Join mit 518 Zeilen aus. Im schreibgeschützten Versuch wurde zuerst nur die ID des neuesten passenden Scans materialisiert (gleicher Join, gleiche Sortierung nach completed_at und ID), anschließend dessen Reviews. Vier Aufrufe je Variante ergaben 1.133–1.174 ms gegenüber 4–7 ms. Aktuell gab es keine Treffer. Bei sechs zusätzlichen Stichproben mit OFFSET 0, 5, 50, 100, 200 und 350 ohne Aktivfilter stimmten die vollständigen Ergebniszeilen einschließlich Reihenfolge überein. Die letzte Stichprobe enthielt 199 Zeilen. Die Variante ist noch nicht im Anwendungscode.
 
-**Nächster Schritt** – Nach Abstimmung die Auswahl der letzten Scan-ID in Source issues vorziehen und mit aktiven Treffern, Zeitgleichheit und fehlenden Scans testen. Danach die gemeinsame Abfrage der Workflow-Zähler untersuchen. Nach dem nächsten regulären Scan die neu erzeugten Nachweise und die Tab-Zähler erneut abgleichen.
+## P8b · Reviews des letzten Scans
+
+Workbench 0.26.17. In `GenerationEditor::cachedSourceIssues` wählt PostgreSQL zuerst die neueste Operation vom Typ `complete_rescan` mit zugehörigem Scan aus. Erst danach wird das Feld `reviews` aus diesem einen Snapshot gelesen. Bei Zeitgleichheit gewinnt weiterhin die höhere UUID. Die isolierte PostgreSQL-Prüfung umfasst fehlende Scans, eine neuere Operation ohne Scan, gleichzeitige Scans mit abweichenden Gründen sowie den Abgleich von Liste und Zähler.
+
+Drei Messpaare wie in P8a, Schema 6, de, ohne Benutzerfilter. Die SQL-Abfrage der letzten Reviews dauerte im Median 6,4 ms (P8a 1.295 ms). Alle Tab-Zähler zusammen benötigten 4.482 ms mit leerem und 88 ms mit gefülltem Array-Cache. Die alte und neue SQL-Abfrage lieferten im selben Snapshot identische Ergebnisse. Source issues und Source replacement standen auf null. Die Dateiänderung erfordert für #46673 und #46674 eine erneute Scan-Bestätigung. Deshalb zeigten die Zähler 20.229 offene und 2.931 abgeschlossene Findings. Die gespeicherten Hashes entsprachen dem Stand vor der Änderung.
+
+### Versuch für die Workflow-Zähler
+
+`WorkInProgress::tabCounts` beanspruchte allein 3.613 ms im Median. In einer separaten schreibgeschützten Transaktion wurden für ausstehende und genehmigte Revisionen beide Vorkommen von `ReviewUsageContinuity::RESOLVED` versuchsweise durch `INDEXED_RESOLVED` ersetzt. Nach je einem Aufwärmlauf und drei gewerteten Aufrufen je Variante sank der Median von 3.470 auf 2.857 ms (rund 18 %). Alle fünf Zähler waren gleich. In Bearbeitung, Prüfung und Veröffentlichung waren leer. Der Versuch deckt daher die Fälle mit tatsächlich wartenden Revisionen noch nicht ab.
+
+**Nächster Schritt** – Den Indexeinsatz für die Workflow-Zähler abstimmen und isoliert mit offenen Revisionen, aktiven Benutzerfiltern, fehlenden Paaren und älteren Generationen prüfen. Nach dem nächsten regulären Scan die Bestätigungen für #46673 und #46674 kontrollieren.

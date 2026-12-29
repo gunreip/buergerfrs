@@ -16,6 +16,7 @@ use Gunreip\TranslationWorkbench\Generation\WorkInProgress;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
 use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\DatabaseStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Config\Repository;
@@ -73,6 +74,10 @@ try {
 
         return $s;
     };
+
+    $app->instance('cache', new CacheRepository(new ArrayStore));
+    $check((new GenerationEditor($db, $dir, $dir.'/lang'))->sourceIssues('') === [], 'No scan means no preserved issues');
+    $app->forgetInstance('cache');
 
     $scan = (string) Str::uuid();
     $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$scan, json_encode(['mode' => 'generation_rescan'])]);
@@ -324,12 +329,15 @@ try {
     $check($lists->sourceIssues('') === [] && $lists->tabCounts('de', 7, '') === $counts, 'Restoring the original bytes restores the display');
     $check($lists->tabCounts('de', null, '')['in-progress'] > $counts['in-progress'], 'Personal and global counts have distinct cache entries');
     $db->beginTransaction();
-    $newScan = (string) Str::uuid();
-    $scope = ['reviews' => ['fixture.php' => ['preserved' => [$doneFinding]]]];
-    $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$newScan, json_encode($scope)]);
-    $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now())", [$newScan, str_repeat('c', 64)]);
-    $check($lists->tabCounts('de', 7, '')['source-issues'] === 1 && count($lists->sourceIssues('')) === 1,
-        'A completed scan invalidates both displays even without an assignment event');
+    // now() is identical within this transaction. Insert the winning ID first.
+    foreach (['00000000-0000-0000-0000-000000000002' => 'ambiguous', '00000000-0000-0000-0000-000000000001' => 'older'] as $newScan => $reason) {
+        $scope = ['reviews' => ['fixture.php' => ['preserved' => [$doneFinding], 'position_preview' => [$doneFinding => ['reason' => $reason]]]]];
+        $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$newScan, json_encode($scope)]);
+        $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now())", [$newScan, str_repeat('c', 64)]);
+    }
+    $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now() + interval '1 second')", [(string) Str::uuid(), str_repeat('d', 64)]);
+    $check($lists->tabCounts('de', 7, '')['source-issues'] === 1 && array_column($lists->sourceIssues(''), 'reason', 'id') === [$doneFinding => 'ambiguous'],
+        'A new scan refreshes both displays, skips unmatched operations and breaks timestamp ties by descending scan ID');
     $event('key_assigned', ['key' => $other['key'], 'finding' => $three]);
     $check($lists->tabCounts('de', 7, '')['in-progress'] === $counts['in-progress'] + 1,
         'An assignment event refreshes the personal work count');

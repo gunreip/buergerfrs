@@ -892,12 +892,12 @@ class GenerationEditor
     {
         return $cache->remember('source-issues', [], function () {
             $root = $this->sourceRoot ?? base_path();
-            $rows = $this->query("WITH latest AS (
-                SELECT s.scope_snapshot->'reviews' AS reviews FROM translation_workbench_operations o
-                JOIN translation_workbench_scan_runs s USING (id) WHERE o.kind='complete_rescan'
-                ORDER BY o.completed_at DESC,o.id DESC LIMIT 1
-            ) SELECT f.id,f.raw_expression,s.path,f.source_line,f.source_column,
-                file.value->'position_preview'->p.id->>'reason' AS reason
+            $rows = $this->query("WITH chosen AS MATERIALIZED (
+                SELECT o.id FROM translation_workbench_operations o JOIN translation_workbench_scan_runs s USING (id)
+                WHERE o.kind='complete_rescan' ORDER BY o.completed_at DESC,o.id DESC LIMIT 1
+            ), latest AS MATERIALIZED (
+                SELECT s.scope_snapshot->'reviews' AS reviews FROM chosen JOIN translation_workbench_scan_runs s USING (id)
+            ) SELECT f.id,f.raw_expression,s.path,f.source_line,f.source_column,file.value->'position_preview'->p.id->>'reason' AS reason
                 FROM latest CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(reviews)='object' THEN reviews END) file
                 CROSS JOIN LATERAL jsonb_array_elements_text(file.value->'preserved') p(id)
                 JOIN translation_workbench_findings f ON f.id=p.id::bigint AND f.status='active'
