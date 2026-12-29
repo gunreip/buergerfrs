@@ -89,6 +89,40 @@ function translationWorkbenchFixture(): array
     return [$editor, $context];
 }
 
+it('renders only the editor for a direct findings table click', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $editor->shouldReceive('page')->once()->andReturn(new LengthAwarePaginator([$context['finding']], 1, 25));
+    $editor->shouldReceive('workflowStates')->once()->with([11])->andReturn([]);
+    $editor->shouldReceive('inspectForEditor')->twice()->with(11, 'de')->andReturn($context);
+
+    $component = Livewire::test(TranslationWorkbench::class)
+        ->assertSeeHtml('wire:click="open(11, true)"')
+        ->call('open', 11, true)->assertSet('editorOpen', true);
+
+    expect($component->effects)->not->toHaveKey('html')
+        ->and($component->effects['islandFragments'])->toHaveCount(1)
+        ->and($component->effects['islandFragments'][0])->toContain('generation-finding-editor', 'ui.button.save');
+
+    $component->update([['method' => 'open', 'params' => [11, true], 'path' => '']], ['editorOpen' => false])
+        ->assertSet('editorOpen', true);
+    expect($component->effects)->not->toHaveKey('html')->toHaveKey('islandFragments');
+});
+
+it('refreshes the list when a table click shares a request with another change', function (bool $changeFilter) {
+    [$editor, $context] = translationWorkbenchFixture();
+    $editor->shouldReceive('inspectForEditor')->once()->with(11, 'de')->andReturn($context);
+    $calls = [['method' => 'open', 'params' => [11, true], 'path' => '']];
+    if (! $changeFilter) {
+        $calls[] = ['method' => 'setPage', 'params' => [2, 'findingsPage'], 'path' => ''];
+    }
+    $component = Livewire::test(TranslationWorkbench::class)
+        ->update($calls, $changeFilter ? ['findingId' => '42'] : [])
+        ->assertSet('editorOpen', true)->assertSet('selected', 11)
+        ->assertSeeHtml('generation-finding-editor');
+    expect($component->effects)->toHaveKey('html')->not->toHaveKey('islandFragments');
+    $component->assertSet($changeFilter ? 'findingId' : 'paginators.findingsPage', $changeFilter ? '42' : 2);
+})->with([true, false]);
+
 it('offers short track only for an open finding', function (bool $alreadyAssigned) {
     [$editor, $context] = translationWorkbenchFixture();
     if (! $alreadyAssigned) {
@@ -416,6 +450,7 @@ it('opens the new editor and saves a draft without publishing or conflating evid
 
     $component->call('copyPublished')->assertSet('value', '0')->set('reason', 'Explicit draft')->call('saveDraft')
         ->assertHasNoErrors()->assertSet('context.revision.id', 19)
+        ->assertDispatched('workbench-tab-counts-invalidated')
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'success'
             && $params['slots']['heading'] === 'Translation drafts saved'
             && str_contains($params['slots']['text'], 'Key record #8 · Languages: en, de'));
@@ -1832,6 +1867,7 @@ it('returns to shared candidates with selection and review enabled after assigni
         ->assertDispatched('workflow-focus', target: 'workbench-key-assignment')
         ->set('assignmentKey', 'ui.button.save')->set('assignmentReason', 'Same meaning')
         ->call('confirmAssignment')->call('assign')->assertHasNoErrors()
+        ->assertDispatched('workbench-tab-counts-invalidated')
         ->assertSet('sharedOpen', true)->assertSet('sharedReference.key_id', 8)
         ->assertSet('value', 'Save')->assertNotDispatched('workbench-select-translation-draft')
         ->assertSeeHtml('wire:click="reviewSharedAssignment"')

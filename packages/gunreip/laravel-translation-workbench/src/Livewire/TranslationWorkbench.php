@@ -557,7 +557,44 @@ class TranslationWorkbench extends Component
         return TranslationWorkbenchEditorLocales::flagCountries(['en', ...$this->locales(), ...$additionalLocales]);
     }
 
-    public function open(int $finding): void
+    private ?array $pageSharedSummaries = null;
+
+    #[Computed]
+    public function findingEditorData(): array
+    {
+        if (! $this->editorOpen) {
+            return [];
+        }
+
+        $repository = app(GenerationEditor::class);
+        $editorKey = (int) ($this->context['finding']['key_id'] ?? 0);
+        $linkedFindings = $this->linkedFindingsOpen && $editorKey > 0
+            ? $repository->linkedFindings($editorKey, (int) $this->getPage('linkedFindingsPage'), $this->perPage)
+            : null;
+
+        return [
+            'sharedSummaries' => $this->pageSharedSummaries ?? $repository->sharedSummaries([$this->selected]),
+            'linkedFindings' => $linkedFindings,
+            'subLanguages' => app(TranslationWorkbenchEditorLocales::class)->resolve()['sub'],
+            'translationFlagCountries' => $this->translationFlagCountries(),
+        ];
+    }
+
+    private function canOpenEditorSeparately(): bool
+    {
+        // Flux can defer closing the previous editor until the next click.
+        // Other updates and bundled actions still need the full page.
+        $components = request()->input('components', []);
+
+        return $this->tab === 'findings'
+            && count($components) === 1
+            && in_array($components[0]['updates'] ?? [], [[], ['editorOpen' => false]], true)
+            && count($components[0]['calls'] ?? []) === 1
+            && ($components[0]['calls'][0]['method'] ?? null) === 'open'
+            && in_array('findingEditor', array_column($this->getIslands(), 'name'), true);
+    }
+
+    public function open(int $finding, bool $fromTable = false): void
     {
         $this->closeShortTrack();
         $this->returnToSharedAfterAssignment = false;
@@ -594,6 +631,11 @@ class TranslationWorkbench extends Component
         $this->resetValidation();
         $this->reload();
         $this->editorOpen = true;
+
+        if ($fromTable && $this->canOpenEditorSeparately()) {
+            $this->renderIsland('findingEditor');
+            $this->skipRender();
+        }
     }
 
     public function updatedFindingHistoryOpen(): void
@@ -940,6 +982,7 @@ class TranslationWorkbench extends Component
             } elseif ($prefillDraft) {
                 $this->dispatch('workbench-select-translation-draft');
             }
+            $this->dispatch('workbench-tab-counts-invalidated');
             $this->successToast(
                 __('Translation key assignment confirmed'),
                 __('Finding #:finding → Key record #:key', [
@@ -1011,6 +1054,7 @@ class TranslationWorkbench extends Component
                 ...$this->reasonLocaleArguments('change', $this->reason)
             );
             $this->reload();
+            $this->dispatch('workbench-tab-counts-invalidated');
             $this->successToast(
                 __('Translation drafts saved'),
                 __('Key record #:key · Languages: :languages. Publication is a separate step.', [
@@ -1893,11 +1937,6 @@ class TranslationWorkbench extends Component
         }
 
         $sharedCandidateData = $this->sharedCandidateData($repository);
-        $editorKey = (int) ($this->context['finding']['key_id'] ?? 0);
-        $linkedFindings = $this->editorOpen && $this->linkedFindingsOpen && $editorKey > 0
-            ? $repository->linkedFindings($editorKey, (int) $this->getPage('linkedFindingsPage'), $this->perPage)
-            : null;
-
         $rows = $this->tab === 'findings' ? $repository->page(
             $this->search,
             $this->findingId,
@@ -1980,6 +2019,8 @@ class TranslationWorkbench extends Component
             ? $this->translationFileData($repository) : null;
         $scanWorkflowData = $this->scanWorkflowData($repository);
 
+        $this->pageSharedSummaries = $summaryIds ? $repository->sharedSummaries(array_values(array_unique($summaryIds))) : [];
+
         return view('translation-workbench::livewire.translation-workbench', [
             'tabCountTarget' => $workTarget,
             'translationFileData' => $translationFileData,
@@ -2015,12 +2056,9 @@ class TranslationWorkbench extends Component
             'sourceReplacementLastEvent' => in_array($this->tab, ['source-replacement', 'completed'], true) ? $repository->latestWorkingEventId() : null,
             'publicationTasks' => $publicationTasks,
             'reviewTasks' => $this->tab === 'review' ? $repository->reviewWorklist()->page($this->reviewSearch, (int) $this->getPage('reviewPage'), $this->reviewPerPage, $this->reviewSort, $this->reviewDirection, $this->reviewKeyId, $this->reviewLanguage, caseSensitive: $this->textSearchOptions['reviewSearch']['case'] ?? false, wholeWord: $this->textSearchOptions['reviewSearch']['word'] ?? false) : null,
-            'sharedSummaries' => $summaryIds ? $repository->sharedSummaries(array_values(array_unique($summaryIds))) : [],
+            'sharedSummaries' => $this->pageSharedSummaries,
             ...$sharedCandidateData,
-            'linkedFindings' => $linkedFindings,
             'totals' => $this->overviewOpen ? $repository->totals() : [],
-            'locales' => $this->editorOpen ? $this->locales() : [],
-            'subLanguages' => $this->editorOpen ? app(TranslationWorkbenchEditorLocales::class)->resolve()['sub'] : [],
             'translationFlagCountries' => $this->sourcePreviewOpen || $this->publicationTaskOpen || $this->reviewBatchOpen
                 || $this->publicationOpen || $this->workflowStatusOpen || $this->editorOpen || $this->automaticWorkflowOpen
                 || $this->translationFileRemovalOpen

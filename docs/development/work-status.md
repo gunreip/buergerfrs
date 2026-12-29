@@ -26,6 +26,7 @@
 - [P8t](../architecture/performance-roadmap.md#p8t--workflow-zustände-mit-verschiebungsindex) ist mit Workbench 0.26.27 umgesetzt. Auf der gemischten Seite sank die Klickzeit im isolierten Chromium-Test von 1.379 auf 1.128 ms. Als Nächstes den Aufwand der erneuten Listendarstellung messen.
 - [P8u](../architecture/performance-roadmap.md#p8u--kosten-der-erneuten-listendarstellung) zeigt im isolierten Versuch ohne erneute Listendarstellung bei 25 Findings eine um 404 bis 506 ms kürzere Öffnungszeit. P8v soll die getrennte Aktualisierung des Editors und die Aktualität der Liste prüfen.
 - [P8v](../architecture/performance-roadmap.md#p8v--finding-editor-als-livewire-island) erreichte beim direkten Öffnen im isolierten Versuch 215 bis 350 ms. Vor der Übernahme müssen kombinierte Aktionen die vollständige Ansicht behalten und die Tab-Zähler nach Änderungen zeitnah aktualisiert werden.
+- [P8w](../architecture/performance-roadmap.md#p8w--direkter-aufruf-aus-der-findings-tabelle) ist mit Workbench 0.26.28 umgesetzt. Der direkte Aufruf aus der Tabelle lag im isolierten Chromium-Test bei 227 bis 344 ms. Nach Zuordnung und Entwurfsspeicherung werden die Tab-Zähler neu abgefragt. Für die Abnahme im App-Layout mit aktiven Zählern nachmessen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

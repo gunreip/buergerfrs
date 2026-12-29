@@ -471,7 +471,7 @@
                                     variant="outline"
                                     color="sky"
                                     square
-                                    wire:click="open({{ $row['id'] }})"
+                                    wire:click="open({{ $row['id'] }}, true)"
                                 >
                                     <flux:icon.package-open class="size-5" />
                                 </flux:button>
@@ -479,7 +479,7 @@
                                     size="sm"
                                     variant="outline"
                                     color="sky"
-                                    wire:click="open({{ $row['id'] }})"
+                                    wire:click="open({{ $row['id'] }}, true)"
                                 >
                                     {{ __('translation-workbench.finding.edit_finding') }}
                                 </flux:button>

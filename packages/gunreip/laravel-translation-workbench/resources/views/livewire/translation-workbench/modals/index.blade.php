@@ -1,5 +1,7 @@
 @include('translation-workbench::livewire.translation-workbench.modals.linked-candidates')
-@include('translation-workbench::livewire.translation-workbench.modals.finding-editor')
+@island(name: 'findingEditor', always: true)
+    @include('translation-workbench::livewire.translation-workbench.modals.finding-editor', $this->findingEditorData)
+@endisland
 @include('translation-workbench::livewire.translation-workbench.modals.short-track')
 @if ($automaticWorkflowOpen)
     @include('translation-workbench::livewire.translation-workbench.modals.automatic-workflow')

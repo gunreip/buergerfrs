@@ -55,7 +55,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8t · Beide indizierten Prüfungen in workflowStates() einsetzen und den bisherigen Pfad für ältere Schemas absichern.
 - [x] P8u · Beim Öffnen des Editors die Kosten der erneuten Listendarstellung und die Größe der Livewire-Antwort isoliert messen.
 - [x] P8v · In einer isolierten Livewire-Variante nur den Editor beim direkten Öffnen aktualisieren und die Aktualität der Liste prüfen.
-- [ ] P8w · Nach Abstimmung die Editor-Island für einzelne direkte Aufrufe umsetzen und die Aktualisierung von Liste und Tab-Zählern im Browser absichern.
+- [x] P8w · Editor-Island für einzelne direkte Aufrufe umsetzen und die Aktualisierung von Liste und Tab-Zählern im Browser absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1199,3 +1199,29 @@ Alle 36 Öffnungen ergaben je Auswahl denselben sichtbaren Modaltext und Editork
 - Im Test stieg der Zähler für „In Bearbeitung“ von 1 auf 2 und stimmte mit der Arbeitsliste überein. „Übersetzungen“ stieg von 618 auf 619. Die bestehenden Aktionen `assign()` und `saveDraft()` sendeten kein `workbench-tab-counts-invalidated`. Die separate Zählerkomponente fragt alle 60 Sekunden ab. Eine sofortige Anzeige ist damit offen.
 
 Für P8w die Island auf direktes Öffnen aus der Findings-Tabelle begrenzen. Für andere Einstiegspunkte, gebündelte Aktionen und Änderungen den regulären Renderweg beibehalten. Gemeinsame Editordaten zentral bereitstellen. Nach erfolgreicher Zuordnung und Speicherung die Zähleraktualisierung auslösen und im Browser einschließlich konkurrierender Antworten prüfen.
+
+## P8w · Direkter Aufruf aus der Findings-Tabelle
+
+Workbench 0.26.28 rendert beim direkten Öffnen aus der Findings-Tabelle die Island `findingEditor`. Die vollständige Ansicht und die Island verwenden dieselbe Datenaufbereitung für das Modal. Beim vollständigen Rendern stehen die Shared-Zusammenfassungen der Seite bereits zur Verfügung. Beim direkten Aufruf benötigt der Editor nur die Zusammenfassung des gewählten Findings.
+
+Der schnelle Weg gilt für genau eine Komponente und einen einzelnen Tabellenaufruf ohne weitere Änderungen. Eine Ausnahme ist das von Flux bis zum nächsten Klick aufgeschobene Schließen des Editors (`editorOpen=false`). Filteränderungen, mehrere Aktionen, fehlende Island und andere Einstiegspunkte behalten die vollständige Ausgabe. Nach erfolgreicher Zuordnung oder Entwurfsspeicherung löst `workbench-tab-counts-invalidated` die separate Zählerabfrage aus.
+
+### Funktionsprüfung
+
+Im isolierten Chromium-Test gingen die Anfragen des Livewire-Clients über den Laravel-Testaufbau an die Update-Route. Die Zählerkomponente war aktiv. Geschrieben wurde nur in eine private PostgreSQL-Kopie.
+
+- Bei einer verzögerten Filterantwort wartete Livewire mit dem Öffnen bis zur Antwort. Die Tabelle zeigte das gefilterte Finding #40222 und der Editor öffnete das angeklickte Finding #46776. Für gebündelte Aktionen überprüfen Pest-Tests die vollständige Ausgabe.
+- Nach Schließen und erneutem Öffnen lieferte der Server wieder nur das Editorfragment. Zuordnung, Schlüsselwechsel und Entwurf aktualisierten die Zeile. Nach erneutem Öffnen waren der zweite Schlüssel und der gespeicherte Entwurf sichtbar.
+- Eine vor der Zuordnung gestartete Zählerantwort traf erst nach der Zuordnung ein. Anschließend startete die neue Abfrage. Der Zähler für „In Bearbeitung“ wechselte von 1 auf 2. Die Aktualisierung beginnt ohne Warten auf das 60-Sekunden-Intervall. Die Abfrage selbst dauerte im Test mehrere Sekunden.
+
+### Vergleich am 29. Dezember 2026
+
+Wie bei P8v wurden beide Renderwege im isolierten Chromium-Aufbau abwechselnd gemessen, je Auswahl und Variante mit einem Aufwärmlauf und fünf gewerteten Aufrufen. Die Vergleichsvariante nutzte dieselbe Version mit vollständigem Renderweg. Die Zählerinitialisierung war für diesen Zeitvergleich deaktiviert. Parallel liefen Pest-Tests. Die beiden Testzuordnungen erhöhten die Zahl der zugeordneten Zeilen auf Seite 1 auf 16.
+
+| Auswahl unter Aktiv | Klick bis sichtbar vollständig / Island (Median in ms) | Vorbereitete Abfragen | Antwort in kB |
+| --- | ---: | ---: | ---: |
+| #46776 · Seite 1 | 1.137 / 227 | 15 / 8 | 1.860 / 187 |
+| #46120 · Seite 22 | 1.338 / 344 | 24 / 17 | 2.204 / 422 |
+| #40222 · ID-Filter | 741 / 283 | 24 / 17 | 1.178 / 449 |
+
+Bei allen 36 Aufrufen stimmten der sichtbare Modaltext und der Editorkontext je Auswahl überein. Die IDs der Öffnen-Schaltflächen blieben in gleicher Reihenfolge. Alle drei Mediane unterschritten im isolierten Aufbau 500 ms. Für die Abnahme bleibt die Messung im vollständigen App-Layout mit aktiven Zählern offen.
