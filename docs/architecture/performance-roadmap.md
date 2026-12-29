@@ -58,7 +58,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8w · Editor-Island für einzelne direkte Aufrufe umsetzen und die Aktualisierung von Liste und Tab-Zählern im Browser absichern.
 - [x] P8x · Direkte Editoraufrufe im vollständigen App-Layout mit aktiven Tab-Zählern messen.
 - [x] P8y · Bei den Tab-Zählern SQL-Zeit, Cache-Zugriffe und übrige HTTP-Laufzeit getrennt messen.
-- [ ] P8z · Für die Sprachdateizähler eine reine Existenzabfrage mit der bisherigen Nutzungsauswertung vergleichen.
+- [x] P8z · Für die Sprachdateizähler eine reine Existenzabfrage mit der bisherigen Nutzungsauswertung vergleichen.
+- [ ] P8aa · Nach Abstimmung die aktiven Namen für die Sprachdateizähler per UNION ermitteln und die Übereinstimmung mit der Detailansicht absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1283,3 +1284,23 @@ Gemessen wurden die HTTP-Zeit am lokalen Client, PDO-Aufrufe für prepare, query
 - Bei direkter Wiederholung entfielen 60 ms auf die SQL-Abfrage in `TranslationFileInventory::sourceUsage` und 14 ms auf die Prüfung der Quellpfade und Dateihashes in `WorkflowReadCache`. Die Sprachdateiprüfung nach der SQL-Auswertung benötigte rund 2 ms.
 
 Für P8z zunächst isoliert messen, ob die Menge der aktiv verwendeten Namen für `statusCounts` genügt. Dabei zugeordnete Schlüssel und erfasste Literale einschließlich Namensräumen, Überschneidungen und archivierten Findings prüfen. Die Detailansicht benötigt weiterhin genaue Anzahlen. Alle 13 Zähler und die HTTP-Laufzeiten vergleichen. Anschließend die gemeinsame Workflow-Abfrage separat untersuchen.
+
+## P8z · Aktive Namen für die Sprachdateizähler
+
+Für die Abweichungsprüfung in `TranslationFileInventory::statusCounts` genügt die Information, ob ein Name aktiv verwendet wird. Zwei temporäre Varianten lasen die aktuell zugeordneten Namen einschließlich Namespace sowie die erfassten Literale aktiver Findings. Bei `UNION` entfernt PostgreSQL doppelte Namen. Bei `UNION ALL` liefert PostgreSQL alle Treffer. Beide Varianten bauen daraus mit `array_fill_keys` eine Menge in PHP auf. Die Detailansicht behielt die bisherige Zählung pro Status und Finding-ID.
+
+### Ergebnisse bei gefülltem Cache
+
+Zwei Serien auf einer schreibgeschützten PostgreSQL-Kopie mit Schema 7. Wie in P8y liefen nur die Livewire-Zähler mit Ziel de, simuliertem Admin und ohne Benutzerfilter. Pro Serie ein Aufwärmabruf je Variante und anschließend jeweils 18 Messungen in wechselnder Reihenfolge. Die Nutzungszeit umfasst SQL, Datenübernahme und Aufbau der PHP-Liste. Die Tabelle zeigt je Serie den Median in Millisekunden. Der zusätzliche PHP-Spitzenverbrauch stammt aus einer separaten Stichprobe beim Auslesen der Namen.
+
+| Variante | HTTP Serie 1 | HTTP Serie 2 | Nutzung Serie 1 | Nutzung Serie 2 | PHP-Spitze in MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bisherige Zählung | 88,44 | 90,09 | 48,41 | 49,76 | 9,77 |
+| UNION | 72,66 | 73,30 | 33,14 | 32,95 | 1,93 |
+| UNION ALL | 71,01 | 72,68 | 31,25 | 33,68 | 4,06 |
+
+Alle 108 gewerteten Aufrufe lieferten dieselben 13 Zähler und lagen unter 100 ms. Auch die bisherige Abfrage erreichte in diesen Serien das Ziel. Der Vergleich innerhalb derselben Serie ergibt für `UNION` rund 16 bis 17 ms Zeitgewinn. Die 109 ms aus P8y stammen aus einem anderen Lauf mit zusätzlicher Instrumentierung.
+
+Alle Varianten lieferten dieselben 10.384 aktiven Namen und identische Details für 28 Sprachdateien, sechs davon mit Abweichungen. Eine zusätzliche SQL-Stichprobe mit acht Findings prüfte mehrfach verwendete Namen, Überschneidungen zwischen Literal und Zuordnung, Namespaces, abgelaufene Zuordnungen und Namen, archivierte Findings sowie die Zeichenfolgen `0` und `001`.
+
+Für P8aa empfiehlt sich `UNION`. Der zusätzliche PHP-Speicherbedarf lag unter der Hälfte von `UNION ALL` bei weniger als 2 ms Unterschied im HTTP-Median. Vor der Übernahme die gemeinsame Auswahl der beiden Namensquellen und die Tests für die Detailzählung abstimmen. Die rund 1,6 s der gemeinsamen Workflow-Abfrage aus P8y bleiben separat zu untersuchen.
