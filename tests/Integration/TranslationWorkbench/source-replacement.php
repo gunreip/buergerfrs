@@ -12,6 +12,7 @@ use Gunreip\TranslationWorkbench\Generation\SourcePositionDecision;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementFilePlan;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
+use Gunreip\TranslationWorkbench\Generation\WorkInProgress;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use Illuminate\Config\Repository;
@@ -132,6 +133,7 @@ try {
             SQL);
         $check(! WorkingGenerationSchema::hasScanMovements($db) && (new GenerationEditor($db))->workflowStates([1], false) === [],
             'Legacy findings must work without the movement table');
+        $check(array_sum((new WorkInProgress($db))->tabCounts('de', null)) === 0, 'Legacy workflow counters must work without the movement table');
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
         $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === WorkingGenerationSchema::VERSION, 'Upgraded catalog verification failed');
         $check(WorkingGenerationSchema::hasScanMovements($db)

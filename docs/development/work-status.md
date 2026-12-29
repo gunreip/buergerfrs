@@ -4,8 +4,9 @@
 
 - Workbench 0.26.16 ergänzt Schema 6 für Verschiebungsnachweise. Ergebnisse und Laufzeiten stehen in der [Performance-Roadmap unter P7u](../architecture/performance-roadmap.md#p7u--automatische-ableitung-der-verschiebungspaare).
 - Das freigegebene Upgrade der Entwicklungsdatenbank von Schema 4 auf 6 ist abgeschlossen. Katalog, Bestätigungen und Verschiebungspaare sind geprüft. Die offene Liste sank im Median von 834 auf 466 ms, die Suche nach Save von 421 auf 391 ms. Beide ersten Seiten und alle Tab-Zähler blieben gleich.
-- [P8b](../architecture/performance-roadmap.md#p8b--reviews-des-letzten-scans) ist mit Workbench 0.26.17 umgesetzt. Die Abfrage der letzten Scan-Reviews liegt bei 6,4 ms. Die Tab-Zähler benötigen mit leerem Cache noch 4,48 s. Als Nächstes den Einsatz des Verschiebungsindex für die Workflow-Zähler abstimmen.
-- Die Quellpositionen von #46673 und #46674 sind unverändert. Der gespeicherte Hash von GenerationEditor.php gehört noch zum vorherigen Stand. Nach dem nächsten regulären Scan die Bestätigung beider Findings prüfen.
+- [P8b](../architecture/performance-roadmap.md#p8b--reviews-des-letzten-scans) ist mit Workbench 0.26.17 umgesetzt. Die Abfrage der letzten Scan-Reviews liegt bei 6,4 ms. Die Tab-Zähler benötigen mit leerem Cache noch 4,48 s.
+- Der letzte reguläre Scan bestätigte #46673 und #46674 mit unveränderten Positionen und passenden Datei-Hashes.
+- [P8c](../architecture/performance-roadmap.md#p8c--verschiebungsindex-für-workflow-zähler) nutzt den Verschiebungsindex für die Workflow-Zähler in Workbench 0.26.18. Alle Tab-Zähler zusammen benötigen bei leerem Cache noch 3,73 s. Als Nächstes die gemeinsame Auswertung der aktuellen Veröffentlichungen abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

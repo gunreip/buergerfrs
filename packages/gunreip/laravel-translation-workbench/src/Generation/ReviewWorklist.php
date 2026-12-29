@@ -13,7 +13,7 @@ final class ReviewWorklist
     public function __construct(private PDO $db) {}
 
     // A changed value, key name, source link or later review decision invalidates a submission.
-    public const CURRENT_SUBMISSIONS = <<<'SQL'
+    private const SUBMISSION_PREFIX = <<<'SQL'
         SELECT r.id AS revision, s.key_id, s.locale, n.namespace, n.full_name,
             e.id AS submission, e.actor_id, e.occurred_at
         FROM translation_workbench_value_slots s
@@ -27,7 +27,9 @@ final class ReviewWorklist
         JOIN LATERAL (SELECT e.details->'context'->'usages' AS review_usages, s.key_id AS review_key) usage_inputs ON true
         WHERE s.kind='scalar'
             AND e.details->'context'->>'key_name_id'=n.id::text
-        SQL.' AND '.ReviewUsageContinuity::RESOLVED.<<<'SQL'
+        SQL.' AND ';
+
+    private const SUBMISSION_MATCH = <<<'SQL'
              = (
                 SELECT COALESCE(jsonb_agg(jsonb_build_object('link',l.id,'finding',f.id) ORDER BY l.id),'[]'::jsonb)
                 FROM translation_workbench_key_findings l
@@ -37,13 +39,19 @@ final class ReviewWorklist
             AND jsonb_array_length(e.details->'context'->'usages')>0
         SQL;
 
-    public const PENDING = self::CURRENT_SUBMISSIONS.<<<'SQL'
+    public const CURRENT_SUBMISSIONS = self::SUBMISSION_PREFIX.ReviewUsageContinuity::RESOLVED.self::SUBMISSION_MATCH;
+
+    private const UNDECIDED = <<<'SQL'
             AND NOT EXISTS (
                 SELECT 1 FROM translation_workbench_events d
                 WHERE d.id>e.id AND d.details->>'revision'=r.id::text
                     AND d.event_type IN ('revision_approved','revision_approval_revoked')
             )
         SQL;
+
+    public const PENDING = self::CURRENT_SUBMISSIONS.self::UNDECIDED;
+
+    public const INDEXED_PENDING = self::SUBMISSION_PREFIX.ReviewUsageContinuity::INDEXED_RESOLVED.self::SUBMISSION_MATCH.self::UNDECIDED;
 
     private const LATEST_REVIEW = <<<'SQL'
         JOIN translation_workbench_value_revisions r ON r.id=s.current_revision_id
@@ -64,14 +72,16 @@ final class ReviewWorklist
 
     // RESOLVED only returns active links of this key and requires continuity for
     // every reviewed usage. Only a current publication can cover additional links.
-    private const APPROVAL_QUERY = <<<'SQL'
+    private const APPROVAL_PREFIX = <<<'SQL'
         SELECT r.id AS revision,s.key_id,s.locale,n.namespace,n.full_name,
             NULL::bigint AS submission,d.actor_id,NULL::timestamptz AS occurred_at
         FROM translation_workbench_value_slots s
         SQL."\n".self::LATEST_REVIEW."\n".<<<'SQL'
         JOIN LATERAL (SELECT d.context_snapshot->'usages' AS review_usages, s.key_id AS review_key) usage_inputs ON true
         JOIN LATERAL (SELECT
-        SQL.ReviewUsageContinuity::RESOLVED.<<<'SQL'
+        SQL;
+
+    private const APPROVAL_MATCH = <<<'SQL'
             AS resolved OFFSET 0) continuity ON true
         SQL."\n".self::CURRENT_APPROVAL."\n".<<<'SQL'
             AND continuity.resolved IS NOT NULL
@@ -82,6 +92,10 @@ final class ReviewWorklist
                 WHERE l.key_id=s.key_id AND l.valid_to IS NULL
             ) OR r.id IN
         SQL;
+
+    private const APPROVAL_QUERY = self::APPROVAL_PREFIX.ReviewUsageContinuity::RESOLVED.self::APPROVAL_MATCH;
+
+    public const INDEXED_APPROVED = self::APPROVAL_PREFIX.ReviewUsageContinuity::INDEXED_RESOLVED.self::APPROVAL_MATCH.self::PUBLISHED_REVISIONS.')';
 
     public const APPROVED = self::APPROVAL_QUERY.self::PUBLISHED_REVISIONS.')';
 

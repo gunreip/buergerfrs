@@ -35,6 +35,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7u · Verschiebungspaare in Schema 6 automatisch ableiten, schützen und mit der vollständigen Findings-Abfrage prüfen.
 - [x] P8a · Schema 6 aktivieren, Scan-Nachweise und Listen vergleichen, langsame Tab-Zähler eingrenzen.
 - [x] P8b · Letzten passenden Scan vor dem Lesen der Review-Daten auswählen und Workflow-Zähler messen.
+- [x] P8c · Verschiebungsindex für die Workflow-Zähler nutzen und Benutzerfilter sowie offene Revisionen prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -726,4 +727,22 @@ Drei Messpaare wie in P8a, Schema 6, de, ohne Benutzerfilter. Die SQL-Abfrage de
 
 `WorkInProgress::tabCounts` beanspruchte allein 3.613 ms im Median. In einer separaten schreibgeschützten Transaktion wurden für ausstehende und genehmigte Revisionen beide Vorkommen von `ReviewUsageContinuity::RESOLVED` versuchsweise durch `INDEXED_RESOLVED` ersetzt. Nach je einem Aufwärmlauf und drei gewerteten Aufrufen je Variante sank der Median von 3.470 auf 2.857 ms (rund 18 %). Alle fünf Zähler waren gleich. In Bearbeitung, Prüfung und Veröffentlichung waren leer. Der Versuch deckt daher die Fälle mit tatsächlich wartenden Revisionen noch nicht ab.
 
-**Nächster Schritt** – Den Indexeinsatz für die Workflow-Zähler abstimmen und isoliert mit offenen Revisionen, aktiven Benutzerfiltern, fehlenden Paaren und älteren Generationen prüfen. Nach dem nächsten regulären Scan die Bestätigungen für #46673 und #46674 kontrollieren.
+## P8c · Verschiebungsindex für Workflow-Zähler
+
+Workbench 0.26.18. Nur die gemeinsame Abfrage der fünf Zähler in `WorkInProgress::tabCounts` verwendet für Einreichungen und Freigaben den Verschiebungsindex der Generation 6. Fehlt ein Paar, bleibt der ursprüngliche JSON-Beleg maßgeblich. Bei älteren Generationen oder fehlender Tabelle gelten die bisherigen Abfragen. Die SQL-Texte für die eigenständigen Listen blieben identisch.
+
+Im isolierten PostgreSQL-Test wurden Verschiebungen mit zwei eingereichten und anschließend zwei genehmigten Sprachrevisionen geprüft. Für zwei Benutzer und die Gesamtansicht stimmten alle fünf Zähler mit den jeweiligen Listen überein. Auch bei entfernter Indexzeile und fehlender Tabelle blieben die Werte erhalten. Die Upgrade-Tests prüfen die Zähler vor dem Upgrade der Generationen 2 bis 5.
+
+Der reguläre Scan bestätigte #46673 und #46674 an den bisherigen Positionen mit passendem Datei-Hash und jeweils 115 Bestätigungen. Source issues und Source replacement standen auf null.
+
+### Vergleich vom 29. Dezember 2026
+
+Schreibgeschützte PostgreSQL-Transaktion mit REPEATABLE READ, Schema 6, de, alle Benutzer. Vergleich gegen `2d00afe9` nach je einem Aufwärmlauf und drei gewerteten Aufrufen je Variante. Der Median der fünf Workflow-Zähler sank von 3.571 auf 2.876 ms (rund 19 %). Alle Aufrufe ergaben 617 Übersetzungen, 1.062 Veröffentlichungen im Tab Published und jeweils null für In progress, Review und Publication.
+
+Drei weitere Messpaare für sämtliche Tab-Zähler mit prozesslokalem Array-Cache ergaben im Median 3.731 ms bei leerem und 87 ms bei gefülltem Cache. Der erste kalte Aufruf dauerte 4.761 ms. Die Zielzeit von einer Sekunde bei leerem Cache bleibt offen.
+
+### Versuch zur gemeinsamen Auswertung der Veröffentlichungen
+
+Die Abfrage berechnet die aktuellen Veröffentlichungen für die Freigabeprüfung und für den Veröffentlichungsstand zweimal. Eine schreibgeschützte Variante mit einem gemeinsamen materialisierten Zwischenergebnis benötigte im Median 2.712 statt 2.845 ms bei gleichen Zählern. Die Prüfung aller abgeschlossenen Veröffentlichungen in `UNPUBLISHED` blieb separat. Diese Variante ist noch nicht im Anwendungscode.
+
+**Nächster Schritt** – Die gemeinsame Auswertung der aktuellen Veröffentlichungen für die fünf Zähler abstimmen und mit mehreren Veröffentlichungen derselben Sprache sowie geänderten Revisionen prüfen.

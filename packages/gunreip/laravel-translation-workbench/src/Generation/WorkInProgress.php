@@ -23,7 +23,7 @@ final class WorkInProgress
     /** Share the review and publication rows across tabs. Only tasks are actor-specific. */
     public function tabCounts(string $target, ?int $actor): array
     {
-        [$sql, $params] = $this->tasks($target, $actor);
+        [$sql, $params] = $this->tasks($target, $actor, indexedReviews: WorkingGenerationSchema::hasScanMovements($this->db));
 
         return array_map('intval', $this->query($sql.', progressed AS MATERIALIZED (
                 SELECT revision FROM pending UNION SELECT revision FROM approved
@@ -174,7 +174,7 @@ final class WorkInProgress
         return array_column($this->query($sql.' SELECT * FROM tasks', $params)->fetchAll(PDO::FETCH_ASSOC), null, 'key_id');
     }
 
-    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = []): array
+    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = [], bool $indexedReviews = false): array
     {
         $params = [$target, $actor];
         $keyInput = $migrationCandidates = $requestedFindings = $lastWorkFilter = $reviewFilter = '';
@@ -216,6 +216,8 @@ final class WorkInProgress
             $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM requested_keys)';
             $reviewFilter = ' AND s.key_id IN (SELECT key_id FROM requested_keys)';
         }
+        $pending = $indexedReviews ? ReviewWorklist::INDEXED_PENDING : ReviewWorklist::PENDING;
+        $approved = $indexedReviews ? ReviewWorklist::INDEXED_APPROVED : ReviewWorklist::APPROVED;
         $scanned = WorkingGenerationSchema::hasFindingConfirmations($this->db)
             ? 'EXISTS (SELECT 1 FROM translation_workbench_finding_confirmations c WHERE c.finding_id=f.id)'
             : <<<'SQL'
@@ -287,7 +289,7 @@ final class WorkInProgress
                     count(*) FILTER (WHERE NOT scanned) AS scan_pending
                 FROM active GROUP BY key_id
             ), pending AS (
-            SQL.ReviewWorklist::PENDING.$reviewFilter.'), approved AS ('.ReviewWorklist::APPROVED.$reviewFilter.'), published AS ('.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
+            SQL.$pending.$reviewFilter.'), approved AS ('.$approved.$reviewFilter.'), published AS ('.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
             ), languages AS (
                 SELECT key_id,'en' AS locale FROM last_work
                 UNION SELECT key_id,(SELECT target FROM input) FROM last_work

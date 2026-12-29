@@ -245,6 +245,39 @@ try {
         $expected[$revision] = $snapshot['fingerprint'];
     }
     $editor->reviewWorklist()->submit($expected, 7);
+    $checkMovedCounts = static function (string $tab) use ($db, $q, $work, $doneFinding, $done, $checkTabCounts, $check) {
+        $db->beginTransaction();
+        try {
+            $move = (string) Str::uuid();
+            $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed','{}',now())", [$move]);
+            $q("UPDATE translation_workbench_findings SET status='obsolete',retired_at=now(),retired_reason='Moved' WHERE id=?", [$doneFinding]);
+            $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE id=?', [$done['link']]);
+            $next = (int) $q('INSERT INTO translation_workbench_findings
+                (source_file_id,captured_scan_id,source_line,source_column,raw_expression,raw_source_code_literal,raw_literal,provenance,predecessor_id)
+                SELECT source_file_id,?,source_line+1,source_column,raw_expression,raw_source_code_literal,raw_literal,provenance,id
+                FROM translation_workbench_findings WHERE id=? RETURNING id', [$move, $doneFinding])->fetchColumn();
+            $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES(?,?)', [$next, $done['key']]);
+            $q('INSERT INTO translation_workbench_scan_findings VALUES(?,?)', [$move, $next]);
+            $result = ['moved' => [['predecessor' => $doneFinding, 'successor' => $next]]];
+            $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, ?::jsonb,now())",
+                [$move, str_repeat('a', 64), json_encode($result, JSON_THROW_ON_ERROR)]);
+            $counts = $work->tabCounts('de', 7);
+            $check($counts[$tab] === 2, 'The moved finding must retain both locales in '.$tab);
+            foreach ([7, 8, null] as $actor) {
+                $checkTabCounts($actor);
+            }
+            $db->exec('ALTER TABLE translation_workbench_scan_movements DISABLE TRIGGER immutable_scan_movements');
+            $check($q('DELETE FROM translation_workbench_scan_movements WHERE scan_id=?', [$move])->rowCount() === 1,
+                'The scan must have recorded the movement');
+            $db->exec('ALTER TABLE translation_workbench_scan_movements ENABLE TRIGGER immutable_scan_movements');
+            $check($work->tabCounts('de', 7) === $counts, 'A missing pair must use the original receipt for '.$tab);
+            $db->exec('ALTER TABLE translation_workbench_scan_movements RENAME TO unavailable_movements');
+            $check($work->tabCounts('de', 7) === $counts, 'A missing table must preserve counts for '.$tab);
+        } finally {
+            $db->rollBack();
+        }
+    };
+    $checkMovedCounts('review');
     $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'review', 'Submitted drafts should continue in Review');
     $pendingStates = $editor->workflowStates([$doneFinding])[$doneFinding];
@@ -253,6 +286,7 @@ try {
     $check(array_column($pendingStates, 'published_revision') === [null, null],
         'Unpublished scalar slots must remain visible without publication evidence');
     $editor->reviewMany($expected, true, 7, 'Approve both languages');
+    $checkMovedCounts('publication');
     $checkTabCounts(8);
     $check($work->find($done['key'], 'de')['step'] === 'publication', 'Approved drafts should continue in Publication');
     mkdir($dir.'/lang', 0700);
