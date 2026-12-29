@@ -49,6 +49,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8n · Kosten der letzten Veröffentlichung im Finding-Editor messen und zwei GIN-Indizes isoliert vergleichen.
 - [x] P8o · Schlüsselindex und Vorauswahl in Schema 7 implementieren, Upgrades und Schreibkosten prüfen und die Editorabfrage messen.
 - [x] P8p · Schema 7 lokal aktivieren, Katalog prüfen und die Editorantworten und Laufzeiten vergleichen.
+- [x] P8q · Klick bis zum sichtbaren Finding-Editor in Chromium messen und die Kosten der Liste eingrenzen.
+- [ ] P8r · Für Tabellenzeilen ohne Schlüssel die Abfrage der Workflow-Zustände vermeiden und leere, gemischte und vollständig zugeordnete Seiten vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1050,3 +1052,27 @@ Unmittelbar vor und nach dem Upgrade wurde `GenerationEditor::inspectForEditor()
 | Ohne Schlüssel · 46680, 46679, 46678 | 103,38 | 3,00 | 100,31 | 0,22 |
 
 Die gemeinsame Prüfsumme über alle 54 serialisierten Editorantworten einschließlich der Aufwärmläufe war identisch. Für Finding 40222 zeigte EXPLAIN ANALYZE vor dem Upgrade einen sequenziellen Scan und danach einen Bitmap Index Scan über `workbench_publication_key_ids`.
+
+## P8q · Vom Klick zum sichtbaren Finding-Editor
+
+Der reguläre Scan vom 29. Dezember 2026 um 16:00:23 Uhr bestätigte 23.060 Findings und erfasste 100 Verschiebungen, keine neuen oder entfernten Findings und 50 Dateien zur Prüfung. Messstand war Workbench 0.26.25 mit Schema 7 nach diesem Scan.
+
+### Messaufbau
+
+Eine temporäre PostgreSQL-18-Instanz enthielt nur das kopierte Workbench-Schema. Die Messung las diese Kopie schreibgeschützt. Playwright klickte in Chromium bei 1920 × 1080 auf den beschrifteten Edit-Button. Eine lokale Testverbindung leitete den Aufruf an die Livewire-Testkomponente weiter und lieferte deren JSON-Antwort an den Browser. Die Messung endete im Folgeframe, nachdem der geöffnete Dialog mit Inhalt und messbarer Breite vorhanden war. Sie wartet keine Animation ab.
+
+Je Variante ein Aufwärmlauf und fünf gewertete Aufrufe mit neuer Seite. Angegeben sind getrennt berechnete Mediane in ms. Die Livewire-Zeit umfasst den Aufruf, die Datenbeschaffung und das Rendern. Die SQL-Spalte erfasst vorbereitete PDO-Aufrufe der Workbench-Verbindung. Die View-Zeit stammt aus dem Livewire-Render-Hook. Die letzte Zeitspalte beginnt nach Empfang der Antwort. Die Größe ist die unkomprimierte JSON-Antwort in dezimalen MB.
+
+| Finding und Filter | Klick bis sichtbar | Livewire gesamt | open() | SQL | View | Nach Empfang | MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| #46776 · Offen, 25 Zeilen | 1.291 | 1.052 | 8 | 520 | 477 | 210 | 1,68 |
+| #46776 · Offen, nach ID gefiltert | 575 | 400 | 8 | 188 | 201 | 158 | 0,88 |
+| #40222 · Aktiv, nach ID gefiltert, geteilter Schlüssel | 724 | 503 | 28 | 225 | 260 | 198 | 1,15 |
+
+Der Versuch verwendete die Workbench-Komponente mit Livewire, Flux und kompiliertem App-CSS, Testbenutzer, simulierten Zugriffs- und Spracheinstellungen (de ohne Untersprachen) und deaktiviertem initialem Abruf der Tab-Zähler. App-Layout, Middleware, regulärer Webserver und Netzwerk fehlen. Die lokale Testverbindung verursacht eigenen Aufwand. Die Zahlen dienen dem Vergleich innerhalb dieses Aufbaus. Testserver und Datenkopie wurden entfernt.
+
+### Befund und nächster Schritt
+
+Das Öffnen aktualisiert auch die Liste. Bei identischem Finding und ID-Filter sank die Gesamtzeit um 716 ms. Der Filter verändert sowohl die SQL-Arbeit als auch die Zahl der gerenderten Zeilen. Auf der offenen ersten Seite entfielen 280 ms auf Abfragen aus `workflowStates()` und 159 ms auf die Kandidatenabfrage in `sourceCompletion()`. Alle 25 angezeigten Zeilen hatten keinen Schlüssel. Die direkte Prüfung von `workflowStates()` für diese 25 IDs lieferte keine Zustände.
+
+Für P8r in `TranslationWorkbench::render()` nur die an `workflowStates()` übergebenen IDs auf aktive Zeilen mit Schlüssel begrenzen. Die vollständige ID-Liste für die Shared-Zusammenfassungen bleibt erhalten. Die separate Auswertung für den Offen-Filter muss erhalten bleiben. Tabellenzeilen, Zähler und angezeigte Zustände vor und nach der Änderung vergleichen. Danach die wiederholte Darstellung der Liste beim Öffnen separat bewerten.
