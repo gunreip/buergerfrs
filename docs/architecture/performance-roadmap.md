@@ -44,6 +44,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8i · Aufwand offener Quellcode-Ersetzungen messen und die gemeinsame Auswertung mit der letzten Bearbeitung vergleichen.
 - [x] P8j · Vorbereitete Ersetzungen gemeinsam auswerten, offene Vorgänge über Benutzer hinweg prüfen und Einzelabfragen messen.
 - [x] P8k · Editorabfragen nach Schlüsselzuordnung messen und die vier Prüfungen der Scan-Historie mit einmaligem JSON-Zugriff vergleichen.
+- [x] P8l · Scan-Historie mit einmaligem JSON-Zugriff laden, die jüngsten 50 Einträge prüfen und das spätere Laden der Historie bewerten.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -954,4 +955,26 @@ Die Scan-Historie prüft das JSON-Ergebnis jeder Operation vom Typ `complete_res
 
 Die vollständigen Editordaten waren in allen 54 Paarvergleichen identisch. Eine zusätzliche schreibgeschützte Stichprobe verglich die Historie mit jeweils einem realen Beispiel für jede der vier Trefferarten. Auch dort stimmten die Einträge überein. Gemessen wurde die PHP-Methode ohne Livewire und Browser. Die Ergebnisse sind eine lokale Stichprobe.
 
-**Nächster Schritt** – Für P8l den einmaligen Zugriff in `findingHistory()` abstimmen. Die vier Trefferarten sowie Sortierung und Begrenzung in der isolierten PostgreSQL-Umgebung prüfen und die drei Gruppen erneut messen. Die beiden Abfragen für Ereignisse und Veröffentlichung prüfen jeweils Veröffentlichungspläne und bleiben für eine spätere getrennte Untersuchung offen.
+## P8l · Scan-Historie im Finding-Editor
+
+Workbench 0.26.23 wertet das JSON eines vollständigen Scans für Erstellung, Entfernung, Vorgänger und Nachfolger über denselben Ausdruck aus. Der Editor lädt die Historie weiterhin beim Öffnen. Die isolierte PostgreSQL-Prüfung in `source-replacement.php` deckt die vier Trefferarten und unbeteiligte Findings ab. Ein zusätzlicher Test kombiniert 51 Scan-Einträge mit einem neueren manuellen Ereignis und prüft die Reihenfolge der jüngsten 50 Einträge über beide Quellen hinweg.
+
+### Messung und Versuch zum späteren Laden
+
+Schreibgeschützter Vergleich mit `8a16f509` am 29. Dezember 2026 auf Schema 6, Zielsprache de. Auswahl wie bei P8k mit je drei Findings pro Gruppe. Die geteilten Schlüssel hatten 366, 98 und 89 aktive Verknüpfungen. Nach je einem Aufwärmlauf wurden fünf Aufrufe je Finding und Variante gewertet. Mediane in ms für `inspect()` ohne Livewire und Browser.
+
+| Messgröße | Geteilt | Einzeln | Ohne Schlüssel |
+| --- | ---: | ---: | ---: |
+| Scan-Historie in 0.26.22 | 275 | 269 | 271 |
+| Scan-Historie in 0.26.23 | 73 | 73 | 73 |
+| Gesamte Methode in 0.26.22 | 516 | 498 | 483 |
+| Gesamte Methode in 0.26.23 | 296 | 303 | 283 |
+| Versuch ohne Ereignis- und Scan-Historie | 118 | 121 | 104 |
+
+Alle 54 Vergleiche einschließlich der Aufwärmläufe lieferten in beiden Versionen identische Editordaten. Eine temporäre Variante ließ `findingHistory()` ganz aus. Alle übrigen Felder stimmten überein. Das spart beim Öffnen in der Stichprobe rund 180 ms zusätzlich. Die Dauer einer späteren Livewire-Anfrage wurde nicht gemessen.
+
+### Vorschlag für P8m
+
+Nur das Accordion „Recent working history“ in `modals/finding-editor.blade.php` zeigt `context['history']` an. Beim ersten Aufklappen könnten die Ereignisse und Scans gemeinsam für das ausgewählte Finding und dessen aktuellen Schlüssel geladen werden. Die Veröffentlichung bleibt separat verfügbar. Der Stand der Historie würde dann dem Abrufzeitpunkt entsprechen. Beim erneuten Aufklappen im selben Editor genügt der geladene Stand, solange keine relevante Änderung erfolgt.
+
+Vor der Umsetzung das Ladeverhalten abstimmen. Bei einem Finding-Wechsel die Historie zurücksetzen. Nach Änderungen an Zuordnungen oder Entwürfen eine sichtbare Historie aktualisieren und eine geschlossene für den nächsten Abruf vormerken. Insbesondere ruft `ManagesSharedCandidates` bisher nach einer Zuordnung nur für die Historie den gesamten Editor erneut ab. Ungespeicherte Eingaben und Revisionsstände müssen bei der Aktualisierung erhalten bleiben. Den vollständigen Rückgabevertrag von `inspect()` für andere Aufrufer berücksichtigen.

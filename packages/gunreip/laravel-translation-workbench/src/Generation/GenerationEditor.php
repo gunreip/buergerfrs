@@ -1663,8 +1663,10 @@ class GenerationEditor
             $event['successors'] = $details['successors'] ?? [];
         }
         unset($event);
-        $scans = $this->query("SELECT id,result,completed_at FROM translation_workbench_operations
-            WHERE kind='complete_rescan' AND (result @> ?::jsonb OR result @> ?::jsonb OR result @> ?::jsonb OR result @> ?::jsonb)
+        // Read the full JSON value once. OFFSET 0 prevents inlining the extraction for each predicate.
+        $scans = $this->query("SELECT id,result,completed_at FROM translation_workbench_operations o
+            CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r
+            WHERE kind='complete_rescan' AND (r.doc @> ?::jsonb OR r.doc @> ?::jsonb OR r.doc @> ?::jsonb OR r.doc @> ?::jsonb)
             ORDER BY completed_at DESC,id DESC LIMIT 50", [
             json_encode(['created' => [$finding]], JSON_THROW_ON_ERROR),
             json_encode(['removed' => [$finding]], JSON_THROW_ON_ERROR),

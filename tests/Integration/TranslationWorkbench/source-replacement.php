@@ -1314,6 +1314,20 @@ try {
     $check($confirmations->invoke($editor, [$peerCandidate, $unlinked]) === [$peer], 'A matching file hash alone cannot confirm a finding');
     $candidate['hash'] = hash('sha256', 'unscanned bytes');
     $check($confirmations->invoke($editor, [$candidate]) === [], 'Changed file was confirmed by a different hash');
+
+    // The latest 50 entries span both scan receipts and manual events.
+    $scanIds = $q("WITH receipts AS (
+        INSERT INTO translation_workbench_operations (id,kind,request_fingerprint,result,completed_at)
+        SELECT gen_random_uuid(),'complete_rescan',repeat('a',64),?::jsonb,now()+interval '1 day'+n*interval '1 minute'
+        FROM generate_series(1,51) n RETURNING id,completed_at
+    ) SELECT id FROM receipts ORDER BY completed_at DESC", [json_encode(['created' => [$fresh]], JSON_THROW_ON_ERROR)])
+        ->fetchAll(PDO::FETCH_COLUMN);
+    $eventId = $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details,occurred_at)
+        VALUES(?,'source_movement_reconciled',7,'Check combined history',?::jsonb,now()+interval '2 days') RETURNING id",
+        [$scanIds[0], json_encode(['finding' => $fresh], JSON_THROW_ON_ERROR)])->fetchColumn();
+    $history = $editor->inspect($fresh, 'en')['history'];
+    $check(array_column($history, 'id') === [$eventId, ...array_slice($scanIds, 0, 49)],
+        'Finding history must keep the latest 50 entries across both sources in descending order');
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'group_profile' => $groupProfile, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;
 } finally {
     if ($started) {
