@@ -31,6 +31,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7q · Gesamtdauer der offenen Liste mit PostgreSQL-Cache vergleichen und den nächsten Engpass bestimmen.
 - [x] P7r · Veröffentlichungen pro Sprachwert zusammenfassen und Workflow-Status und Seiten gegen den Bestand prüfen.
 - [x] P7s · Rekursive Nachfolgerprüfung und Kosten wiederholter Scan-Nachweise vergleichen.
+- [x] P7t · Indizierte Verschiebungsnachweise in isolierter Kopie messen und fehlende und widersprüchliche Belege testen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -647,4 +648,29 @@ Statuszeilen und Reihenfolge stimmten überein. Ein separater Vergleich der aufg
 
 Die gemeinsame Rekursion brachte keinen messbaren Vorteil. Die vollständige Extraktion sparte bei Offen im Mittel 77 ms und kostete bei Save zusätzlich 70 ms. Beide Varianten bleiben außerhalb des Produktcodes.
 
-**Nächster Schritt** – In einer isolierten Testdatenbank einen Index über extrahierte Verschiebungspaare mit der bisherigen JSON-Prüfung vergleichen. Die vollständige Scan-ID und beide numerischen Finding-IDs müssen zusammenpassen. Fehlende Indexdaten älterer Scans dürfen keine gültigen Nachweise verdrängen. Aufbaukosten, Speicherbedarf und Abfragezeiten für große und kleine Auswahlen getrennt prüfen.
+## P7t · Indizierte Verschiebungspaare im isolierten Versuch
+
+Stand `f29e837b`, Workbench 0.26.15. Neun benötigte Tabellen samt Indizes aus demselben schreibgeschützten Snapshot wie die Referenzabfragen wurden in eine temporäre PostgreSQL-18-Instanz ohne Netzwerkzugriff übernommen. Die Kopie enthielt keine Fremdschlüssel oder Trigger. Die ursprüngliche Statusabfrage lieferte dort für Offen und Save dieselben Zeilen in gleicher Reihenfolge wie im Ausgangssystem. Die Testinstanz und die Kopie wurden nach der Messung entfernt.
+
+Die Versuchstabelle hatte einen zusammengesetzten Primärschlüssel aus Scan-UUID, Vorgänger-ID und Nachfolger-ID. Sie enthielt nur Paare aus `complete_rescan` mit zwei positiven JSON-Zahlen in ganzzahliger Schreibweise bis 18 Stellen. Doppelte Paare wurden ignoriert. Die Testabfrage ersetzte allein die allgemeine Paarprüfung in `usage_walk` durch einen Indexzugriff mit Rückgriff auf das bisherige JSON bei fehlendem Treffer. Die weiteren Prüfungen für Dateiwechsel, Formatierung, Schlüssel und zeitliche Kontinuität blieben erhalten. Eine fehlende Tabelle war kein Testfall.
+
+### Statusabfrage ohne ausstehende Freigaben
+
+Mittelwerte in ms aus vier Läufen je Variante, Reihenfolge A B B A B A A B. A prüft JSON direkt, B verwendet die Versuchstabelle. Die Zeiten umfassen SQL und Abruf der Ergebniszeilen. Die gesamte Findings-Seite wurde hier nicht gemessen.
+
+| Indexbestand | Offen A | Offen B | Save A | Save B |
+|---|---:|---:|---:|---:|
+| 19.971 Paare aus 299 Scans | 465,0 | 228,2 | 152,2 | 138,7 |
+| 10.849 Paare aus 161 der jüngsten 259 Scans | 466,4 | 249,0 | 150,5 | 141,3 |
+| Leer | 465,7 | 466,2 | 150,5 | 154,1 |
+
+Alle 995 bzw. 39 Statuszeilen einschließlich Reihenfolge sowie die aufgelösten Verknüpfungen aller 498 bzw. 19 Prüfstände blieben in allen drei Fällen identisch. Bei vollständigem Bestand zeigte der Plan 2.298 bzw. 129 Index-Only-Scans. Damit sank die Zeit für die Statusabfrage um rund 51 % bzw. 9 %.
+
+### Aufwand und Grenzen
+
+- Der vollständige Aufbau inklusive Pflege des vorhandenen Primärschlüssels dauerte 140 bis 160 ms. Tabelle und Index belegten zusammen 2.752.512 Byte (2,63 MiB), davon 1.523.712 Byte für den Index.
+- Die zusätzliche Einfügeanweisung benötigte nach einem Aufwärmlauf für 1, 34 und 1.274 Paare jeweils 0,18–0,20 ms, 0,31–0,48 ms und 5,50–6,29 ms. Gemessen wurde in zurückgerollten Transaktionen ohne Commit und ohne Kosten für produktive Schutzmechanismen.
+- Ein synthetischer Vergleich über zwei Scan-IDs und alle Kombinationen von zwölf Vorgänger- und Nachfolger-IDs bestätigte 288 Ergebnisse vor und 288 nach Entfernung eines Indexeintrags. Auch numerische Strings, Duplikate und die Schreibweise 8.0 waren enthalten. Der erneute Aufbau fügte keine Duplikate hinzu.
+- Ein absichtlich nachträglich geleerter JSON-Beleg bei erhaltenem Indexeintrag führte zu einer falschen Bestätigung. In der Arbeitsdatenbank ist der Trigger `immutable_operation` aktiv und verhindert Änderungen und Löschungen der Originalbelege. Der Versuch zeigt, warum auch positive Indexeinträge ausschließlich aus dem passenden Beleg stammen dürfen.
+
+**Nächster Schritt** – Vor der Übernahme den Schutz der abgeleiteten Einträge abstimmen. Eine datenbankseitige Ableitung aus unveränderlichen Scan-Belegen mit geschützten Schreibrechten, atomarem Aufbau je Scan und wiederholbarer Nachbefüllung erproben. Bei fehlender Tabelle oder fehlendem Paar muss die bisherige Prüfung greifen. Falsche Einträge, ältere Generationen und die Laufzeit der gesamten Findings-Liste separat prüfen.
