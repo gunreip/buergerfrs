@@ -30,7 +30,8 @@
 - [P8x](../architecture/performance-roadmap.md#p8x--finding-editor-im-vollständigen-app-layout) bestätigt das Editorziel im vollständigen Testlayout bei allen 25 Öffnungen (201–282 ms). Die Tab-Zähler benötigten im Median 2.563 ms mit leerem Cache und 119 ms bei Wiederholung.
 - [P8y](../architecture/performance-roadmap.md#p8y--laufzeit-der-tab-zähler) zeigt bei direkter Wiederholung 60 ms für die Sprachdatei-Nutzungsabfrage von insgesamt 109 ms. Beim Neuaufbau der Zähler bleibt die gemeinsame Workflow-Abfrage mit rund 1,6 s der größte Einzelposten.
 - [P8z](../architecture/performance-roadmap.md#p8z--aktive-namen-für-die-sprachdateizähler) zeigt für UNION im isolierten Versuch rund 73 ms statt 88–90 ms bei gefülltem Cache. Alle 13 Zähler und 28 Dateidetails blieben gleich.
-- [P8aa](../architecture/performance-roadmap.md#p8aa--sprachdateizähler-mit-aktiven-namen) ist mit Workbench 0.26.29 umgesetzt. Die Sprachdateizähler benötigen im Median 35,43 statt 56,17 ms bei unveränderten Dateidetails. In P8ab die gemeinsame Abfrage der fünf Workflow-Zähler mit und ohne Benutzerfilter untersuchen.
+- [P8aa](../architecture/performance-roadmap.md#p8aa--sprachdateizähler-mit-aktiven-namen) ist mit Workbench 0.26.29 umgesetzt. Die Sprachdateizähler benötigen im Median 35,43 statt 56,17 ms bei unveränderten Dateidetails.
+- [P8ab](../architecture/performance-roadmap.md#p8ab--ausführungspläne-der-workflow-zähler) zeigt 1.081 Suchen nach der letzten Einreichung und 1.031 vollständige Durchläufe der Schlüsselzuordnungen pro Abruf. In P8ac zwei partielle Indizes auf einer isolierten Kopie einzeln und gemeinsam messen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

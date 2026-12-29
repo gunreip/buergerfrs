@@ -60,7 +60,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8y · Bei den Tab-Zählern SQL-Zeit, Cache-Zugriffe und übrige HTTP-Laufzeit getrennt messen.
 - [x] P8z · Für die Sprachdateizähler eine reine Existenzabfrage mit der bisherigen Nutzungsauswertung vergleichen.
 - [x] P8aa · Aktive Namen für die Sprachdateizähler per UNION ermitteln und die Übereinstimmung mit der Detailansicht absichern.
-- [ ] P8ab · Den PostgreSQL-Ausführungsplan der fünf gemeinsamen Workflow-Zähler mit und ohne Benutzerfilter untersuchen.
+- [x] P8ab · Den PostgreSQL-Ausführungsplan der fünf gemeinsamen Workflow-Zähler mit und ohne Benutzerfilter untersuchen.
+- [ ] P8ac · Auf einer isolierten Datenkopie zwei partielle Indizes einzeln und gemeinsam gegen den Ausgangsstand messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1315,3 +1316,27 @@ In einer schreibgeschützten PostgreSQL-Transaktion wurden die alte und neue Fas
 Alle 13 Tab-Zähler stimmten beim Neuaufbau und beim direkten Wiederholungsabruf mit der Vorversion überein. Die Detaildaten aller 28 Dateien blieben identisch. Beide Fassungen lieferten 28 erlaubte Dateien, keine Warnungen und sechs Dateien mit Abweichungen. Der neue Pest-Test prüft auch Namensräume und abgelaufene Zuordnungen. Der isolierte PostgreSQL-Test vergleicht den Abweichungszähler mit den tatsächlich ungenutzten Schlüsseln in der Detailansicht.
 
 Als Nächstes in P8ab die gemeinsame SQL-Abfrage in `WorkInProgress::tabCounts` mit `EXPLAIN (ANALYZE, BUFFERS)` messen. Ohne Benutzerfilter, mit einem aktiven Benutzer und mit einem Benutzer ohne Treffer die teuersten Teilabfragen vergleichen und die fünf Zähler als Referenz festhalten.
+
+## P8ab · Ausführungspläne der Workflow-Zähler
+
+Am 30. Dezember 2026 auf Stand `3721b694` mit PostgreSQL 18.7, 4 MiB work_mem und Zielsprache de. Die Messung von `WorkInProgress::tabCounts` lief in einer schreibgeschützten REPEATABLE-READ-Transaktion ohne Anwendungscache. Je Filter ein Aufwärmlauf, fünf gewertete Aufrufe in wechselnder Reihenfolge und anschließend drei separate Pläne mit `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`.
+
+Alle 535 letzten Bearbeitungen gehörten demselben Benutzer. Die ID −1 simulierte einen Filter ohne Treffer. Nur „In progress“ hängt vom Benutzer ab und war im gesamten Bestand leer. Alle Aufrufe ergaben 0 in Bearbeitung, 617 Übersetzungen, 0 in Prüfung, 0 zur Veröffentlichung und 1.062 veröffentlicht. Die Stichprobe belegt keine Trennung mehrerer aktiver Benutzer.
+
+| Filter | Aufruf Median (ms) | Spanne (ms) | Letzte Einreichung (ms) | Aktive Zuordnungen (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Alle | 1.680 | 1.671–1.684 | 408 | 267 |
+| Aktiver Benutzer | 1.678 | 1.670–1.686 | 397 | 261 |
+| Ohne Treffer | 1.605 | 1.597–1.620 | 399 | 257 |
+
+Die letzten beiden Spalten sind Planwerte einzelner Scan-Knoten, jeweils die mittlere Zeit pro Schleife multipliziert mit der Schleifenzahl, dann der Median der drei Pläne. Die Instrumentierung verursacht Mehraufwand. Die Werte sind keine Prognose der erzielbaren Ersparnis.
+
+### Wiederholte Zugriffe
+
+- In `pending` sucht PostgreSQL 1.081-mal die letzte Einreichung einer Revision über den Primärschlüssel der Ereignisse. Pro Suche verwirft der Filter im Mittel 4.734 Zeilen. Der Scan verzeichnet 423.106 Puffertreffer.
+- In `approved` durchsucht PostgreSQL für den Abgleich der aktiven Fundstellen 1.031-mal die gesamte Tabelle `translation_workbench_key_findings`. Pro Durchlauf verwirft der Filter im Mittel 10.841 Zeilen. Der Scan verzeichnet 95.883 Puffertreffer.
+- Beide Zugriffsmuster bleiben bei allen drei Filtern gleich. Die Knoten melden jeweils null gelesene Blöcke außerhalb des PostgreSQL-Puffers. Die vorhandenen Indizes beginnen bei Ereignissen mit ID oder Vorgangs-ID und bei Zuordnungen mit ID oder Finding-ID.
+
+### Nächster Vergleich
+
+Für P8ac auf einer privaten Kopie den Ausgangsstand, jeden Index einzeln und beide gemeinsam vergleichen. Kandidaten sind ein Index auf `(details->>'revision', id DESC)` für `event_type='revision_submitted'` und ein Index auf `(key_id, id)` für `valid_to IS NULL` mit `finding_id` als zusätzlicher Rückgabespalte. Nach ANALYZE dieselben Filter und Planwerte sowie die Indexgrößen prüfen. Neben den fünf Zählern die Revisionsmengen von `pending` und `approved` vergleichen. Schema 7 bleibt bis zur Entscheidung unverändert.
