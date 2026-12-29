@@ -246,6 +246,17 @@ final class WorkInProgress
                     'source_rewrite_reconciled','source_removal_confirmed', 'duplicate_source_capture_archived','source_replacement_closed'
                 )
                 AND ((SELECT actor FROM input) IS NULL OR e.actor_id=(SELECT actor FROM input))
+            ), publication_keys AS MATERIALIZED (
+                SELECT p.id,parsed.doc->>'actor' AS actor,c->'context'->>'key_id' AS key_id
+                FROM translation_workbench_publication_runs p
+                JOIN (
+                    SELECT operation_id AS id FROM manual
+                    UNION
+                    SELECT id FROM translation_workbench_operations WHERE kind='publication_prepare'
+                ) wanted ON wanted.id=p.id
+                -- Keep the cast below the contexts expansion so it runs once per plan.
+                CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
+                CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') c
             ), event_keys AS (
                 SELECT e.id,e.occurred_at,e.actor_id,(e.details->>'key')::bigint AS key_id FROM manual e
                     WHERE e.details->>'key' ~ '^[0-9]+$'
@@ -254,22 +265,23 @@ final class WorkInProgress
                     JOIN translation_workbench_value_revisions r ON r.id::text=e.details->>'revision'
                     JOIN translation_workbench_value_slots s ON s.id=r.slot_id
                 UNION
-                SELECT e.id,e.occurred_at,e.actor_id,(c->'context'->>'key_id')::bigint FROM manual e
-                    JOIN translation_workbench_publication_runs p ON p.id=e.operation_id
-                    CROSS JOIN LATERAL jsonb_array_elements(p.plan::jsonb->'contexts') c
+                SELECT e.id,e.occurred_at,e.actor_id,p.key_id::bigint FROM manual e
+                    JOIN publication_keys p ON p.id=e.operation_id
                 UNION
-                SELECT 0::bigint,o.completed_at,(p.plan::jsonb->>'actor')::bigint,(c->'context'->>'key_id')::bigint
+                SELECT 0::bigint,o.completed_at,p.actor::bigint,p.key_id::bigint
                     FROM translation_workbench_operations o
-                    JOIN translation_workbench_publication_runs p ON p.id=o.id
-                    CROSS JOIN LATERAL jsonb_array_elements(p.plan::jsonb->'contexts') c
+                    JOIN publication_keys p ON p.id=o.id
                     WHERE o.kind='publication_prepare'
-                        AND ((SELECT actor FROM input) IS NULL OR p.plan::jsonb->>'actor'=(SELECT actor::text FROM input))
+                        AND ((SELECT actor FROM input) IS NULL OR p.actor=(SELECT actor::text FROM input))
                 UNION
-                SELECT 0::bigint,o.completed_at,(o.result->>'actor')::bigint,(o.result->'preview'->>'key_id')::bigint
+                SELECT 0::bigint,o.completed_at,r.actor::bigint,(r.preview->>'key_id')::bigint
                     FROM translation_workbench_operations o
+                    CROSS JOIN LATERAL jsonb_to_record(
+                        CASE WHEN jsonb_typeof(o.result)='object' THEN o.result END
+                    ) AS r(actor text,preview jsonb)
                     WHERE o.kind='source_replacement_prepared'
-                        AND o.result->'preview'->>'key_id' IS NOT NULL
-                        AND ((SELECT actor FROM input) IS NULL OR o.result->>'actor'=(SELECT actor::text FROM input))
+                        AND r.preview->>'key_id' IS NOT NULL
+                        AND ((SELECT actor FROM input) IS NULL OR r.actor=(SELECT actor::text FROM input))
             ), last_work AS (
                 SELECT DISTINCT ON (key_id) key_id,id AS event_id,occurred_at,actor_id
                 FROM event_keys

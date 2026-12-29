@@ -38,6 +38,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8c · Verschiebungsindex für die Workflow-Zähler nutzen und Benutzerfilter sowie offene Revisionen prüfen.
 - [x] P8d · Aktuelle Veröffentlichungen für die Workflow-Zähler einmal ermitteln und je Ziel und Revision prüfen.
 - [x] P8e · Kosten von `last_work` je Ereignisquelle und Benutzerfilter messen und Lesevarianten vergleichen.
+- [x] P8f · Veröffentlichungspläne für die letzte Bearbeitung gemeinsam lesen und die Benutzerfilter prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -807,4 +808,22 @@ Bei der vollständigen Abfrage der fünf Workflow-Zähler ergab die kombinierte 
 
 Das Schema schreibt für `result` keinen JSON-Objekttyp vor. Die bisherigen JSON-Operatoren tolerieren andere Formen, während `jsonb_to_record` bei skalaren Werten scheitern kann. Eine weitere Variante beschränkte die Pläne auf referenzierte Läufe und prüfte den Objekttyp vor der Extraktion. Bei identischen Zeilen sank die Zeit für `last_work` von 858 auf 401 ms bzw. von 1.061 auf 399 ms. Ohne Treffer stieg sie von 362 auf 389 ms. Die beiden zusätzlichen Maßnahmen wurden zusammen gemessen.
 
-**Nächster Schritt** – Die gemeinsame Auswertung der Pläne und die robuste Extraktion der Ersetzungsdaten für die Workflow-Zähler abstimmen. Vor der Übernahme mehrere Benutzer, abweichende Akteure bei Vorbereitung und Veröffentlichung, fehlende oder ungewöhnlich geformte JSON-Felder und leere Filter isoliert prüfen. Die vollständige Zählerabfrage mit diesen Schutzmaßnahmen erneut messen.
+**Umsetzung** – Siehe P8f.
+
+## P8f · Gemeinsame Auswertung für die letzte Bearbeitung
+
+Workbench 0.26.20 liest in `WorkInProgress::tasks` für `last_work` die Kontexte jedes referenzierten Veröffentlichungsplans einmal. Das manuelle Ereignis behält seinen eigenen Benutzer und Zeitpunkt. Für die Vorbereitung zählen weiterhin der Benutzer aus dem Plan und die Abschlusszeit der Operation. Für vorbereitete Ersetzungen liest PostgreSQL Benutzer und Vorschau zusammen mit `jsonb_to_record`. Nur JSON-Objekte werden übergeben. So bleiben Ergebnisse ohne verwertbare Vorschau wie bisher unberücksichtigt.
+
+Vergleich mit `86b1f761` am 29. Dezember 2026 auf Schema 6, Zielsprache de. Je Messreihe eine schreibgeschützte Transaktion mit REPEATABLE READ, je Variante ein Aufwärmlauf und drei gewertete Aufrufe in wechselnder Folge. Die fünf Workflow-Zähler und die sortierten Zeilen von `last_work` stimmten für alle drei Filter überein. Alle 535 letzten Bearbeitungen im lokalen Bestand gehörten einem Benutzer.
+
+| Fünf Workflow-Zähler, Median in ms | Vorher | Nachher |
+| --- | ---: | ---: |
+| Alle | 2.478 | 2.066 |
+| Aktiver Benutzer | 2.797 | 2.098 |
+| Ohne Treffer | 1.738 | 1.825 |
+
+Der Filter ohne Treffer benötigte rund 5 % mehr Zeit. In der isolierten PostgreSQL-Prüfung deckt `work-in-progress.php` getrennte Benutzer für Vorbereitung, Veröffentlichung und Ersetzung sowie fehlende Vorschauen und abweichende JSON-Typen ab. Die Prüfung gleicht die Zähler auch mit den Listen ab.
+
+Für alle Tab-Zähler zusammen ohne Benutzerfilter sank der Median bei leerem Anwendungscache von 3.793 auf 3.319 ms, bei gefülltem Cache von 98 auf 96 ms. Die Ergebnisse waren identisch. Parallel lief die Pest-Prüfung. Die Zeiten sind innerhalb dieser Messreihe vergleichbar.
+
+**Nächster Schritt** – Beim Benutzerfilter ohne Treffer den Aufwand für die Ermittlung der relevanten Pläne und die Typprüfung der Ersetzungsdaten getrennt messen. Dabei die häufigeren Fälle mit und ohne Benutzerfilter als Vergleich beibehalten.

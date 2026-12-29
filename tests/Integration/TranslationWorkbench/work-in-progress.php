@@ -294,6 +294,27 @@ try {
     $publication = (string) Str::uuid();
     $plan = $publisher->prepare($publication, array_keys($expected), 7, 'Publish both languages');
     $check($work->find($done['key'], 'de')['open_publication'] === $publication, 'Resume the prepared run instead of preparing twice');
+    $db->beginTransaction();
+    try {
+        $q("INSERT INTO translation_workbench_events(operation_id,event_index,event_type,actor_id,reason,details)
+            VALUES(?,99,'revisions_published',91,'Publish a plan prepared by another user','{}')", [$publication]);
+        $check((int) $work->find($done['key'], 'de')['actor_id'] === 91, 'Latest publication event takes precedence over preparation');
+        $check((int) $work->recent('de', 7)[0]['event_id'] === 0, 'The preparer retains the preparation event');
+        foreach (['null', 'false', '[]', '{}', '{"actor":93,"preview":"missing"}', '{"actor":93,"preview":{}}',
+            json_encode(['actor' => 92, 'preview' => ['key_id' => $done['key']]], JSON_THROW_ON_ERROR)] as $result) {
+            $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_prepared', ?, ?::jsonb,now())", [
+                (string) Str::uuid(), hash('sha256', $result), $result,
+            ]);
+        }
+        foreach ([91, 92, 93] as $actor) {
+            $checkTabCounts($actor);
+            $check($work->tabCounts('de', $actor)['in-progress'] === ($actor === 93 ? 0 : 1),
+                'Only the publisher and source preparer have a matching task among these users');
+        }
+        $checkTabCounts(null);
+    } finally {
+        $db->rollBack();
+    }
     // Scanner evidence must include completed publications without requiring imported baseline values.
     $readEvidence = static function () use ($app, $dir, $db, $root) {
         $app->setBasePath($dir);
