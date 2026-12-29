@@ -57,7 +57,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8v · In einer isolierten Livewire-Variante nur den Editor beim direkten Öffnen aktualisieren und die Aktualität der Liste prüfen.
 - [x] P8w · Editor-Island für einzelne direkte Aufrufe umsetzen und die Aktualisierung von Liste und Tab-Zählern im Browser absichern.
 - [x] P8x · Direkte Editoraufrufe im vollständigen App-Layout mit aktiven Tab-Zählern messen.
-- [ ] P8y · Bei den Tab-Zählern SQL-Zeit, Cache-Zugriffe und übrige HTTP-Laufzeit getrennt messen.
+- [x] P8y · Bei den Tab-Zählern SQL-Zeit, Cache-Zugriffe und übrige HTTP-Laufzeit getrennt messen.
+- [ ] P8z · Für die Sprachdateizähler eine reine Existenzabfrage mit der bisherigen Nutzungsauswertung vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1258,3 +1259,27 @@ Bei fünf weiteren Seitenaufrufen mit jeweils leerem Laravel-Dateicache öffnete
 | Tab-Zähler bei direkter Wiederholung | 119 | 117–122 |
 
 Beide Zählerabrufe überschritten die Zielzeiten von 1.000 bzw. 100 ms. Für P8y die Zeitanteile der SQL-Abfragen und Cache-Zugriffe innerhalb der HTTP-Anfragen messen, um die Ursache einzugrenzen. Der isolierte PostgreSQL-Server wurde anschließend gestoppt und die temporäre Kopie entfernt.
+
+## P8y · Laufzeit der Tab-Zähler
+
+Nach einem Aufwärmlauf fünf Serien mit je drei HTTP-Aufrufen von `TabCounters::refreshCounts` über Livewire. Jede Serie begann mit einem eigenen leeren Laravel-Dateicache. Auf die direkte Wiederholung folgte ein Abruf nach gezielter Entfernung von `tw-tab-counts` und `tw-source-issues`. Damit ließ sich der Ablauf dieser beiden 30-Sekunden-Einträge bei weiterhin vorhandenen Dateiprüfungen nachstellen.
+
+Der lokale PHP-Testserver verwendete eine schreibgeschützte PostgreSQL-Kopie mit Schema 7, Ziel de und ohne Benutzerfilter. Admin-Rolle und Spracheinstellungen waren simuliert. Die Testseite lud nur die Zählerkomponente. In P8x konnte bereits der Aufbau der Findings-Seite einzelne Cache-Einträge füllen. Die PostgreSQL-Puffer blieben in beiden Versuchen erhalten.
+
+### Mediane in Millisekunden
+
+| Cache vor dem Abruf | HTTP gesamt | PDO | Dateicache | Übrige Zeit |
+| --- | ---: | ---: | ---: | ---: |
+| Leer | 3.658 | 2.417 | 107 | 1.119 |
+| Direkte Wiederholung | 109 | 70 | 1 | 37 |
+| Nur beide Zählereinträge fehlen | 2.469 | 2.369 | 12 | 85 |
+
+Gemessen wurden die HTTP-Zeit am lokalen Client, PDO-Aufrufe für prepare, query und execute sowie get, put, add und forget im FileStore. Die Differenz pro Anfrage enthält unter anderem Datenübernahme, PHP-Verarbeitung, Dateiprüfungen und HTTP-Overhead. Die Spaltenmediane können sich daher leicht von der Gesamtsumme unterscheiden. Alle 15 Antworten enthielten dieselben 13 Werte, darunter 20.227 offene Findings, 2.933 abgeschlossene Findings und sechs Sprachdateien mit Abweichungen.
+
+### Ursachen und nächste Prüfung
+
+- Die gemeinsame SQL-Abfrage der fünf Workflow-Zähler in `WorkInProgress::tabCounts` benötigte 1.624 ms bei leerem Cache und 1.603 ms beim Neuaufbau der beiden Zählereinträge. Sie überschreitet allein das Ziel von einer Sekunde.
+- Die Prüfung zugeordneter Fundstellen in `verifiedAssignedOccurrences` dauerte einschließlich Cache-Zugriffen 1.148 ms bei 627 erstmals geprüften Dateigruppen und 46 ms bei vorhandenen Dateinachweisen. Diese Zeiten sind in der Tabelle bereits enthalten.
+- Bei direkter Wiederholung entfielen 60 ms auf die SQL-Abfrage in `TranslationFileInventory::sourceUsage` und 14 ms auf die Prüfung der Quellpfade und Dateihashes in `WorkflowReadCache`. Die Sprachdateiprüfung nach der SQL-Auswertung benötigte rund 2 ms.
+
+Für P8z zunächst isoliert messen, ob die Menge der aktiv verwendeten Namen für `statusCounts` genügt. Dabei zugeordnete Schlüssel und erfasste Literale einschließlich Namensräumen, Überschneidungen und archivierten Findings prüfen. Die Detailansicht benötigt weiterhin genaue Anzahlen. Alle 13 Zähler und die HTTP-Laufzeiten vergleichen. Anschließend die gemeinsame Workflow-Abfrage separat untersuchen.

@@ -27,7 +27,8 @@
 - [P8u](../architecture/performance-roadmap.md#p8u--kosten-der-erneuten-listendarstellung) zeigt im isolierten Versuch ohne erneute Listendarstellung bei 25 Findings eine um 404 bis 506 ms kürzere Öffnungszeit. P8v soll die getrennte Aktualisierung des Editors und die Aktualität der Liste prüfen.
 - [P8v](../architecture/performance-roadmap.md#p8v--finding-editor-als-livewire-island) erreichte beim direkten Öffnen im isolierten Versuch 215 bis 350 ms. Vor der Übernahme müssen kombinierte Aktionen die vollständige Ansicht behalten und die Tab-Zähler nach Änderungen zeitnah aktualisiert werden.
 - [P8w](../architecture/performance-roadmap.md#p8w--direkter-aufruf-aus-der-findings-tabelle) ist mit Workbench 0.26.28 umgesetzt. Der direkte Aufruf aus der Tabelle lag im isolierten Chromium-Test bei 227 bis 344 ms. Nach Zuordnung und Entwurfsspeicherung werden die Tab-Zähler neu abgefragt.
-- [P8x](../architecture/performance-roadmap.md#p8x--finding-editor-im-vollständigen-app-layout) bestätigt das Editorziel im vollständigen Testlayout bei allen 25 Öffnungen (201–282 ms). Die Tab-Zähler benötigten im Median 2.563 ms mit leerem Cache und 119 ms bei Wiederholung. In P8y SQL-Zeit, Cache-Zugriffe und übrige HTTP-Laufzeit getrennt messen.
+- [P8x](../architecture/performance-roadmap.md#p8x--finding-editor-im-vollständigen-app-layout) bestätigt das Editorziel im vollständigen Testlayout bei allen 25 Öffnungen (201–282 ms). Die Tab-Zähler benötigten im Median 2.563 ms mit leerem Cache und 119 ms bei Wiederholung.
+- [P8y](../architecture/performance-roadmap.md#p8y--laufzeit-der-tab-zähler) zeigt bei direkter Wiederholung 60 ms für die Sprachdatei-Nutzungsabfrage von insgesamt 109 ms. Für P8z eine reine Existenzabfrage isoliert vergleichen. Beim Neuaufbau der Zähler bleibt die gemeinsame Workflow-Abfrage mit rund 1,6 s der größte Einzelposten.
 
 ## Scanprüfung vom 22. Dezember 2026
 
