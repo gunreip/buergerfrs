@@ -42,7 +42,7 @@ trait SelectsWorkflowLanguages
 
                 continue;
             }
-            $current = $code === $this->loadedLocale ? $this->context : $editor->inspect($this->selected, $code);
+            $current = $code === $this->loadedLocale ? $this->context : $editor->inspectForEditor($this->selected, $code);
             if (empty($current['revision']) || empty($current['review'])) {
                 if (in_array($code, $this->selectedSubLanguages, true) && ($this->subLanguageValues[$code] ?? '') !== '') {
                     throw new RuntimeException(__('Save or discard all language draft changes before continuing.'));

@@ -1330,12 +1330,17 @@ class GenerationEditor
         return $this->inspectFinding($finding, $locale, forSourceReplacement: false);
     }
 
+    public function inspectForEditor(int $finding, string $locale): array
+    {
+        return $this->inspectFinding($finding, $locale, forSourceReplacement: false, includeHistory: false);
+    }
+
     public function inspectForSourceReplacement(int $finding, string $locale): array
     {
         return $this->inspectFinding($finding, $locale, forSourceReplacement: true);
     }
 
-    private function inspectFinding(int $finding, string $locale, bool $forSourceReplacement): array
+    private function inspectFinding(int $finding, string $locale, bool $forSourceReplacement, bool $includeHistory = true): array
     {
         $this->db->beginTransaction();
         try {
@@ -1371,7 +1376,7 @@ class GenerationEditor
 
             $usageCount = (int) $this->query('SELECT count(*) FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL', [$row['key_id']])->fetchColumn();
             $successor = $this->query('SELECT id FROM translation_workbench_findings WHERE predecessor_id=?', [$finding])->fetchColumn();
-            $history = $this->findingHistory($finding, $row['key_id']);
+            $history = $includeHistory ? $this->findingHistory($finding, $row['key_id']) : null;
             $publication = $this->query('SELECT p.id,p.state FROM translation_workbench_publication_runs p JOIN translation_workbench_operations o ON o.id=p.id WHERE p.plan::jsonb @> ?::jsonb ORDER BY o.completed_at DESC LIMIT 1', [json_encode(['contexts' => [['context' => ['key_id' => $row['key_id'], 'locale' => $locale]]]], JSON_THROW_ON_ERROR)])->fetch(PDO::FETCH_ASSOC) ?: null;
             $this->db->commit();
 
@@ -1653,6 +1658,25 @@ class GenerationEditor
         $review['approved'] = (new BaselineRevisionReviewer($this->db))->approvalIsCurrent((int) $revision['id']);
 
         return $review;
+    }
+
+    public function recentHistory(int $finding): array
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+            $row = $this->query('SELECT l.key_id'.self::FINDINGS.' WHERE f.id=?', [$finding])->fetch(PDO::FETCH_ASSOC);
+            if (! $row) {
+                throw new RuntimeException('Finding not found.');
+            }
+            $history = $this->findingHistory($finding, $row['key_id']);
+            $this->db->commit();
+
+            return $history;
+        } catch (\Throwable $error) {
+            $this->db->rollBack();
+            throw $error;
+        }
     }
 
     private function findingHistory(int $finding, ?int $key): array

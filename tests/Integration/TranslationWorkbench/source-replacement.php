@@ -475,11 +475,11 @@ try {
     file_put_contents($dir.'/lines.php', $scanBase."__('Fresh occurrence');\n");
     $createdResult = $rescan->apply((string) Str::uuid(), $rescan->prepare(['lines.php'], $languageEvidence), actor: 7);
     $fresh = $createdResult['created'][0];
-    $history = $editor->inspect($fresh, 'en')['history'];
+    $history = $editor->recentHistory($fresh);
     $check(count(array_filter($history, fn ($event) => $event['event_type'] === 'scan_finding_created')) === 1, 'Created finding has no scan history');
     file_put_contents($dir.'/lines.php', $scanBase);
     $rescan->apply((string) Str::uuid(), $rescan->prepare(['lines.php'], $languageEvidence), actor: 7);
-    $history = $editor->inspect($fresh, 'en')['history'];
+    $history = $editor->recentHistory($fresh);
     $check(count(array_filter($history, fn ($event) => $event['event_type'] === 'scan_finding_removed')) === 1, 'Archived finding has no scan history');
     $check(count(array_filter($editor->inspect($stable, 'en')['history'], fn ($event) => str_starts_with($event['event_type'], 'scan_finding_'))) === 0, 'Unrelated finding acquired scan history');
 
@@ -1325,7 +1325,11 @@ try {
     $eventId = $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details,occurred_at)
         VALUES(?,'source_movement_reconciled',7,'Check combined history',?::jsonb,now()+interval '2 days') RETURNING id",
         [$scanIds[0], json_encode(['finding' => $fresh], JSON_THROW_ON_ERROR)])->fetchColumn();
-    $history = $editor->inspect($fresh, 'en')['history'];
+    $full = $editor->inspect($fresh, 'en');
+    $history = $full['history'];
+    $check($editor->inspectForEditor($fresh, 'en') === array_replace($full, ['history' => null]),
+        'Opening the editor must defer only the history');
+    $check($editor->recentHistory($fresh) === $history, 'Deferred and full history must match');
     $check(array_column($history, 'id') === [$eventId, ...array_slice($scanIds, 0, 49)],
         'Finding history must keep the latest 50 entries across both sources in descending order');
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'group_profile' => $groupProfile, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;

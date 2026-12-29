@@ -1608,7 +1608,7 @@
                     icon="timeline"
                 >
                     <flux:accordion>
-                        <flux:accordion.item>
+                        <flux:accordion.item wire:model.live="findingHistoryOpen" wire:key="finding-history-{{ $selected }}">
                             <flux:accordion.heading>
                                 <flux:tooltip>
                                     <flux:callout.heading>
@@ -1625,6 +1625,9 @@
                             </flux:accordion.heading>
 
                             <flux:accordion.content>
+                                @if (! isset($context['history']))
+                                    <flux:icon.loading wire:loading wire:target="findingHistoryOpen" />
+                                @else
                                 <flux:table container:class="mt-2 max-h-80 overflow-x-auto app-table-scrollbar">
                                     <flux:table.columns
                                         class="app-table-header-rounded"
@@ -1810,7 +1813,7 @@
                                         @endforelse
                                     </flux:table.rows>
                                 </flux:table>
-                                {{-- </div> --}}
+                                @endif
                             </flux:accordion.content>
                         </flux:accordion.item>
                     </flux:accordion>

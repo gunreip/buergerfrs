@@ -84,7 +84,7 @@ function translationWorkbenchFixture(): array
     $editor->shouldReceive('keys')->andReturn([['key_id' => 8, 'namespace' => '', 'full_name' => 'ui.button.save']]);
     app()->instance(GenerationEditor::class, $editor);
     $row = ['id' => 11, 'path' => 'example.blade.php', 'source_line' => 2, 'source_column' => 3, 'raw_expression' => "__('<script>test</script>')", 'status' => 'active', 'predecessor_id' => null, 'key_id' => 8, 'link_id' => 4, 'full_name' => 'ui.button.save', 'raw_source_code_literal' => 'ui.button.save', 'raw_literal' => null, 'suggested_literal' => 'Save', 'suggested_key' => 'fixture.original.save'];
-    $context = ['finding' => $row, 'revision' => null, 'published' => [['value' => '0', 'path' => 'lang/en/ui.php', 'current' => true]], 'usages' => [], 'usageCount' => 1, 'successor' => null, 'history' => []];
+    $context = ['finding' => $row, 'revision' => null, 'published' => [['value' => '0', 'path' => 'lang/en/ui.php', 'current' => true]], 'usages' => [], 'usageCount' => 1, 'successor' => null, 'history' => null];
 
     return [$editor, $context];
 }
@@ -97,7 +97,7 @@ it('offers short track only for an open finding', function (bool $alreadyAssigne
     } else {
         $editor->shouldNotReceive('shortTrackFindingIsOpen');
     }
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
 
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
     if ($alreadyAssigned) {
@@ -113,7 +113,7 @@ it('appends the suggested segment to the selected short track prefix', function 
         'key_id' => null, 'link_id' => null, 'raw_literal' => 'Store',
         'suggested_key' => 'fixture.original.store_2',
     ]);
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
     $editor->shouldReceive('shortTrackFindingIsOpen')->once()->with(11)->andReturnTrue();
     $editor->shouldReceive('shortTrackPreview')->once()->with(11, null, 'ui.button.store', 'de')
         ->andReturn(['source' => 'Store', 'target' => null, 'otherFindings' => 0]);
@@ -172,7 +172,7 @@ it('appends the suggested segment to the selected short track prefix', function 
 it('records the short track assignment reason automatically and reports errors by toast', function (string $keyName, ?int $key, string $reason, ?string $existingTarget) {
     [$editor, $context] = translationWorkbenchFixture();
     $context['finding'] = array_replace($context['finding'], ['key_id' => null, 'link_id' => null, 'raw_literal' => 'Save']);
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
     $editor->shouldReceive('shortTrackFindingIsOpen')->once()->with(11)->andReturnTrue();
     $candidate = ['id' => 12, 'path' => 'matching.blade.php', 'source_line' => 4, 'source_column' => 2];
     $candidateRows = array_map(fn (int $id) => array_replace($candidate, ['id' => $id, 'raw_expression' => "__('Save')"]), range(12, 14));
@@ -379,7 +379,7 @@ it('shows the publication issue beside the currently assigned key', function () 
     [$editor, $context] = translationWorkbenchFixture();
     config(['translation-workbench.allowed_first_translation_key_segments' => ['ui']]);
     $context['finding']['full_name'] = 'packages.example.save';
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSee('First key segment “packages” is not allowed')->assertSee('Allowed translation groups: ui.')
         ->set('assignmentKey', 'ui.button.save')->assertSee('First key segment “packages” is not allowed');
@@ -387,7 +387,7 @@ it('shows the publication issue beside the currently assigned key', function () 
 
 it('opens the new editor and saves a draft without publishing or conflating evidence and revisions', function () {
     [$editor,$context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturnUsing(function () use (&$context) {
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturnUsing(function () use (&$context) {
         return $context;
     });
     $editor->shouldReceive('saveDrafts')->once()->with(11, 8, 4, ['en' => ['value' => 'Save', 'revision' => null], 'de' => ['value' => '0', 'revision' => null]], 7, 'Explicit draft')->andReturnUsing(function () use (&$context) {
@@ -426,7 +426,7 @@ it('opens the new editor and saves a draft without publishing or conflating evid
 
 it('requires a confirmed valid assignment context and displays a stale assignment error', function () {
     [$editor,$context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('assign')->once()->with(11, 8, 4, 7, 'Reviewed assignment', null)->andThrow(new RuntimeException('The key assignment changed.'));
     $user = new User;
     $user->id = 7;
@@ -469,7 +469,7 @@ function generationReviewFixture(): array
 
 it('confirms the saved revision through its own modal and records an approval', function () {
     [$editor, $context] = generationReviewFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('review')->once()->with(19, str_repeat('a', 64), true, 7, 'Checked English wording')->andReturn(['review' => 1]);
     Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('confirmReview', true)
         ->assertSet('reviewOpen', true)->assertSee('Confirm revision approval')->assertSee('Active linked findings')
@@ -482,7 +482,7 @@ it('confirms the saved revision through its own modal and records an approval', 
 
 it('blocks unsaved values and missing review confirmation', function () {
     [$editor, $context] = generationReviewFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('review');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)->set('value', 'Unsaved')
         ->call('confirmReview', true)->assertHasErrors('review')->assertSet('reviewOpen', false)
@@ -493,7 +493,7 @@ it('keeps a stale confirmation open with an error and permits explicit revocatio
     [$editor, $context] = generationReviewFixture();
     $context['review']['approved'] = true;
     $context['review']['latest'] = ['decision' => 'approved', 'actor_id' => 7, 'occurred_at' => '2026-10-21', 'reason' => 'Initial review'];
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('review')->once()->with(19, str_repeat('a', 64), false, 7, 'Recheck this value')->andThrow(new RuntimeException('Review context changed'));
     Livewire::test(TranslationWorkbench::class)->call('open', 11)->assertSee('Revoke approval')->call('confirmReview', false)
         ->set('reviewReason', 'Recheck this value')->call('review')->assertHasErrors('review')->assertSet('reviewOpen', true)
@@ -508,7 +508,7 @@ function generationPublicationFixture(): array
     $plan = ['run' => '11111111-1111-4111-8111-111111111111', 'fingerprint' => str_repeat('b', 64), 'state' => 'prepared', 'actor' => 7, 'reason' => 'Publish reviewed English', 'error' => null,
         'changes' => [['path' => 'en/ui.php', 'key_id' => $context['finding']['key_id'], 'key' => 'ui.button.save', 'locale' => 'en', 'revision' => 19, 'before' => 'Old', 'after' => '0']],
         'files' => ['en/ui.php' => ['before' => 'old', 'after' => 'new', 'current' => 'old']]];
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
 
     return [$publisher, $plan];
 }
@@ -672,7 +672,7 @@ it('shows a read-only exact source preview using the configured source locale', 
         ['locale' => 'en', 'path' => 'en/ui.php', 'actual' => true, 'state' => 'published', 'detail' => 'Matches the published revision.'],
         ['locale' => 'de-AT', 'path' => 'de-at/ui.php', 'actual' => false, 'state' => 'unavailable', 'detail' => 'Missing file.'],
     ]);
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('sourcePreview')->once()->with(11, 8, 4, 'en')->andReturn([
         'finding' => 11, 'key_id' => 8, 'key' => 'ui.button.save', 'path' => 'example.blade.php', 'line' => 2, 'column' => 3,
         'before' => "__('Save')", 'after' => "__('ui.button.save')", 'already_set' => false, 'blocker' => null,
@@ -687,7 +687,7 @@ it('shows a read-only exact source preview using the configured source locale', 
 
 it('shows a stale source error without leaving an earlier preview visible', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('sourcePreview')->once()->andThrow(new RuntimeException('Source occurrence changed or moved.'));
     Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('previewSource')
         ->assertHasErrors('sourcePreview')->assertSet('sourcePreviewOpen', false)->assertSet('sourcePreview', []);
@@ -709,7 +709,7 @@ it('distinguishes source preview states and displays their next steps', function
 
 it('prepares a durable source plan without applying it and opens a separate confirmation', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $preview = ['finding' => 11, 'key_id' => 8, 'key' => 'ui.button.save', 'path' => 'example.blade.php', 'line' => 2, 'column' => 3,
         'before' => "__('Save')", 'after' => "__('ui.button.save')", 'already_set' => false, 'blocker' => null,
         'language_path' => 'en/ui.php', 'source_locale' => 'en', 'published_value' => 'Save', 'ready' => true, 'fingerprint' => 'source-hash'];
@@ -730,7 +730,7 @@ it('prepares a durable source plan without applying it and opens a separate conf
 
 it('opens the successor after source confirmation without losing the recorded plan', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->with(12, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(12, 'de')->andReturn($context);
     $writer = app(SourceReplacementWriter::class);
     $plan = ['run' => 'plan-id', 'actor' => 7, 'reason' => 'Use approved key', 'preview' => ['finding' => 11, 'key_id' => 8, 'path' => 'example.blade.php', 'key' => 'ui.button.save', 'before' => "__('Save')", 'after' => "__('ui.button.save')"], 'state' => 'pending', 'file_state' => 'written', 'result' => null];
     $writer->shouldReceive('inspect')->with('plan-id')->andReturnUsing(function () use (&$plan) {
@@ -749,23 +749,46 @@ it('opens the successor after source confirmation without losing the recorded pl
         ->assertHasNoErrors()->assertSet('selected', 12)->assertSet('sourceRun.state', 'complete');
 });
 
+it('loads even an empty history once and discards it when switching findings', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
+    $context['finding']['id'] = 12;
+    $editor->shouldReceive('inspectForEditor')->with(12, 'de')->andReturn($context);
+    $editor->shouldReceive('recentHistory')->once()->with(11)->andReturn([]);
+    Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertSeeHtml('wire:model.live.self="findingHistoryOpen"')
+        ->assertDontSee('No working events yet.')
+        ->set('value', 'Unsaved input')
+        ->set('findingHistoryOpen', true)->assertSee('No working events yet.')
+        ->set('findingHistoryOpen', false)->set('findingHistoryOpen', true)
+        ->assertSet('value', 'Unsaved input')->assertSet('context.history', [])
+        ->call('open', 12)->assertSet('findingHistoryOpen', false)
+        ->assertSet('context.history', null)->assertDontSee('No working events yet.');
+});
+
 it('shows navigable predecessor and successor findings in source history', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $context['history'] = [['id' => 42, 'event_type' => 'source_rewrite_reconciled', 'actor_id' => 7,
+    $events = [['id' => 42, 'event_type' => 'source_rewrite_reconciled', 'actor_id' => 7,
         'reason' => 'Confirmed source change', 'occurred_at' => '2026-10-21 12:00:00',
         'successors' => [['predecessor' => 91, 'successor' => 92]]]];
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('recentHistory')->once()->with(11)->andReturn($events);
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertSet('context.history', null)
+        ->set('findingHistoryOpen', true)
         ->assertSee('Source replacement recorded')->assertSee('wire:click="open(91)"', false)->assertSee('wire:click="open(92)"', false);
 });
 
 it('identifies scanner receipts without inventing an actor', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $context['history'] = [['id' => 'scan-receipt', 'event_type' => 'scan_finding_removed', 'actor_id' => null,
+    $events = [['id' => 'scan-receipt', 'event_type' => 'scan_finding_removed', 'actor_id' => null,
         'reason' => 'Source occurrence absent from the completed scan scope; finding archived.',
         'occurred_at' => '2026-10-21 12:00:00', 'successors' => []]];
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('recentHistory')->once()->with(11)->andReturn($events);
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertSet('context.history', null)
+        ->set('findingHistoryOpen', true)
         ->assertSee('Scanner: finding archived')->assertSee('scan-receipt')
         ->assertSee('Source occurrence absent from the completed scan scope; finding archived.');
 });
@@ -1132,7 +1155,7 @@ it('changes the findings page size without losing filters or sorting', function 
 
 it('selects new assignment reasons without assigning a key and reuses saved reasons', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     Livewire::test(TranslationWorkbench::class)
         ->call('open', 11)
@@ -1173,7 +1196,7 @@ it('resets all edit context when switching datasets and creates fixtures on ever
 
 it('starts assignment only from the current key and never preselects the immutable suggestion', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturnUsing(function () use (&$context) {
+    $editor->shouldReceive('inspectForEditor')->andReturnUsing(function () use (&$context) {
         return $context;
     });
     $editor->shouldNotReceive('assign');
@@ -1196,7 +1219,7 @@ it('starts assignment only from the current key and never preselects the immutab
 it('offers segments in the assignment select without extra navigation or writes', function () {
     config(['translation-workbench.allowed_first_translation_key_segments' => ['ui', 'admin', 'reports']]);
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSee('reports.')
@@ -1246,7 +1269,7 @@ it('appends the suggested leaf to the draft without generated suffixes', functio
     if ($literal === null) {
         $context['finding']['raw_source_code_literal'] = $suggested;
     }
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('openTranslationKey')
         ->assertSee('Copy last segment')
@@ -1279,7 +1302,7 @@ it('appends the suggested leaf to the draft without generated suffixes', functio
 
 it('stages a new select key without writing and keeps cancelled or invalid proposals out of the assignment', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->call('openTranslationKey')->assertSet('translationKeyOpen', true)
@@ -1308,7 +1331,7 @@ it('stages a new select key without writing and keeps cancelled or invalid propo
 
 it('allows uppercase only in the final segment of newly authored translation keys', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
     foreach (['UI.button.save', 'ui.Button.save', 'pkg::ui.button.save', 'ui..save', 'ui.button.', 'ui.button.sa ve', 'ui.button.säve', 'ui.save'] as $invalid) {
@@ -1328,8 +1351,8 @@ it('allows uppercase only in the final segment of newly authored translation key
 
 it('starts translation in the active target and permits only its configured sublanguages', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
-    $editor->shouldReceive('inspect')->with(11, 'de-AT')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de-AT')->andReturn($context);
     $editor->shouldNotReceive('save');
     $editor->shouldNotReceive('saveDrafts');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -1345,7 +1368,7 @@ it('prefers current English source text and only falls back to captured text whe
     [$editor, $context] = translationWorkbenchFixture();
     $context['finding']['raw_literal'] = 'Captured English';
     $context['sourceText'] = 'Current English';
-    $editor->shouldReceive('inspect')->andReturnUsing(function () use (&$context) {
+    $editor->shouldReceive('inspectForEditor')->andReturnUsing(function () use (&$context) {
         return $context;
     });
     $editor->shouldNotReceive('save');
@@ -1364,7 +1387,7 @@ it('prefers current English source text and only falls back to captured text whe
 
 it('copies the edited source text into the selected target draft only on request without saving', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('save');
     $editor->shouldNotReceive('saveDrafts');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -1380,7 +1403,7 @@ it('copies the edited source text into the selected target draft only on request
 
 it('selects a change reason from search without saving a translation', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('save');
     $editor->shouldNotReceive('saveDrafts');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -1397,9 +1420,9 @@ it('selects sublanguages independently without replacing or saving the main lang
     $locales = Mockery::mock(TranslationWorkbenchEditorLocales::class);
     $locales->shouldReceive('resolve')->andReturn(['source' => 'en', 'active' => 'de', 'sub' => ['de-AT', 'de-CH']]);
     app()->instance(TranslationWorkbenchEditorLocales::class, $locales);
-    $editor->shouldReceive('inspect')->with(11, 'de')->twice()->andReturn($context);
-    $editor->shouldReceive('inspect')->with(11, 'de-AT')->once()->andReturn(array_replace($context, ['revision' => ['value' => 'Existing Austrian draft']]));
-    $editor->shouldReceive('inspect')->with(11, 'de-CH')->once()->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->twice()->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de-AT')->once()->andReturn(array_replace($context, ['revision' => ['value' => 'Existing Austrian draft']]));
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de-CH')->once()->andReturn($context);
     $editor->shouldNotReceive('save');
     $editor->shouldNotReceive('saveDrafts');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -1432,7 +1455,7 @@ it('copies the main language draft only to selected sublanguages without saving'
     $locales = Mockery::mock(TranslationWorkbenchEditorLocales::class);
     $locales->shouldReceive('resolve')->andReturn(['source' => 'en', 'active' => 'de', 'sub' => ['de-AT', 'de-CH', 'de-LI']]);
     app()->instance(TranslationWorkbenchEditorLocales::class, $locales);
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('save');
     $editor->shouldNotReceive('saveDrafts');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -1662,9 +1685,10 @@ it('requires a reviewed shared assignment before writing any links', function ()
         ->assertNotDispatched('buergerfrs:remove-notice');
 });
 
-it('returns to the finding editor after confirming shared assignment and preserves unsaved drafts', function () {
+it('returns to the finding editor after confirming shared assignment and preserves unsaved drafts', function (bool $visible) {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('recentHistory')->with(11)->times($visible ? 2 : 1)->andReturn([]);
+    $editor->shouldReceive('inspectForEditor')->once()->with(11, 'de')->andReturn($context);
     $reference = [...$context['finding'], 'literal' => 'Save', 'namespace' => ''];
     $plan = ['reference' => $reference, 'findings' => [$reference]];
     $editor->shouldReceive('sharedSummaries')->andReturn([11 => $reference]);
@@ -1675,6 +1699,7 @@ it('returns to the finding editor after confirming shared assignment and preserv
     $user->id = 7;
     $this->actingAs($user);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->set('findingHistoryOpen', true)->set('findingHistoryOpen', $visible)
         ->set('value', 'Unsaved translation')->set('sourceLanguageValue', 'Unsaved source')
         ->call('openShared', 11)->set('sharedSelection', ['11'])->set('sharedReason', 'Same meaning')
         ->assertSee('Preparing shared key assignment preview')
@@ -1687,13 +1712,14 @@ it('returns to the finding editor after confirming shared assignment and preserv
     $component->call('assignSharedFindings')->assertHasNoErrors()
         ->assertSet('sharedConfirmOpen', false)->assertSet('sharedOpen', false)
         ->assertSet('editorOpen', true)->assertSet('selected', 11)
+        ->assertSet('context.history', $visible ? [] : null)
         ->assertSet('value', 'Unsaved translation')->assertSet('sourceLanguageValue', 'Unsaved source')
         ->assertSet('sharedSelection', [])->assertSet('sharedAssignmentPlan', [])
         ->assertNotDispatched('workbench-select-translation-draft')
         ->assertDispatched('buergerfrs:remove-notice', id: 'workbench-response:'.$component->id().':assignSharedFindings')
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'success'
             && $params['slots']['text'] === 'Findings linked: 1 · Key record #8.');
-});
+})->with([true, false]);
 
 it('groups shared checkboxes without replacing selections from other pages or changing assignments', function () {
     [$editor] = translationWorkbenchFixture();
@@ -1773,7 +1799,7 @@ it('returns to shared candidates with selection and review enabled after assigni
     $context['finding'] = [...$assigned, 'key_id' => null, 'link_id' => null, 'full_name' => null];
     $context['published'] = [];
     $candidate = [...$context['finding'], 'id' => 12, 'literal' => 'Save'];
-    $editor->shouldReceive('inspect')->andReturnUsing(function () use (&$context) {
+    $editor->shouldReceive('inspectForEditor')->andReturnUsing(function () use (&$context) {
         return $context;
     });
     $editor->shouldReceive('sharedSummaries')->andReturnUsing(function () use (&$context) {
@@ -1852,7 +1878,7 @@ it('selects and clears eligible shared findings across every page before review'
 
 it('loads only the requested page of linked findings when expanded', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('linkedFindings')->once()->with(8, 1, 25)->andReturn(new LengthAwarePaginator(
         [['id' => 501, 'path' => 'first-linked.php', 'source_line' => 4]], 26, 25, 1, ['pageName' => 'linkedFindingsPage']
     ));
@@ -1909,7 +1935,7 @@ it('uses a language toggle only when source and target differ', function () {
 
 it('keeps the reason input language separate from source and target translation languages', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('saveDrafts')->once()->with(11, 8, 4,
         ['en' => ['value' => 'Save', 'revision' => null], 'de' => ['value' => 'Speichern', 'revision' => null]],
         7, 'Formulierung verbessert', 'de')->andReturn([]);
@@ -1930,7 +1956,7 @@ it('keeps the reason input language separate from source and target translation 
 
 it('restores a known reason language and does not guess a historical reason language', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('reasonLocales')->with('assignment')->andReturn(['Known reason' => 'en', 'Historical reason' => null]);
     $editor->shouldReceive('assign')->once()->with(11, 8, 4, 7, 'Historical reason', null)->andReturn(['key' => 8, 'link' => 4]);
     $user = new User;
@@ -1944,7 +1970,7 @@ it('restores a known reason language and does not guess a historical reason lang
 
 it('keeps a newly created shared assignment reason separate from the individual reason', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->set('assignmentReason', 'Individual reason')
         ->call('openAssignmentReason', 'Shared meaning across contexts', true)
@@ -1967,7 +1993,7 @@ it('shows Shared key instead of Shared candidate once the finding shares its ass
 
 it('shows the shared assignment count on the matching findings button when the key is shared', function (int $shared, string $color, string $suffix) {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('sharedSummaries')->andReturn([11 => ['candidates' => 6, 'shared' => $shared]]);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
     $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
@@ -2044,8 +2070,8 @@ it('offers English together with the main language for one explicit review', fun
     $source = $context;
     $source['revision'] = ['id' => 18, 'value' => 'English source'];
     $source['review']['fingerprint'] = str_repeat('b', 64);
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
-    $editor->shouldReceive('inspect')->with(11, 'en')->andReturn($source);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'en')->andReturn($source);
     $editor->shouldReceive('reviewMany')->once()
         ->with([18 => str_repeat('b', 64), 19 => str_repeat('a', 64)], true, 7, 'Reviewed both languages')->andReturn([]);
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -2059,8 +2085,8 @@ it('does not discard unsaved English when approving only the target language', f
     $context['sourceText'] = 'English source';
     $source = $context;
     $source['revision'] = ['id' => 18, 'value' => 'English source'];
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
-    $editor->shouldReceive('inspect')->with(11, 'en')->andReturn($source);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'en')->andReturn($source);
     $editor->shouldNotReceive('review');
     $editor->shouldNotReceive('reviewMany');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -2085,7 +2111,7 @@ it('groups only variants with the same workflow status and retains the exact lan
 
 it('renders an executable create-reason action and opens the workflow reason modal', function () {
     [$editor, $context] = generationReviewFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('confirmReview', true);
     $dom = new DOMDocument;
     @$dom->loadHTML($component->html());
@@ -2181,7 +2207,7 @@ it('shows and clears assignment errors independently for the key and reason sele
     $context['finding']['key_id'] = null;
     $context['finding']['link_id'] = null;
     $context['finding']['full_name'] = null;
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $values = ['assignmentKey' => 'ui.button.save', 'assignmentReason' => 'Previously saved reason'];
     $secondField = array_key_first(array_diff_key($values, [$firstField => true]));
@@ -2230,7 +2256,7 @@ it('shows and clears assignment errors independently for the key and reason sele
 
 it('clears only the field corrected through assignment creation', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->set('assignmentKey', '')->call('confirmAssignment')
         ->assertHasErrors(['assignmentKey', 'assignmentReason']);
@@ -2251,7 +2277,7 @@ it('clears only the field corrected through assignment creation', function () {
 
 it('reports a draft conflict without moving the editor layout or losing entered text', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('saveDrafts')->once()->andThrow(new RuntimeException('The saved revision changed.'));
     $user = new User;
     $user->id = 7;
@@ -2267,7 +2293,7 @@ it('reports a draft conflict without moving the editor layout or losing entered 
 
 it('keeps reason-modal validation in its own modal rather than directing to the finding editor', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->call('openChangeReason')->set('newChangeReason', '')
         ->call('createChangeReason')->assertHasErrors('newChangeReason')
@@ -2282,7 +2308,7 @@ it('keeps reason-modal validation in its own modal rather than directing to the 
 
 it('distinguishes a missing change reason from an invalid reason and marks the select', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('saveDrafts');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->set('reason', '')->call('saveDraft')
@@ -2319,7 +2345,7 @@ it('distinguishes a missing change reason from an invalid reason and marks the s
 
 it('reports unsaved drafts as a workflow prerequisite without marking the reason field', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('reviewWorklist');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)->set('value', 'Speichern')
         ->call('submitForReview')->assertHasErrors('submission')->assertHasNoErrors('reason')
@@ -2331,7 +2357,7 @@ it('reports unsaved drafts as a workflow prerequisite without marking the reason
 
 it('shows a persisted assignment and only enables assignment actions for a changed selection', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSee('Assigned key')->assertDontSee('New translation key');
@@ -2353,7 +2379,7 @@ it('shows a persisted assignment and only enables assignment actions for a chang
 
 it('keeps source-only drafts saveable but blocks empty target text from review', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('saveDrafts')->once()->withArgs(fn ($finding, $key, $link, $drafts) => $drafts['en']['value'] === 'Save' && $drafts['de']['value'] === '')->andReturn([]);
     $editor->shouldNotReceive('reviewWorklist');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -2367,7 +2393,7 @@ it('requires selected variant text for review without deleting other variant dra
     $locales = Mockery::mock(TranslationWorkbenchEditorLocales::class);
     $locales->shouldReceive('resolve')->andReturn(['source' => 'en', 'active' => 'de', 'sub' => ['de-AT', 'de-CH']]);
     app()->instance(TranslationWorkbenchEditorLocales::class, $locales);
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('reviewWorklist');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->set('value', 'Speichern')->set('selectedSubLanguages', ['de-AT', 'de-CH'])
@@ -3040,7 +3066,7 @@ it('restores saved active sublanguage drafts when opening a finding without savi
     $locales = Mockery::mock(TranslationWorkbenchEditorLocales::class);
     $locales->shouldReceive('resolve')->andReturn(['source' => 'en', 'active' => 'de', 'sub' => ['de-AT', 'de-CH', 'de-LI']]);
     app()->instance(TranslationWorkbenchEditorLocales::class, $locales);
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
     $editor->shouldReceive('savedLanguageVariants')->with(8, ['de-AT', 'de-CH', 'de-LI'])->andReturn([
         'de-AT' => ['id' => 31, 'value' => 'Gespeicherter Text'],
         'de-CH' => ['id' => 32, 'value' => '0'],
@@ -3048,7 +3074,7 @@ it('restores saved active sublanguage drafts when opening a finding without savi
     $other = $context;
     $other['finding']['id'] = 12;
     $other['finding']['key_id'] = 9;
-    $editor->shouldReceive('inspect')->with(12, 'de')->andReturn($other);
+    $editor->shouldReceive('inspectForEditor')->with(12, 'de')->andReturn($other);
     $editor->shouldReceive('savedLanguageVariants')->with(9, ['de-AT', 'de-CH', 'de-LI'])->andReturn([]);
     $editor->shouldNotReceive('saveDrafts');
     Livewire::test(TranslationWorkbench::class)->call('open', 11)
@@ -3420,7 +3446,7 @@ it('keeps a native close control in captured scan results', function () {
 
 it('keeps targeted loading overlays inside the workbench dialogs', function () {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
     $document = new DOMDocument;
     @$document->loadHTML($component->html());
@@ -3438,7 +3464,7 @@ it('prefills and selects the target after a first key assignment only when the t
     [$editor, $context] = translationWorkbenchFixture();
     $assigned = $target + ['published' => []] + $context;
     $context['finding'] = [...$context['finding'], 'key_id' => null, 'link_id' => null, 'full_name' => null];
-    $editor->shouldReceive('inspect')->twice()->with(11, 'de')->andReturn($context, $assigned);
+    $editor->shouldReceive('inspectForEditor')->twice()->with(11, 'de')->andReturn($context, $assigned);
     $editor->shouldReceive('assign')->once()->with(11, 8, null, 7, 'Initial assignment', null)
         ->andReturn(['key' => 8, 'link' => 4]);
     $editor->shouldNotReceive('saveDrafts');
@@ -3466,7 +3492,7 @@ it('prefills and selects the target after a first key assignment only when the t
 
 it('confirms the persisted key id in a toast for new and existing assignments', function ($name, $key, $newName) {
     [$editor, $context] = translationWorkbenchFixture();
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('assign')->once()
         ->with(11, $newName === null ? 8 : 0, 4, 7, 'Reviewed assignment', $newName)
         ->andReturn(['key' => $key, 'link' => 99]);
@@ -3493,7 +3519,7 @@ it('disables assignment confirmation only for the already linked key', function 
         $context['finding']['link_id'] = null;
         $context['finding']['full_name'] = null;
     }
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->set('assignmentKey', $selectedKey)
@@ -3664,7 +3690,7 @@ it('opens the finding editor from a missing draft in the automatic workflow prev
         'finding_id' => 11, 'locales' => 'de', 'step' => 'translations',
         'source_pending' => 1, 'occurred_at' => '2026-11-08 10:00:00+00', 'actor_id' => 7];
     $editor->shouldReceive('workTasks')->andReturn(new LengthAwarePaginator([$row], 1, 25));
-    $editor->shouldReceive('inspect')->once()->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->once()->with(11, 'de')->andReturn($context);
     $automatic = Mockery::mock(AutomaticWorkflow::class);
     $automatic->shouldReceive('selection')->once()->with([8], 'de', ['de-AT'])->andReturn([[
         'key' => 8, 'name' => 'ui.button.save', 'finding_count' => 1, 'revisions' => [],
@@ -3913,7 +3939,7 @@ it('resumes through the current active finding instead of a previously edited pr
             $context['finding'], [['locale' => 'de', 'state' => 'missing', 'revision' => null]], false, false
         ),
     ]);
-    $editor->shouldReceive('inspect')->with(22000, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(22000, 'de')->andReturn($context);
     Livewire::test(TranslationWorkbench::class)->call('resumeWork', 8)
         ->assertHasNoErrors()->assertSet('selected', 22000)->assertSet('editorOpen', true)
         ->assertSet('workflowStatusOpen', false)
@@ -3942,7 +3968,7 @@ it('offers the current work item finding in the invalid publication key toast', 
     $publisher->shouldReceive('inspect')->with($run)->andThrow(
         new InvalidPublicationKey('Invalid translation key format', 'Update the key assignment.', 8)
     );
-    $editor->shouldReceive('inspect')->with(11, 'de')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
     Livewire::test(TranslationWorkbench::class)->call('resumeWork', 8)
         ->assertDispatched('toast-show', fn ($event, $params) => $params['action']['label'] === 'Edit finding #11'
             && $params['action']['event'] === 'workbench-edit-key-finding'
@@ -4376,7 +4402,7 @@ it('excludes automatic shared candidate reasons from manual choices and restored
     $manual = 'Link an additional occurrence with the same meaning to the existing shared translation key.';
     $context['finding']['assignment_reason'] = $automatic;
     $context['revision'] = ['id' => 123, 'value' => 'Speichern', 'reason' => InitialTranslationDrafts::REASON];
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('assignmentReasons')->andReturn([$automatic, $legacy, $manual, GenerationEditor::shortTrackAdditionalAssignmentReason()]);
     $editor->shouldReceive('changeReasons')->andReturn([InitialTranslationDrafts::REASON, 'Manual translation correction.']);
     $reference = [...$context['finding'], 'literal' => 'Save', 'candidates' => 2, 'shared' => 2];
@@ -4402,7 +4428,7 @@ it('keeps scan repair notes in history but out of manual reason selections', fun
     $repair = 'Codex repair requested after scan 00000000-0000-4000-8000-000000000001. Restore key from finding #42 after verified cross-file extraction.';
     $manual = 'Correct the assignment after a Codex repair.';
     $context['finding']['assignment_reason'] = $repair;
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('assignmentReasons')->andReturn(["  $repair  ", $manual]);
     $reference = [...$context['finding'], 'literal' => 'Save', 'candidates' => 2, 'shared' => 2];
     $editor->shouldReceive('sharedSummaries')->andReturn([11 => $reference]);
@@ -4422,7 +4448,7 @@ it('keeps scan repair notes in history but out of manual reason selections', fun
 it('restores the recorded assignment reason when reopening a finding', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $context['finding']['assignment_reason'] = 'Previously linked for the same meaning.';
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSet('assignmentReason', 'Previously linked for the same meaning.')
         ->assertSeeHtml('value="Previously linked for the same meaning."')
@@ -4436,7 +4462,7 @@ it('restores the recorded assignment reason when reopening a finding', function 
 it('restores the reason of the saved translation revision', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $context['revision'] = ['id' => 123, 'value' => 'Speichern', 'reason' => 'Correct the wording in this context.'];
-    $editor->shouldReceive('inspect')->andReturn($context);
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSet('reason', 'Correct the wording in this context.')
         ->assertSee('Already established')->assertSee('Already translated')->assertSee('Missing translation');

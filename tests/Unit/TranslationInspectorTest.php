@@ -219,7 +219,7 @@ it('matches the shared candidates label to the exact active scanner occurrence a
     }
     $editor = Mockery::mock(GenerationEditor::class, [$db])->makePartial();
     $editor->shouldReceive('changeReasons', 'assignmentReasons', 'savedLanguageVariants')->andReturn([]);
-    $editor->shouldReceive('inspect')->once()->with(11, 'de')->andReturn([
+    $editor->shouldReceive('inspectForEditor')->once()->with(11, 'de')->andReturn([
         'finding' => ['key_id' => 1742, 'full_name' => $key],
     ]);
     app()->instance(GenerationEditor::class, $editor);

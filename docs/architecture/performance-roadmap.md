@@ -45,6 +45,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8j · Vorbereitete Ersetzungen gemeinsam auswerten, offene Vorgänge über Benutzer hinweg prüfen und Einzelabfragen messen.
 - [x] P8k · Editorabfragen nach Schlüsselzuordnung messen und die vier Prüfungen der Scan-Historie mit einmaligem JSON-Zugriff vergleichen.
 - [x] P8l · Scan-Historie mit einmaligem JSON-Zugriff laden, die jüngsten 50 Einträge prüfen und das spätere Laden der Historie bewerten.
+- [x] P8m · Historie beim ersten Aufklappen laden und nach Änderungen aktualisieren.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -973,8 +974,18 @@ Schreibgeschützter Vergleich mit `8a16f509` am 29. Dezember 2026 auf Schema 6, 
 
 Alle 54 Vergleiche einschließlich der Aufwärmläufe lieferten in beiden Versionen identische Editordaten. Eine temporäre Variante ließ `findingHistory()` ganz aus. Alle übrigen Felder stimmten überein. Das spart beim Öffnen in der Stichprobe rund 180 ms zusätzlich. Die Dauer einer späteren Livewire-Anfrage wurde nicht gemessen.
 
-### Vorschlag für P8m
+## P8m · Historie beim ersten Aufklappen
 
-Nur das Accordion „Recent working history“ in `modals/finding-editor.blade.php` zeigt `context['history']` an. Beim ersten Aufklappen könnten die Ereignisse und Scans gemeinsam für das ausgewählte Finding und dessen aktuellen Schlüssel geladen werden. Die Veröffentlichung bleibt separat verfügbar. Der Stand der Historie würde dann dem Abrufzeitpunkt entsprechen. Beim erneuten Aufklappen im selben Editor genügt der geladene Stand, solange keine relevante Änderung erfolgt.
+Workbench 0.26.24 lädt beim Öffnen mit `inspectForEditor()` alle bisherigen Editordaten außer der Historie. Die letzte Veröffentlichung bleibt für den direkt sichtbaren Button verfügbar. Auch bei Sprachvarianten, beim Kopieren und bei der Prüfung der Entwürfe entfällt die Historie. Der vollständige Aufruf `inspect()` bleibt erhalten.
 
-Vor der Umsetzung das Ladeverhalten abstimmen. Bei einem Finding-Wechsel die Historie zurücksetzen. Nach Änderungen an Zuordnungen oder Entwürfen eine sichtbare Historie aktualisieren und eine geschlossene für den nächsten Abruf vormerken. Insbesondere ruft `ManagesSharedCandidates` bisher nach einer Zuordnung nur für die Historie den gesamten Editor erneut ab. Ungespeicherte Eingaben und Revisionsstände müssen bei der Aktualisierung erhalten bleiben. Den vollständigen Rückgabevertrag von `inspect()` für andere Aufrufer berücksichtigen.
+Beim ersten Öffnen von „Recent working history“ lädt `recentHistory()` den aktuellen Schlüssel und beide Ereignisquellen im selben schreibgeschützten Snapshot. Währenddessen erscheint ein Ladeindikator. Auch eine leere Liste bleibt bis zum Wechsel oder erneuten Laden des Findings gespeichert. Nach Änderungen aktualisiert der Editor die offene Historie und verwirft die geschlossene. Bei einer Shared-Zuordnung bleiben ungespeicherte Eingaben und Revisionsstände erhalten. Externe Änderungen erscheinen nach erneutem Öffnen des Editors und Abrufen der Historie.
+
+Schreibgeschützter Vergleich mit jeweils drei Findings pro Gruppe für `de`, einem Aufwärmdurchlauf und fünf Messdurchläufen. Mediane in Millisekunden je Methodenaufruf ohne Livewire und Browser.
+
+| Finding | Vollständig | Öffnen | Erstes Aufklappen |
+| --- | ---: | ---: | ---: |
+| Geteilter Schlüssel | 383 | 156 | 224 |
+| Einzelner Schlüssel | 380 | 154 | 223 |
+| Ohne Schlüssel | 357 | 129 | 227 |
+
+In allen Vergleichen waren die nachgeladenen Daten zusammen mit den Editordaten identisch zum vollständigen Aufruf. Beim Öffnen entfielen beide Historienabfragen. Der isolierte PostgreSQL-Test bestand 538 Prüfungen einschließlich der Grenze von 50 Ereignissen.

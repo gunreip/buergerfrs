@@ -367,6 +367,8 @@ class TranslationWorkbench extends Component
 
     public bool $linkedFindingsOpen = false;
 
+    public bool $findingHistoryOpen = false;
+
     public bool $confirmOpen = false;
 
     public string $locale = 'en';
@@ -561,6 +563,7 @@ class TranslationWorkbench extends Component
         $this->returnToSharedAfterAssignment = false;
         $this->selected = $finding;
         $this->linkedFindingsOpen = false;
+        $this->findingHistoryOpen = false;
         $this->resetPage('linkedFindingsPage');
         $this->createdReasonLocales = [];
         $this->locale = $this->locales()[0];
@@ -593,6 +596,13 @@ class TranslationWorkbench extends Component
         $this->editorOpen = true;
     }
 
+    public function updatedFindingHistoryOpen(): void
+    {
+        if ($this->findingHistoryOpen && $this->editorOpen && $this->selected > 0) {
+            $this->context['history'] ??= app(GenerationEditor::class)->recentHistory($this->selected);
+        }
+    }
+
     private function reload(): void
     {
         $this->translationKeyOpen = false;
@@ -609,7 +619,10 @@ class TranslationWorkbench extends Component
         $this->reviewReason = '';
         $this->publicationReason = '';
         $this->publicationReasonLocale = $this->reasonTargetLocale();
-        $this->context = app(GenerationEditor::class)->inspect($this->selected, $this->locale);
+        $editor = app(GenerationEditor::class);
+        $this->context = $this->findingHistoryOpen
+            ? $editor->inspect($this->selected, $this->locale)
+            : $editor->inspectForEditor($this->selected, $this->locale);
         $this->loadedLocale = $this->locale;
         $finding = $this->context['finding'];
         $this->assignmentReason = $this->manualReason($finding['assignment_reason'] ?? null);
@@ -671,7 +684,7 @@ class TranslationWorkbench extends Component
         }
         foreach ($this->selectedSubLanguages as $code) {
             if (! array_key_exists($code, $this->subLanguageValues)) {
-                $variant = app(GenerationEditor::class)->inspect($this->selected, $code);
+                $variant = app(GenerationEditor::class)->inspectForEditor($this->selected, $code);
                 $this->subLanguageValues[$code] = (string) ($variant['revision']['value'] ?? '');
                 $this->subLanguageSavedValues[$code] = $variant['revision']['value'] ?? null;
                 $this->subLanguageRevisions[$code] = isset($variant['revision']['id']) ? (int) $variant['revision']['id'] : null;
@@ -730,7 +743,7 @@ class TranslationWorkbench extends Component
 
     public function copyPublished(): void
     {
-        $current = app(GenerationEditor::class)->inspect($this->selected, $this->locale);
+        $current = app(GenerationEditor::class)->inspectForEditor($this->selected, $this->locale);
         if ($this->loadedLocale !== $this->locale || count($current['published']) !== 1 || ! $current['published'][0]['current']) {
             $this->addError('value', __('No unique, current published value is available.'));
 
@@ -1089,7 +1102,7 @@ class TranslationWorkbench extends Component
             $editor = app(GenerationEditor::class);
             $expected = [];
             foreach ($drafts as $code => $draft) {
-                $current = $editor->inspect($this->selected, $code);
+                $current = $editor->inspectForEditor($this->selected, $code);
                 if (($current['finding']['key_id'] ?? null) !== ($this->context['finding']['key_id'] ?? null)
                     || ($current['finding']['link_id'] ?? null) !== ($this->context['finding']['link_id'] ?? null)
                     || ($current['finding']['full_name'] ?? null) !== ($this->context['finding']['full_name'] ?? null)

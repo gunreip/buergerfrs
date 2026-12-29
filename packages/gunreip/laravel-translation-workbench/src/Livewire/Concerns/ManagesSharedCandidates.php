@@ -157,9 +157,10 @@ trait ManagesSharedCandidates
             $this->sharedOpen = false;
             $this->sharedReference = app(GenerationEditor::class)->sharedSummaries([$this->sharedFinding])[$this->sharedFinding] ?? [];
             if ($this->editorOpen && $this->selected === $this->sharedFinding) {
-                $freshContext = app(GenerationEditor::class)->inspect($this->selected, $this->locale);
-                // Refresh the displayed history without replacing unsaved drafts or revision snapshots.
-                $this->context['history'] = $freshContext['history'];
+                // Preserve unsaved drafts and revision snapshots.
+                $this->context['history'] = $this->findingHistoryOpen
+                    ? app(GenerationEditor::class)->recentHistory($this->selected)
+                    : null;
                 if ($this->value !== '' && $this->value === $this->sourceLanguageValue && $this->targetTranslationIsMissing()) {
                     $this->dispatch('workbench-select-translation-draft');
                 }
