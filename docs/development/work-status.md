@@ -17,6 +17,7 @@
 - [P8k](../architecture/performance-roadmap.md#p8k--abfragen-beim-öffnen-eines-findings) identifiziert die Scan-Historie als teuerste Abfrage in `inspect()`. Ein einmaliger JSON-Zugriff senkte im Versuch die Gesamtzeit je Gruppe um 202 bis 223 ms.
 - [P8l](../architecture/performance-roadmap.md#p8l--scan-historie-im-finding-editor) ist mit Workbench 0.26.23 umgesetzt. Die Scan-Historie benötigt rund 73 ms. Der Editor lädt die gesamte Historie weiterhin beim Öffnen. Im Leseversuch sparte das Auslassen beider Historienabfragen weitere rund 180 ms. Als Nächstes das Laden beim ersten Aufklappen von „Recent working history“ abstimmen.
 - [P8m](../architecture/performance-roadmap.md#p8m--historie-beim-ersten-aufklappen) ist mit Workbench 0.26.24 umgesetzt. Das Laden der Editordaten benötigt im Median 129 bis 156 ms. Die Historie kommt beim ersten Aufklappen hinzu.
+- [P8n](../architecture/performance-roadmap.md#p8n--letzte-veröffentlichung-im-finding-editor) zeigt im isolierten Versuch mit 526 Plänen 0,04 bis 0,40 ms statt rund 102 ms für die letzte Veröffentlichung. Schema 6 und Anwendung bleiben unverändert. Als Nächstes den gezielten GIN-Index und die Vorauswahl zusammen abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

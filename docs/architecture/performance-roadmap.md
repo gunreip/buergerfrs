@@ -46,6 +46,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8k · Editorabfragen nach Schlüsselzuordnung messen und die vier Prüfungen der Scan-Historie mit einmaligem JSON-Zugriff vergleichen.
 - [x] P8l · Scan-Historie mit einmaligem JSON-Zugriff laden, die jüngsten 50 Einträge prüfen und das spätere Laden der Historie bewerten.
 - [x] P8m · Historie beim ersten Aufklappen laden und nach Änderungen aktualisieren.
+- [x] P8n · Kosten der letzten Veröffentlichung im Finding-Editor messen und zwei GIN-Indizes isoliert vergleichen.
+- [ ] P8o · Nach Freigabe den Schlüsselindex samt Vorauswahl in der nächsten Schemaversion erproben und die vollständige Editorabfrage prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -989,3 +991,25 @@ Schreibgeschützter Vergleich mit jeweils drei Findings pro Gruppe für `de`, ei
 | Ohne Schlüssel | 357 | 129 | 227 |
 
 In allen Vergleichen waren die nachgeladenen Daten zusammen mit den Editordaten identisch zum vollständigen Aufruf. Beim Öffnen entfielen beide Historienabfragen. Der isolierte PostgreSQL-Test bestand 538 Prüfungen einschließlich der Grenze von 50 Ereignissen.
+
+## P8n · Letzte Veröffentlichung im Finding-Editor
+
+Die letzte Veröffentlichung ist im Editor direkt sichtbar. Die Abfrage in `GenerationEditor::inspectFinding()` prüft für Schlüssel und Sprache denselben Eintrag in `contexts` und liefert ID und Status des neuesten Laufs nach `completed_at`. PostgreSQL wandelt dafür die als Text abgelegten Pläne in JSONB um. Auch ohne zugeordneten Schlüssel durchsucht die bisherige Abfrage den Bestand mit einer JSON-Null als Schlüssel-ID.
+
+### Isolierter Vergleich vom 29. Dezember 2026
+
+Schema 6 blieb unverändert. Die Entwicklungsverbindung war schreibgeschützt. Für den Versuch wurden 526 Pläne mit ID, Status und zugehörigem Zeitstempel in temporäre Tabellen eines separaten PostgreSQL-18-Servers übernommen. Die Operationstabelle enthielt nur die zugehörigen Operationen. Je Variante und Finding aus P8m ein Aufwärmlauf und fünf gewertete Aufrufe für `de`. Mediane in ms für die einzelne Abfrage einschließlich PDO-Abruf.
+
+| Variante | Geteilt | Einzeln | Ohne Schlüssel | Indexgröße |
+| --- | ---: | ---: | ---: | ---: |
+| Bisher | 101,74 | 102,37 | 102,41 | – |
+| GIN auf dem gesamten Plan | 101,61 | 101,25 | 101,38 | 1.104 KiB |
+| GIN auf Schlüssel-IDs mit Vorauswahl | 0,40 | 0,24 | 0,04 | 40 KiB |
+
+Beide Indizes verwendeten `jsonb_path_ops`. Beim ersten geteilten Schlüssel zeigte EXPLAIN ANALYZE mit dem vollständigen Index weiterhin einen sequenziellen Scan. Die eingeschränkte Variante nutzte einen Bitmap Index Scan. Der Indexausdruck war `jsonb_path_query_array(plan::jsonb, '$.contexts[*].context.key_id')`. Die zusätzliche Bedingung prüfte diesen Ausdruck mit `@> jsonb_build_array((?::jsonb #> '{contexts,0,context,key_id}'))` gegen denselben Suchparameter. Die bisherige Prüfung des vollständigen Kontexts blieb erhalten, damit Schlüssel und Sprache aus demselben Eintrag stammen. Reihenfolge und Begrenzung blieben gleich.
+
+Alle neun Ergebnisse stimmten je Variante mit dem Editor überein, auch bei einer Zusatzprüfung mit generischem Plan für die Vorauswahl. Ein separater Vergleich mit vorhandenen Plänen und fünf künstlichen mehrsprachigen Plänen prüfte unter anderem JSON-Null, Zahl, Zeichenkette, Array und Wahrheitswert als Schlüssel-ID. Von 1.607 Plan-Suchwert-Paaren erfüllten 1.076 die bisherige Bedingung. Die Vorauswahl verlor keinen dieser Treffer.
+
+### Nächster Schritt
+
+Für P8o zuerst das Schema-Upgrade und die geänderte Abfrage zusammen abstimmen. Ohne passenden Index kann die Vorauswahl zusätzliche JSON-Konvertierungen verursachen. Vor einer Aktivierung im Entwicklungsbestand in einer isolierten Datenbank Neuinstallation und Upgrade, Schreibkosten, mehrere Läufe je Schlüssel, fehlende Zuordnung, unterschiedliche Sprachen und den Ausführungsplan mit realistischen Tabellengrößen prüfen. Die Zeiten oben beschreiben nur die Veröffentlichungsabfrage. Die gesamte Ladezeit des Editors nach einer Umstellung ist noch offen.
