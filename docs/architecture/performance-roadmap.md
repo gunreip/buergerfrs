@@ -41,6 +41,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8f · Veröffentlichungspläne für die letzte Bearbeitung gemeinsam lesen und die Benutzerfilter prüfen.
 - [x] P8g · Planauswahl und JSON-Typprüfung getrennt messen und einmaligen Zugriff auf das JSON-Dokument prüfen.
 - [x] P8h · JSON-Ergebnisse vorbereiteter Ersetzungen einmal lesen und alle Tab-Zähler vergleichen.
+- [x] P8i · Aufwand offener Quellcode-Ersetzungen messen und die gemeinsame Auswertung mit der letzten Bearbeitung vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -876,4 +877,30 @@ Die getrennte Messreihe für die fünf Workflow-Zähler ergab folgende Mediane i
 | Aktiver Benutzer | 2.075 | 1.940 |
 | Ohne Treffer | 1.752 | 1.638 |
 
-**Nächster Schritt** – Den Aufwand von `open_source_runs` im Ausführungsplan prüfen. Dieser Teil liest die vorbereiteten Ersetzungen nochmals, um offene Vorgänge zu erkennen. Bei einem Vergleich mit einer gemeinsamen Auswertung muss die Prüfung offener Vorgänge unabhängig vom Benutzerfilter für die letzte Bearbeitung bleiben.
+## P8i · Offene Quellcode-Ersetzungen und letzte Bearbeitung
+
+Schreibgeschützter Vergleich am 29. Dezember 2026 auf `783fcfce`, Workbench 0.26.21, Schema 6, Zielsprache de. Jede Messreihe lief in einer eigenen REPEATABLE-READ-Transaktion. Alle 535 letzten Bearbeitungen im Bestand gehörten einem Benutzer. Unter 1.861 vorbereiteten Quellcode-Ersetzungen gab es keinen offenen Vorgang.
+
+### Versuchsabfrage
+
+`WorkInProgress::tasks` liest die vorbereiteten Ersetzungen für `event_keys` und `open_source_runs` getrennt. Im Versuch stellt eine materialisierte CTE für beide den Zeitpunkt, den Benutzer, die Schlüssel-ID, die Batch-ID oder ersatzweise die Vorgangs-ID sowie die Abschluss-ID bereit. Sie speichert nur diese Felder. Der Benutzerfilter greift erst in `event_keys`. Für jeden Schlüssel ermittelt `open_source_runs` weiterhin über alle Benutzer hinweg den jüngsten Vorgang ohne zugehörigen Abschluss.
+
+EXPLAIN ANALYZE mit BUFFERS ergab für `open_source_runs` ohne Filter 272 ms und beim aktiven Benutzer 318 ms. Trotz 535 Nachschlagevorgängen wurde die CTE je Abfrage nur einmal ausgeführt. Im Versuch benötigte dieser Teil 2 bis 3 ms, nachdem die gemeinsame CTE bereits beim Ermitteln der letzten Bearbeitung gelesen worden war. Deren Aufbau benötigte 150 bis 158 ms. Die Zeiten der verschachtelten Planknoten überschneiden sich. Beim Benutzer ohne Treffer führte PostgreSQL `open_source_runs` in beiden Varianten gar nicht aus.
+
+### Fünf Workflow-Zähler
+
+Mediane in ms nach einem Aufwärmlauf und fünf gewerteten Aufrufen je Variante in wechselnder Reihenfolge. Alle Zähler stimmten bei jedem Vergleich überein.
+
+| Benutzerfilter | 0.26.21 | Gemeinsame Auswertung | Differenz in ms |
+| --- | ---: | ---: | ---: |
+| Alle | 1.999 | 1.718 | −281 |
+| Aktiver Benutzer | 1.959 | 1.700 | −259 |
+| Ohne Treffer | 1.802 | 1.771 | −31 |
+
+Ohne Treffer überlappten die Messbereiche von 1.767 bis 1.834 ms und 1.764 bis 1.804 ms. Für diesen Fall lässt sich keine verlässliche Ersparnis ableiten. Die Messung umfasst die fünf Workflow-Zähler. Die übrigen Tab-Zähler und Browserzeiten sind ausgenommen.
+
+### Ergebnisgleichheit und Grenzen
+
+Die vollständigen Aufgabenzeilen waren in beiden Varianten identisch, jeweils 535 ohne Filter und beim aktiven Benutzer sowie null bei der synthetischen ID −1. Ein zusätzlicher SQL-Vergleich mit sieben künstlichen Vorbereitungen und einem Abschluss prüfte vier Schlüssel, zwei beteiligte Benutzer und einen unbeteiligten Benutzer. Auch bei persönlicher Filterung blieb der jüngste offene Vorgang eines anderen Benutzers sichtbar. Ein neuerer abgeschlossener Vorgang verdrängte den älteren offenen Vorgang nicht. Batch-ID, Rückgriff auf die Vorgangs-ID und ein vollständig abgeschlossener Schlüssel stimmten überein.
+
+**Nächster Schritt** – Für P8j die gemeinsame Auswertung in `WorkInProgress::tasks` abstimmen. Die Benutzer- und Abschlussfälle dauerhaft im isolierten PostgreSQL-Test absichern. Alle Tab-Zähler sowie die gemeinsame Abfrage für einzelne Schlüssel vor und nach der Änderung messen.
