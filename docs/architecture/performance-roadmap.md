@@ -42,6 +42,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8g · Planauswahl und JSON-Typprüfung getrennt messen und einmaligen Zugriff auf das JSON-Dokument prüfen.
 - [x] P8h · JSON-Ergebnisse vorbereiteter Ersetzungen einmal lesen und alle Tab-Zähler vergleichen.
 - [x] P8i · Aufwand offener Quellcode-Ersetzungen messen und die gemeinsame Auswertung mit der letzten Bearbeitung vergleichen.
+- [x] P8j · Vorbereitete Ersetzungen gemeinsam auswerten, offene Vorgänge über Benutzer hinweg prüfen und Einzelabfragen messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -903,4 +904,28 @@ Ohne Treffer überlappten die Messbereiche von 1.767 bis 1.834 ms und 1.764 bis 
 
 Die vollständigen Aufgabenzeilen waren in beiden Varianten identisch, jeweils 535 ohne Filter und beim aktiven Benutzer sowie null bei der synthetischen ID −1. Ein zusätzlicher SQL-Vergleich mit sieben künstlichen Vorbereitungen und einem Abschluss prüfte vier Schlüssel, zwei beteiligte Benutzer und einen unbeteiligten Benutzer. Auch bei persönlicher Filterung blieb der jüngste offene Vorgang eines anderen Benutzers sichtbar. Ein neuerer abgeschlossener Vorgang verdrängte den älteren offenen Vorgang nicht. Batch-ID, Rückgriff auf die Vorgangs-ID und ein vollständig abgeschlossener Schlüssel stimmten überein.
 
-**Nächster Schritt** – Für P8j die gemeinsame Auswertung in `WorkInProgress::tasks` abstimmen. Die Benutzer- und Abschlussfälle dauerhaft im isolierten PostgreSQL-Test absichern. Alle Tab-Zähler sowie die gemeinsame Abfrage für einzelne Schlüssel vor und nach der Änderung messen.
+## P8j · Gemeinsame Auswertung vorbereiteter Ersetzungen
+
+Workbench 0.26.22 liest die vorbereiteten Quellcode-Ersetzungen in `WorkInProgress::tasks` einmal pro Abfrage. Die materialisierte CTE `prepared_source` stellt die fünf benötigten Felder für die persönliche Bearbeitung und die offenen Vorgänge bereit. Der Benutzerfilter gilt bei diesen Ersetzungen nur für die Bearbeitungshistorie. Für die Wiederaufnahme einer Aufgabe bleibt der jüngste offene Vorgang am Schlüssel maßgeblich.
+
+Der isolierte PostgreSQL-Test `work-in-progress.php` prüft einen offenen Einzelvorgang, einen neueren Batch eines zweiten Benutzers und einen noch jüngeren abgeschlossenen Vorgang. Beide Beteiligten sehen den offenen Batch in ihrer persönlichen Arbeit. Ein unbeteiligter Benutzer erhält keine Aufgabe. Nach Abschluss des Batches wird wieder der ältere Einzelvorgang angeboten.
+
+### Vergleich mit 0.26.21
+
+Schreibgeschützte Messreihen am 29. Dezember 2026 vor dem Pest-Lauf auf PostgreSQL-Schema 6, Zielsprache de, Vergleichsstand `3addb33b`. Je Variante ein Aufwärmlauf und danach wechselnde Reihenfolge. Die Tabelle zeigt Mediane in ms. Die Zahl der Aufrufe gilt je Variante ohne Aufwärmlauf.
+
+| Abfrage | Aufrufe | 0.26.21 | 0.26.22 |
+| --- | ---: | ---: | ---: |
+| Alle 13 Tab-Zähler ohne Filter, leerer Anwendungscache | 5 | 2.810 | 2.524 |
+| Alle 13 Tab-Zähler ohne Filter, gefüllter Anwendungscache | 5 | 87 | 81 |
+| Fünf Workflow-Zähler ohne Filter | 3 | 1.903 | 1.654 |
+| Fünf Workflow-Zähler für den aktiven Benutzer | 3 | 1.939 | 1.706 |
+| Fünf Workflow-Zähler ohne Treffer | 3 | 1.615 | 1.598 |
+| Einzelaufgabe über `workItem()` | 5 | 674 | 428 |
+| Editordaten über `inspect()` | 5 | 487 | 485 |
+
+Alle Zähler, die sortierten Zeilen von `last_work` und die Ergebnisse der Einzelabfragen waren identisch. Alle 535 letzten Bearbeitungen gehörten demselben Benutzer. Der Filter ohne Treffer verwendete die ID −1. Die geringe Differenz ohne Treffer liegt im Bereich der Messschwankungen.
+
+Für die Einzelabfragen wurde ein Schlüssel mit 366 aktiven Verknüpfungen und das zugehörige aktive Finding mit der höchsten ID verwendet. `workItem()` ruft beim Wiederaufnehmen einer Aufgabe die geänderte Abfrage auf. Das direkte Laden der Editordaten über `inspect()` verwendet einen eigenen, unveränderten Abfrageweg und je Aufruf eine eigene Lesetransaktion. Die Messung erfasst keine Browserzeiten.
+
+**Nächster Schritt** – Beim direkten Öffnen von Findings die einzelnen SQL-Abfragen von `inspect()` für einen häufig geteilten Schlüssel, einen einzeln verknüpften Schlüssel und ein Finding ohne Zuordnung vergleichen.

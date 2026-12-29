@@ -257,6 +257,15 @@ final class WorkInProgress
                 -- Keep the cast below the contexts expansion so it runs once per plan.
                 CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
                 CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') c
+            ), prepared_source AS MATERIALIZED (
+                -- Only event_keys filters by actor. An open run applies to every user of the key.
+                SELECT o.completed_at,r.doc->>'actor' AS actor,r.doc->'preview'->>'key_id' AS key_id,
+                    COALESCE(r.doc->>'batch',o.id::text) AS run,r.doc->>'finish' AS finish
+                FROM translation_workbench_operations o
+                -- The empty path reads the whole JSON value. OFFSET 0 keeps PostgreSQL
+                -- from inlining the expression and decompressing it for each field.
+                CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r
+                WHERE o.kind='source_replacement_prepared'
             ), event_keys AS (
                 SELECT e.id,e.occurred_at,e.actor_id,(e.details->>'key')::bigint AS key_id FROM manual e
                     WHERE e.details->>'key' ~ '^[0-9]+$'
@@ -274,14 +283,10 @@ final class WorkInProgress
                     WHERE o.kind='publication_prepare'
                         AND ((SELECT actor FROM input) IS NULL OR p.actor=(SELECT actor::text FROM input))
                 UNION
-                SELECT 0::bigint,o.completed_at,(r.doc->>'actor')::bigint,(r.doc->'preview'->>'key_id')::bigint
-                    FROM translation_workbench_operations o
-                    -- The empty path reads the whole JSON value. OFFSET 0 keeps PostgreSQL
-                    -- from inlining the expression and decompressing it for each field.
-                    CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r
-                    WHERE o.kind='source_replacement_prepared'
-                        AND r.doc->'preview'->>'key_id' IS NOT NULL
-                        AND ((SELECT actor FROM input) IS NULL OR r.doc->>'actor'=(SELECT actor::text FROM input))
+                SELECT 0::bigint,o.completed_at,o.actor::bigint,o.key_id::bigint
+                    FROM prepared_source o
+                    WHERE o.key_id IS NOT NULL
+                        AND ((SELECT actor FROM input) IS NULL OR o.actor=(SELECT actor::text FROM input))
             ), last_work AS (
                 SELECT DISTINCT ON (key_id) key_id,id AS event_id,occurred_at,actor_id
                 FROM event_keys
@@ -335,13 +340,10 @@ final class WorkInProgress
                 SELECT key_id,min(stage) AS stage,string_agg(DISTINCT locale,', ' ORDER BY locale) AS locales
                 FROM language_states GROUP BY key_id
             ), open_source_runs AS MATERIALIZED (
-                SELECT DISTINCT ON (o.result->'preview'->>'key_id')
-                    o.result->'preview'->>'key_id' AS key_id,
-                    COALESCE(o.result->>'batch',o.id::text) AS run
-                FROM translation_workbench_operations o
-                WHERE o.kind='source_replacement_prepared'
-                    AND NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=(o.result->>'finish')::uuid)
-                ORDER BY o.result->'preview'->>'key_id',o.completed_at DESC
+                SELECT DISTINCT ON (o.key_id) o.key_id,o.run
+                FROM prepared_source o
+                WHERE NOT EXISTS (SELECT 1 FROM translation_workbench_operations done WHERE done.id=o.finish::uuid)
+                ORDER BY o.key_id,o.completed_at DESC
             ), tasks AS (
                 SELECT w.*,n.namespace,n.full_name,COALESCE(u.finding_count,0) AS finding_count,
                     COALESCE(u.finding_id,(SELECT l.finding_id FROM translation_workbench_key_findings l WHERE l.key_id=w.key_id ORDER BY l.id DESC LIMIT 1)) AS finding_id,

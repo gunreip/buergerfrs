@@ -464,6 +464,36 @@ try {
     ]);
     $check($work->find($done['key'], 'de')['open_source'] === $sourceRun, 'Open source plan must be resumable');
     $check($work->page('de', 7, '', 1)->total() === 1, 'An open source plan stays visible even if saved records look complete');
+    $db->beginTransaction();
+    try {
+        $batch = (string) Str::uuid();
+        $batchFinish = (string) Str::uuid();
+        $newestFinish = (string) Str::uuid();
+        foreach ([[$batchFinish, $batch, 1], [$newestFinish, null, 2]] as [$finish, $batchId, $minutes]) {
+            $result = json_encode([
+                'actor' => 92, 'batch' => $batchId, 'finish' => $finish, 'preview' => ['key_id' => $done['key']],
+            ], JSON_THROW_ON_ERROR);
+            $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_prepared', ?, ?::jsonb,
+                now() + ? * interval '1 minute')", [
+                (string) Str::uuid(), hash('sha256', $result), $result, $minutes,
+            ]);
+        }
+        $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_closed', ?, '{}',now() + interval '3 minutes')",
+            [$newestFinish, str_repeat('e', 64)]);
+        foreach ([7, 92] as $actor) {
+            $personal = $work->recent('de', $actor)[0];
+            $check((int) $personal['actor_id'] === $actor && $personal['open_source'] === $batch,
+                'Personal activity must retain the latest open batch across users even after a newer run closed');
+            $checkTabCounts($actor);
+        }
+        $check($work->tabCounts('de', 93)['in-progress'] === 0, 'An open batch must not create work for an unrelated user');
+        $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_closed', ?, '{}',now() + interval '4 minutes')",
+            [$batchFinish, str_repeat('f', 64)]);
+        $check($work->recent('de', 92)[0]['open_source'] === $sourceRun,
+            'Closing the batch must reveal the older open run of another user');
+    } finally {
+        $db->rollBack();
+    }
     $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_closed', ?, '{}',now())", [$sourceFinish, str_repeat('d', 64)]);
     $check($work->find($done['key'], 'de')['open_source'] === null, 'Finished source plan must stop being offered');
     $editor->save($doneFinding, $done['key'], $done['link'], 'de', 'Erledigt', $drafts['de']['revision'], 7, 'Change the translation');
