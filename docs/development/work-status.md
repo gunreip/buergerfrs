@@ -6,7 +6,8 @@
 - Das freigegebene Upgrade der Entwicklungsdatenbank von Schema 4 auf 6 ist abgeschlossen. Katalog, Bestätigungen und Verschiebungspaare sind geprüft. Die offene Liste sank im Median von 834 auf 466 ms, die Suche nach Save von 421 auf 391 ms. Beide ersten Seiten und alle Tab-Zähler blieben gleich.
 - [P8b](../architecture/performance-roadmap.md#p8b--reviews-des-letzten-scans) ist mit Workbench 0.26.17 umgesetzt. Die Abfrage der letzten Scan-Reviews liegt bei 6,4 ms. Die Tab-Zähler benötigen mit leerem Cache noch 4,48 s.
 - Der letzte reguläre Scan bestätigte #46673 und #46674 mit unveränderten Positionen und passenden Datei-Hashes.
-- [P8c](../architecture/performance-roadmap.md#p8c--verschiebungsindex-für-workflow-zähler) nutzt den Verschiebungsindex für die Workflow-Zähler in Workbench 0.26.18. Alle Tab-Zähler zusammen benötigen bei leerem Cache noch 3,73 s. Als Nächstes die gemeinsame Auswertung der aktuellen Veröffentlichungen abstimmen.
+- [P8c](../architecture/performance-roadmap.md#p8c--verschiebungsindex-für-workflow-zähler) nutzt den Verschiebungsindex für die Workflow-Zähler in Workbench 0.26.18. Alle Tab-Zähler zusammen benötigen bei leerem Cache noch 3,73 s.
+- [P8d](../architecture/performance-roadmap.md#p8d--aktuelle-veröffentlichungen-gemeinsam-auswerten) ist mit Workbench 0.26.19 umgesetzt. Die gemeinsame Abfrage der fünf Workflow-Zähler sank von 2,90 auf 2,50 s. Alle Tab-Zähler zusammen benötigen mit leerem Cache noch 3,41 s. Als Nächstes die Kosten von `last_work` mit und ohne Benutzerfilter untersuchen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

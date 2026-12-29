@@ -36,6 +36,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8a · Schema 6 aktivieren, Scan-Nachweise und Listen vergleichen, langsame Tab-Zähler eingrenzen.
 - [x] P8b · Letzten passenden Scan vor dem Lesen der Review-Daten auswählen und Workflow-Zähler messen.
 - [x] P8c · Verschiebungsindex für die Workflow-Zähler nutzen und Benutzerfilter sowie offene Revisionen prüfen.
+- [x] P8d · Aktuelle Veröffentlichungen für die Workflow-Zähler einmal ermitteln und je Ziel und Revision prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -745,4 +746,20 @@ Drei weitere Messpaare für sämtliche Tab-Zähler mit prozesslokalem Array-Cach
 
 Die Abfrage berechnet die aktuellen Veröffentlichungen für die Freigabeprüfung und für den Veröffentlichungsstand zweimal. Eine schreibgeschützte Variante mit einem gemeinsamen materialisierten Zwischenergebnis benötigte im Median 2.712 statt 2.845 ms bei gleichen Zählern. Die Prüfung aller abgeschlossenen Veröffentlichungen in `UNPUBLISHED` blieb separat. Diese Variante ist noch nicht im Anwendungscode.
 
-**Nächster Schritt** – Die gemeinsame Auswertung der aktuellen Veröffentlichungen für die fünf Zähler abstimmen und mit mehreren Veröffentlichungen derselben Sprache sowie geänderten Revisionen prüfen.
+## P8d · Aktuelle Veröffentlichungen gemeinsam auswerten
+
+Workbench 0.26.19. Die fünf Tab-Zähler in `WorkInProgress::tabCounts` verwenden dieselbe Ergebnismenge für die Freigabeprüfung, den Sprachstatus und die Anzahl der veröffentlichten Einträge. `current_publications` enthält Schlüssel-ID, Sprache, Revision und Arbeitsstatus. Jede aktuelle Veröffentlichung je Ziel bleibt erhalten. Nur Zeilen mit `working_state=0` bestätigen die aktuelle Revision. `UNPUBLISHED` prüft weiterhin die gesamte abgeschlossene Veröffentlichungshistorie.
+
+Die isolierten PostgreSQL-Tests vergleichen die Zähler mit den Einzellisten unter anderem vor der Veröffentlichung, nach einer erneuten Veröffentlichung in zwei Sprachen und zwei Zielverzeichnissen, nach einer Entwurfsänderung und bei widerrufener Freigabe.
+
+### Vergleich vom 29. Dezember 2026
+
+Schreibgeschützte PostgreSQL-Transaktion mit REPEATABLE READ, Schema 6, de, alle Benutzer. Vergleich gegen `75ff524e`, je Variante ein Aufwärmlauf und drei gewertete Aufrufe in wechselnder Reihenfolge. Der Median der fünf Workflow-Zähler sank von 2.903 auf 2.503 ms (rund 14 %). Alle Aufrufe ergaben 617 Übersetzungen und 1.062 Einträge im Tab Published. In progress, Review und Publication waren leer.
+
+Drei weitere Messpaare für sämtliche Tab-Zähler mit prozesslokalem Array-Cache ergaben im Median 3.410 ms bei leerem und 88 ms bei gefülltem Cache. Im ersten Messpaar waren es 4.461 und 112 ms. Die Zielzeit von einer Sekunde bei leerem Cache bleibt offen.
+
+### Versuch zur Reihenfolge der Einreichungsprüfung
+
+Eine schreibgeschützte Variante prüfte per CASE zuerst, ob eine spätere Freigabe oder ein Widerruf vorlag, und erst danach die Nachfolger der Fundstellen. Bei identischen Zählern stieg der Median von 2.470 auf 2.824 ms. Diese Variante wurde verworfen.
+
+**Nächster Schritt** – Im Ausführungsplan von `last_work` die Kosten der Ereignisse und der vorbereiteten Quellcode-Ersetzungen getrennt messen. Die Ergebnisse für alle Benutzer und für einzelne Benutzer vergleichen.

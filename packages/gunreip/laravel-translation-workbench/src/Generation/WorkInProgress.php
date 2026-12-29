@@ -23,7 +23,7 @@ final class WorkInProgress
     /** Share the review and publication rows across tabs. Only tasks are actor-specific. */
     public function tabCounts(string $target, ?int $actor): array
     {
-        [$sql, $params] = $this->tasks($target, $actor, indexedReviews: WorkingGenerationSchema::hasScanMovements($this->db));
+        [$sql, $params] = $this->tasks($target, $actor, forTabCounts: true);
 
         return array_map('intval', $this->query($sql.', progressed AS MATERIALIZED (
                 SELECT revision FROM pending UNION SELECT revision FROM approved
@@ -32,7 +32,7 @@ final class WorkInProgress
                 (SELECT count(DISTINCT n.key_id)'.GenerationEditor::TRANSLATION_TASKS.') AS translations,
                 (SELECT count(*) FROM pending) AS review,
                 (SELECT count(*) FROM approved a WHERE '.ReviewWorklist::UNPUBLISHED.') AS publication,
-                (SELECT count(*) FROM published) AS published', $params)->fetch(PDO::FETCH_ASSOC));
+                (SELECT count(*) FROM current_publications) AS published', $params)->fetch(PDO::FETCH_ASSOC));
     }
 
     public function migratingSourceKeys(array $sourceKeys, string $target): array
@@ -174,7 +174,7 @@ final class WorkInProgress
         return array_column($this->query($sql.' SELECT * FROM tasks', $params)->fetchAll(PDO::FETCH_ASSOC), null, 'key_id');
     }
 
-    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = [], bool $indexedReviews = false): array
+    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = [], bool $forTabCounts = false): array
     {
         $params = [$target, $actor];
         $keyInput = $migrationCandidates = $requestedFindings = $lastWorkFilter = $reviewFilter = '';
@@ -216,8 +216,13 @@ final class WorkInProgress
             $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM requested_keys)';
             $reviewFilter = ' AND s.key_id IN (SELECT key_id FROM requested_keys)';
         }
+        $indexedReviews = $forTabCounts && WorkingGenerationSchema::hasScanMovements($this->db);
         $pending = $indexedReviews ? ReviewWorklist::INDEXED_PENDING : ReviewWorklist::PENDING;
-        $approved = $indexedReviews ? ReviewWorklist::INDEXED_APPROVED : ReviewWorklist::APPROVED;
+        $approved = match (true) {
+            $indexedReviews => ReviewWorklist::INDEXED_APPROVED_FOR_WORKFLOW,
+            $forTabCounts => ReviewWorklist::APPROVED_FOR_WORKFLOW,
+            default => ReviewWorklist::APPROVED,
+        };
         $scanned = WorkingGenerationSchema::hasFindingConfirmations($this->db)
             ? 'EXISTS (SELECT 1 FROM translation_workbench_finding_confirmations c WHERE c.finding_id=f.id)'
             : <<<'SQL'
@@ -288,8 +293,12 @@ final class WorkInProgress
                     count(*) FILTER (WHERE NOT source_set) AS source_pending,
                     count(*) FILTER (WHERE NOT scanned) AS scan_pending
                 FROM active GROUP BY key_id
+            ), current_publications AS (
+                SELECT key_id,locale,revision,working_state FROM (
+            SQL.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
+                ) destinations
             ), pending AS (
-            SQL.$pending.$reviewFilter.'), approved AS ('.$approved.$reviewFilter.'), published AS ('.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
+            SQL.$pending.$reviewFilter.'), approved AS ('.$approved.$reviewFilter.<<<'SQL'
             ), languages AS (
                 SELECT key_id,'en' AS locale FROM last_work
                 UNION SELECT key_id,(SELECT target FROM input) FROM last_work
@@ -309,7 +318,7 @@ final class WorkInProgress
                 LEFT JOIN translation_workbench_value_slots s ON s.key_id=wanted.key_id AND s.locale=wanted.locale AND s.kind='scalar'
                 LEFT JOIN pending p ON p.revision=s.current_revision_id
                 LEFT JOIN approved a ON a.revision=s.current_revision_id
-                LEFT JOIN published pub ON pub.key_id=wanted.key_id AND pub.locale=wanted.locale AND pub.working_state=0
+                LEFT JOIN current_publications pub ON pub.key_id=wanted.key_id AND pub.locale=wanted.locale AND pub.working_state=0
             ), progress AS (
                 SELECT key_id,min(stage) AS stage,string_agg(DISTINCT locale,', ' ORDER BY locale) AS locales
                 FROM language_states GROUP BY key_id

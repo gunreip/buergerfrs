@@ -95,12 +95,16 @@ final class ReviewWorklist
 
     private const APPROVAL_QUERY = self::APPROVAL_PREFIX.ReviewUsageContinuity::RESOLVED.self::APPROVAL_MATCH;
 
-    public const INDEXED_APPROVED = self::APPROVAL_PREFIX.ReviewUsageContinuity::INDEXED_RESOLVED.self::APPROVAL_MATCH.self::PUBLISHED_REVISIONS.')';
+    private const INDEXED_APPROVAL_QUERY = self::APPROVAL_PREFIX.ReviewUsageContinuity::INDEXED_RESOLVED.self::APPROVAL_MATCH;
+
+    public const INDEXED_APPROVED = self::INDEXED_APPROVAL_QUERY.self::PUBLISHED_REVISIONS.')';
 
     public const APPROVED = self::APPROVAL_QUERY.self::PUBLISHED_REVISIONS.')';
 
-    // Both workflow status queries share the current_publications CTE with the locale summary.
+    // Workflow states and tab counts share the current_publications CTE with their locale summary.
     private const CURRENT_REVISIONS = '(SELECT revision FROM current_publications WHERE working_state=0)';
+
+    public const INDEXED_APPROVED_FOR_WORKFLOW = self::INDEXED_APPROVAL_QUERY.self::CURRENT_REVISIONS.')';
 
     public const APPROVED_FOR_WORKFLOW = self::APPROVAL_QUERY.self::CURRENT_REVISIONS.')';
 

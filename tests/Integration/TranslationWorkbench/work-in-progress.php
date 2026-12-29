@@ -305,6 +305,7 @@ try {
             $app->useLangPath($root.'/lang');
         }
     };
+    $checkTabCounts(7);
     $check(! isset($readEvidence()['ui.button.2fa_done']), 'Prepared publications are not scanner evidence');
     $publisher->publish($publication, $plan['fingerprint']);
     $checkTabCounts(8);
@@ -319,6 +320,9 @@ try {
         $q("INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,'complete')", [$id, $copy, hash('sha256', $copy)]);
         $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES(?,'revisions_published',7,'Test destination','{}')", [$id]);
     }
+    $checkTabCounts(null);
+    $checkTabCounts(7);
+    $check($work->tabCounts('de', 7)['published'] === 4, 'Count both locales once per destination after republication');
     $published = $editor->publishedWorklist()->page('ui.button.2fa_done', 1)->items();
     $check(count($published) === 4 && array_count_values(array_column($published, 'run')) === [$newer => 2, $otherDirectory => 2],
         'Only the latest publication per directory and locale should be visible');
@@ -432,6 +436,9 @@ try {
     $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_closed', ?, '{}',now())", [$sourceFinish, str_repeat('d', 64)]);
     $check($work->find($done['key'], 'de')['open_source'] === null, 'Finished source plan must stop being offered');
     $editor->save($doneFinding, $done['key'], $done['link'], 'de', 'Erledigt', $drafts['de']['revision'], 7, 'Change the translation');
+    $checkTabCounts(7);
+    $changed = $work->tabCounts('de', 7);
+    $check($changed['published'] === 2 && $changed['in-progress'] === 1, 'A draft reopens work while both published destinations remain visible');
     $check($listCount(true) === 0 && $listCount(false) === 1, 'An unpublished revision reopens the finding');
     $check($work->find($done['key'], 'de')['step'] === 'translations', 'A changed published translation must reopen work');
 
@@ -835,6 +842,7 @@ try {
         $lists->assign($finding, $sharedKeys[$symbol], null, 7, 'Add a usage after publication');
     }
     $checkStates([$lists->workflowFindingForKey($sharedKeys['A']), $reviewFinding]);
+    $checkTabCounts(null);
     $check($sharedStates() === ['de' => 'draft', 'en' => 'published'], 'Only the revoked locale loses approval after adding a usage');
     $check($work->find($sharedKeys['A'], 'de')['step'] === 'source', 'Published translations only need source replacement for additional usages');
     $check($work->find($sharedKeys['B'], 'de')['step'] === 'translations', 'A revoked approval cannot cover additional usages');
