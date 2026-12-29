@@ -9,7 +9,7 @@ use Throwable;
 /** Explicit installation into a new schema; never registered as an automatic migration. */
 final class WorkingGenerationSchema
 {
-    public const VERSION = 5;
+    public const VERSION = 6;
 
     private const BASE_FILES = [
         'v1/baseline.sql', 'v1/capture-ledger.sql', 'v1/source-roles.sql', 'v1/source-arguments.sql',
@@ -21,7 +21,17 @@ final class WorkingGenerationSchema
         3 => 'v3/suggested-key-initialization.sql',
         4 => 'v4/workflow-lookup-indexes.sql',
         5 => 'v5/finding-confirmations.sql',
+        6 => 'v6/scan-movements.sql',
     ];
+
+    public static function hasScanMovements(PDO $db): bool
+    {
+        return (bool) $db->query(<<<'SQL'
+            SELECT version >= 6 AND to_regclass('translation_workbench_scan_movements')
+                = to_regclass(format('%I.translation_workbench_scan_movements', current_schema()))
+            FROM workbench_generation
+            SQL)->fetchColumn();
+    }
 
     public static function hasFindingConfirmations(PDO $db): bool
     {
@@ -133,7 +143,7 @@ final class WorkingGenerationSchema
                 || ! hash_equals($row['catalog_sha256'], $this->catalogHash($db, $schema))) {
                 throw new RuntimeException('Schema changed before upgrade');
             }
-            $db->exec('SET LOCAL search_path TO "'.$schema.'", pg_catalog');
+            $db->exec('SET LOCAL search_path TO "'.$schema.'", pg_catalog, pg_temp');
             $manifest = json_decode($row['manifest'], true, flags: JSON_THROW_ON_ERROR);
             if ($version === 2) {
                 $db->exec('LOCK TABLE translation_workbench_findings IN ACCESS EXCLUSIVE MODE');

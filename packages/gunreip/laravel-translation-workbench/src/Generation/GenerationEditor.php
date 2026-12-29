@@ -417,7 +417,11 @@ class GenerationEditor
             SELECT finding_id,key_id FROM translation_workbench_key_findings
             WHERE valid_to IS NULL AND finding_id IN ($marks)
         ), ";
-        $approved = $includePending ? ReviewWorklist::APPROVED_FOR_WORKFLOW : ReviewWorklist::APPROVED_FOR_FINDINGS;
+        $approved = match (true) {
+            $includePending => ReviewWorklist::APPROVED_FOR_WORKFLOW,
+            WorkingGenerationSchema::hasScanMovements($this->db) => ReviewWorklist::INDEXED_APPROVED_FOR_FINDINGS,
+            default => ReviewWorklist::APPROVED_FOR_FINDINGS,
+        };
         $findings = $includePending ? $marks : 'SELECT finding_id FROM wanted';
         $sql = 'WITH current_publications AS MATERIALIZED (
                 SELECT key_id,locale,revision,working_state

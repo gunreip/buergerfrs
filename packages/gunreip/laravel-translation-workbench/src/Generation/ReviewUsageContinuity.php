@@ -10,7 +10,7 @@ final class ReviewUsageContinuity
     // Inputs: review_usages (jsonb), review_key (bigint). Missing or additional usages
     // are not equivalent unless a completed scan records the removal. Only the original successor link created in the same
     // transaction as retirement is accepted, never a later reassignment.
-    private const WALK = <<<'SQL'
+    private const WALK_PREFIX = <<<'SQL'
         (WITH RECURSIVE usage_walk AS (
             SELECT l.id AS link, f.id AS finding
             FROM jsonb_array_elements(review_usages) u
@@ -48,8 +48,20 @@ final class ReviewUsageContinuity
                             'successor',successor.id,'evidence',jsonb_build_object('method','formatting_only')))))
                     AND successor.raw_source_code_literal IS NOT DISTINCT FROM predecessor.raw_source_code_literal
                     AND successor.raw_literal IS NOT DISTINCT FROM predecessor.raw_literal
-                    AND receipt.result->'moved' @> jsonb_build_array(jsonb_build_object('predecessor',predecessor.id,'successor',successor.id))))
+                    AND
         SQL;
+
+    private const MOVEMENT = "receipt.result->'moved' @> jsonb_build_array(jsonb_build_object('predecessor',predecessor.id,'successor',successor.id))";
+
+    private const WALK = self::WALK_PREFIX.' '.self::MOVEMENT.'))';
+
+    // Only the generic pair check is indexed. File and formatting evidence still comes from the receipt.
+    private const INDEXED_WALK = self::WALK_PREFIX.<<<'SQL'
+         (CASE WHEN EXISTS (
+            SELECT 1 FROM translation_workbench_scan_movements m
+            WHERE m.scan_id=receipt.id AND m.predecessor_id=predecessor.id AND m.successor_id=successor.id
+        ) THEN true ELSE
+        SQL.' '.self::MOVEMENT.' END)))';
 
     private const WORKFLOW_MOVEMENT = <<<'SQL'
                 AND receipt.kind='source_replacement_applied'
@@ -104,6 +116,8 @@ final class ReviewUsageContinuity
         SQL;
 
     public const RESOLVED = self::WALK."\n".self::RESOLVE;
+
+    public const INDEXED_RESOLVED = self::INDEXED_WALK."\n".self::RESOLVE;
 
     public static function contextMatches(PDO $db, array $expected, array $current, ?array $workflowBatches = null): bool
     {

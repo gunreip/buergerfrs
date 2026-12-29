@@ -92,7 +92,7 @@ final class ReviewWorklist
 
     // wanted limits keys only. A review covers all active links, including
     // siblings outside the search. Locales may share a walk, never a decision.
-    public const APPROVED_FOR_FINDINGS = <<<'SQL'
+    private const FINDING_REVIEWS = <<<'SQL'
         WITH active_links AS MATERIALIZED (
             SELECT l.key_id, jsonb_agg(jsonb_build_object('link',l.id,'finding',f.id) ORDER BY l.id) AS usages
             FROM translation_workbench_key_findings l
@@ -105,7 +105,9 @@ final class ReviewWorklist
         SQL."\n".self::LATEST_REVIEW."\n".self::CURRENT_APPROVAL."\n".<<<'SQL'
         ), resolved AS MATERIALIZED (
             SELECT review_key, review_usages,
-        SQL.ReviewUsageContinuity::RESOLVED.<<<'SQL'
+        SQL;
+
+    private const FINDING_APPROVALS = <<<'SQL'
                 AS links
             FROM (SELECT DISTINCT review_key, review_usages FROM reviews) inputs
         )
@@ -113,6 +115,10 @@ final class ReviewWorklist
         JOIN active_links al ON al.key_id=r.review_key
         WHERE c.links IS NOT NULL AND (c.links=al.usages OR r.revision IN
         SQL.self::CURRENT_REVISIONS.')';
+
+    public const APPROVED_FOR_FINDINGS = self::FINDING_REVIEWS.ReviewUsageContinuity::RESOLVED.self::FINDING_APPROVALS;
+
+    public const INDEXED_APPROVED_FOR_FINDINGS = self::FINDING_REVIEWS.ReviewUsageContinuity::INDEXED_RESOLVED.self::FINDING_APPROVALS;
 
     public const PROGRESSED = self::PENDING.' UNION '.self::APPROVED;
 

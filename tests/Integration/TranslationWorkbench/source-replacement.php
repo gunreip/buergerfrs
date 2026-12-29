@@ -76,15 +76,21 @@ try {
     preg_match('/CREATE FUNCTION tw_capture_guard\(\).*?END \$\$;/s', $baselineSql, $guard);
     $check(isset($guard[0]), 'Original capture guard not found');
     $hashMethod = new ReflectionMethod(WorkingGenerationSchema::class, 'catalogHash');
-    foreach ([2, 3, 4] as $version) {
+    foreach ([2, 3, 4, 5] as $version) {
         $schema = 'upgrade_fixture_'.$version;
         $legacyGeneration = (string) Str::uuid();
         $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP TRIGGER record_finding_confirmations ON translation_workbench_operations;
-            DROP FUNCTION tw_record_finding_confirmations();
-            DROP TABLE translation_workbench_finding_confirmations');
-        $manifest = "manifest-'v5/finding-confirmations.sql'";
+        $db->exec('DROP TRIGGER record_scan_movements ON translation_workbench_operations;
+            DROP TABLE translation_workbench_scan_movements;
+            DROP FUNCTION tw_record_scan_movements(), tw_validate_scan_movements(), tw_backfill_scan_movements(), tw_movement_pairs(jsonb)');
+        $manifest = "manifest-'v6/scan-movements.sql'";
+        if ($version < 5) {
+            $db->exec('DROP TRIGGER record_finding_confirmations ON translation_workbench_operations;
+                DROP FUNCTION tw_record_finding_confirmations();
+                DROP TABLE translation_workbench_finding_confirmations');
+            $manifest .= "-'v5/finding-confirmations.sql'";
+        }
         if ($version < 4) {
             $db->exec('DROP INDEX workbench_finding_link_history, workbench_finding_scan_history');
             $manifest .= "-'v4/workflow-lookup-indexes.sql'";
@@ -119,12 +125,35 @@ try {
                 ('00000000-0000-0000-0000-000000000002',2),
                 ('00000000-0000-0000-0000-000000000003',3);
             INSERT INTO translation_workbench_operations VALUES
-                ('00000000-0000-0000-0000-000000000001','complete_rescan',repeat('a',64),'{}','2026-01-01'),
+                ('00000000-0000-0000-0000-000000000001','complete_rescan',repeat('a',64),
+                    '{"moved":[{"predecessor":1,"successor":2},{"predecessor":1,"successor":2},{"predecessor":"2","successor":3},{"predecessor":3,"successor":"4"}]}','2026-01-01'),
                 ('00000000-0000-0000-0000-000000000002','source_movement_reconciled',repeat('b',64),'{}','2026-01-02'),
                 ('00000000-0000-0000-0000-000000000003','automatic_source_confirmation',repeat('c',64),'{}','2026-01-03');
             SQL);
+        $check(! WorkingGenerationSchema::hasScanMovements($db) && (new GenerationEditor($db))->workflowStates([1], false) === [],
+            'Legacy findings must work without the movement table');
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
         $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === WorkingGenerationSchema::VERSION, 'Upgraded catalog verification failed');
+        $check(WorkingGenerationSchema::hasScanMovements($db)
+            && $db->query('SELECT predecessor_id, successor_id FROM translation_workbench_scan_movements')->fetchAll(PDO::FETCH_NUM) === [[1, 2]]
+            && $db->query('SELECT tw_backfill_scan_movements()')->fetchColumn() === 0, 'Backfill must deduplicate numeric pairs and ignore strings');
+        foreach ([['001', 2, 1], ['001', 2, 3], ['002', 1, 2]] as [$suffix, $from, $to]) {
+            $reject(fn () => $db->exec("INSERT INTO translation_workbench_scan_movements VALUES ('00000000-0000-0000-0000-000000000$suffix',$from,$to)"),
+                'Movement missing from complete scan receipt');
+        }
+        foreach (['UPDATE translation_workbench_scan_movements SET successor_id=3', 'DELETE FROM translation_workbench_scan_movements', 'TRUNCATE translation_workbench_scan_movements'] as $sql) {
+            $reject(fn () => $db->exec($sql), 'Immutable translation_workbench_scan_movements');
+        }
+        $db->beginTransaction();
+        $db->exec(<<<'SQL'
+            INSERT INTO translation_workbench_operations VALUES
+                ('00000000-0000-0000-0000-000000000004','complete_rescan',repeat('d',64),
+                    '{"moved":[{"predecessor":2,"successor":3}]}',now())
+            SQL);
+        $movementCount = static fn () => $db->query('SELECT count(*) FROM translation_workbench_scan_movements')->fetchColumn();
+        $check($movementCount() === 2, 'The pair must be visible in the receipt transaction');
+        $db->rollBack();
+        $check($movementCount() === 1, 'Rolling back the receipt must also roll back its movement');
         $summary = $db->query('SELECT finding_id,confirmation_count,source_sha256 FROM translation_workbench_finding_confirmations ORDER BY finding_id')->fetchAll(PDO::FETCH_ASSOC);
         $check($summary === [
             ['finding_id' => 1, 'confirmation_count' => 1, 'source_sha256' => null],
@@ -391,13 +420,32 @@ try {
     $sourceBeforeMove = file_get_contents($dir.'/lines.php');
     file_put_contents($dir.'/lines.php', "\n".$sourceBeforeMove);
     $request = $rescan->prepare(['lines.php'], $languageEvidence);
-    $scanResult = $rescan->apply((string) Str::uuid(), $request, actor: 7);
+    $movementScan = (string) Str::uuid();
+    $scanResult = $rescan->apply($movementScan, $request, actor: 7);
     $check(count($scanResult['moved']) === 3 && $scanResult['created'] === [] && $scanResult['removed'] === [], 'Source movement lost occurrence continuity');
+    $movedIds = array_column($scanResult['moved'], 'successor');
+    $states = $editor->workflowStates($movedIds, false);
+    $db->beginTransaction();
+    $db->exec('ALTER TABLE translation_workbench_scan_movements DISABLE TRIGGER immutable_scan_movements');
+    $check($q('DELETE FROM translation_workbench_scan_movements WHERE scan_id=?', [$movementScan])->rowCount() === 3,
+        'A completed rescan must index all three movements');
+    $db->exec('ALTER TABLE translation_workbench_scan_movements ENABLE TRIGGER immutable_scan_movements');
+    $check($states !== [] && $editor->workflowStates($movedIds, false) === $states, 'Missing pairs must fall back to receipt evidence');
+    $check($db->query('SELECT tw_backfill_scan_movements()')->fetchColumn() === 3, 'Backfill must repair missing pairs');
+    $db->exec('ALTER TABLE translation_workbench_scan_movements RENAME TO unavailable_movements');
+    $check(! WorkingGenerationSchema::hasScanMovements($db) && $editor->workflowStates($movedIds, false) === $states,
+        'A missing movement table must fall back to receipt evidence');
+    $db->rollBack();
     foreach ($reviewedLinks as $link) {
         $successor = array_column($scanResult['moved'], 'successor', 'predecessor')[$link['finding']];
         $nextLink = $q('SELECT id FROM translation_workbench_key_findings WHERE finding_id=? AND valid_to IS NULL', [$successor])->fetchColumn();
         $expected = ['key_id' => $link['key_id'], 'usages' => [['link' => $link['link'], 'finding' => $link['finding']]]];
         $current = ['key_id' => $link['key_id'], 'usages' => [['link' => $nextLink, 'finding' => $successor]]];
+        foreach ([ReviewUsageContinuity::INDEXED_RESOLVED, ReviewUsageContinuity::RESOLVED] as $resolve) {
+            $links = $q("SELECT $resolve FROM (SELECT ?::bigint AS review_key, ?::jsonb AS review_usages) input",
+                [$link['key_id'], json_encode($expected['usages'], JSON_THROW_ON_ERROR)])->fetchColumn();
+            $check(json_decode($links, true, flags: JSON_THROW_ON_ERROR) == $current['usages'], 'Both paths must resolve the exact successor link');
+        }
         $check(ReviewUsageContinuity::contextMatches($db, $expected, $current), 'Regular scan movement invalidated unchanged reviewed usage');
     }
 

@@ -32,6 +32,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P7r · Veröffentlichungen pro Sprachwert zusammenfassen und Workflow-Status und Seiten gegen den Bestand prüfen.
 - [x] P7s · Rekursive Nachfolgerprüfung und Kosten wiederholter Scan-Nachweise vergleichen.
 - [x] P7t · Indizierte Verschiebungsnachweise in isolierter Kopie messen und fehlende und widersprüchliche Belege testen.
+- [x] P7u · Verschiebungspaare in Schema 6 automatisch ableiten, schützen und mit der vollständigen Findings-Abfrage prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -673,4 +674,23 @@ Alle 995 bzw. 39 Statuszeilen einschließlich Reihenfolge sowie die aufgelösten
 - Ein synthetischer Vergleich über zwei Scan-IDs und alle Kombinationen von zwölf Vorgänger- und Nachfolger-IDs bestätigte 288 Ergebnisse vor und 288 nach Entfernung eines Indexeintrags. Auch numerische Strings, Duplikate und die Schreibweise 8.0 waren enthalten. Der erneute Aufbau fügte keine Duplikate hinzu.
 - Ein absichtlich nachträglich geleerter JSON-Beleg bei erhaltenem Indexeintrag führte zu einer falschen Bestätigung. In der Arbeitsdatenbank ist der Trigger `immutable_operation` aktiv und verhindert Änderungen und Löschungen der Originalbelege. Der Versuch zeigt, warum auch positive Indexeinträge ausschließlich aus dem passenden Beleg stammen dürfen.
 
-**Nächster Schritt** – Vor der Übernahme den Schutz der abgeleiteten Einträge abstimmen. Eine datenbankseitige Ableitung aus unveränderlichen Scan-Belegen mit geschützten Schreibrechten, atomarem Aufbau je Scan und wiederholbarer Nachbefüllung erproben. Bei fehlender Tabelle oder fehlendem Paar muss die bisherige Prüfung greifen. Falsche Einträge, ältere Generationen und die Laufzeit der gesamten Findings-Liste separat prüfen.
+## P7u · Automatische Ableitung der Verschiebungspaare
+
+Schema-Version 6 ergänzt [scan-movements.sql](../../packages/gunreip/laravel-translation-workbench/database/generations/v6/scan-movements.sql). PostgreSQL übernimmt beim Upgrade historische Paare und bei jedem neuen `complete_rescan` die Paare in derselben Transaktion wie den Beleg. Der Primärschlüssel umfasst Scan, Vorgänger und Nachfolger. Ein Trigger prüft jede Einfügung gegen den unveränderlichen Beleg. Änderungen, Löschungen und TRUNCATE werden abgewiesen. Die wiederholbare Funktion `tw_backfill_scan_movements()` liefert die Anzahl ergänzter Paare.
+
+Die Findings-Liste verwendet den Index für die allgemeine Paarprüfung. Bei älteren Generationen, fehlender Tabelle oder fehlendem Treffer greift die bisherige JSON-Prüfung. Das gilt auch für Zahlen außerhalb des indizierten Formats (positive Ganzzahlen mit bis zu 18 Stellen). Die zusätzlichen Belege für Dateiwechsel und reine Formatierungsänderungen sowie die Prüfungen von Verknüpfungen und Freigaben bleiben erhalten.
+
+### Messung vom 29. Dezember 2026
+
+Private PostgreSQL-18-Kopie der Generation `current_generation_v2`. Das Upgrade von 4 auf 6 einschließlich Version 5 dauerte 4,24 s und erfasste 19.971 Paare. Die Wiederholung nach der Tabellenpflege dauerte 12 ms bei unveränderter Paarzahl. Beim Upgrade werden Schreibzugriffe auf die betroffenen Tabellen vorübergehend blockiert.
+
+Vergleich von `GenerationEditor::page` aus `50e0d20b` und der neuen Implementierung auf derselben Kopie mit Schema 6. Status Offen, ohne archivierte Einträge, de, Seite 1 mit 25 Einträgen, ID absteigend, PHP CLI mit Array-Cache. Je Variante ein Aufwärmlauf und fünf gewertete Aufrufe in wechselnder Reihenfolge. Die vollständigen Paginator-Ausgaben stimmten jeweils überein. Mediane in Millisekunden ohne Livewire und Browser.
+
+| Suche | Treffer | JSON | Index | JSON nach VACUUM ANALYZE | Index nach VACUUM ANALYZE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Leer | 20.262 | 949,4 | 681,6 | 893,3 | 652,0 |
+| Save | 336 | 411,3 | 390,9 | 410,0 | 395,7 |
+
+Die offene Liste war in beiden Reihen rund 27 bis 28 % schneller. Beim Suchbegriff Save lag der Unterschied bei rund 3 bis 5 %. Während der Messung liefen auch lokale Tests. Die kleinen Stichproben erlauben keine Aussage über Lastbetrieb.
+
+**Nächster Schritt** – Für P8 die verbleibende Zeit der offenen und gefilterten Liste getrennt nach Filterung, Statusprüfung und Seitenaufbau messen. Beide liegen noch über den Zielzeiten. Das Upgrade der Entwicklungsdatenbank steht separat aus.

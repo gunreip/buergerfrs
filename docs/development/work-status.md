@@ -1,5 +1,11 @@
 # Arbeitsstand
 
+## Findings-Abfrage vom 29. Dezember 2026
+
+- Workbench 0.26.16 ergänzt Schema 6 für Verschiebungsnachweise. Ergebnisse und Laufzeiten stehen in der [Performance-Roadmap unter P7u](../architecture/performance-roadmap.md#p7u--automatische-ableitung-der-verschiebungspaare).
+- Die isolierten PostgreSQL-Tests decken Upgrades von 2 bis 5, Schreibschutz, Rollback und JSON-Rückgriff ab. Die Entwicklungsdatenbank blieb laut schreibgeschützter Prüfung auf Version 4. Bis zur Freigabe des Upgrades verwendet sie weiter die JSON-Prüfung.
+- Nach Freigabe in einem Zeitfenster ohne laufenden Scan die Zielgeneration mit `php artisan translation-workbench:upgrade-scan-schema` prüfen und mit `--apply` auf Version 6 anheben. Dabei wird auch Version 5 installiert. Danach die Version erneut prüfen und die offene Liste, die Suche nach Save und die Scan-Zähler vor und nach einem regulären Scan vergleichen.
+
 ## Scanprüfung vom 22. Dezember 2026
 
 - Bereits bestätigte Vorkommen sichern die Reihenfolge wiederholter PHP-Aufrufe. Bei gleichem Versatz und gleicher Spalte darf der Scan die übrigen Positionen zuordnen, wenn die historische und aktuelle Methode bis auf Leerraum dieselben Tokens in denselben relativen Zeilen enthalten.
