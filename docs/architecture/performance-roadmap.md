@@ -40,6 +40,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8e · Kosten von `last_work` je Ereignisquelle und Benutzerfilter messen und Lesevarianten vergleichen.
 - [x] P8f · Veröffentlichungspläne für die letzte Bearbeitung gemeinsam lesen und die Benutzerfilter prüfen.
 - [x] P8g · Planauswahl und JSON-Typprüfung getrennt messen und einmaligen Zugriff auf das JSON-Dokument prüfen.
+- [x] P8h · JSON-Ergebnisse vorbereiteter Ersetzungen einmal lesen und alle Tab-Zähler vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -859,4 +860,20 @@ Die erste Reihe verglich drei Varianten mit je drei gewerteten Aufrufen. Die zwe
 
 Ohne Treffer lag der Median in beiden Reihen niedriger als bei P8f. In der ersten Reihe gab es beim aktiven Benutzer kaum einen Unterschied. Die Laufzeiten streuen stärker als bei der getrennten Messung von `last_work`. In der zweiten Reihe lagen die Zeiten ohne Treffer bei 1.851 bis 2.194 ms für P8f und bei 1.793 bis 1.975 ms für den Versuch. Daraus lässt sich keine feste Ersparnis pro Aufruf ableiten.
 
-**Nächster Schritt** – Für P8h den einmaligen Zugriff in `WorkInProgress::tasks` abstimmen. Die Auswahl der referenzierten Pläne beibehalten, die JSON-Beispiele im isolierten PostgreSQL-Test absichern und die vollständigen Tab-Zähler erneut vergleichen.
+## P8h · Einmaliger Zugriff auf vorbereitete Ersetzungen
+
+Workbench 0.26.21 verwendet in `WorkInProgress::tasks` für die letzte Bearbeitung den in P8g geprüften leeren JSON-Pfad. Benutzer und Schlüssel werden aus demselben Dokument gelesen. Die Auswahl der Veröffentlichungspläne bleibt unverändert. Der isolierte PostgreSQL-Test `work-in-progress.php` prüft 16 Ergebnisformen, darunter numerische und als Text gespeicherte IDs, fehlende Vorschauen, JSON-Nullwerte, Skalare und Arrays. Er gleicht für die beteiligten Benutzer die offenen Aufgaben mit der Liste und die zuletzt bearbeiteten Schlüssel mit dem erwarteten Schlüssel ab.
+
+Am 29. Dezember 2026 wurden die Abfragen auf Stand `20715b72` mit der neuen Fassung verglichen. Jede Reihe lief vor den Pest-Tests in einer schreibgeschützten REPEATABLE-READ-Transaktion auf Schema 6 mit Zielsprache de. Nach je einem Aufwärmlauf wechselte die Reihenfolge der Varianten.
+
+Alle 13 Tab-Zähler ohne Benutzerfilter blieben gleich. Über fünf gewertete Aufrufe je Variante sank der Median mit leerem Anwendungscache von 3.116 auf 2.800 ms und mit gefülltem Cache von 87 auf 85 ms. Die einzelnen Messwerte bei leerem Cache lagen zwischen 2.849 und 3.381 ms bzw. zwischen 2.740 und 3.098 ms. Der Vergleich umfasst die Zählerabfrage einschließlich der Cache-Zugriffe. Die Ladezeit im Browser wurde nicht gemessen.
+
+Die getrennte Messreihe für die fünf Workflow-Zähler ergab folgende Mediane in ms aus drei gewerteten Aufrufen je Variante. Die Zähler und die sortierten Zeilen von `last_work` waren jeweils identisch. Alle 535 letzten Bearbeitungen im lokalen Bestand gehörten einem Benutzer. Für den Filter ohne Treffer wurde die ID −1 verwendet.
+
+| Benutzerfilter | 0.26.20 | 0.26.21 |
+| --- | ---: | ---: |
+| Alle | 2.127 | 1.979 |
+| Aktiver Benutzer | 2.075 | 1.940 |
+| Ohne Treffer | 1.752 | 1.638 |
+
+**Nächster Schritt** – Den Aufwand von `open_source_runs` im Ausführungsplan prüfen. Dieser Teil liest die vorbereiteten Ersetzungen nochmals, um offene Vorgänge zu erkennen. Bei einem Vergleich mit einer gemeinsamen Auswertung muss die Prüfung offener Vorgänge unabhängig vom Benutzerfilter für die letzte Bearbeitung bleiben.

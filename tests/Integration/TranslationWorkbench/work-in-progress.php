@@ -300,17 +300,27 @@ try {
             VALUES(?,99,'revisions_published',91,'Publish a plan prepared by another user','{}')", [$publication]);
         $check((int) $work->find($done['key'], 'de')['actor_id'] === 91, 'Latest publication event takes precedence over preparation');
         $check((int) $work->recent('de', 7)[0]['event_id'] === 0, 'The preparer retains the preparation event');
-        foreach (['null', 'false', '[]', '{}', '{"actor":93,"preview":"missing"}', '{"actor":93,"preview":{}}',
-            json_encode(['actor' => 92, 'preview' => ['key_id' => $done['key']]], JSON_THROW_ON_ERROR)] as $result) {
+        $sourceResults = [
+            'null', 'false', '1', '"abc"', '[]', '[{"actor":93}]', '{}',
+            '{"actor":"93"}', '{"actor":null,"preview":null}', '{"preview":[]}', '{"preview":false}',
+            '{"actor":93,"preview":"missing"}', '{"actor":93,"preview":{}}', '{"actor":93,"preview":{"key_id":null}}',
+            json_encode(['actor' => 92, 'preview' => ['key_id' => $done['key']]], JSON_THROW_ON_ERROR),
+            json_encode(['actor' => '94', 'preview' => ['key_id' => (string) $done['key']]], JSON_THROW_ON_ERROR),
+        ];
+        foreach ($sourceResults as $result) {
             $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_prepared', ?, ?::jsonb,now())", [
                 (string) Str::uuid(), hash('sha256', $result), $result,
             ]);
         }
-        foreach ([91, 92, 93] as $actor) {
+        foreach ([91, 92, 94] as $actor) {
             $checkTabCounts($actor);
-            $check($work->tabCounts('de', $actor)['in-progress'] === ($actor === 93 ? 0 : 1),
-                'Only the publisher and source preparer have a matching task among these users');
+            $check($work->tabCounts('de', $actor)['in-progress'] === 1, 'Each matching user has one open task');
+            $check(array_column($work->recent('de', $actor), 'key_id') === [$done['key']],
+                'The publisher and both source preparers must see exactly the published key');
         }
+        $checkTabCounts(93);
+        $check($work->tabCounts('de', 93)['in-progress'] === 0 && $work->recent('de', 93) === [],
+            'Results without a usable preview key must not create work');
         $checkTabCounts(null);
     } finally {
         $db->rollBack();

@@ -274,14 +274,14 @@ final class WorkInProgress
                     WHERE o.kind='publication_prepare'
                         AND ((SELECT actor FROM input) IS NULL OR p.actor=(SELECT actor::text FROM input))
                 UNION
-                SELECT 0::bigint,o.completed_at,r.actor::bigint,(r.preview->>'key_id')::bigint
+                SELECT 0::bigint,o.completed_at,(r.doc->>'actor')::bigint,(r.doc->'preview'->>'key_id')::bigint
                     FROM translation_workbench_operations o
-                    CROSS JOIN LATERAL jsonb_to_record(
-                        CASE WHEN jsonb_typeof(o.result)='object' THEN o.result END
-                    ) AS r(actor text,preview jsonb)
+                    -- The empty path reads the whole JSON value. OFFSET 0 keeps PostgreSQL
+                    -- from inlining the expression and decompressing it for each field.
+                    CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r
                     WHERE o.kind='source_replacement_prepared'
-                        AND r.preview->>'key_id' IS NOT NULL
-                        AND ((SELECT actor FROM input) IS NULL OR r.actor=(SELECT actor::text FROM input))
+                        AND r.doc->'preview'->>'key_id' IS NOT NULL
+                        AND ((SELECT actor FROM input) IS NULL OR r.doc->>'actor'=(SELECT actor::text FROM input))
             ), last_work AS (
                 SELECT DISTINCT ON (key_id) key_id,id AS event_id,occurred_at,actor_id
                 FROM event_keys
