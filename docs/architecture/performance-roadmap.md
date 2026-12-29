@@ -53,7 +53,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8r · Für Tabellenzeilen ohne Schlüssel die Abfrage der Workflow-Zustände vermeiden und leere, gemischte und vollständig zugeordnete Seiten vergleichen.
 - [x] P8s · Bei aktiven Zeilen mit Schlüssel die Kosten der Freigabeprüfung mit und ohne Verschiebungsindex isoliert vergleichen.
 - [x] P8t · Beide indizierten Prüfungen in workflowStates() einsetzen und den bisherigen Pfad für ältere Schemas absichern.
-- [ ] P8u · Beim Öffnen des Editors die Kosten der erneuten Listendarstellung und die Größe der Livewire-Antwort isoliert messen.
+- [x] P8u · Beim Öffnen des Editors die Kosten der erneuten Listendarstellung und die Größe der Livewire-Antwort isoliert messen.
+- [ ] P8v · In einer isolierten Livewire-Variante nur den Editor beim direkten Öffnen aktualisieren und die Aktualität der Liste prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1149,3 +1150,27 @@ Je Auswahl und Version ein Aufwärmlauf und fünf gewertete Aufrufe in wechselnd
 Die 36 gültigen Aufrufe lieferten je Auswahl identische Tabellenzeilen, Gesamtzahlen, Workflow-Zustände, Shared-Zusammenfassungen und Editordaten. Seite 22 enthält andere IDs als die 25 neuesten zugeordneten Findings in P8s. Beim einzelnen geteilten Schlüssel ist kein klarer Vorteil erkennbar. Testserver und Datenkopie wurden entfernt.
 
 Die Antworten für Seite 1 und 22 umfassten weiterhin 1,83 und 2,20 MB unkomprimiert. Für P8u die Renderzeit und den Anteil der Liste an der Antwort beim Öffnen separat bestimmen. Das Ziel von 500 ms bis zum sichtbaren Editor bleibt offen.
+
+## P8u · Kosten der erneuten Listendarstellung
+
+Der Scan vom 29. Dezember 2026 um 18:49 Uhr bestätigte 23.151 Findings und verschob neun. Auf der ersten aktiven Seite hatten 14 der 25 Zeilen einen Schlüssel. Die Vergleichswerte stammen aus demselben Scan.
+
+### Versuch
+
+Im isolierten Chromium-Aufbau aus P8t wurde die Zeit in den Blade-Views für die Tabelle und den gesamten Findings-Bereich einschließlich Filtern und Aktionen gemessen. In der Vergleichsvariante blieb der initiale Bereich über `wire:ignore` im Browser stehen. Eine temporäre View ließ seinen Inhalt beim Öffnen des Editors in der Antwort weg. Die Datenbeschaffung lief unverändert weiter. Die Differenz der unkomprimierten JSON-Antworten zeigt die Größe des eingesparten Markups einschließlich JSON-Escaping.
+
+Je Variante und Auswahl gab es einen Aufwärmlauf und fünf gewertete Aufrufe in wechselnder Reihenfolge. Die Zeiten sind Mediane in ms. Die Tabellenzeit ist in der Bereichszeit enthalten. Die Wertepaare zeigen zuerst die vollständige Ausgabe und dann die Variante ohne erneute Listendarstellung.
+
+| Auswahl unter Aktiv | Tabelle | Bereich | View gesamt | SQL | Antwort in MB | Klick bis sichtbar |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| #46776 · Seite 1, 14 von 25 zugeordnet | 281 | 319 | 475 / 165 | 301 / 299 | 1,82 / 0,68 | 1.075 / 671 |
+| #46120 · Seite 22, alle 25 zugeordnet | 345 | 382 | 612 / 224 | 324 / 311 | 2,18 / 0,92 | 1.293 / 787 |
+| #40222 · ID-Filter, geteilter Schlüssel | 18 | 58 | 274 / 220 | 233 / 218 | 1,15 / 0,95 | 735 / 658 |
+
+Bei allen 36 Aufrufen waren die IDs der Schaltflächen zum Öffnen vor und nach dem Klick in gleicher Reihenfolge vorhanden. Zeilen, Gesamtzahl, Workflow-Zustände, Shared-Zusammenfassungen und Editorkontext waren je Auswahl identisch. Die Zahl der vorbereiteten Workbench-Abfragen blieb je Auswahl gleich (15, 24 und 24). Testserver und Kopie wurden entfernt.
+
+### Folgerung
+
+Auf den beiden Seiten mit 25 Findings entfielen 88 bis 90 % der Renderzeit des Findings-Bereichs auf die Tabelle. Der Verzicht auf die erneute Listendarstellung sparte 404 bzw. 506 ms bis zum sichtbaren Editor. Das Ziel von 500 ms bleibt offen.
+
+Ein dauerhaftes `wire:ignore` würde auch notwendige Aktualisierungen verhindern. Der Versuch prüfte ausschließlich das Öffnen. Für P8v isoliert prüfen, ob eine Livewire Island beim direkten Öffnen nur den Editor aktualisieren und dabei auch die Listenabfragen einsparen kann. Speichern, Neuzuordnung, Schließen, Filter, Seitenwechsel und gleichzeitig eintreffende Aktualisierungen müssen weiterhin die richtigen Zeilen und Zähler zeigen.

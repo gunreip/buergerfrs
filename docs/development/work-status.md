@@ -24,6 +24,7 @@
 - [P8r](../architecture/performance-roadmap.md#p8r--workflow-zustände-für-aktive-zeilen-mit-schlüssel) ist mit Workbench 0.26.26 umgesetzt. Für #46776 mit ID-Filter sank die SQL-Zeit von 189 auf 41 ms. Auf gemischten Seiten bleibt die Statusabfrage teuer. P8s prüft dafür den Verschiebungsindex.
 - [P8s](../architecture/performance-roadmap.md#p8s--verschiebungsindex-für-freigaben-und-ausstehende-reviews) zeigt für 25 zugeordnete Findings im SQL-Versuch rund 63 % weniger Zeit bei identischen Sprachzuständen. P8t soll nach Abstimmung den Verschiebungsindex für Freigaben und ausstehende Reviews verwenden.
 - [P8t](../architecture/performance-roadmap.md#p8t--workflow-zustände-mit-verschiebungsindex) ist mit Workbench 0.26.27 umgesetzt. Auf der gemischten Seite sank die Klickzeit im isolierten Chromium-Test von 1.379 auf 1.128 ms. Als Nächstes den Aufwand der erneuten Listendarstellung messen.
+- [P8u](../architecture/performance-roadmap.md#p8u--kosten-der-erneuten-listendarstellung) zeigt im isolierten Versuch ohne erneute Listendarstellung bei 25 Findings eine um 404 bis 506 ms kürzere Öffnungszeit. P8v soll die getrennte Aktualisierung des Editors und die Aktualität der Liste prüfen.
 
 ## Scanprüfung vom 22. Dezember 2026
 
