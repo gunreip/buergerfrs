@@ -86,7 +86,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.4 · Vollständigkeit, Inhaltsprüfung und Rückgriff auf den Originalplan isoliert geprüft. Die offene Liste lag mit Prüfungen bei 203–207 ms.
 - [x] P8as.5 · Schema 9 für Publikationskontexte umgesetzt und isoliert geprüft. Die Abfrage der vier Felder sank von 132,6 auf 7,9 ms.
 - [x] P8as.6 · Schema 9 lokal aktiviert. Alle sechs Listenfälle und 13 Tab-Zähler stimmen überein.
-- [ ] P8as.7 · Nach dem regulären Scan die Nachfolger von #46879 und #46880 prüfen. Die Kosten des ersten Listenabrufs getrennt von den Folgeabrufen untersuchen.
+- [x] P8as.7 · Beide Nachfolger bestätigt. Den Aufwand bei leerem, gefülltem und abgelaufenem Datenbank-Cache über mehrere PHP-Prozesse gemessen.
+- [ ] P8as.8 · Nach Abstimmung die Dateinachweise beim Datenbank-Cache in Gruppen zu 64 lesen. Leere und teilweise gefüllte Caches, geänderte Dateien, Suchfilter und andere Cache-Treiber prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1901,3 +1902,35 @@ Je Schema liefen die Listen mit Ziel Deutsch ohne Archiv auf einem schreibgesch�
 Für die Zähler wurden je Schema nach einer Aufwärmrunde drei Paare mit frischem Token und anschließendem Wiederabruf im prozesslokalen Array-Cache gemessen. Alle 13 Zähler blieben gleich. Die Workbench zeigte 20.229 offene und 2.931 abgeschlossene Findings. Die Suche nach „Save“ ergab 333 Treffer.
 
 Bereits unter Schema 8 meldeten #46879 und #46880 verschobene Quellpositionen in `GenerationEditor.php`. Beide Meldungen blieben nach dem Upgrade identisch. Die Aufrufe stehen jetzt bei 1589:40 und 1641:48. Für den Vergleich blieb der Scan-Stand unverändert. Nach dem nächsten regulären Scan Zuordnung zu Schlüssel #1956, Bestätigungen und Workflow-Schritte beider Nachfolger prüfen.
+
+## P8as.7 · Erster Listenabruf und Dateinachweise
+
+Der Scan `5d57237b-3e34-44f3-9899-2226ac4c5f19` vom 30.12.2026 um 12:52 Uhr bestätigte die Nachfolger in `GenerationEditor.php`. Aus #46879 wurde #46888 bei 1589:40 und aus #46880 wurde #46889 bei 1641:48. Beide gehören zu Schlüssel #1956. Scan, Bestätigung und Datei-Hash stimmten überein, alle sieben Schritte waren für Deutsch abgeschlossen. Die Workbench zählte 20.227 offene und 2.933 abgeschlossene Findings, keine Quellcodeprobleme und keine ausstehende Ersetzung.
+
+### Was den ersten Aufruf verzögert
+
+Unter Schema 9 wurden die erste offene Seite für Deutsch ohne Archiv, ihre Workflow-Zustände und Shared-Zusammenfassungen gemessen. Die Messung begann vor `page()`, nach dem Start von Laravel und dem Verbindungsaufbau. HTTP, Livewire-Rendering und Browser sind ausgeklammert. Temporär instrumentierte PHP-Klassen lasen pro Prozess einen schreibgeschützten Snapshot. Der Laravel-Datenbank-Cache lief auf einem separaten lokalen PostgreSQL-18-Cluster über Unix-Socket. Die Werte aus P8as.6 verwendeten den schnelleren Array-Cache.
+
+| Zustand, je fünf Abrufe | Cache-Treffer | Quellstellenprüfung gesamt, ms | Liste gesamt, ms |
+|---|---:|---:|---:|
+| Leerer Cache | 0 / 627 | 983,9 | 1.194,6 |
+| Wiederholung im selben Prozess | 627 / 627 | 85,0 | 298,2 |
+| Neuer Prozess mit gefülltem Cache | 627 / 627 | 87,6 | 304,5 |
+| Neuer Prozess nach simuliertem Ablauf | 0 / 627 | 987,7 | 1.207,4 |
+
+Bei leerem Cache prüfte die Workbench alle 2.933 zugeordneten Fundstellen einzeln. Davon entfielen im Median 396,5 ms auf die Kontextprüfung in Blade und 272,8 ms auf die in PHP. Die Ergebnisse pro Datei werden bei vollständiger Bestätigung 300 Sekunden gespeichert. Ein neuer PHP-Prozess konnte alle 627 Einträge wiederverwenden. Für den Ablaufversuch wurden nur im separaten Testcache die Ablaufzeiten zurückgesetzt.
+
+### Lesen vorhandener Nachweise
+
+Laravels `DatabaseStore::many()` sucht jeden angeforderten Schlüssel mit `firstWhere` in den geladenen Zeilen. Eine zweite Reihe verglich vier Gruppengrößen in wechselnder Reihenfolge bei gefülltem Cache, jeweils mit vier neuen Prozessen. Alle Zeiten sind Mediane.
+
+| Schlüssel pro Abfrage | Abfragen | Cache lesen, ms | Liste gesamt, ms |
+|---|---:|---:|---:|
+| 627 | 1 | 71,0 | 301,7 |
+| 128 | 5 | 19,3 | 245,9 |
+| 64 | 10 | 13,7 | 237,5 |
+| 32 | 20 | 11,9 | 237,3 |
+
+Bei einem gezielt entfernten Eintrag mit zwei Fundstellen wurden nur diese beiden erneut geprüft. Mit Gruppen zu 64 dauerte die Liste dann 237,6 ms. Über alle 49 Abrufe beider Reihen stimmten die Prüfsummen für Listendaten und verifizierte Fundstellen überein.
+
+Für P8as.8 empfehlen sich lokal Gruppen zu 64. Sie erreichten praktisch dieselbe Listenzeit wie 32 bei halb so vielen Abfragen. Bei höherer Datenbanklatenz können zusätzliche Abfragen teurer sein. Die Änderung würde nur vorhandene Nachweise schneller laden. Für den vollständigen Neuaufbau bleibt separat zu prüfen, ob sich die Arbeit nach einem Scan vorziehen lässt, ohne die Prüfung geänderter Dateien zu umgehen.

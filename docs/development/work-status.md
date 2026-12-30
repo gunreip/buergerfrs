@@ -55,7 +55,8 @@
 - [P8as.3](../architecture/performance-roadmap.md#p8as3--vorab-extrahierte-publikationskontexte) senkte im isolierten Versuch die Publikationsabfrage von rund 131 auf unter 5 ms. Fehlende Kontexte verfälschten das Ergebnis.
 - [P8as.4](../architecture/performance-roadmap.md#p8as4--vollständigkeit-und-rückgriff-auf-den-originalplan) erreichte im isolierten Versuch mit Inhaltsprüfung 203–207 ms für die offene Liste.
 - [P8as.5](../architecture/performance-roadmap.md#p8as5--publikationskontexte-in-schema-9) ist mit Workbench 0.26.37 umgesetzt. Das Upgrade auf Schema 9 wurde isoliert geprüft.
-- [P8as.6](../architecture/performance-roadmap.md#p8as6--lokale-aktivierung-von-schema-9) ist abgeschlossen. Schema 9 ist lokal aktiv. Alle 526 Läufe sind vollständig übernommen. Die erste offene Seite sank im Median von 346 auf 224 ms. Die bereits vor dem Upgrade verschobenen Fundstellen #46879 und #46880 nach „Run new scan“ prüfen.
+- [P8as.6](../architecture/performance-roadmap.md#p8as6--lokale-aktivierung-von-schema-9) ist abgeschlossen. Schema 9 ist lokal aktiv. Alle 526 Läufe sind vollständig übernommen. Die erste offene Seite sank im Median von 346 auf 224 ms.
+- [P8as.7](../architecture/performance-roadmap.md#p8as7--erster-listenabruf-und-dateinachweise) bestätigt #46888 und #46889 für Schlüssel #1956. Der Neuaufbau der Dateinachweise kostet rund eine Sekunde. Bei gefülltem Datenbank-Cache sank die Listenzeit im Versuch mit 64 Schlüsseln je Abfrage von 302 auf 238 ms. P8as.8 ist noch offen.
 
 ## Scanprüfung vom 22. Dezember 2026
 
