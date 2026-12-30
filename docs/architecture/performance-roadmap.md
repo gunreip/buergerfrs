@@ -63,7 +63,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ab · Den PostgreSQL-Ausführungsplan der fünf gemeinsamen Workflow-Zähler mit und ohne Benutzerfilter untersuchen.
 - [x] P8ac · Auf einer isolierten Datenkopie zwei partielle Indizes einzeln und gemeinsam gegen den Ausgangsstand messen.
 - [x] P8ad · Beide Indizes in Schema 8 aufnehmen und Neuinstallation sowie Upgrade von Schema 7 isoliert prüfen.
-- [ ] P8ae · Nach ausdrücklicher Freigabe die Entwicklungsdatenbank auf Schema 8 aktualisieren, Katalog und alle Zähler prüfen und die Laufzeiten vergleichen.
+- [x] P8ae · Entwicklungsdatenbank auf Schema 8 aktualisieren, Katalog und alle Zähler prüfen und die Laufzeiten vergleichen.
+- [ ] P8af · Mehrfachabfragen veröffentlichter Fundstellen beim Neuaufbau der Tab-Zähler messen und eine gemeinsame Auswahl isoliert vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1388,3 +1389,23 @@ Mediane in Millisekunden für de ohne Benutzerfilter, je ein Aufwärmlauf und f�
 | Alle 13 Tab-Zähler bei Wiederholung | 57 | 60 |
 
 Für den Neuaufbau aller Tab-Zähler bleibt das Ziel unter einer Sekunde offen. Die Messung enthält keine HTTP-Laufzeit. Die schreibgeschützte Vorschau bestätigte für die Entwicklungsdatenbank weiterhin Schema 7. Für P8ae das explizite Upgrade in einer Schreibpause abstimmen. Während des Indexaufbaus können Schreibzugriffe auf Ereignisse und Schlüsselzuordnungen warten.
+
+## P8ae · Schema 8 auf der Entwicklungsdatenbank
+
+Am 30. Dezember 2026 wurde `buergerfrs.current_generation_v2` mit Workbench 0.26.30 auf Stand `52ecc983` über `translation-workbench:upgrade-scan-schema --apply` von Version 7 auf 8 aktualisiert. Die Vorprüfung unmittelbar vor dem Upgrade zeigte keine konkurrierenden Sperren. Die Sperrwartezeit war auf 1,5 Sekunden begrenzt.
+
+Die Katalog- und Manifestprüfung bestätigte Version 8 bei gleicher Generations-ID. Beide Indizes sind gültig und im Ausführungsplan der fünf Workflow-Zähler sichtbar. `workbench_latest_submission` belegt 56 KiB und `workbench_active_key_links` 176 KiB. Zeilenzahl und höchste ID blieben bei Findings, Zuordnungen, Ereignissen, Wertrevisionen und Reviews gleich.
+
+### Laufzeiten auf der Entwicklungsdatenbank
+
+Je Version ein Aufwärmlauf und fünf Messungen mit Zielsprache de ohne Benutzerfilter in einer schreibgeschützten Transaktion. Wie in P8ad wurden die PHP-Methoden mit Array-Cache gemessen. Der Neuaufbau verwendete pro Durchlauf einen eigenen Zählerschlüssel mit bereits vorhandenen Dateinachweisen. Der Wiederholungsabruf verwendete denselben Schlüssel. Die Tabelle zeigt Mediane in Millisekunden ohne HTTP-Laufzeit.
+
+| Messung | Schema 7 | Schema 8 |
+| --- | ---: | ---: |
+| Fünf Workflow-Zähler | 1.644 | 908 |
+| Alle 13 Tab-Zähler beim Neuaufbau | 2.459 | 1.740 |
+| Alle 13 Tab-Zähler bei Wiederholung | 64 | 64 |
+
+Alle 13 Werte stimmten vor und nach dem Upgrade überein, darunter 20.227 offene und 2.933 abgeschlossene Findings. Die fünf Workflow-Zähler lagen in allen fünf Messungen mit Schema 8 unter einer Sekunde (896–919 ms). Der Neuaufbau aller 13 Zähler braucht weiter mehr als eine Sekunde.
+
+Für P8af die Kosten von `HAS_PUBLICATION` in `sourceCompletion`, der separaten Gesamtzahl und `cachedSourceIssues` messen. Eine gemeinsame Auswahl innerhalb eines Abrufs isoliert vergleichen. Dabei die engere Kandidatenauswahl für den Abschluss und die getrennten Cache-Laufzeiten der Zähler und Quellcodeprobleme berücksichtigen.

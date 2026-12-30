@@ -33,7 +33,8 @@
 - [P8aa](../architecture/performance-roadmap.md#p8aa--sprachdateizähler-mit-aktiven-namen) ist mit Workbench 0.26.29 umgesetzt. Die Sprachdateizähler benötigen im Median 35,43 statt 56,17 ms bei unveränderten Dateidetails.
 - [P8ab](../architecture/performance-roadmap.md#p8ab--ausführungspläne-der-workflow-zähler) zeigt 1.081 Suchen nach der letzten Einreichung und 1.031 vollständige Durchläufe der Schlüsselzuordnungen pro Abruf.
 - [P8ac](../architecture/performance-roadmap.md#p8ac--indexvergleich-für-die-workflow-zähler) zeigt auf der Kopie mit beiden Indizes 904 statt 1.547 ms für die fünf Workflow-Zähler ohne Filter. Schema 7 bleibt unverändert.
-- [P8ad](../architecture/performance-roadmap.md#p8ad--workflow-indizes-in-schema-8) ist mit Workbench 0.26.30 umgesetzt. Auf der privaten Kopie sank der Neuaufbau aller 13 Tab-Zähler von 2.361 auf 1.704 ms. Die Entwicklungsdatenbank ist auf Schema 7. P8ae wartet auf die Freigabe für das Upgrade in einer Schreibpause.
+- [P8ad](../architecture/performance-roadmap.md#p8ad--workflow-indizes-in-schema-8) ist mit Workbench 0.26.30 umgesetzt. Auf der privaten Kopie sank der Neuaufbau aller 13 Tab-Zähler von 2.361 auf 1.704 ms.
+- [P8ae](../architecture/performance-roadmap.md#p8ae--schema-8-auf-der-entwicklungsdatenbank) ist abgeschlossen. Die Entwicklungsdatenbank verwendet Schema 8 und beide Indizes. Alle 13 Zähler blieben gleich. Der Neuaufbau sank von 2.459 auf 1.740 ms. In P8af die wiederholte Auswahl veröffentlichter Fundstellen untersuchen.
 
 ## Scanprüfung vom 22. Dezember 2026
 
