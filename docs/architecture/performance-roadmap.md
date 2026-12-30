@@ -89,7 +89,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.7 · Beide Nachfolger bestätigt. Den Aufwand bei leerem, gefülltem und abgelaufenem Datenbank-Cache über mehrere PHP-Prozesse gemessen.
 - [x] P8as.8 · Dateinachweise beim Datenbank-Cache in Gruppen zu 64 lesen. Cache-Zustände, Dateiänderungen, Filter und Array-Cache geprüft.
 - [x] P8as.9 · Dateinachweise nach einem erfolgreichen regulären Scan im Hintergrund vorbereiten.
-- [ ] P8as.10 · Nach dem nächsten regulären Scan die Cache-Treffer und die Laufzeit der offenen Liste vor und nach Ablauf der fünf Minuten prüfen.
+- [x] P8as.10 · Treffer und Laufzeit nach dem regulären Scan vor und nach Ablauf der Dateinachweise messen.
+- [ ] P8as.11 · Bei fehlenden Dateinachweisen den Aufwand für Dateizugriffe, Positionsberechnung und Parser isoliert messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1970,3 +1971,19 @@ Workbench 0.26.39 stellt nach dem Speichern des Abschlussstatus und der Freigabe
 Eine nicht blockierende Sperre pro Scan verhindert parallele Vorbereitungen desselben Laufs. Listen warten nie auf diese Sperre. Treffen sie vor Abschluss ein, können sie dieselben Dateien selbst prüfen. Beide Wege verwenden dieselben Cache-Schlüssel mit Dateihash und Fundstellen sowie unverändert 300 Sekunden Gültigkeit. Ein Fehler beim Einreihen wird gemeldet. Auch bei einem Fehler im Folgeprozess bleibt der gespeicherte Scanstatus erhalten.
 
 49 gezielte Pest-Tests mit 301 Assertions, 442 isolierte PostgreSQL-Prüfungen und Pint bestanden. Ein separater Versuch mit SQLite im Arbeitsspeicher bestätigte den Start zweier aufeinanderfolgender Laravel-Hintergrundprozesse. Für P8as.10 steht die Messung nach einem echten regulären Scan noch aus. Den ersten Abruf möglichst innerhalb der fünf Minuten erfassen und die Ergebnis-IDs mit dem späteren Abruf vergleichen.
+
+## P8as.10 · Dateinachweise nach dem regulären Scan
+
+Der reguläre Scan `e9773dca-3402-4252-9514-be88695c27b2` endete am 30. Dezember 2026 um 13:16:54 Uhr MEZ mit Workbench 0.26.39. Die erste Stichprobe nach 86 Sekunden fand alle 627 Dateigruppen in 265 ms. Die Ablaufzeiten der tatsächlich angefragten Schlüssel zeigen drei Gruppen. Bei 300 Sekunden Gültigkeit waren 320 Einträge schon vor Scanende vorhanden. 306 kamen rund drei Sekunden danach hinzu, ein weiterer rund 21 Sekunden danach. Der Cache protokolliert den schreibenden Prozess nicht. Der Anteil des Hintergrundjobs lässt sich deshalb nicht von parallelen Listenabrufen trennen.
+
+Je Zeitfenster fünf neue PHP-Prozesse, jeweils Seite 1 der offenen Findings für Deutsch ohne Archiv mit Workflow-Zuständen und Shared-Zusammenfassungen. Beide PostgreSQL-Verbindungen waren schreibgeschützt. Die Messung unterdrückte das Löschen und Nachfüllen abgelaufener Einträge, damit jeder Abruf den gleichen Ausgangszustand vorfand. Zeiten in Millisekunden ohne Laravel-Start, HTTP, Rendering und Cache-Schreibkosten. Die Cache-Lesezeit ist in der Listenzeit enthalten.
+
+| Sekunden nach Scanende | Treffer | Liste Median | Liste Min–Max | Cache lesen Median |
+|---|---:|---:|---:|---:|
+| 103–105 | 627 / 627 | 254,7 | 246,5–261,6 | 14,4 |
+| 274–279 | 307 / 627 | 732,9 | 722,6–1.093,8 | 12,8 |
+| 332–338 | 0 / 627 | 1.191,4 | 1.179,3–1.202,6 | 5,9 |
+
+Alle 15 Abrufe ergaben 20.227 offene Findings, dieselben 25 IDs in derselben Reihenfolge und dieselbe Prüfsumme über Gesamtzahl, Zeilen, Workflow-Zustände und Shared-Zusammenfassungen. Der vollständige Cache spart hier rund 937 ms. Im Normalbetrieb füllt der erste Abruf fehlende Nachweise wieder auf.
+
+Als nächster Versuch bietet sich an, die Kosten der erneuten Dateiprüfung aufzuschlüsseln. Insbesondere liest `SourceReplacementPreview::inspect()` dieselbe Datei für jede Fundstelle erneut und bestimmt jeweils den Zeilenanfang. Vor Änderungen zunächst isoliert messen, wie viel davon gegenüber der Parserlaufzeit ins Gewicht fällt. Die fünf Minuten Gültigkeit bleiben unverändert.
