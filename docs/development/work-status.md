@@ -72,7 +72,8 @@
 - [P8as.20](../architecture/performance-roadmap.md#p8as20--partieller-index-für-scanzeitpunkte) senkte auf einer isolierten Kopie die Abfragezeit im Median von 106,3 auf 89,2 ms. Alle Ergebnisvergleiche einschließlich der Rückfallfälle stimmten überein.
 - [P8as.21](../architecture/performance-roadmap.md#p8as21--scanzeitpunkt-in-schema-10) ist mit Workbench 0.26.43 umgesetzt. Neuaufbau und Upgrades auf Schema 10 sind isoliert geprüft.
 - [P8as.22](../architecture/performance-roadmap.md#p8as22--lokale-aktivierung-von-schema-10) ist abgeschlossen. Schema 10 ist lokal aktiv. Die Workflow-Abfrage sank von 96,3 auf 80,1 ms, die offene Liste mit gefülltem Array-Cache von 214,1 auf 188,9 ms. Die Ergebnisse blieben identisch.
-- [P8as.23](../architecture/performance-roadmap.md#p8as23--rekursive-nachfolgerprüfung) senkte im schreibgeschützten Versuch die Workflow-Abfrage von 79,6 auf 70,9 ms. Alle Rekursions- und Ergebniszeilen stimmten überein. Für P8as.24 die direkte Erstzuordnung und das Weitergeben der Linkdaten gemeinsam abstimmen und isoliert prüfen.
+- [P8as.23](../architecture/performance-roadmap.md#p8as23--rekursive-nachfolgerprüfung) senkte im schreibgeschützten Versuch die Workflow-Abfrage von 79,6 auf 70,9 ms. Alle Rekursions- und Ergebniszeilen stimmten überein.
+- [P8as.24](../architecture/performance-roadmap.md#p8as24--erste-zuordnung-und-gültigkeit-in-der-rekursion) ist mit Workbench 0.26.44 umgesetzt. Die Workflow-Abfrage sank von 86,4 auf 76,8 ms, die Tab-Zähler von 868,5 auf 839,8 ms. Alle verglichenen Ergebnisse blieben gleich. P8as.25 untersucht die abschließende Gültigkeitsprüfung.
 
 ## Scanprüfung vom 22. Dezember 2026
 

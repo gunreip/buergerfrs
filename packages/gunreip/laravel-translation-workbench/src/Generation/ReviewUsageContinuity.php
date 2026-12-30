@@ -12,22 +12,21 @@ final class ReviewUsageContinuity
     // transaction as retirement is accepted, never a later reassignment.
     private const WALK_PREFIX = <<<'SQL'
         (WITH RECURSIVE usage_walk AS (
-            SELECT l.id AS link, f.id AS finding
+            SELECT l.id AS link, f.id AS finding, l.key_id, l.valid_to
             FROM jsonb_array_elements(review_usages) u
             -- OFFSET 0 keeps the primary-key lookup separate from the per-review key filter.
             JOIN LATERAL (
-                SELECT id, finding_id, key_id
+                SELECT id, finding_id, key_id, valid_to
                 FROM translation_workbench_key_findings
                 WHERE id=(u->>'link')::bigint
                 OFFSET 0
             ) l ON l.finding_id=(u->>'finding')::bigint AND l.key_id=review_key
             JOIN translation_workbench_findings f ON f.id=l.finding_id
             UNION ALL
-            SELECT next_link.id, successor.id
+            SELECT next_link.id, successor.id, next_link.key_id, next_link.valid_to
             FROM usage_walk w
-            JOIN translation_workbench_key_findings old_link ON old_link.id=w.link
             JOIN translation_workbench_findings predecessor ON predecessor.id=w.finding
-                AND predecessor.status='obsolete' AND predecessor.retired_at=old_link.valid_to
+                AND predecessor.status='obsolete' AND predecessor.retired_at=w.valid_to
             JOIN translation_workbench_findings successor ON successor.predecessor_id=predecessor.id
                 AND successor.id>predecessor.id
             JOIN translation_workbench_operations receipt ON receipt.id=successor.captured_scan_id
@@ -86,10 +85,14 @@ final class ReviewUsageContinuity
     // Bound timestamp probes per review (see performance roadmap P7j). For larger groups and
     // misses PostgreSQL can hash the uncorrelated set of all removal IDs once.
     private const RESOLVE = <<<'SQL'
-            JOIN translation_workbench_key_findings next_link ON next_link.finding_id=successor.id
-                AND next_link.key_id=old_link.key_id AND next_link.valid_from=old_link.valid_to
-                AND next_link.id=(SELECT min(first_link.id) FROM translation_workbench_key_findings first_link WHERE first_link.finding_id=successor.id)
-            WHERE old_link.valid_to IS NOT NULL
+            -- Select the first assignment before testing its key and timestamp.
+            JOIN LATERAL (
+                SELECT id, key_id, valid_from, valid_to
+                FROM translation_workbench_key_findings
+                WHERE finding_id=successor.id
+                ORDER BY id LIMIT 1
+            ) next_link ON next_link.key_id=w.key_id AND next_link.valid_from=w.valid_to
+            WHERE w.valid_to IS NOT NULL
         )
         SELECT CASE WHEN count(*) > 0 AND count(*) + (
             SELECT count(*) FROM (

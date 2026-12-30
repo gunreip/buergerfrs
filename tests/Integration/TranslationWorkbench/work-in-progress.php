@@ -214,6 +214,50 @@ try {
     $check($resolve() === null, 'A removal receipt cannot substitute for a missing successor');
     $db->rollBack();
 
+    // Distinct transition times expose reuse of the initial link's expiry on the second hop.
+    $db->beginTransaction();
+    $previous = $two;
+    $batches = [];
+    foreach ([1, 2] as $hop) {
+        $at = $q("SELECT now() + ? * interval '1 second'", [$hop])->fetchColumn();
+        $finish = (string) Str::uuid();
+        $batches[] = $batch = (string) Str::uuid();
+        $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed','{}',?)", [$finish, $at]);
+        $q("UPDATE translation_workbench_findings SET status='obsolete',retired_at=?,retired_reason='Moved' WHERE id=?", [$at, $previous]);
+        $q('UPDATE translation_workbench_key_findings SET valid_to=? WHERE finding_id=? AND valid_to IS NULL', [$at, $previous]);
+        $next = $q("INSERT INTO translation_workbench_findings
+            (source_file_id,captured_scan_id,source_line,source_column,raw_expression,provenance,predecessor_id)
+            VALUES(?,?,?,1,'example',jsonb_build_object('mode','confirmed_movement'),?) RETURNING id", [$file, $finish, 10 + $hop, $previous])->fetchColumn();
+        $receipt(['finish' => $finish, 'batch' => $batch], 'source_replacement_prepared');
+        $q("INSERT INTO translation_workbench_operations VALUES(?,'source_replacement_applied',?,?::jsonb,?)", [
+            $finish, str_repeat('b', 64), json_encode(['successors' => [['predecessor' => $previous, 'successor' => $next]]], JSON_THROW_ON_ERROR), $at,
+        ]);
+        if ($hop === 2) {
+            $db->exec('SAVEPOINT first_assignment');
+            // A later matching assignment in the same transaction must not hide a different first key.
+            $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id,valid_from,valid_to) VALUES(?,?,?,?)', [$next, $other['key'], $at, $at]);
+            $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id,valid_from) VALUES(?,?,?)', [$next, $key, $at]);
+            $check($resolve() === null, 'Check the key only after selecting the original assignment');
+            $db->exec('ROLLBACK TO first_assignment');
+            $q("INSERT INTO translation_workbench_key_findings(finding_id,key_id,valid_from) VALUES(?,?,?::timestamptz + interval '1 second')", [$next, $key, $at]);
+            $check($resolve() === null, 'The successor must start at the preceding link expiry');
+            $db->exec('ROLLBACK TO first_assignment');
+        }
+        $link = $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id,valid_from) VALUES(?,?,?) RETURNING id', [$next, $key, $at])->fetchColumn();
+        $previous = $next;
+    }
+    $chain = [$usages[0], ['link' => $link, 'finding' => $next]];
+    foreach ([ReviewUsageContinuity::INDEXED_RESOLVED, ReviewUsageContinuity::RESOLVED] as $sql) {
+        $links = $q("SELECT $sql FROM (SELECT ?::bigint AS review_key, ?::jsonb AS review_usages) input",
+            [$key, json_encode($usages, JSON_THROW_ON_ERROR)])->fetchColumn();
+        $check(json_decode($links, true, flags: JSON_THROW_ON_ERROR) == $chain, 'Both paths must follow two successive replacements');
+    }
+    $check(ReviewUsageContinuity::resolveUsages($db, $usages, $key, $batches) == $chain, 'Both workflow batches cover the chain');
+    foreach ($batches as $batch) {
+        $check(ReviewUsageContinuity::resolveUsages($db, $usages, $key, [$batch]) === null, 'Every transition must belong to the workflow');
+    }
+    $db->rollBack();
+
     $check($work->page('de', 7, '', 1)->total() === 1, 'Shared findings must form one task');
     $check($work->page('de', null, '', 1)->total() === 2, 'All users must include both tasks');
     $checkTabCounts = static function (?int $actor, string $target = 'de') use ($work, $editor, $check) {

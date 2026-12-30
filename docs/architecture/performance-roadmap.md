@@ -103,7 +103,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.21 · Den partiellen Zeitindex für das nächste Workbench-Schema vorbereiten. Neuaufbau, Upgrade, Schema-Prüfung und Rückfallfälle isoliert testen.
 - [x] P8as.22 · Nach Freigabe Schema 10 lokal aktivieren. Vorher und nachher Plan, Ergebniszeilen und Zeiten der offenen Liste vergleichen.
 - [x] P8as.23 · Unter Schema 10 die rekursive Nachfolgerprüfung in Startmenge, Übergänge und Belegprüfungen aufschlüsseln. Wiederholte Zugriffe und mögliche Einsparungen messen.
-- [ ] P8as.24 · Nach Abstimmung die erste Zuordnung direkt lesen und Schlüssel sowie Gültigkeitsende in der Rekursion weitergeben. Beide Belegpfade und die Aufrufer isoliert prüfen.
+- [x] P8as.24 · Nach Abstimmung die erste Zuordnung direkt lesen und Schlüssel sowie Gültigkeitsende in der Rekursion weitergeben. Beide Belegpfade und die Aufrufer isoliert prüfen.
+- [ ] P8as.25 · Schreibgeschützt messen, ob das bereits mitgeführte Gültigkeitsende auch bei der abschließenden Prüfung aktiver und entfernter Verwendungen erneute Zugriffe erspart.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2227,3 +2228,20 @@ Für 516 verschiedene Kombinationen aus Schlüssel und Verwendungsliste benötig
 Alle Varianten lieferten dieselben 7.982 nach Schlüssel, Verwendungsliste, Zuordnung und Finding sortierten Zeilen der Rekursion und dieselben 1.031 geordneten Workflow-Zeilen. Die kombinierte Variante sparte in dieser Abfrage rund 11 %. Die Messung gilt für den vorliegenden Datenstand und umfasst keine Seitenlaufzeit. Produktcode und Schema blieben unverändert.
 
 Für P8as.24 die Kombination in `ReviewUsageContinuity` für die Pfade mit und ohne Verschiebungsindex prüfen. Insbesondere spätere Neuzuordnungen, abweichende Zeitpunkte, fehlende Belege, mehrstufige Ketten und die Einschränkung auf Workflow-Batches testen. Ergebnisse und Laufzeiten der offenen Liste sowie der Tab-Zähler vergleichen.
+
+## P8as.24 · Erste Zuordnung und Gültigkeit in der Rekursion
+
+Workbench 0.26.44 übernimmt beide Änderungen aus P8as.23 in `ReviewUsageContinuity`. Die Rekursion führt Schlüssel und Gültigkeitsende bei jedem Übergang mit. Die Nachfolgersuche liest zuerst die Zuordnung mit der kleinsten ID und prüft erst dann Schlüssel und Anfangszeitpunkt. Die Belegprüfung mit und ohne Verschiebungsindex sowie die Einschränkung auf Workflow-Batches bleiben erhalten. Schema 10 bleibt unverändert.
+
+Der Integrationstest `work-in-progress.php` verfolgt zwei Ersetzungen mit verschiedenen Übergangszeitpunkten. Beide Belegpfade erreichen dieselbe aktive Zuordnung. Eine falsche Erstzuordnung mit später passendem Schlüssel in derselben Transaktion, ein verspäteter Beginn und jeweils ein fehlender Workflow-Batch verhindern die Übernahme. Die isolierten PostgreSQL-Prüfungen für Arbeitslisten, Quellcode-Ersetzung, Editor und Positionsentscheidungen bestanden mit zusammen 1.313 Prüfungen.
+
+Auf Scan `e9773dca-3402-4252-9514-be88695c27b2` wurden alte und neue Klasse schreibgeschützt paarweise mit wechselnder Reihenfolge verglichen. Nach einem Aufwärmpaar folgten zwölf Paare mit je einem eigenen PHP-Prozess pro Variante. Die Liste umfasst die erste offene Seite für `de` ohne Archiv, einschließlich Workflow-Zuständen und Shared-Zusammenfassungen. Der prozesslokale Array-Cache war beim ersten Abruf leer und beim zweiten gefüllt. Die Tab-Zähler wurden anschließend einmal pro Prozess ohne Benutzerfilter ermittelt. Parallel lief die Unit-Suite. Für den Vergleich gelten die Mediane innerhalb dieser Messreihe.
+
+| Messgröße | 0.26.43 | 0.26.44 | Schnellere Paare für 0.26.44 |
+| --- | ---: | ---: | ---: |
+| Liste mit leerem Cache | 816,0 ms | 803,9 ms | 10 von 12 |
+| Liste mit gefülltem Cache | 231,8 ms | 219,5 ms | 10 von 12 |
+| Separate Workflow-Abfrage einschließlich Abruf | 86,4 ms | 76,8 ms | 12 von 12 |
+| 13 Tab-Zähler | 868,5 ms | 839,8 ms | 12 von 12 |
+
+Alle 7.982 sortierten Rekursionszeilen und 1.031 geordneten Workflow-Ergebnisse stimmten überein. Die Gesamtzahl von 20.227 Findings, die 25 Zeilen der ersten Seite mit ihren Zuständen und Zusammenfassungen sowie alle Tab-Zähler blieben gleich. Die Abfrage sparte rund 11 %, die Liste mit gefülltem Cache rund 5 %. Für P8as.25 die verbleibenden Zugriffe auf die Zuordnungstabelle am Ende der Rekursion getrennt prüfen.
