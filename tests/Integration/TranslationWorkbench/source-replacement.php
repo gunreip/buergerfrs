@@ -82,10 +82,14 @@ try {
         $legacyGeneration = (string) Str::uuid();
         $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP TRIGGER record_publication_contexts ON translation_workbench_publication_runs;
-            DROP FUNCTION tw_record_publication_contexts(), tw_publication_contexts(text,text);
-            DROP TABLE translation_workbench_publication_contexts');
-        $manifest = "manifest-'v9/publication-contexts.sql'";
+        $db->exec('DROP INDEX workbench_complete_rescan_time');
+        $manifest = "manifest-'v10/scan-completion-index.sql'";
+        if ($version < 9) {
+            $db->exec('DROP TRIGGER record_publication_contexts ON translation_workbench_publication_runs;
+                DROP FUNCTION tw_record_publication_contexts(), tw_publication_contexts(text,text);
+                DROP TABLE translation_workbench_publication_contexts');
+            $manifest .= "-'v9/publication-contexts.sql'";
+        }
         if ($version < 8) {
             $db->exec('DROP INDEX workbench_latest_submission, workbench_active_key_links');
             $manifest .= "-'v8/workflow-counter-indexes.sql'";
@@ -187,7 +191,7 @@ try {
         } else {
             $db->exec($insertPlan);
         }
-        $check(! WorkingGenerationSchema::hasPublicationContexts($db), 'Legacy schema must expand original plans');
+        $check(WorkingGenerationSchema::hasPublicationContexts($db) === ($version >= 9), 'Unexpected publication context support');
         $legacyEditor = new GenerationEditor($db, $dir, $dir.'/lang');
         $inspectPublication = static function (bool $indexed) use ($db, $legacyEditor, $check) {
             $db->preparedStatements = [];
@@ -206,6 +210,12 @@ try {
             'Latest publication must match key and locale in one context');
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
         $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration) === $fresh, 'Upgraded catalog must match a fresh installation');
+        $check($db->query("SELECT NOT indisunique AND indisvalid AND indnkeyatts=1
+            AND pg_get_indexdef(indexrelid, 1, true)='completed_at'
+            AND pg_get_expr(indpred, indrelid)='(kind = ''complete_rescan''::text)'
+            FROM pg_index WHERE indexrelid='workbench_complete_rescan_time'::regclass
+                AND indrelid='translation_workbench_operations'::regclass")->fetchColumn(),
+            'Expected a non-unique partial index on complete scan timestamps');
         $check((new WorkInProgress($db))->tabCounts('de', null) === $counts, 'Upgrade changed workflow counts');
         $check(WorkingGenerationSchema::hasPublicationContexts($db)
             && $db->query('SELECT expected FROM translation_workbench_publication_contexts')->fetchAll(PDO::FETCH_COLUMN) === [2],

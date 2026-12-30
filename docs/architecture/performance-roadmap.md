@@ -100,7 +100,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.18 · Die offene Liste mit leerem und gefülltem Datenbank-Cache erneut messen. Den verbleibenden Aufwand für Abfragen und Dateiprüfung getrennt bewerten.
 - [x] P8as.19 · Den PostgreSQL-Ausführungsplan von `readWorkflowStates()` für die offene Liste untersuchen. Aufwand für Freigaben, Publikationsdaten und Sprachwerte getrennt ermitteln.
 - [x] P8as.20 · Auf einer isolierten PostgreSQL-Kopie einen partiellen Index auf `completed_at` für `complete_rescan` mit dem Original vergleichen. Laufzeit, Plan, Ergebnisgleichheit und Rückfallprüfung kontrollieren.
-- [ ] P8as.21 · Den partiellen Zeitindex für das nächste Workbench-Schema vorbereiten. Neuaufbau, Upgrade, Schema-Prüfung und Rückfallfälle isoliert testen.
+- [x] P8as.21 · Den partiellen Zeitindex für das nächste Workbench-Schema vorbereiten. Neuaufbau, Upgrade, Schema-Prüfung und Rückfallfälle isoliert testen.
+- [ ] P8as.22 · Nach Freigabe Schema 10 lokal aktivieren. Vorher und nachher Plan, Ergebniszeilen und Zeiten der offenen Liste vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2178,3 +2179,11 @@ In allen Varianten lieferten beide Pläne dieselben geordneten Ergebnisse. Drei 
 - Ohne `removed` in den Scanbelegen änderten sich die Ergebniswerte trotz gleicher Zeilenzahl. Die Zeit allein genügte damit nicht als Nachweis.
 
 In den letzten beiden Fällen wählte PostgreSQL auch mit Index eine sequenzielle Suche. Die Messung belegt hier die Ergebnisgleichheit, keinen Laufzeitgewinn. Die temporären Instanzen wurden entfernt. Das Entwicklungsschema blieb unverändert. Für P8as.21 empfiehlt sich die Aufnahme des Index über den regulären Schemaweg. Die rekursive Nachfolgerprüfung bleibt separat zu untersuchen.
+
+## P8as.21 · Scanzeitpunkt in Schema 10
+
+Workbench 0.26.43 ergänzt `workbench_complete_rescan_time` über das Schema-Manifest. PostgreSQL wählt den partiellen Index selbst. Der SQL-Text der Workflow-Abfrage bleibt unverändert. Mehrere Scans mit demselben Abschlusszeitpunkt sind zulässig.
+
+Auf temporären PostgreSQL-Instanzen prüfte `source-replacement.php` den Neuaufbau und die Upgrades von Version 2 bis 9. Die Kataloge entsprachen jeweils dem Neuaufbau. Ein erneutes Upgrade änderte nichts. Die Prüfung umfasst Indexspalte, Bedingung, Gültigkeit und fehlende Eindeutigkeitsvorgabe sowie den Vergleich von Findings, Workflow-Zuständen und Zählern. `work-in-progress.php` prüfte unter anderem gleichzeitige Scans, abweichende Zeitpunkte, ungültige Entfernungsbelege und große Gruppen.
+
+Die schreibgeschützte lokale Katalogprüfung bestätigte Schema 9. Vor dem expliziten Upgrade eine Schreibpause einplanen, da der Indexaufbau Schreibzugriffe auf die Operationstabelle blockiert. Für P8as.22 denselben Scanstand und dieselben Filter vor und nach dem Upgrade verwenden. Den Effekt auf die Listenzeit getrennt von der Workflow-Abfrage messen.

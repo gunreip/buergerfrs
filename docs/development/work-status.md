@@ -69,7 +69,8 @@
 - [P8as.17](../architecture/performance-roadmap.md#p8as17--blockenden-in-blade-dateien-prüfen) ist mit Workbench 0.26.42 umgesetzt. Die Listenzeit ohne Cache sank im Median von 826 auf 762 ms.
 - [P8as.18](../architecture/performance-roadmap.md#p8as18--offene-liste-mit-datenbank-cache) ergab im Median 766 ms mit leerem und 243 ms mit gefülltem Datenbank-Cache.
 - [P8as.19](../architecture/performance-roadmap.md#p8as19--ausführungsplan-der-workflow-zustände) ergab 95,4 ms für die Workflow-Abfrage. Die Entfernungsprüfung durchsucht die Operationstabelle 47 Mal sequenziell.
-- [P8as.20](../architecture/performance-roadmap.md#p8as20--partieller-index-für-scanzeitpunkte) senkte auf einer isolierten Kopie die Abfragezeit im Median von 106,3 auf 89,2 ms. Alle Ergebnisvergleiche einschließlich der Rückfallfälle stimmten überein. Für P8as.21 den partiellen Index über das nächste Workbench-Schema vorbereiten und isoliert prüfen.
+- [P8as.20](../architecture/performance-roadmap.md#p8as20--partieller-index-für-scanzeitpunkte) senkte auf einer isolierten Kopie die Abfragezeit im Median von 106,3 auf 89,2 ms. Alle Ergebnisvergleiche einschließlich der Rückfallfälle stimmten überein.
+- [P8as.21](../architecture/performance-roadmap.md#p8as21--scanzeitpunkt-in-schema-10) ist mit Workbench 0.26.43 umgesetzt. Neuaufbau und Upgrades auf Schema 10 sind isoliert geprüft. Lokal ist Schema 9 aktiv. Für P8as.22 steht die Freigabe des lokalen Upgrades mit kurzer Schreibpause und Vergleichsmessung aus.
 
 ## Scanprüfung vom 22. Dezember 2026
 

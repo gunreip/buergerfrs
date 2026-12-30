@@ -1,6 +1,6 @@
 # Versionierte Arbeitsgeneration
 
-Neue Arbeitsgenerationen verwenden **Version 8**. Die Dateiprüfsummen der
+Neue Arbeitsgenerationen verwenden **Version 10**. Die Dateiprüfsummen der
 vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata ab
 Version 2 anhand ihrer jeweiligen Manifestdateien. Der explizite Befehl
 `php artisan translation-workbench:upgrade-scan-schema --apply` ergänzt die
@@ -21,6 +21,16 @@ Zuordnungen eines Schlüssels in der Reihenfolge der Zuordnungs-IDs.
 Die Abfragen bleiben mit Version 7 kompatibel. Für das explizite Upgrade
 eine Schreibpause einplanen, da der Indexaufbau Schreibzugriffe auf
 Ereignisse und Schlüsselzuordnungen bis zum Transaktionsende blockiert.
+
+Version 9 speichert geprüfte Publikationskontexte. Für Pläne ohne
+gespeicherten Kontext liest die Workbench weiterhin den Originalplan.
+
+Version 10 ergänzt den partiellen Index `workbench_complete_rescan_time`
+auf `translation_workbench_operations (completed_at)` für `complete_rescan`.
+Mehrere Scans dürfen denselben Abschlusszeitpunkt haben. Die Prüfung
+der entfernten IDs und der zeitunabhängige Rückfall bleiben unverändert.
+Für das Upgrade eine Schreibpause einplanen. Der Indexaufbau blockiert
+Schreibzugriffe auf die Operationstabelle bis zum Transaktionsende.
 
 `v1/` ist die zentrale PostgreSQL-Schemagrundlage der neuen Arbeitsgeneration.
 Sie ist **nicht** als automatisch laufende Laravel-Migration registriert.

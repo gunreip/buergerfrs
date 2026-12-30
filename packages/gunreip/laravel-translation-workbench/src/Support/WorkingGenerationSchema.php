@@ -9,7 +9,7 @@ use Throwable;
 /** Explicit installation into a new schema; never registered as an automatic migration. */
 final class WorkingGenerationSchema
 {
-    public const VERSION = 9;
+    public const VERSION = 10;
 
     private const BASE_FILES = [
         'v1/baseline.sql', 'v1/capture-ledger.sql', 'v1/source-roles.sql', 'v1/source-arguments.sql',
@@ -25,6 +25,7 @@ final class WorkingGenerationSchema
         7 => 'v7/publication-key-index.sql',
         8 => 'v8/workflow-counter-indexes.sql',
         9 => 'v9/publication-contexts.sql',
+        10 => 'v10/scan-completion-index.sql',
     ];
 
     public static function hasPublicationContexts(PDO $db): bool
