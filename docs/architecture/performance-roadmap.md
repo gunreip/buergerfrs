@@ -112,7 +112,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.30 · Schreibgeschützt prüfen, welche Nachweise des regulären Scans dieselben Garantien wie die erneute Kontextprüfung liefern. Abdeckung, Ausschlussfälle und Listenzeit bei leerem Cache messen.
 - [x] P8as.31 · Nach Abstimmung die Lebensdauer der vollständigen Dateinachweise untersuchen. Längere Gültigkeit im bestehenden Cache mit separaten Nachweisen vergleichen. Regelwechsel, Zielwechsel, Bereinigung und Kosten der Vorbereitung prüfen.
 - [x] P8as.32 · Nach Abstimmung vollständige Dateinachweise 24 Stunden im bestehenden Cache halten, an Ziel und Prüfversion binden und abgelaufene Einträge gezielt bereinigen. Ablauf, Zielwechsel, Dateiänderungen, Aufräumjob und Rückfall auf die vollständige Prüfung testen.
-- [ ] P8as.33 · Die P8-Ziele für Liste, Filter, Folgeseite, Finding-Editor und Tab-Zähler mit Workbench 0.26.47 zusammenhängend nachmessen. Fehlende und vorbereitete Dateinachweise getrennt ausweisen.
+- [x] P8as.33 · Die P8-Ziele für Liste, Filter, Folgeseite, Finding-Editor und Tab-Zähler mit Workbench 0.26.47 zusammenhängend nachmessen. Fehlende und vorbereitete Dateinachweise getrennt ausweisen.
+- [ ] P8as.34 · Prüfen, ob beim parallelen Start der offenen Liste und der isolierten Tab-Zähler dieselben fehlenden Dateinachweise mehrfach aufgebaut werden. Gegen die sequenzielle Ausführung vergleichen und die Zahl der geprüften Dateigruppen je Abruf messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2424,3 +2425,31 @@ Scan und Messumfang wie P8as.31. Je acht Durchgänge in wechselnder Reihenfolge 
 | Direkt danach | 206,1 | 209,6 |
 
 Nach einer Stunde waren bei 0.26.47 alle 627 Gruppen verfügbar. Die Vorversion musste alle Gruppen erneut prüfen. Ein zusätzlicher Abruf nach Ablauf der Tagesfrist benötigte 804,9 ms und erneuerte alle 627 Gruppen. Alle 33 Listenabrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und identische Nachweise. Ohne vorbereitete Nachweise bleibt das Ziel von 500 ms offen. Die Umstellung auf das neue Präfix erfordert einmalig die vollständige Prüfung.
+
+## P8as.33 · Vergleich der P8-Ziele
+
+Stand `f39dc8f9`, Workbench 0.26.47, Schema 10, Scan `d7fb9725-12e7-4f9b-934d-66bd1c05cdf0`. Schreibgeschützte Workbench und eigener temporärer PostgreSQL-Cache. Je Variante ein Aufwärmlauf und sechs gewertete Durchgänge in wechselnder Reihenfolge. Deutsch, ohne Archiv und Benutzerfilter, 25 Findings pro Seite. Gemessen wurden die Datenzugriffe einschließlich Workflow-Zuständen und Shared-Zusammenfassungen, ohne Anwendungsstart, HTTP, Livewire-Rendering oder Browser. Die Datenbankpuffer und der Dateisystem-Cache wurden nicht geleert.
+
+Jede Listenabfrage und die erste Zählerabfrage erhielten einen eigenen Cache-Bereich. Darin fehlten entweder alle Einträge oder es lagen ausschließlich die 627 durch `warmSourceEvidence()` vorbereiteten Dateinachweise vor. Nur die direkte Wiederholung der Zähler nutzte auch die kurzzeitig gespeicherten Zählerwerte. Alle Zeiten sind Mediane in ms.
+
+| Vorgang | Ohne Nachweise | Mit Nachweisen | Ziel unter |
+| --- | ---: | ---: | ---: |
+| Offen, Seite 1 | 746,0 | 195,0 | 500 |
+| Suche „Save“ | 152,5 | 146,9 | 300 |
+| Nur nicht zugewiesen | 51,0 | 50,1 | 300 |
+| Offen, Seite 2 direkt | 715,2 | 183,7 | 300 |
+| 13 Tab-Zähler erstmals | 1.418,8 | 873,3 | 1.000 |
+| 13 Tab-Zähler erneut | 76,1 | 75,6 | 100 |
+| Editor ohne Zuordnung | 2,6 | 2,8 | 500 |
+| Editor mit einzeln genutztem Schlüssel | 17,4 | 17,6 | 500 |
+| Editor mit geteiltem Schlüssel | 15,8 | 15,7 | 500 |
+
+Für den Editor wurden über `inspectForEditor()` je drei aktive Findings pro Gruppe ausgewertet. Die geteilten Schlüssel hatten 366, 98 und 89 Verknüpfungen. Der langsamste Einzelabruf lag bei 159,2 ms. Bei #46588 mit 89 Verknüpfungen dauerte das Öffnen im Median 145,5 ms mit vorbereiteten Nachweisen. Eine zusätzliche Messung der PDO-Aufrufe ordnete 139,4 ms einer Abfrage in `approvalIsCurrent()` zu. Die Anzahl der Verknüpfungen allein erklärt die Laufzeit nicht.
+
+### Gemeinsamer Cache und offene Ziele
+
+In einer zweiten Reihe mit gemeinsamem Cache pro Durchgang dauerte die erste Seite ohne Vorbereitung 742,8 ms. Nach der Suche „Save“ brauchte Seite 2 noch 185,7 ms. Nach dem Filter für nicht zugewiesene Findings benötigten die Zähler 881,1 ms und direkt danach 74,2 ms. Ein direkter Einstieg auf Seite 2 ohne Nachweise und ein Seitenwechsel nach Seite 1 haben damit unterschiedliche Kosten.
+
+Alle 21 Durchgänge einschließlich Aufwärmläufen lieferten dieselben Prüfsummen je Liste, Editor und Zählerstand. Die 20.227 offenen Findings entsprachen dem Tab-Zähler. Seite 1 und 2 hatten keine gemeinsamen IDs. Die Suche ergab 333 und der Filter für nicht zugewiesene Findings 19.205 Treffer.
+
+Mit vorbereiteten Dateinachweisen erreichen alle gemessenen Mediane die P8-Ziele. Ohne Nachweise überschreiten die offene Liste, der direkte Aufruf von Seite 2 und die erste Zählerberechnung ihre Ziele. Die isolierte Livewire-Komponente `TabCounters` kann die Zähler separat anfordern. Die bisherigen Zeiten dürfen daher nicht zu einer Seitenladezeit addiert werden. Für P8as.34 den parallelen Start bei gemeinsamem Cache untersuchen.
