@@ -116,7 +116,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.34 · Prüfen, ob beim parallelen Start der offenen Liste und der isolierten Tab-Zähler dieselben fehlenden Dateinachweise mehrfach aufgebaut werden. Gegen die sequenzielle Ausführung vergleichen und die Zahl der geprüften Dateigruppen je Abruf messen.
 - [x] P8as.35 · Im Leseversuch die beiden Durchläufe der Dateinachweise innerhalb von `tabCounts()` getrennt messen. Prüfen, wann sich das Ergebnis innerhalb desselben Aufrufs sicher teilen lässt. Cache-Treffer für Source Issues und Änderungen während der Prüfung berücksichtigen.
 - [x] P8as.36 · Die gesamte Zählerberechnung nach Teilschritten messen. Bei vorbereiteten Dateinachweisen die größten verbleibenden Kosten für die erste Berechnung und die direkte Wiederholung bestimmen.
-- [ ] P8as.37 · Im Leseversuch die fünf benötigten Felder aus vorbereiteten Quellcode-Ersetzungen separat bereitstellen. Laufzeit der Workflow-Abfrage und aller Zähler vergleichen. Benutzerfilter, offene Vorgänge, fehlende Felder und Rückfall auf Originaldaten prüfen.
+- [x] P8as.37 · Im Leseversuch die fünf benötigten Felder aus vorbereiteten Quellcode-Ersetzungen separat bereitstellen. Laufzeit der Workflow-Abfrage und aller Zähler vergleichen. Benutzerfilter, offene Vorgänge, fehlende Felder und Rückfall auf Originaldaten prüfen.
+- [ ] P8as.38 · Auf einem isolierten PostgreSQL-Server die abgeleiteten Felder in einer echten Tabelle testen. Übernahme, neue Einträge, Rollback, Speicher, Schreibkosten und Leseplan mit Rückfall auf Originaldaten prüfen. Vor einer Schemaänderung gesondert abstimmen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2521,3 +2522,24 @@ Die Mediane sind je Abschnitt separat berechnet. Die fünf Zähler für In Bearb
 Ein zusätzlicher Ausführungsplan mit den tatsächlichen Parametern und deaktiviertem JIT ergab 521,7 ms am Wurzelknoten. In `last_work` (300,2 ms) stecken unter anderem die Publikationskontexte (136,3 ms, 1.066 Zeilen) und `prepared_source` (145,4 ms, 1.861 Zeilen). Die Freigabeprüfung `approved` benötigte 133,9 ms. Diese Planzeiten sind eine Einzelmessung und überlappen sich.
 
 Für P8as.37 zuerst die Extraktion aus `source_replacement_prepared` untersuchen. Für den Vergleich werden Zeitpunkt, Benutzer, Schlüssel, Lauf und Abschlussstatus benötigt. Der Benutzerfilter gilt für die persönliche Bearbeitung, offene Vorgänge gelten benutzerübergreifend. Für die spätere Prüfung der Publikationskontexte beachten, dass die abgeleiteten Daten aus Schema 9 den Benutzer des Plans nicht separat enthalten. Beim wiederholten Abruf bleibt die Verwendungssuche der Sprachdateien ein eigener Ansatzpunkt.
+
+## P8as.37 · Vorbereitete Quellcode-Ersetzungen in der Zählerabfrage
+
+Stand `2e75ed05`, Workbench 0.26.47, Schema 10, Scan und Auswahl wie in P8as.36. Der Leseversuch änderte nur temporäre PHP-Kopien. Je Variante ein Aufwärmlauf und acht Messpaare mit wechselnder Reihenfolge, eigenem PHP-Prozess, schreibgeschützter Workbench und getrennten Bereichen eines temporären PostgreSQL-Caches. Die 627 Dateinachweise lagen vor. Die Tab-Zähler wurden jeweils neu berechnet.
+
+Die Operation liefert ID und Zeitpunkt weiterhin direkt. Vor dem Messbeginn wurden Benutzer, Schlüssel, Lauf und ID des Abschlussvorgangs einmal aus den unveränderlichen Ergebnissen extrahiert. Fehlt die Batch-ID oder ist sie null, gilt wie bisher die Operations-ID als Lauf. Die Versuchsabfrage erhielt die vier Felder mit ID und Prüfsumme über einen JSON-Parameter (468.852 Bytes). Die gemessene Zeit enthält die Übergabe, das Einlesen mit `jsonb_to_recordset`, die Prüfung und den Rückfall auf Originaldaten. Ob der Abschlussvorgang existiert, wurde weiterhin live ermittelt.
+
+| Median in ms | Original | Versuch | Ersparnis |
+| --- | ---: | ---: | ---: |
+| Gemeinsame SQL-Abfrage der fünf Workflow-Zähler | 474,4 | 350,7 | 26 % |
+| Alle 13 Tab-Zähler | 877,6 | 755,9 | 14 % |
+
+Die Variante war bei beiden Messgrößen in acht von acht Paaren schneller. Alle 18 Ergebnisse stimmten mit P8as.36 überein. Das separate Erzeugen des Parameters vor jedem Versuch dauerte im Median 145,5 ms. Ein vollständiger Neuaufbau bei jedem Abruf würde die gemessene Ersparnis aufzehren. Der Versuch simuliert bereits vorhandene Daten und misst keine dauerhafte Tabelle.
+
+### Gegenprüfungen
+
+Ohne Filter, beim einzigen erfassten Benutzer und bei einem Benutzer ohne Treffer stimmten die fünf Zähler sowie die sortierten Ergebnisse von `prepared_source`, `last_work` und `open_source_runs` überein. Geprüft wurden alle 1.861 vorbereiteten Vorgänge, 535 letzte Bearbeitungen (beim Benutzer ohne Treffer null) und keine offenen Läufe im aktuellen Bestand. Je Filter wurden 1.861, 1.857 oder null abgeleitete Zeilen akzeptiert. Eine entfernte Zeile, ein veränderter Schlüssel, ein fehlender Lauf und eine falsche Prüfsumme führten gezielt zum Lesen der Originaldaten.
+
+Die temporäre Variante bestand 472 isolierte PostgreSQL-Prüfungen zur Arbeitsliste einschließlich offener Vorgänge über Benutzergrenzen hinweg und des Rückfalls auf einen älteren offenen Lauf nach Abschluss eines neueren. Sieben synthetische JSON-Fälle ergaben dieselben extrahierten Felder bei fehlenden Werten, null und unterschiedlichen Datentypen. Das belegt die Gleichheit der Extraktion, nicht die Gültigkeit beliebiger Werte für nachfolgende Typumwandlungen.
+
+Für P8as.38 eine abgeleitete Zeile je vorbereiteter Operation mit eindeutiger ID auf einem temporären Server prüfen. Die erstmalige Übernahme und das Schreiben neuer Einträge in derselben Transaktion getrennt messen. Die Auswertung offener Vorgänge muss unabhängig vom persönlichen Benutzerfilter bleiben. Die Entwicklungsdatenbank bleibt auf Schema 10.

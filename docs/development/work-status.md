@@ -85,7 +85,8 @@
 - [P8as.33](../architecture/performance-roadmap.md#p8as33--vergleich-der-p8-ziele) bestätigt die gemessenen P8-Ziele mit vorbereiteten Dateinachweisen. Ohne Nachweise benötigen Seite 1 und die ersten Tab-Zähler einzeln 746 bzw. 1.419 ms.
 - [P8as.34](../architecture/performance-roadmap.md#p8as34--überlappende-abrufe-von-liste-und-tab-zählern) fand 627 doppelt geprüfte Gruppen nur bei parallelem Start ohne Nachweise. Beim regulären Einstieg folgen die Zähler der Liste.
 - [P8as.35](../architecture/performance-roadmap.md#p8as35--dateinachweise-innerhalb-der-zählerberechnung) ergab mit vorbereiteten Dateinachweisen 895,6 ms im bisherigen Ablauf und 887,2 ms im Versuch. Wegen des geringen Vorteils bleibt der Prüfweg unverändert.
-- [P8as.36](../architecture/performance-roadmap.md#p8as36--laufzeit-der-13-tab-zähler) ergab 924,84 ms für die erste Berechnung mit vorbereiteten Dateinachweisen und 76,39 ms für die Wiederholung. Die gemeinsame Workflow-Abfrage benötigte rund 495 ms. Für P8as.37 den Anteil vorbereiteter Quellcode-Ersetzungen schreibgeschützt untersuchen. Produktcode und Version unverändert.
+- [P8as.36](../architecture/performance-roadmap.md#p8as36--laufzeit-der-13-tab-zähler) ergab 924,84 ms für die erste Berechnung mit vorbereiteten Dateinachweisen und 76,39 ms für die Wiederholung. Die gemeinsame Workflow-Abfrage benötigte rund 495 ms.
+- [P8as.37](../architecture/performance-roadmap.md#p8as37--vorbereitete-quellcode-ersetzungen-in-der-zählerabfrage) ergab im Leseversuch 755,9 statt 877,6 ms für alle 13 Zähler bei vorab extrahierten Feldern. Ein Neuaufbau pro Abruf wäre zu teuer. Für P8as.38 eine echte Tabelle auf einem isolierten PostgreSQL-Server messen. Produktcode und Schema unverändert.
 
 ## Scanprüfung vom 22. Dezember 2026
 
