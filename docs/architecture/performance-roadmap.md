@@ -70,7 +70,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ai · Den JIT-Vergleich für persönliche Filter und den gesamten Neuaufbau wiederholen und die Begrenzung auf eine Abfrage prüfen.
 - [x] P8aj · JIT nur für die gemeinsame Abfrage der fünf Workflow-Zähler aussetzen und Transaktionsgrenzen sowie persönliche Filter absichern.
 - [x] P8ak · Mehrfaches Lesen der Publikationspläne in der Zählerabfrage messen und eine gemeinsame Auswertung isoliert vergleichen.
-- [ ] P8al · Nach Abstimmung die Publikationskontexte für die fünf Workflow-Zähler gemeinsam auswerten und die getrennten Auswahlregeln absichern.
+- [x] P8al · Die Publikationskontexte für die fünf Workflow-Zähler gemeinsam auswerten und die getrennten Auswahlregeln absichern.
+- [ ] P8am · Restlaufzeit des Neuaufbaus nach P8al aufschlüsseln und die Kosten wiederholter Publikationsabfragen zwischen den Teilberechnungen messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1521,3 +1522,23 @@ Schreibgeschützte PostgreSQL-Sitzung, Zielsprache `de`, isolierter Array-Cache,
 Alle 13 Zähler stimmten je Filter überein. Im selben schreibgeschützten Snapshot wurden zusätzlich die sortierten Zeilen einschließlich Duplikaten verglichen. Beide Varianten lieferten je Filter dieselben 1.066 Einträge in `publication_keys`, 1.062 aktuellen Veröffentlichungen, 1.065 historischen Kontextkombinationen aus Revision, Name und Namespace sowie keine unveröffentlichten genehmigten Revisionen. Auch die letzten Bearbeitungen stimmten überein (535 für alle und den einzigen beteiligten Benutzer, null für den Filter ohne Treffer). Die temporäre Variante bestand alle 358 Prüfungen von `work-in-progress.php` in einem eigenen PostgreSQL-18-Cluster.
 
 Für P8al die gemeinsame Auswahl auf den Zählerpfad begrenzen. Aktuelle Veröffentlichungen je Ziel brauchen weiterhin das passende Ereignis und einen skalaren Kontext. Für die Veröffentlichungshistorie zählen alle abgeschlossenen Läufe. Die Bearbeitungshistorie muss auch vorbereitete Läufe berücksichtigen. Diese Unterschiede mit gezielten Testdaten absichern und die getrennte Prüfung offener Läufe beibehalten. Das Ziel unter einer Sekunde bleibt offen.
+
+## P8al · Gemeinsame Publikationskontexte
+
+Workbench 0.26.33 liest die Publikationskontexte für die fünf gemeinsamen Workflow-Zähler einmal in der materialisierten CTE `publication_contexts`. Die persönliche Historie verwendet die für die Bearbeitung ausgewählten Läufe. Für die aktuellen skalaren Veröffentlichungen je Ziel zählt weiterhin das Veröffentlichungsereignis. Der Abgleich genehmigter Revisionen mit der Historie prüft alle abgeschlossenen Läufe auf Revision, vollständigen Namen und Namespace. Offene Publikationen werden separat geprüft. Die eigenständigen Listen behalten ihre eigenen Datenquellen.
+
+### Vergleich mit 0.26.32
+
+Am 30. Dezember 2026 mit `b80152b5` unter den Bedingungen von P8ak verglichen. Je Filter und Variante ein Aufwärmlauf und sechs Messungen in wechselnder Reihenfolge, Zielsprache `de`, isolierter Array-Cache und warme Dateiprüfungen. Mediane in Millisekunden ohne HTTP. Parallel lief die lokale Pest-Prüfung.
+
+| Filter | Fünf bisher | Fünf jetzt | Alle 13 bisher | Alle 13 jetzt | Wiederholung jetzt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Alle | 776,4 | 547,8 | 1.327,4 | 1.103,5 | 67,4 |
+| Benutzer mit Bearbeitungen | 777,4 | 543,3 | 1.334,1 | 1.094,8 | 68,6 |
+| Ohne Treffer | 719,6 | 484,3 | 1.274,3 | 1.035,3 | 67,9 |
+
+Der Ausführungsplan ohne Filter bestätigt 526 statt 1.576 Aufrufe von `jsonb_array_elements` für die drei Auswertungen. Alle 13 Zähler und die in P8ak verglichenen Zwischenzeilen blieben gleich. Die eigenständige Veröffentlichungsliste lieferte dieselben 1.062 Zeilen. Die Liste zur Veröffentlichung war leer. Alle 535 letzten Bearbeitungen entfielen auf einen Benutzer.
+
+Die isolierten PostgreSQL-Tests bestanden 364 Prüfungen in `work-in-progress.php` und 146 in `generation-editor.php`. Neue Fälle prüfen die persönliche Aufgabe aus einer Vorbereitung, einen abgeschlossenen Lauf ohne Veröffentlichungsereignis sowie einen nicht skalaren Kontext mit Ereignis. Die Zähler werden mit den zugehörigen Listen verglichen.
+
+Bei Cache-Treffern ist das Ziel unter 100 ms erreicht. Für den Neuaufbau fehlen ohne Filter noch rund 104 ms bis zur Sekundengrenze. In P8am die verbleibenden Zeitanteile getrennt messen und prüfen, wo verschiedene Teilabfragen desselben Abrufs erneut Publikationen lesen.

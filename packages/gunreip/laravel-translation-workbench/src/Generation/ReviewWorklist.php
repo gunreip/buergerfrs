@@ -142,16 +142,22 @@ final class ReviewWorklist
 
     public const PUBLICATION_PENDING = 'SELECT a.* FROM ('.self::APPROVED.') a WHERE '.self::UNPUBLISHED;
 
+    private const MATCHING_PUBLICATION = <<<'SQL'
+        WHERE p.state='complete'
+            AND c->>'revision_id'=a.revision::text
+            AND c->>'full_name'=a.full_name
+            AND c->>'namespace'=a.namespace
+        SQL;
+
     public const UNPUBLISHED = <<<'SQL'
         NOT EXISTS (
-            SELECT 1 FROM translation_workbench_publication_runs p,
-                jsonb_array_elements(p.plan::jsonb->'contexts') c
-            WHERE p.state='complete'
-                AND c->'context'->>'revision_id'=a.revision::text
-                AND c->'context'->>'full_name'=a.full_name
-                AND c->'context'->>'namespace'=a.namespace
-        )
-        SQL;
+            SELECT 1 FROM translation_workbench_publication_runs p
+            CROSS JOIN LATERAL jsonb_array_elements(p.plan::jsonb->'contexts') item
+            CROSS JOIN LATERAL (SELECT item->'context' AS c) context
+
+        SQL.self::MATCHING_PUBLICATION.')';
+
+    public const UNPUBLISHED_FROM_CONTEXTS = 'NOT EXISTS (SELECT 1 FROM publication_contexts p '.self::MATCHING_PUBLICATION.')';
 
     public const PUBLICATION_SORTS = ['revision' => 'revision', 'key' => 'key_id', 'language' => 'locale'];
 

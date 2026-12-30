@@ -13,6 +13,31 @@ final class WorkInProgress
 
     private const OPEN = " WHERE (step NOT IN ('complete','archived') OR open_publication IS NOT NULL OR open_source IS NOT NULL)";
 
+    // Only the counters need both the complete history and the runs selected for personal work.
+    private const COUNTER_PUBLICATIONS = <<<'SQL'
+        publication_contexts AS MATERIALIZED (
+            SELECT p.id,p.state,w.id IS NOT NULL AS wanted,parsed.doc->>'directory' AS directory,
+                parsed.doc->>'actor' AS actor,item->'context' AS c
+            FROM translation_workbench_publication_runs p
+            LEFT JOIN wanted_runs w ON w.id=p.id
+            CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
+            CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') item
+            WHERE p.state='complete' OR w.id IS NOT NULL
+        ), publication_keys AS MATERIALIZED (
+            SELECT id,actor,c->>'key_id' AS key_id FROM publication_contexts WHERE wanted
+        )
+        SQL;
+
+    private const WORK_PUBLICATIONS = <<<'SQL'
+        publication_keys AS MATERIALIZED (
+            SELECT p.id,parsed.doc->>'actor' AS actor,c->'context'->>'key_id' AS key_id
+            FROM translation_workbench_publication_runs p
+            JOIN wanted_runs w ON w.id=p.id
+            CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
+            CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') c
+        )
+        SQL;
+
     public function countOpen(string $target, ?int $actor): int
     {
         [$sql, $params] = $this->tasks($target, $actor);
@@ -31,7 +56,7 @@ final class WorkInProgress
             SELECT (SELECT count(*) FROM tasks'.self::OPEN.') AS "in-progress",
                 (SELECT count(DISTINCT n.key_id)'.GenerationEditor::TRANSLATION_TASKS.') AS translations,
                 (SELECT count(*) FROM pending) AS review,
-                (SELECT count(*) FROM approved a WHERE '.ReviewWorklist::UNPUBLISHED.') AS publication,
+                (SELECT count(*) FROM approved a WHERE '.ReviewWorklist::UNPUBLISHED_FROM_CONTEXTS.') AS publication,
                 (SELECT count(*) FROM current_publications) AS published', $params);
     }
 
@@ -241,6 +266,8 @@ final class WorkInProgress
             $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM requested_keys)';
             $reviewFilter = ' AND s.key_id IN (SELECT key_id FROM requested_keys)';
         }
+        $publicationKeys = $forTabCounts ? self::COUNTER_PUBLICATIONS : self::WORK_PUBLICATIONS;
+        $currentPublications = $forTabCounts ? PublishedWorklist::CURRENT_FROM_CONTEXTS : PublishedWorklist::CURRENT_PUBLICATIONS;
         $indexedReviews = $forTabCounts && WorkingGenerationSchema::hasScanMovements($this->db);
         $pending = $indexedReviews ? ReviewWorklist::INDEXED_PENDING : ReviewWorklist::PENDING;
         $approved = match (true) {
@@ -271,18 +298,13 @@ final class WorkInProgress
                     'source_rewrite_reconciled','source_removal_confirmed', 'duplicate_source_capture_archived','source_replacement_closed'
                 )
                 AND ((SELECT actor FROM input) IS NULL OR e.actor_id=(SELECT actor FROM input))
-            ), publication_keys AS MATERIALIZED (
-                SELECT p.id,parsed.doc->>'actor' AS actor,c->'context'->>'key_id' AS key_id
-                FROM translation_workbench_publication_runs p
-                JOIN (
-                    SELECT operation_id AS id FROM manual
-                    UNION
-                    SELECT id FROM translation_workbench_operations WHERE kind='publication_prepare'
-                ) wanted ON wanted.id=p.id
-                -- Keep the cast below the contexts expansion so it runs once per plan.
-                CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
-                CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') c
-            ), prepared_source AS MATERIALIZED (
+            ), wanted_runs AS (
+                SELECT operation_id AS id FROM manual
+                UNION
+                SELECT id FROM translation_workbench_operations WHERE kind='publication_prepare'
+            ),
+            SQL.$publicationKeys.<<<'SQL'
+            , prepared_source AS MATERIALIZED (
                 -- Only event_keys filters by actor. An open run applies to every user of the key.
                 SELECT o.completed_at,r.doc->>'actor' AS actor,r.doc->'preview'->>'key_id' AS key_id,
                     COALESCE(r.doc->>'batch',o.id::text) AS run,r.doc->>'finish' AS finish
@@ -337,7 +359,7 @@ final class WorkInProgress
                 FROM active GROUP BY key_id
             ), current_publications AS (
                 SELECT key_id,locale,revision,working_state FROM (
-            SQL.PublishedWorklist::CURRENT_PUBLICATIONS.<<<'SQL'
+            SQL.$currentPublications.<<<'SQL'
                 ) destinations
             ), pending AS (
             SQL.$pending.$reviewFilter.'), approved AS ('.$approved.$reviewFilter.<<<'SQL'

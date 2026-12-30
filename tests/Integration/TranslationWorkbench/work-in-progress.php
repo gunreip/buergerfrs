@@ -374,6 +374,41 @@ try {
     $publication = (string) Str::uuid();
     $plan = $publisher->prepare($publication, array_keys($expected), 7, 'Publish both languages');
     $check($work->find($done['key'], 'de')['open_publication'] === $publication, 'Resume the prepared run instead of preparing twice');
+    $prepared = json_decode($q('SELECT plan FROM translation_workbench_publication_runs WHERE id=?', [$publication])->fetchColumn(), true, flags: JSON_THROW_ON_ERROR);
+    $db->beginTransaction();
+    try {
+        $insertRun = static function (array $contexts, string $state, int $actor) use ($prepared, $q): string {
+            $id = (string) Str::uuid();
+            $json = json_encode(['run' => $id, 'actor' => $actor, 'contexts' => $contexts] + $prepared, JSON_THROW_ON_ERROR);
+            $q('INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,?)', [$id, $json, hash('sha256', $json), $state]);
+
+            return $id;
+        };
+        $firstContext = $prepared['contexts'][0];
+        $secondContext = $prepared['contexts'][1];
+        $anotherRun = $insertRun([$firstContext], 'prepared', 95);
+        $q("INSERT INTO translation_workbench_operations VALUES(?, 'publication_prepare', ?, '{}',now())", [$anotherRun, hash('sha256', $anotherRun)]);
+        $checkTabCounts(95);
+        $counts = $work->tabCounts('de', 95);
+        $check($counts['in-progress'] === 1 && $counts['publication'] === 2 && $counts['published'] === 0,
+            'Preparation alone adds personal work without publishing either revision');
+
+        $insertRun([$firstContext], 'complete', 96);
+        $checkTabCounts(96);
+        $counts = $work->tabCounts('de', 96);
+        $check($counts['in-progress'] === 0 && $counts['publication'] === 1 && $counts['published'] === 0,
+            'A completed run without an event counts only in publication history');
+
+        $secondContext['context']['kind'] = 'option';
+        $optionRun = $insertRun([$secondContext], 'complete', 97);
+        $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES(?,'revisions_published',97,'Non-scalar publication','{}')", [$optionRun]);
+        $checkTabCounts(97);
+        $counts = $work->tabCounts('de', 97);
+        $check($counts['in-progress'] === 1 && $counts['publication'] === 0 && $counts['published'] === 0,
+            'Non-scalar contexts contribute to history and personal work but not current scalar destinations');
+    } finally {
+        $db->rollBack();
+    }
     $db->beginTransaction();
     try {
         $q("INSERT INTO translation_workbench_events(operation_id,event_index,event_type,actor_id,reason,details)
@@ -423,11 +458,10 @@ try {
     $check(($readEvidence()['ui.button.2fa_done']['value'] ?? null) === 'Done', 'Completed publication supplies verified English scanner evidence');
     // A later publication supersedes both locales only within the same destination.
     $db->beginTransaction();
-    $originalPlan = json_decode($q('SELECT plan FROM translation_workbench_publication_runs WHERE id=?', [$publication])->fetchColumn(), true, flags: JSON_THROW_ON_ERROR);
     $otherDirectory = (string) Str::uuid();
     $newer = (string) Str::uuid();
-    foreach ([$otherDirectory => $dir.'/other', $newer => $originalPlan['directory']] as $id => $directory) {
-        $copy = json_encode(['directory' => $directory] + $originalPlan, JSON_THROW_ON_ERROR);
+    foreach ([$otherDirectory => $dir.'/other', $newer => $prepared['directory']] as $id => $directory) {
+        $copy = json_encode(['directory' => $directory] + $prepared, JSON_THROW_ON_ERROR);
         $q("INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,'complete')", [$id, $copy, hash('sha256', $copy)]);
         $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES(?,'revisions_published',7,'Test destination','{}')", [$id]);
     }

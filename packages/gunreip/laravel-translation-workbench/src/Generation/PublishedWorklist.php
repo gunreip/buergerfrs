@@ -12,21 +12,19 @@ final class PublishedWorklist
 
     public const SORTS = ['key' => 'key_id', 'language' => 'locale', 'working' => 'working_state', 'published' => 'occurred_at'];
 
-    public const CURRENT_PUBLICATIONS = <<<'SQL'
+    private const LATEST_DESTINATIONS = <<<'SQL'
             WITH latest AS (
-                SELECT DISTINCT ON (parsed.doc->>'directory', c->>'namespace', c->>'full_name', c->>'locale')
+                SELECT DISTINCT ON (p.directory, c->>'namespace', c->>'full_name', c->>'locale')
                     p.id AS run, e.id AS event_id, e.occurred_at, e.actor_id,
                     (c->>'revision_id')::bigint AS revision, (c->>'key_id')::bigint AS key_id,
                     c->>'namespace' AS namespace, c->>'full_name' AS full_name,
                     c->>'locale' AS locale, c->>'value' AS value
-                FROM translation_workbench_publication_runs p
+            SQL;
+
+    private const PUBLICATION_STATE = <<<'SQL'
                 JOIN translation_workbench_events e ON e.operation_id=p.id AND e.event_type='revisions_published'
-                -- Keep the text-to-JSONB conversion per run, before expanding contexts.
-                CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
-                CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') item
-                CROSS JOIN LATERAL (SELECT item->'context' AS c) context
                 WHERE p.state='complete' AND c->>'kind'='scalar'
-                ORDER BY parsed.doc->>'directory', c->>'namespace', c->>'full_name', c->>'locale', e.id DESC
+                ORDER BY p.directory, c->>'namespace', c->>'full_name', c->>'locale', e.id DESC
             )
             SELECT p.*, s.current_revision_id,
                 CASE WHEN n.full_name IS DISTINCT FROM p.full_name OR n.namespace IS DISTINCT FROM p.namespace THEN 2
@@ -39,6 +37,19 @@ final class PublishedWorklist
             LEFT JOIN translation_workbench_value_slots s ON s.key_id=p.key_id AND s.locale=p.locale AND s.kind='scalar'
             LEFT JOIN translation_workbench_key_names n ON n.key_id=p.key_id AND n.valid_to IS NULL
             SQL;
+
+    public const CURRENT_PUBLICATIONS = self::LATEST_DESTINATIONS.<<<'SQL'
+
+                FROM (
+                    SELECT r.id,r.state,parsed.doc->>'directory' AS directory,item->'context' AS c
+                    FROM translation_workbench_publication_runs r
+                    CROSS JOIN LATERAL (SELECT r.plan::jsonb AS doc OFFSET 0) parsed
+                    CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') item
+                ) p
+
+            SQL.self::PUBLICATION_STATE;
+
+    public const CURRENT_FROM_CONTEXTS = self::LATEST_DESTINATIONS.' FROM publication_contexts p '.self::PUBLICATION_STATE;
 
     public function page(string $search, int $page, int $perPage = 25, string $keyId = '', string $locale = '', string $sort = 'published', string $direction = 'desc', bool $caseSensitive = false, bool $wholeWord = false): LengthAwarePaginator
     {
