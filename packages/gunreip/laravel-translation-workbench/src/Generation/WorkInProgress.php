@@ -25,14 +25,39 @@ final class WorkInProgress
     {
         [$sql, $params] = $this->tasks($target, $actor, forTabCounts: true);
 
-        return array_map('intval', $this->query($sql.', progressed AS MATERIALIZED (
+        return $this->readTabCounts($sql.', progressed AS MATERIALIZED (
                 SELECT revision FROM pending UNION SELECT revision FROM approved
             )
             SELECT (SELECT count(*) FROM tasks'.self::OPEN.') AS "in-progress",
                 (SELECT count(DISTINCT n.key_id)'.GenerationEditor::TRANSLATION_TASKS.') AS translations,
                 (SELECT count(*) FROM pending) AS review,
                 (SELECT count(*) FROM approved a WHERE '.ReviewWorklist::UNPUBLISHED.') AS publication,
-                (SELECT count(*) FROM current_publications) AS published', $params)->fetch(PDO::FETCH_ASSOC));
+                (SELECT count(*) FROM current_publications) AS published', $params);
+    }
+
+    private function readTabCounts(string $sql, array $params): array
+    {
+        // JIT compilation costs more than it saves for this query. Scope SET LOCAL to this read.
+        $savepoint = $this->db->inTransaction() ? 'tw_counts_'.bin2hex(random_bytes(8)) : null;
+        if ($savepoint !== null) {
+            $this->db->exec('SAVEPOINT '.$savepoint);
+        } else {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $this->db->exec('SET LOCAL jit=off');
+
+            return array_map('intval', $this->query($sql, $params)->fetch(PDO::FETCH_ASSOC));
+        } finally {
+            // Releasing a savepoint alone would leave JIT disabled in the caller's transaction.
+            if ($savepoint !== null) {
+                $this->db->exec('ROLLBACK TO SAVEPOINT '.$savepoint);
+                $this->db->exec('RELEASE SAVEPOINT '.$savepoint);
+            } else {
+                $this->db->rollBack();
+            }
+        }
     }
 
     public function migratingSourceKeys(array $sourceKeys, string $target): array

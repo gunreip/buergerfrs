@@ -68,7 +68,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ag · Die Auswahl veröffentlichter Fundstellen je Abruf gemeinsam nutzen und die getrennten Cache-Laufzeiten absichern.
 - [x] P8ah · Nach dem regulären Scan die beiden verschobenen Fundstellen prüfen und den Zeitanteil der fünf Workflow-Zähler erneut messen.
 - [x] P8ai · Den JIT-Vergleich für persönliche Filter und den gesamten Neuaufbau wiederholen und die Begrenzung auf eine Abfrage prüfen.
-- [ ] P8aj · Nach Abstimmung JIT nur für die gemeinsame Abfrage der fünf Workflow-Zähler aussetzen und Transaktionsgrenzen sowie persönliche Filter absichern.
+- [x] P8aj · JIT nur für die gemeinsame Abfrage der fünf Workflow-Zähler aussetzen und Transaktionsgrenzen sowie persönliche Filter absichern.
+- [ ] P8ak · Mehrfaches Lesen der Publikationspläne in der Zählerabfrage messen und eine gemeinsame Auswertung isoliert vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1481,3 +1482,19 @@ Alle 13 Werte stimmten je Filter bei allen 36 gewerteten Paaren aus Neuaufbau un
 In einer getrennten schreibgeschützten Sitzung bestanden zwölf Kombinationen aus eigener oder bereits laufender Transaktion, anfänglich ein- oder ausgeschaltetem JIT und drei Ausgängen (Erfolg, SQL-Fehler, PHP-Ausnahme). Innerhalb einer laufenden Transaktion setzte die Variante vor `SET LOCAL` einen Savepoint. Im `finally` folgten `ROLLBACK TO SAVEPOINT` und `RELEASE SAVEPOINT`. Ohne äußere Transaktion wurde die eigene Transaktion zurückgerollt. In allen Fällen blieb die vorherige Einstellung erhalten. Der aufrufende Code konnte seine Transaktion und einen bereits vorhandenen gleichnamigen Savepoint weiterverwenden. Beide Fehler erreichten den Aufrufer.
 
 Für P8aj die Änderung auf die einzelne Leseabfrage begrenzen. Die isolierte PostgreSQL-Integration soll zusätzlich offene Aufgaben mehrerer Benutzer, den Erhalt vorheriger Änderungen in der äußeren Transaktion und die Fehlerpfade prüfen. Auf diesem Datenstand bleibt der Neuaufbau auch mit der Änderung über einer Sekunde. Anwendung und Serverkonfiguration wurden in P8ai nicht geändert.
+
+## P8aj · JIT für die Workflow-Zähler
+
+Workbench 0.26.32 setzt in `WorkInProgress::tabCounts` die PostgreSQL-JIT-Kompilierung ausschließlich für die gemeinsame Leseabfrage der fünf Workflow-Zähler aus. Vor der Abfrage setzt `SET LOCAL jit=off` die Einstellung innerhalb einer eigenen Transaktion oder nach einem Savepoint. Nach dem Lesen und bei Fehlern nimmt die Methode die lokale Änderung per Rollback zurück. In einer laufenden Transaktion bleibt der Aufrufer für alle vorherigen Änderungen zuständig.
+
+Der isolierte PostgreSQL-18-Test `work-in-progress.php` bestand 358 Prüfungen. Die persönlichen Zähler stimmen für zwei Benutzer mit je einer offenen Aufgabe, einen Benutzer ohne Aufgaben und die Gesamtansicht mit ihren Listen überein. Die Prüfungen für Erfolg, SQL-Fehler und PHP-Ausnahme decken beide JIT-Ausgangswerte mit und ohne äußere Transaktion ab. Frühere Schreibzugriffe blieben sichtbar und konnten anschließend durch den Aufrufer zurückgerollt werden.
+
+Direkter Vergleich mit `14bc8f8e` am 30. Dezember 2026 unter denselben Messbedingungen wie P8ai. Die Mediane in Millisekunden enthalten die Transaktionskosten. Während der Messung lief auch die lokale Pest-Prüfung.
+
+| Filter | Fünf bisher | Fünf jetzt | Alle 13 bisher | Alle 13 jetzt | Wiederholung jetzt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Alle | 932,7 | 787,4 | 1.497,7 | 1.346,0 | 68,1 |
+| Benutzer mit Bearbeitungen | 940,9 | 790,1 | 1.501,4 | 1.357,0 | 69,0 |
+| Ohne Treffer | 872,5 | 729,6 | 1.435,4 | 1.299,9 | 69,5 |
+
+Alle 13 Zähler stimmten je Filter überein. Bei Cache-Treffern entfiel die gemeinsame Abfrage. Das Ziel von unter einer Sekunde beim Neuaufbau bleibt offen. Für P8ak prüfen, wie oft die Abfrage dieselben Publikationspläne in JSONB umwandelt und ihre Kontexte liest. Beim isolierten Vergleich die unterschiedlichen Mengen für die Bearbeitungshistorie, aktuelle Veröffentlichungen je Ziel und die vollständige Veröffentlichungshistorie beibehalten.

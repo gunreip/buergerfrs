@@ -33,6 +33,17 @@ final class WorkListStatement extends PDOStatement
 {
     public static int $publishedReads = 0;
 
+    public static ?Closure $beforeCounters = null;
+
+    public function execute(?array $params = null): bool
+    {
+        if (self::$beforeCounters && str_contains($this->queryString, 'progressed AS MATERIALIZED')) {
+            (self::$beforeCounters)();
+        }
+
+        return parent::execute($params);
+    }
+
     protected function __construct()
     {
         if (str_contains($this->queryString, 'published WHERE published.key_id=l.key_id)')) {
@@ -195,6 +206,57 @@ try {
     };
     $checkTabCounts(7);
     $checkTabCounts(null);
+    $checkTabCounts(8);
+    $checkTabCounts(93);
+    $check($work->tabCounts('de', 8)['in-progress'] === 1 && $work->tabCounts('de', 93)['in-progress'] === 0,
+        'Only the second assignee sees the second task in their personal queue');
+
+    $db->exec('CREATE TEMP TABLE caller_changes (id integer)');
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    $jit = static fn () => $db->query('SHOW jit')->fetchColumn();
+    foreach ([false, true] as $nested) {
+        foreach (['on', 'off'] as $mode) {
+            if ($nested) {
+                $db->beginTransaction();
+                $db->exec('INSERT INTO caller_changes VALUES (1)');
+                $db->exec('SET LOCAL jit='.$mode);
+            } else {
+                $db->exec('SET jit='.$mode);
+            }
+            foreach (['success', 'sql', 'php'] as $case) {
+                $observed = null;
+                WorkListStatement::$beforeCounters = static function () use ($db, $jit, $case, &$observed) {
+                    $observed = $jit();
+                    if ($case === 'sql') {
+                        $db->query('SELECT 1 / 0');
+                    } elseif ($case === 'php') {
+                        throw new LogicException('Counter probe');
+                    }
+                };
+                try {
+                    $result = $work->tabCounts('de', null);
+                    $check($case === 'success' && $result['in-progress'] === 2, 'Only the successful read returns both tasks');
+                } catch (PDOException $error) {
+                    $check($case === 'sql' && $error->getCode() === '22012', 'Preserve the SQL error');
+                } catch (LogicException $error) {
+                    $check($case === 'php' && $error->getMessage() === 'Counter probe', 'Preserve the PHP error');
+                } finally {
+                    WorkListStatement::$beforeCounters = null;
+                }
+                $check($observed === 'off' && $jit() === $mode, 'Disable JIT only during the counter query');
+                $check($db->inTransaction() === $nested, 'Respect the transaction boundary');
+                if ($nested) {
+                    $check((int) $db->query('SELECT count(*) FROM caller_changes')->fetchColumn() === 1, 'Keep earlier writes in the outer transaction');
+                }
+            }
+            if ($nested) {
+                $db->rollBack();
+                $check((int) $db->query('SELECT count(*) FROM caller_changes')->fetchColumn() === 0, 'Caller still controls rollback');
+            }
+        }
+    }
+    $db->exec('RESET jit');
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
     $row = $work->recent('de', 7)[0];
     $check((int) $row['finding_count'] === 2 && $row['step'] === 'translations', 'Initial saved assignment must be actionable');
     $check($work->page('de', 7, '', 1, findingId: (string) $two)->total() === 1, 'Find every shared member by finding ID');
