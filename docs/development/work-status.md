@@ -37,7 +37,8 @@
 - [P8ae](../architecture/performance-roadmap.md#p8ae--schema-8-auf-der-entwicklungsdatenbank) ist abgeschlossen. Die Entwicklungsdatenbank verwendet Schema 8 und beide Indizes. Alle 13 Zähler blieben gleich. Der Neuaufbau sank von 2.459 auf 1.740 ms.
 - [P8af](../architecture/performance-roadmap.md#p8af--veröffentlichte-fundstellen-einmal-je-abruf-laden) ist abgeschlossen. Im isolierten Vergleich sank der Median für alle 13 Zähler von 1.733 auf 1.461 ms.
 - [P8ag](../architecture/performance-roadmap.md#p8ag--gemeinsame-auswahl-im-generationeditor) ist mit Workbench 0.26.31 umgesetzt. Der Median sank von 1.815 auf 1.514 ms.
-- [P8ah](../architecture/performance-roadmap.md#p8ah--scanbestätigung-und-zeitanteil-der-workflow-zähler) bestätigt #46861 und #46862 als Nachfolger mit Schlüssel #1956. Keine offenen Quellcodeprobleme. Die fünf Workflow-Zähler beanspruchen 62,5 % der Zeit beim Neuaufbau. P8ai soll den Einfluss der JIT-Kompilierung über weitere Filter prüfen.
+- [P8ah](../architecture/performance-roadmap.md#p8ah--scanbestätigung-und-zeitanteil-der-workflow-zähler) bestätigt #46861 und #46862 als Nachfolger mit Schlüssel #1956. Keine offenen Quellcodeprobleme. Die fünf Workflow-Zähler beanspruchen 62,5 % der Zeit beim Neuaufbau.
+- [P8ai](../architecture/performance-roadmap.md#p8ai--jit-nur-für-die-fünf-workflow-zähler-aussetzen) ist abgeschlossen. Die isolierte Variante spart beim Neuaufbau 135 bis 153 ms. Für P8aj die Umsetzung in `WorkInProgress::tabCounts` abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

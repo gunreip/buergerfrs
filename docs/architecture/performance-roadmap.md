@@ -67,7 +67,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8af · Mehrfachabfragen veröffentlichter Fundstellen beim Neuaufbau der Tab-Zähler messen und eine gemeinsame Auswahl isoliert vergleichen.
 - [x] P8ag · Die Auswahl veröffentlichter Fundstellen je Abruf gemeinsam nutzen und die getrennten Cache-Laufzeiten absichern.
 - [x] P8ah · Nach dem regulären Scan die beiden verschobenen Fundstellen prüfen und den Zeitanteil der fünf Workflow-Zähler erneut messen.
-- [ ] P8ai · Den JIT-Vergleich für persönliche Filter und den gesamten Neuaufbau wiederholen und die Begrenzung auf eine Abfrage prüfen.
+- [x] P8ai · Den JIT-Vergleich für persönliche Filter und den gesamten Neuaufbau wiederholen und die Begrenzung auf eine Abfrage prüfen.
+- [ ] P8aj · Nach Abstimmung JIT nur für die gemeinsame Abfrage der fünf Workflow-Zähler aussetzen und Transaktionsgrenzen sowie persönliche Filter absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1460,3 +1461,23 @@ Der Median der pro Durchlauf berechneten Anteile beträgt 62,5 %. Bei Cache-Tref
 Ein einzelner Ausführungsplan mit `EXPLAIN (ANALYZE, BUFFERS)` wies 166 ms für die JIT-Kompilierung aus. In einer separaten schreibgeschützten Transaktion mit `REPEATABLE READ` wurden nur die fünf Zähler nach je einem Aufwärmdurchlauf sechsmal pro Variante in wechselnder Reihenfolge gemessen. Mit `SET LOCAL jit=on` lag der Median bei 917 ms, mit `SET LOCAL jit=off` bei 766 ms. Alle fünf Werte waren identisch. Die Transaktion wurde zurückgerollt. Anwendung und Serverkonfiguration blieben unverändert.
 
 Der gemessene Vorteil von rund 151 ms allein reicht für das Ziel unter einer Sekunde nicht aus. In P8ai den gesamten Neuaufbau und persönliche Filter vergleichen. Vor einer Umsetzung prüfen, wie sich die Wirkung auf genau diese Abfrage begrenzen lässt, auch innerhalb bestehender Transaktionen.
+
+## P8ai · JIT nur für die fünf Workflow-Zähler aussetzen
+
+Am 30. Dezember 2026 auf Stand `3fc8ca20` die bisherige Abfrage mit einer temporären Variante verglichen. Diese führte nur `WorkInProgress::tabCounts` mit `SET LOCAL jit=off` in einer eigenen Transaktion aus und beendete sie nach dem Lesen per Rollback. Die Zeit dafür ist in den Messwerten enthalten. Die übrigen Abfragen liefen mit der ursprünglichen Einstellung.
+
+Die PostgreSQL-Sitzung war schreibgeschützt. Jeder Filter und jede Variante erhielt einen Aufwärmlauf und sechs Messungen mit wechselnder Reihenfolge. Pro Messung wurde der Zähler-Cache neu aufgebaut und sofort erneut abgefragt. Die Dateiprüfungen blieben im isolierten Array-Cache. Die Tabelle zeigt Mediane der PHP-Laufzeit in Millisekunden für `de` ohne HTTP.
+
+| Filter | Fünf Zähler bisher | Fünf ohne JIT | Alle 13 bisher | Alle 13 mit Änderung | Wiederholung bisher / geändert |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Alle | 899,3 | 764,3 | 1.439,4 | 1.304,5 | 66,3 / 65,9 |
+| Benutzer mit Bearbeitungen | 912,4 | 764,0 | 1.454,2 | 1.300,8 | 67,5 / 66,1 |
+| Ohne Treffer | 847,8 | 703,9 | 1.384,8 | 1.245,9 | 67,2 / 66,8 |
+
+Alle 13 Werte stimmten je Filter bei allen 36 gewerteten Paaren aus Neuaufbau und Wiederholung überein. Bei Cache-Treffern entfiel die gemeinsame Abfrage. Alle 535 letzten Bearbeitungen entfielen auf einen Benutzer. Die ID −1 simulierte einen Filter ohne Treffer. „In progress“ war durchgehend leer.
+
+### Transaktionsgrenzen
+
+In einer getrennten schreibgeschützten Sitzung bestanden zwölf Kombinationen aus eigener oder bereits laufender Transaktion, anfänglich ein- oder ausgeschaltetem JIT und drei Ausgängen (Erfolg, SQL-Fehler, PHP-Ausnahme). Innerhalb einer laufenden Transaktion setzte die Variante vor `SET LOCAL` einen Savepoint. Im `finally` folgten `ROLLBACK TO SAVEPOINT` und `RELEASE SAVEPOINT`. Ohne äußere Transaktion wurde die eigene Transaktion zurückgerollt. In allen Fällen blieb die vorherige Einstellung erhalten. Der aufrufende Code konnte seine Transaktion und einen bereits vorhandenen gleichnamigen Savepoint weiterverwenden. Beide Fehler erreichten den Aufrufer.
+
+Für P8aj die Änderung auf die einzelne Leseabfrage begrenzen. Die isolierte PostgreSQL-Integration soll zusätzlich offene Aufgaben mehrerer Benutzer, den Erhalt vorheriger Änderungen in der äußeren Transaktion und die Fehlerpfade prüfen. Auf diesem Datenstand bleibt der Neuaufbau auch mit der Änderung über einer Sekunde. Anwendung und Serverkonfiguration wurden in P8ai nicht geändert.
