@@ -114,7 +114,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.32 · Nach Abstimmung vollständige Dateinachweise 24 Stunden im bestehenden Cache halten, an Ziel und Prüfversion binden und abgelaufene Einträge gezielt bereinigen. Ablauf, Zielwechsel, Dateiänderungen, Aufräumjob und Rückfall auf die vollständige Prüfung testen.
 - [x] P8as.33 · Die P8-Ziele für Liste, Filter, Folgeseite, Finding-Editor und Tab-Zähler mit Workbench 0.26.47 zusammenhängend nachmessen. Fehlende und vorbereitete Dateinachweise getrennt ausweisen.
 - [x] P8as.34 · Prüfen, ob beim parallelen Start der offenen Liste und der isolierten Tab-Zähler dieselben fehlenden Dateinachweise mehrfach aufgebaut werden. Gegen die sequenzielle Ausführung vergleichen und die Zahl der geprüften Dateigruppen je Abruf messen.
-- [ ] P8as.35 · Im Leseversuch die beiden Durchläufe der Dateinachweise innerhalb von `tabCounts()` getrennt messen. Prüfen, wann sich das Ergebnis innerhalb desselben Aufrufs sicher teilen lässt. Cache-Treffer für Source Issues und Änderungen während der Prüfung berücksichtigen.
+- [x] P8as.35 · Im Leseversuch die beiden Durchläufe der Dateinachweise innerhalb von `tabCounts()` getrennt messen. Prüfen, wann sich das Ergebnis innerhalb desselben Aufrufs sicher teilen lässt. Cache-Treffer für Source Issues und Änderungen während der Prüfung berücksichtigen.
+- [ ] P8as.36 · Die gesamte Zählerberechnung nach Teilschritten messen. Bei vorbereiteten Dateinachweisen die größten verbleibenden Kosten für die erste Berechnung und die direkte Wiederholung bestimmen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2472,3 +2473,21 @@ Die Messung erfasste fehlende Schlüssel und die anschließend geschriebenen vol
 Die Liste wird beim regulären Einstieg in Findings serverseitig aufgebaut. Die separate Komponente fordert die Zähler über `wire:init` erst nach dem Rendern an. Der parallele Versuch zeigt daher eine mögliche Überschneidung etwa bei getrennten Anfragen, keine gemessene Häufigkeit im Browser. Trotz rund 83 % mehr PHP-CPU-Zeit endete das parallele Paar mit leerem Cache rund 175 ms früher als das sequenzielle. Aus diesem Versuch ergibt sich kein Grund für eine globale Sperre.
 
 Auch bei sequenzieller Ausführung las die erste Zählerberechnung 1.254 Dateinachweise. Bei leeren Zähler- und Source-Issues-Caches rufen `cachedSourceIssues()` und `sourceCompletionForRows()` jeweils `verifiedAssignedOccurrences()` auf. Der zweite Durchlauf fand alle 627 Gruppen im Cache. Für P8as.35 die Kosten dieser erneuten Hash- und Cache-Prüfung messen, bevor über eine gemeinsame Auswertung entschieden wird.
+
+## P8as.35 · Dateinachweise innerhalb der Zählerberechnung
+
+Stand `b42fa330`, Workbench 0.26.47, Scan und Auswahl wie in P8as.33. Schreibgeschützte Workbench und eigener temporärer PostgreSQL-Cache. Je Szenario ein Aufwärmpaar und sechs Messpaare mit wechselnder Reihenfolge in getrennten PHP-Prozessen. Temporäre Kopien enthielten Messpunkte um beide Aufrufe von `verifiedAssignedOccurrences()`. Alle 42 Berechnungen und ihre direkten Wiederholungen lieferten dieselben 13 Zählerwerte wie P8as.33.
+
+Der Versuch hielt das erste Ergebnis nur für die laufende Berechnung vor. Die zweite Verwendung erforderte identische Eingabezeilen, vollständige Bestätigung aller 2.933 Findings und eine erneute Pfad- und SHA-256-Prüfung für alle 627 Dateien. Andernfalls lief der bestehende Prüfweg. Beide Aufrufe verwendeten dieselbe Arbeitsgeneration und dieselbe veröffentlichte Auswahl. Die Hash-Prüfung kann spätere Änderungen nicht ausschließen.
+
+| Mediane in ms | Erster Durchlauf bisher | Zweiter bisher | Zweiter im Versuch | Alle Zähler bisher | Alle Zähler im Versuch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cache leer | 591,4 | 29,8 | 12,8 | 1.458,3 | 1.438,5 |
+| Dateinachweise vorbereitet | 30,0 | 29,0 | 13,2 | 895,6 | 887,2 |
+| Zusätzlich Source Issues im Cache | entfällt | 29,6 | 29,1 | 818,0 | 814,5 |
+
+Bei vorbereiteten Source Issues fehlte das erste Ergebnis. Beide Varianten prüften die Nachweise genau einmal. Die Zeitdifferenz in dieser Zeile ist daher kein Gewinn durch Wiederverwendung. Bei der direkten Wiederholung mit gespeicherten Zählern entfielen beide Durchläufe. Die Mediane lagen zwischen 74 und 78 ms.
+
+Sieben Kontrollen an einer temporären PHP-Datei verglichen den Versuch mit einer erneuten Prüfung. Nur bei unveränderten Daten wurde das Ergebnis übernommen. Bei geänderten Bytes, entfernter Datei, anderer Verknüpfung, anderer Position, unvollständiger erster Prüfung und fehlendem ersten Ergebnis griff die reguläre Prüfung.
+
+Der zweite Durchlauf sparte bei vorbereiteten Nachweisen rund 16 ms. Insgesamt lag der Median nur 8,4 ms niedriger, bei leerem Cache 19,8 ms. In beiden Szenarien war der Versuch in fünf von sechs Paaren schneller. Das Ziel von einer Sekunde bei leerem Cache bleibt verfehlt. Empfehlung für P8as.36 ist daher, die übrigen Kosten aufzuschlüsseln und den bisherigen Prüfweg vorerst beizubehalten.

@@ -83,7 +83,8 @@
 - [P8as.31](../architecture/performance-roadmap.md#p8as31--gültigkeit-der-dateinachweise) ergab nach einer simulierten Stunde 196,7 ms mit länger gültigem Cache, 247,2 ms mit separater Tabelle und 763,4 ms bei fünf Minuten Gültigkeit.
 - [P8as.32](../architecture/performance-roadmap.md#p8as32--tagesfrist-für-vollständige-dateinachweise) ist mit Workbench 0.26.47 umgesetzt. Vollständige Dateinachweise gelten 24 Stunden. Nach einer simulierten Stunde sank der Median von 781,0 auf 210,3 ms. Nach Ablauf der Frist benötigte der Neuaufbau 804,9 ms.
 - [P8as.33](../architecture/performance-roadmap.md#p8as33--vergleich-der-p8-ziele) bestätigt die gemessenen P8-Ziele mit vorbereiteten Dateinachweisen. Ohne Nachweise benötigen Seite 1 und die ersten Tab-Zähler einzeln 746 bzw. 1.419 ms.
-- [P8as.34](../architecture/performance-roadmap.md#p8as34--überlappende-abrufe-von-liste-und-tab-zählern) fand 627 doppelt geprüfte Gruppen nur bei parallelem Start ohne Nachweise. Beim regulären Einstieg folgen die Zähler der Liste. Für P8as.35 die zwei Durchläufe innerhalb der Zählerberechnung getrennt messen. Produktcode und Version unverändert.
+- [P8as.34](../architecture/performance-roadmap.md#p8as34--überlappende-abrufe-von-liste-und-tab-zählern) fand 627 doppelt geprüfte Gruppen nur bei parallelem Start ohne Nachweise. Beim regulären Einstieg folgen die Zähler der Liste.
+- [P8as.35](../architecture/performance-roadmap.md#p8as35--dateinachweise-innerhalb-der-zählerberechnung) ergab mit vorbereiteten Dateinachweisen 895,6 ms im bisherigen Ablauf und 887,2 ms im Versuch. Wegen des geringen Vorteils bleibt der Prüfweg unverändert. Für P8as.36 die übrigen Kosten der Zählerberechnung aufschlüsseln.
 
 ## Scanprüfung vom 22. Dezember 2026
 
