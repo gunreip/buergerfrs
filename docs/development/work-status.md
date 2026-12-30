@@ -73,7 +73,8 @@
 - [P8as.21](../architecture/performance-roadmap.md#p8as21--scanzeitpunkt-in-schema-10) ist mit Workbench 0.26.43 umgesetzt. Neuaufbau und Upgrades auf Schema 10 sind isoliert geprüft.
 - [P8as.22](../architecture/performance-roadmap.md#p8as22--lokale-aktivierung-von-schema-10) ist abgeschlossen. Schema 10 ist lokal aktiv. Die Workflow-Abfrage sank von 96,3 auf 80,1 ms, die offene Liste mit gefülltem Array-Cache von 214,1 auf 188,9 ms. Die Ergebnisse blieben identisch.
 - [P8as.23](../architecture/performance-roadmap.md#p8as23--rekursive-nachfolgerprüfung) senkte im schreibgeschützten Versuch die Workflow-Abfrage von 79,6 auf 70,9 ms. Alle Rekursions- und Ergebniszeilen stimmten überein.
-- [P8as.24](../architecture/performance-roadmap.md#p8as24--erste-zuordnung-und-gültigkeit-in-der-rekursion) ist mit Workbench 0.26.44 umgesetzt. Die Workflow-Abfrage sank von 86,4 auf 76,8 ms, die Tab-Zähler von 868,5 auf 839,8 ms. Alle verglichenen Ergebnisse blieben gleich. P8as.25 untersucht die abschließende Gültigkeitsprüfung.
+- [P8as.24](../architecture/performance-roadmap.md#p8as24--erste-zuordnung-und-gültigkeit-in-der-rekursion) ist mit Workbench 0.26.44 umgesetzt. Die Workflow-Abfrage sank von 86,4 auf 76,8 ms, die Tab-Zähler von 868,5 auf 839,8 ms. Alle verglichenen Ergebnisse blieben gleich.
+- [P8as.25](../architecture/performance-roadmap.md#p8as25--gültigkeitsende-bei-aktiven-und-entfernten-verwendungen) ergab im schreibgeschützten Vergleich 63,74 statt 70,41 ms für die Workflow-Abfrage ohne Filter. Alle verglichenen Verwendungslisten und Ergebnisse blieben gleich. Für P8as.26 die Wiederverwendung des Gültigkeitsendes und die frühe Eingrenzung auf beendete Zuordnungen abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

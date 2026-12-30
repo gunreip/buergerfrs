@@ -104,7 +104,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.22 · Nach Freigabe Schema 10 lokal aktivieren. Vorher und nachher Plan, Ergebniszeilen und Zeiten der offenen Liste vergleichen.
 - [x] P8as.23 · Unter Schema 10 die rekursive Nachfolgerprüfung in Startmenge, Übergänge und Belegprüfungen aufschlüsseln. Wiederholte Zugriffe und mögliche Einsparungen messen.
 - [x] P8as.24 · Nach Abstimmung die erste Zuordnung direkt lesen und Schlüssel sowie Gültigkeitsende in der Rekursion weitergeben. Beide Belegpfade und die Aufrufer isoliert prüfen.
-- [ ] P8as.25 · Schreibgeschützt messen, ob das bereits mitgeführte Gültigkeitsende auch bei der abschließenden Prüfung aktiver und entfernter Verwendungen erneute Zugriffe erspart.
+- [x] P8as.25 · Schreibgeschützt messen, ob das bereits mitgeführte Gültigkeitsende auch bei der abschließenden Prüfung aktiver und entfernter Verwendungen erneute Zugriffe erspart.
+- [ ] P8as.26 · Nach Abstimmung die beiden abschließenden Zuordnungsabfragen durch das mitgeführte Gültigkeitsende ersetzen und offene Links früh aus der Entfernungsprüfung ausschließen. Grenzfälle, Listen und Tab-Zähler vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2245,3 +2246,23 @@ Auf Scan `e9773dca-3402-4252-9514-be88695c27b2` wurden alte und neue Klasse schr
 | 13 Tab-Zähler | 868,5 ms | 839,8 ms | 12 von 12 |
 
 Alle 7.982 sortierten Rekursionszeilen und 1.031 geordneten Workflow-Ergebnisse stimmten überein. Die Gesamtzahl von 20.227 Findings, die 25 Zeilen der ersten Seite mit ihren Zuständen und Zusammenfassungen sowie alle Tab-Zähler blieben gleich. Die Abfrage sparte rund 11 %, die Liste mit gefülltem Cache rund 5 %. Für P8as.25 die verbleibenden Zugriffe auf die Zuordnungstabelle am Ende der Rekursion getrennt prüfen.
+
+## P8as.25 · Gültigkeitsende bei aktiven und entfernten Verwendungen
+
+Auf Schema 10 mit Workbench 0.26.44 und Scan `e9773dca-3402-4252-9514-be88695c27b2` wurde die Workflow-Abfrage der ersten offenen Seite für `de` ohne Filter und mit der Suche nach „Save“ untersucht. Pro Filter liefen fünf Varianten in einer schreibgeschützten Transaktion mit je einem Aufwärmdurchgang und 20 Messungen in wechselnder Reihenfolge. Die Mediane enthalten Vorbereitung und Abruf aller Zeilen. Die Puffertreffer stammen aus separaten Ausführungsplänen für die Auflösung der Verwendungslisten einschließlich Rekursion.
+
+| Gültigkeitsende aus `usage_walk` verwenden | Offen (ms) | Puffertreffer offen | Save (ms) | Puffertreffer Save |
+| --- | ---: | ---: | ---: | ---: |
+| Bisherige Abfrage | 70,41 | 142.467 | 8,61 | 4.437 |
+| Nur für aktive Verwendungen | 64,32 | 118.338 | 8,31 | 3.753 |
+| Nur für entfernte Verwendungen | 69,73 | 142.326 | 8,55 | 4.431 |
+| Für beide Prüfungen | 64,84 | 118.197 | 8,47 | 3.747 |
+| Beide Prüfungen und frühe Eingrenzung auf beendete Zuordnungen | 63,74 | 109.596 | 8,28 | 3.669 |
+
+Bei aktiven Verwendungen ersetzt `w.valid_to IS NULL` die erneute Suche nach der Zuordnung. Ohne Suchfilter entfielen 7.982 Indexzugriffe mit 24.129 Puffertreffern. Die Prüfung des aktiven Finding-Status blieb erhalten.
+
+Bei Entfernungen ersetzte `f.retired_at=retired.valid_to` allein nur 47 Zugriffe. Erst das zusätzliche `retired.valid_to IS NOT NULL` reduzierte die Zahl der geprüften Findings von 7.982 auf 5.115. Die 2.867 offenen Zuordnungen konnten vor der Suche ausgeschlossen werden. Status, Zeitgleichheit, zulässige Gründe und der Nachweis der entfernten ID blieben erforderlich.
+
+Die letzte Variante war in 18 von 20 Durchgängen ohne Filter und 14 von 20 mit „Save“ schneller als das Original. Ohne Filter sank die Abfragezeit im Median um rund 9,5 %. Bei „Save“ lag der Unterschied unter 0,4 ms. Alle Varianten lieferten dieselben 516 bzw. 20 aufgelösten Verwendungslisten und 1.031 bzw. 41 geordneten Workflow-Zeilen. Die Laufzeit der gesamten Seite wurde nicht gemessen.
+
+Produktcode und Schema blieben unverändert. Für P8as.26 die letzte Variante in beiden Belegpfaden prüfen. Insbesondere beendete Links an aktiven Findings, offene Links an archivierten Findings, abweichende Zeitpunkte sowie fehlende und doppelte Entfernungsbelege abdecken.
