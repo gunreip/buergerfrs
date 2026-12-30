@@ -71,7 +71,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8aj · JIT nur für die gemeinsame Abfrage der fünf Workflow-Zähler aussetzen und Transaktionsgrenzen sowie persönliche Filter absichern.
 - [x] P8ak · Mehrfaches Lesen der Publikationspläne in der Zählerabfrage messen und eine gemeinsame Auswertung isoliert vergleichen.
 - [x] P8al · Die Publikationskontexte für die fünf Workflow-Zähler gemeinsam auswerten und die getrennten Auswahlregeln absichern.
-- [ ] P8am · Restlaufzeit des Neuaufbaus nach P8al aufschlüsseln und die Kosten wiederholter Publikationsabfragen zwischen den Teilberechnungen messen.
+- [x] P8am · Restlaufzeit des Neuaufbaus nach P8al aufschlüsseln und die Kosten wiederholter Publikationsabfragen zwischen den Teilberechnungen messen.
+- [ ] P8an · Gemeinsame Publikationsdaten für Fundstellen und Sprachzustände beim vollständigen Neuaufbau isoliert vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1542,3 +1543,41 @@ Der Ausführungsplan ohne Filter bestätigt 526 statt 1.576 Aufrufe von `jsonb_a
 Die isolierten PostgreSQL-Tests bestanden 364 Prüfungen in `work-in-progress.php` und 146 in `generation-editor.php`. Neue Fälle prüfen die persönliche Aufgabe aus einer Vorbereitung, einen abgeschlossenen Lauf ohne Veröffentlichungsereignis sowie einen nicht skalaren Kontext mit Ereignis. Die Zähler werden mit den zugehörigen Listen verglichen.
 
 Bei Cache-Treffern ist das Ziel unter 100 ms erreicht. Für den Neuaufbau fehlen ohne Filter noch rund 104 ms bis zur Sekundengrenze. In P8am die verbleibenden Zeitanteile getrennt messen und prüfen, wo verschiedene Teilabfragen desselben Abrufs erneut Publikationen lesen.
+
+## P8am · Publikationszugriffe beim Neuaufbau
+
+Am 30. Dezember 2026 auf Stand `9f4adf48` mit Workbench 0.26.33 die PHP-Laufzeit ohne HTTP gemessen. Eine temporäre Kopie von `GenerationEditor` erfasste die Teilzeiten. PostgreSQL lief für die Messung schreibgeschützt. Zielsprache war `de` ohne Benutzerfilter. Nach einem Aufwärmlauf folgten acht Paare aus Neuaufbau und direkter Wiederholung mit isoliertem Array-Cache. Die Dateiprüfungen waren aufgewärmt.
+
+| Teil des Neuaufbaus | Median in ms |
+| --- | ---: |
+| Cache-Schlüssel einschließlich Datei-Hashes | 39,0 |
+| Quellcodeprobleme einschließlich Auswahl der veröffentlichten Fundstellen | 170,5 |
+| Abschlussprüfung einschließlich Sprachzuständen | 270,0 |
+| Anzahl aktiver Fundstellen | 20,4 |
+| Fünf Workflow-Zähler | 550,0 |
+| Quellcodeverwendung | 1,9 |
+| Übrige Cache-Verwaltung | 0,5 |
+| Sprachdateizähler | 53,5 |
+| Gesamter Neuaufbau | 1.107,5 |
+| Wiederholung mit Cache | 68,7 |
+
+Die Mediane sind unabhängig berechnet. Alle 13 Zähler stimmten in allen Durchläufen überein. Die Auswahl der veröffentlichten Fundstellen beanspruchte innerhalb der Quellcodeprüfung 145,2 ms, die Ermittlung der Sprachzustände innerhalb der Abschlussprüfung 232,9 ms.
+
+### Wiederholte Arbeit
+
+Die Ausführungspläne zeigten je 525 Aufrufe von `jsonb_array_elements` für die Publikationspläne in `publishedSourceRows` und `workflowStates`. Die fünf Workflow-Zähler benötigten 526 Aufrufe einschließlich der für die persönliche Bearbeitung benötigten Läufe. Bei gefüllten Caches entfielen alle drei Abfragen. Die eigenständige Auswahl aktueller Veröffentlichungen und die CTE der Workflow-Zähler lieferten im selben Snapshot dieselben 1.062 Zeilen zu 530 Schlüsseln. Verglichen wurden Schlüssel-ID, Sprache, Revision und Arbeitsstatus einschließlich mehrfacher Zeilen.
+
+### Isolierter Kostenvergleich
+
+In einer schreibgeschützten Transaktion mit `REPEATABLE READ` wurden die beiden Abfragen für Fundstellen und Sprachzustände direkt wiederholt. Die Variante lud die vier Spalten einmal, kodierte sie in PHP als JSON (66.844 Bytes) und übergab sie beiden Abfragen per Parameter an `jsonb_to_recordset`. Nach einem Aufwärmlauf folgten acht Messungen in wechselnder Reihenfolge einschließlich PDO-Abruf. Die sortierten Ergebnisse waren in allen Fällen identisch (2.933 Fundstellen und 1.031 Sprachzustände).
+
+| Teilmessung | Bisher in ms | Gemeinsam in ms |
+| --- | ---: | ---: |
+| Publikationsdaten separat laden und kodieren | entfällt | 133,4 |
+| Fundstellen | 145,6 | 12,3 |
+| Sprachzustände | 230,8 | 98,9 |
+| Beide Abfragen einschließlich Bereitstellung | 376,2 | 244,4 |
+
+Der gemessene Vorteil von rund 132 ms gilt für diese Teilmessung. Die fünf Workflow-Zähler blieben eigenständig. Die Messung belegt noch keine Gesamtlaufzeit unter einer Sekunde.
+
+Für P8an die Variante in einer temporären Kopie über alle 13 Zähler messen. Die Daten nur innerhalb eines Abrufs nach dem Erwerb der jeweiligen Sperren verwenden. Bei ausschließlich fehlenden Quellcodeproblemen die bisherige Einzelabfrage erhalten. Leere und gemischte Ergebnisse, mehrere Veröffentlichungsziele, persönliche Filter, getrennte Cache-Abläufe und den zusätzlichen PHP-Spitzenspeicher prüfen.
