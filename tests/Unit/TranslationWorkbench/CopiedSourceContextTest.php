@@ -53,3 +53,30 @@ it('keeps malformed and valid directives independent of lookup order', function 
         }
     }
 });
+
+it('keeps gaps between bound attributes open and ignores nested Blade markers in strings', function () {
+    $source = <<<'BLADE'
+<flux:input :first="__('First')" label="{{ __('Gap') }}" :last="__('Last') . '@verbatim'" />
+{{ __('After') }}
+BLADE;
+    $context = new CopiedSourceContext;
+    $lookup = static fn (string $needle) => $context->check('input.blade.php', $source, strpos($source, $needle));
+
+    expect($lookup("__('After')")['state'])->toBe('confirmed_call')
+        ->and($lookup("__('Gap')"))->toMatchArray(['state' => 'confirmed_call', 'context' => 'blade_echo'])
+        ->and($lookup("__('Last')")['blade_attribute']['name'])->toBe(':last')
+        ->and($lookup("__('First')")['blade_attribute']['name'])->toBe(':first')
+        ->and($lookup('@verbatim')['state'])->toBe('excluded_string');
+});
+
+it('recognizes adjacent regions after excluded markers across file and content changes', function () {
+    $context = new CopiedSourceContext;
+    $source = <<<'BLADE'
+{{-- @verbatim {{ __('Hidden') }} --}}{{ __('Visible') }}
+BLADE;
+    foreach (['first.blade.php', 'second.blade.php', 'first.blade.php'] as $path) {
+        expect($context->check($path, $source, strpos($source, "__('Hidden')"))['state'])->toBe('excluded_comment')
+            ->and($context->check($path, $source, strpos($source, "__('Visible')"))['state'])->toBe('confirmed_call')
+            ->and($context->check($path, "@lang('Changed')", 0)['state'])->toBe('confirmed_call');
+    }
+});

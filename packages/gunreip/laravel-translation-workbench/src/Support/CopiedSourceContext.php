@@ -193,8 +193,16 @@ final class CopiedSourceContext
         // Read in source order so PHP strings inside a recognized region cannot open Blade regions.
         $pattern = '/<!--|\{\{--|(?<!@)@verbatim\b|<\?php\b|<\?=|(?<!@)@php\b|@?\{!!|@?\{\{|(?<!@)@[A-Za-z_][A-Za-z0-9_]*\s*\(|<(?:x-|flux:)[A-Za-z0-9_.:-]+\b/';
         preg_match_all($pattern, $bytes, $matches, PREG_OFFSET_CAPTURE);
+        $nextRegion = 0;
+        $furthestEnd = 0;
         foreach ($matches[0] as [$opening, $offset]) {
-            if ($this->covered($offset)) {
+            // A component can register several attributes ahead of the current
+            // opening. Check gaps exactly, but skip regions that all ended.
+            while (isset($this->regions[$nextRegion])) {
+                $furthestEnd = max($furthestEnd, $this->regions[$nextRegion]['end']);
+                $nextRegion++;
+            }
+            if ($offset < $furthestEnd && $this->covered($offset)) {
                 continue;
             }
             if (in_array($opening, ['{{--', '<!--', '@verbatim'], true)) {

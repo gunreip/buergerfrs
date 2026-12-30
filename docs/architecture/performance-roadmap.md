@@ -94,7 +94,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.12 · Isoliert prüfen, ob eine gemeinsame Dateifassung mit Zeilenanfängen und Hash pro Dateigruppe die Prüfung beschleunigt. Änderungen während der Prüfung und identische Ergebnisse absichern.
 - [x] P8as.13 · Lesende Nachweise bei mehreren Fundstellen gemeinsam prüfen und bei erkannter Dateiänderung die betroffene Gruppe verwerfen.
 - [x] P8as.14 · Die verbleibende Zeit für die Erkennung von Blade-Bereichen aufschlüsseln und häufige Mehrfacharbeit messen.
-- [ ] P8as.15 · Nach Abstimmung die Vorprüfung in CopiedSourceContext übernehmen. Verschachtelte Öffnungen, Attributbereiche und Dateiwechsel testen und die Listenzeit erneut messen.
+- [x] P8as.15 · Vorprüfung in CopiedSourceContext übernehmen. Verschachtelte Öffnungen, Attributbereiche und Dateiwechsel testen und die Listenzeit erneut messen.
+- [ ] P8as.16 · Isoliert messen, ob sich die Suche nach `@endphp` auf kürzere Abschnitte begrenzen lässt. Zeichenketten, Kommentare und fehlende Endmarken berücksichtigen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2072,3 +2073,11 @@ In zwei Kontrollläufen lief die Originalprüfung bei jeder Öffnung mit. Die Re
 | Offene Liste ohne Cache | 890,6 | 803,6 |
 
 Alle 34 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien. Die Listenzeit sank im Paarvergleich um 9,8 % bezogen auf die Mediane. Ein Effekt bei gefülltem Cache wurde nicht gemessen. Für P8as.15 bietet sich die Vorprüfung an. Die Suche nach `@endphp` bleibt ein eigener Untersuchungspunkt, weil Zeichenketten und Kommentare das Trennzeichen enthalten können.
+
+## P8as.15 · Vorprüfung der Blade-Bereiche
+
+Workbench 0.26.41 merkt sich in `CopiedSourceContext::blade()` für eine Dateifassung das größte Ende aller bisher erfassten Bereiche. Jeder neue Bereich trägt nur einmal zu diesem Maximum bei. Ab dieser Grenze entfällt die Suche in den bisherigen Bereichen. Vor der Grenze prüft `covered()` weiterhin jede Öffnung genau. Damit bleiben auch Ausdrücke in den Lücken zwischen gebundenen Attributen sichtbar.
+
+Acht Vergleichspaare gegen `50096e64` mit wechselnder Reihenfolge, je Abruf ein neuer PHP-Prozess mit leerem Array-Cache und schreibgeschützter Workbench. Wie in P8as.14 wurde die offene Liste einschließlich Workflow-Zuständen und Shared-Zusammenfassungen gemessen. In allen acht Paaren war die neue Fassung schneller. Der Median sank von 931,3 auf 831,7 ms (10,7 %). Alle 16 Abrufe ergaben 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien.
+
+Die neuen Regressionstests bestanden vor und nach der Änderung. Sie prüfen gebundene Attribute mit einem normalen Blade-Ausdruck dazwischen, verschachtelte Marker in Zeichenketten und Kommentaren, direkt angrenzende Bereiche sowie Datei- und Inhaltswechsel.
