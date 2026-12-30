@@ -88,7 +88,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.6 · Schema 9 lokal aktiviert. Alle sechs Listenfälle und 13 Tab-Zähler stimmen überein.
 - [x] P8as.7 · Beide Nachfolger bestätigt. Den Aufwand bei leerem, gefülltem und abgelaufenem Datenbank-Cache über mehrere PHP-Prozesse gemessen.
 - [x] P8as.8 · Dateinachweise beim Datenbank-Cache in Gruppen zu 64 lesen. Cache-Zustände, Dateiänderungen, Filter und Array-Cache geprüft.
-- [ ] P8as.9 · Nach Abstimmung die Dateinachweise nach einem erfolgreichen regulären Scan im Hintergrund vorbereiten. Fehler, konkurrierende Abrufe, Generation und Testmodus prüfen.
+- [x] P8as.9 · Dateinachweise nach einem erfolgreichen regulären Scan im Hintergrund vorbereiten.
+- [ ] P8as.10 · Nach dem nächsten regulären Scan die Cache-Treffer und die Laufzeit der offenen Liste vor und nach Ablauf der fünf Minuten prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1961,3 +1962,11 @@ Ein separater Prozess las im Versuch die aktuellen Publikationsdaten und die zug
 Für P8as.9 bietet sich eine separate Hintergrundaufgabe nach dem Speichern des erfolgreichen Abschlussstatus in `RunWorkbenchScan` an. Nur bei tatsächlich gespeichertem regulärem Scan und passender Arbeitsgeneration starten. Vorschau, geänderte Vorschau, Fehler und Testdaten ausschließen. Doppelte Arbeit bei parallelen Abrufen und Fehler im Hintergrund prüfen. Ein Fehlschlag darf den Scanstatus nicht ändern. Die Liste muss jederzeit auch ohne vorbereitete Einträge funktionieren. Eine längere Gültigkeit würde zusätzlich eine zuverlässige Trennung bei Änderungen der Prüfregeln erfordern.
 
 45 gezielte Pest-Tests mit 271 Assertions, 439 isolierte PostgreSQL-Prüfungen und Pint bestanden. Die neuen Tests prüfen die Grenze bei 64, mehrere Gruppen samt Rest, Teiltreffer und eine geänderte Datei mit Datenbank- und Array-Cache.
+
+## P8as.9 · Dateinachweise nach dem Scan vorbereiten
+
+Workbench 0.26.39 stellt nach dem Speichern des Abschlussstatus und der Freigabe der Workersperre einen eigenen Auftrag auf die Verbindung `background`. Bei bestätigten Vorschauen zählt die gespeicherte Scan-ID. Vorschauen, geänderte Vorschauen und fehlgeschlagene Scans lösen keinen Auftrag aus. Der Auftrag prüft das reguläre Schema, das vollständige Scanziel einschließlich Generation und die ID des letzten abgeschlossenen regulären Scans.
+
+Eine nicht blockierende Sperre pro Scan verhindert parallele Vorbereitungen desselben Laufs. Listen warten nie auf diese Sperre. Treffen sie vor Abschluss ein, können sie dieselben Dateien selbst prüfen. Beide Wege verwenden dieselben Cache-Schlüssel mit Dateihash und Fundstellen sowie unverändert 300 Sekunden Gültigkeit. Ein Fehler beim Einreihen wird gemeldet. Auch bei einem Fehler im Folgeprozess bleibt der gespeicherte Scanstatus erhalten.
+
+49 gezielte Pest-Tests mit 301 Assertions, 442 isolierte PostgreSQL-Prüfungen und Pint bestanden. Ein separater Versuch mit SQLite im Arbeitsspeicher bestätigte den Start zweier aufeinanderfolgender Laravel-Hintergrundprozesse. Für P8as.10 steht die Messung nach einem echten regulären Scan noch aus. Den ersten Abruf möglichst innerhalb der fünf Minuten erfassen und die Ergebnis-IDs mit dem späteren Abruf vergleichen.

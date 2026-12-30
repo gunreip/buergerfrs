@@ -56,10 +56,7 @@ class GenerationEditor
     public function scanRequirementSummary(bool $refresh = false): array
     {
         $identity = $this->query('SELECT current_database() AS database, current_schema() AS schema')->fetch(PDO::FETCH_ASSOC);
-        $latestScan = $this->query("SELECT o.id,o.completed_at FROM translation_workbench_operations o
-            JOIN translation_workbench_scan_runs s ON s.id=o.id
-            WHERE o.kind='complete_rescan' AND s.status='completed' AND o.completed_at IS NOT NULL
-            ORDER BY o.completed_at DESC,o.id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+        $latestScan = $this->latestCompletedScan();
         $version = $this->query("SELECT count(*) AS active, max(id) AS latest
             FROM translation_workbench_findings WHERE status='active'")->fetch(PDO::FETCH_ASSOC);
         $root = $this->sourceRoot ?? base_path();
@@ -2593,5 +2590,23 @@ class GenerationEditor
 
             return (new BaselineDraftWriter($this->db))->save($operation, $key, $locale, $value, $revision, $actor, $reason);
         });
+    }
+
+    private function latestCompletedScan(): array|false
+    {
+        return $this->query("SELECT o.id,o.completed_at FROM translation_workbench_operations o
+            JOIN translation_workbench_scan_runs s ON s.id=o.id
+            WHERE o.kind='complete_rescan' AND s.status='completed' AND o.completed_at IS NOT NULL
+            ORDER BY o.completed_at DESC,o.id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function warmSourceEvidence(string $scan): void
+    {
+        if (($this->latestCompletedScan()['id'] ?? null) !== $scan) {
+            return;
+        }
+
+        $rows = $this->publishedSourceRows($this->currentPublicationsJson());
+        $this->sourceReplacementGroups()->verifiedAssignedOccurrences($rows);
     }
 }

@@ -2,14 +2,19 @@
 
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Generation\CompleteRescanPlan;
+use Gunreip\TranslationWorkbench\Generation\GenerationDatabase;
+use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\ScanProgressSteps;
 use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
 use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
 use Gunreip\TranslationWorkbench\Jobs\RunWorkbenchScan;
+use Gunreip\TranslationWorkbench\Jobs\WarmWorkbenchSourceEvidence;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -19,6 +24,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 it('runs a read-only background preview and keeps the executable request out of browser state', function () {
+    Queue::fake();
     config(['cache.default' => 'array']);
     $coordinator = new ScanRunCoordinator;
     $id = (string) Str::uuid();
@@ -36,13 +42,14 @@ it('runs a read-only background preview and keeps the executable request out of 
     expect($coordinator->status($id, 7))->toMatchArray(['state' => 'preview_ready'])
         ->and($coordinator->status($id, 7)['preview'])->not->toHaveKey('request');
     expect(fn () => $coordinator->status($id, 8))->toThrow(RuntimeException::class, 'another user');
-    Queue::fake();
+    Queue::assertNothingPushed();
     $coordinator->confirm($id, 7);
     Queue::assertPushed(RunWorkbenchScan::class, fn ($job) => $job->apply && $job->connection === 'background');
     expect(fn () => $coordinator->confirm($id, 7))->toThrow(RuntimeException::class, 'completed scan preview');
 });
 
 it('requires a fresh confirmation when a background scan finds a changed preview', function () {
+    Queue::fake();
     config(['cache.default' => 'array']);
     $coordinator = new ScanRunCoordinator;
     $id = (string) Str::uuid();
@@ -57,11 +64,13 @@ it('requires a fresh confirmation when a background scan finds a changed preview
     $service->shouldReceive('target')->once()->andReturn($target);
     $service->shouldReceive('apply')->once()->with($preview, 7, Mockery::type('callable'))->andReturn(['state' => 'changed', 'preview' => ['fingerprint' => 'fresh']]);
     (new RunWorkbenchScan($id, true))->handle($service, $coordinator);
+    Queue::assertNothingPushed();
     expect($coordinator->status($id, 7)['state'])->toBe('changed')
         ->and($coordinator->status($id, 7)['preview']['fingerprint'])->toBe('fresh');
 });
 
 it('saves a direct background scan under the ID used to track its results', function () {
+    Queue::fake();
     config(['cache.default' => 'array']);
     $coordinator = new ScanRunCoordinator;
     $id = (string) Str::uuid();
@@ -80,7 +89,74 @@ it('saves a direct background scan under the ID used to track its results', func
 
     (new RunWorkbenchScan($id, true))->handle($service, $coordinator);
 
+    Queue::assertPushed(WarmWorkbenchSourceEvidence::class, fn ($job) => $job->scan === $id && $job->target === $target && $job->connection === 'background');
     expect($coordinator->status($id, 7))->toMatchArray(['state' => 'complete', 'result' => ['scan' => $id]]);
+});
+
+it('preserves the scan status when saving or dispatching fails', function (bool $saved) {
+    config(['cache.default' => 'array']);
+    Exceptions::fake();
+    $coordinator = new ScanRunCoordinator;
+    $id = (string) Str::uuid();
+    $target = ['database' => 'isolated'];
+    Cache::put($coordinator->key($id), [
+        'actor' => 7, 'target' => $target, 'state' => 'queued_apply', 'direct_save' => true,
+    ], 60);
+    Auth::shouldReceive('onceUsingId')->with(7)->once()->andReturn(true);
+    $this->mock(TranslationWorkbenchEditorAccess::class)->shouldReceive('authorize')->once();
+    $service = Mockery::mock(WorkingScanService::class);
+    $service->shouldReceive('target')->once()->andReturn($target);
+    $failure = new RuntimeException($saved ? 'Queue unavailable' : 'Save failed');
+    if ($saved) {
+        $service->shouldReceive('scanAndSave')->once()->andReturn(['state' => 'complete', 'result' => ['scan' => $id], 'counts' => []]);
+        $this->mock(Dispatcher::class)->shouldReceive('dispatch')->once()->with(Mockery::type(WarmWorkbenchSourceEvidence::class))->andThrow($failure);
+    } else {
+        $service->shouldReceive('scanAndSave')->once()->andThrow($failure);
+        $this->mock(Dispatcher::class)->shouldNotReceive('dispatch');
+    }
+
+    (new RunWorkbenchScan($id, true))->handle($service, $coordinator);
+
+    Exceptions::assertReported(fn (RuntimeException $error) => $error === $failure);
+    expect($coordinator->status($id, 7)['state'])->toBe($saved ? 'complete' : 'failed');
+})->with([true, false]);
+
+it('warms only the persisted scan after confirmation and preserves its result on worker failure', function () {
+    Queue::fake();
+    config(['cache.default' => 'array']);
+    $coordinator = new ScanRunCoordinator;
+    $run = (string) Str::uuid();
+    $scan = (string) Str::uuid();
+    $target = ['schema' => GenerationDatabase::SCHEMA, 'generation' => 'isolated'];
+    Cache::put($coordinator->key($run), [
+        'actor' => 7, 'target' => $target, 'state' => 'queued_apply', 'preview' => ['fingerprint' => 'original'],
+    ], 60);
+    Auth::shouldReceive('onceUsingId')->with(7)->once()->andReturn(true);
+    $this->mock(TranslationWorkbenchEditorAccess::class)->shouldReceive('authorize')->once();
+    $service = Mockery::mock(WorkingScanService::class);
+    $service->shouldReceive('target')->twice()->andReturn($target);
+    $service->shouldReceive('apply')->once()->andReturn(['state' => 'complete', 'result' => ['scan' => $scan], 'counts' => []]);
+    (new RunWorkbenchScan($run, true))->handle($service, $coordinator);
+
+    $job = Queue::pushed(WarmWorkbenchSourceEvidence::class)->sole();
+    $this->mock(GenerationEditor::class)->shouldReceive('warmSourceEvidence')->with($scan)->once()->andThrow(new RuntimeException('Cache unavailable'));
+    expect(fn () => $job->handle($service))->toThrow(RuntimeException::class, 'Cache unavailable');
+    expect($coordinator->status($run, 7))->toMatchArray(['state' => 'complete', 'result' => ['scan' => $scan]]);
+});
+
+it('skips test data, changed generations and concurrent preparation of the same scan', function () {
+    config(['cache.default' => 'array']);
+    $scan = (string) Str::uuid();
+    $target = ['schema' => GenerationDatabase::SCHEMA, 'generation' => 'current'];
+    $service = Mockery::mock(WorkingScanService::class);
+    $service->shouldReceive('target')->times(3)->andReturn($target);
+    $job = new WarmWorkbenchSourceEvidence($scan, $target);
+    $this->mock(GenerationEditor::class)->shouldReceive('warmSourceEvidence')->once()->with($scan)
+        ->andReturnUsing(fn () => $job->handle($service));
+
+    (new WarmWorkbenchSourceEvidence($scan, ['schema' => 'testcase']))->handle($service);
+    (new WarmWorkbenchSourceEvidence($scan, ['generation' => 'old'] + $target))->handle($service);
+    $job->handle($service);
 });
 
 it('reports file-based scan progress without changing the reconciliation plan', function () {

@@ -79,5 +79,13 @@ class RunWorkbenchScan implements ShouldQueue
         } finally {
             $lock->release();
         }
+
+        if ($this->apply && $record['state'] === 'complete' && isset($record['result']['scan'])) {
+            try {
+                WarmWorkbenchSourceEvidence::dispatch($record['result']['scan'], $record['target'])->onConnection('background');
+            } catch (Throwable $error) {
+                report($error);
+            }
+        }
     }
 }
