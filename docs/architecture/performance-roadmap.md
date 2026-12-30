@@ -91,7 +91,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.9 · Dateinachweise nach einem erfolgreichen regulären Scan im Hintergrund vorbereiten.
 - [x] P8as.10 · Treffer und Laufzeit nach dem regulären Scan vor und nach Ablauf der Dateinachweise messen.
 - [x] P8as.11 · Bei fehlenden Dateinachweisen den Aufwand für Dateizugriffe, Positionsberechnung und Parser isoliert messen.
-- [ ] P8as.12 · Isoliert prüfen, ob eine gemeinsame Dateifassung mit Zeilenanfängen und Hash pro Dateigruppe die Prüfung beschleunigt. Änderungen während der Prüfung und identische Ergebnisse absichern.
+- [x] P8as.12 · Isoliert prüfen, ob eine gemeinsame Dateifassung mit Zeilenanfängen und Hash pro Dateigruppe die Prüfung beschleunigt. Änderungen während der Prüfung und identische Ergebnisse absichern.
+- [ ] P8as.13 · Nach Abstimmung die gemeinsame Dateiprüfung nur für lesende Nachweise bei mehreren Fundstellen umsetzen. Bei erkannter Änderung die betroffene Gruppe verwerfen und das Verhalten mit Tests absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2007,3 +2008,24 @@ Bei den sechs instrumentierten Abrufen dauerte die Prüfung aller Dateigruppen i
 Innerhalb der Kontextprüfung entfielen 260,8 ms auf die Erkennung der Blade-Bereiche, 255,1 ms auf das Parsen der PHP-Bereiche, 46,0 ms auf deren Tokenisierung, 47,2 ms auf die Auswertung der Syntaxbäume und 52,5 ms auf die Hashberechnung für die Kontextidentität. Diese Zeiten sind in den 679,3 ms enthalten. Die Blade-Bereiche wurden bereits nur einmal je Blade-Datei ermittelt.
 
 Bei den weiteren Fundstellen kosteten Pfadauflösung, Einlesen, Positionsprüfung und die beiden Abschnitte mit Hashberechnung zusammen 153,9 ms. Davon lässt sich nur ein Teil einsparen. Für P8as.12 zunächst in einer temporären Kopie pro Dateigruppe dieselben Bytes, Zeilenanfänge und denselben Hash verwenden. Die einzelne Fundstelle weiterhin vollständig prüfen. Bei zwischenzeitlicher Dateiänderung dürfen keine veralteten Nachweise übernommen werden. Mit dem Original auch bei veränderten Dateien vergleichen. Die Gültigkeitsdauer und die schreibenden Ersetzungspfade bleiben unverändert.
+
+## P8as.12 · Gemeinsame Dateifassung im isolierten Versuch
+
+Stand `ea8f8786`, derselbe Scan und dieselbe offene Liste wie in P8as.11. Acht Vergleichspaare mit wechselnder Reihenfolge, je Abruf ein neuer PHP-Prozess mit leerem Array-Cache und schreibgeschützter Workbench. Nur temporäre Kopien der PHP-Klassen wurden verändert. Gemessen wurde die erste Listenabfrage einschließlich Workflow-Zuständen und Shared-Zusammenfassungen ohne Prozessstart, HTTP oder Rendering.
+
+| Variante | Median | Min–Max | PHP-Spitzenspeicher |
+|---|---:|---:|---:|
+| Original | 1.167,8 ms | 1.157,0–1.226,8 ms | 87,5 MiB |
+| Gemeinsame Dateifassung | 958,3 ms | 928,5–1.066,5 ms | 87,8 MiB |
+
+Alle 16 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und identische Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien. Die Variante war in allen acht Paaren schneller. Die Differenz der Mediane betrug 209,5 ms (17,9 %), der Median der paarweisen Einsparungen 220,0 ms.
+
+Die Variante bereitete für Gruppen mit mehreren Fundstellen bei einem Cache-Fehlschlag einmal Dateiinhalt, Zeilenanfänge und SHA-256 vor. Der Kontextvergleich verwendete Pfad und identische Bytes. Jede Fundstelle behielt ihre Positions-, Ausdrucks- und Aufrufprüfung. Am Gruppenende prüfte die Variante den Pfad erneut und verglich die aktuellen Bytes mit dem geprüften Inhalt. Das ersetzt auch die abschließende erneute Dateihashprüfung je Fundstelle. Diese war in den 153,9 ms aus P8as.11 nicht enthalten. Die Messung erfasst alle Änderungen gemeinsam.
+
+### Änderungen zwischen zwei Fundstellen
+
+Temporäre PHP- und Blade-Dateien mit je zwei Aufrufen, CRLF und mehrbyteigen Zeichen lieferten im unveränderten Zustand dieselben Nachweise. Bei vorher geändertem ersten Aufruf oder falscher erster Spalte bestätigten beide Varianten nur den zweiten Aufruf. Nach Wiederherstellung wurden wieder beide Aufrufe bestätigt.
+
+Bei Änderung des ersten Aufrufs, angehängtem Zeilenumbruch oder Entfernen der Datei unmittelbar nach der ersten Einzelprüfung lieferte das Original noch einen Nachweis mit altem Dateihash. Die Variante verwarf die betroffene Gruppe. Keine der beiden Varianten speicherte in diesen Fällen Nachweise im Cache. Die Abschlussprüfung sperrt die Datei nicht gegen spätere Änderungen.
+
+Für P8as.13 vorab abstimmen, ob bei einer während der Prüfung erkannten Änderung die ganze Gruppe bis zum nächsten Abruf unbestätigt bleiben soll. Die Optimierung auf die lesende Gruppenprüfung begrenzen. Einzelvorschauen, schreibende Pfade, Cache-Treffer und die Gültigkeit von 300 Sekunden beibehalten.

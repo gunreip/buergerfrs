@@ -60,7 +60,8 @@
 - [P8as.8](../architecture/performance-roadmap.md#p8as8--dateinachweise-in-gruppen-lesen) ist mit Workbench 0.26.38 umgesetzt. Bei 627 Cache-Treffern sank der Median der offenen Liste von 309 auf 251 ms.
 - [P8as.9](../architecture/performance-roadmap.md#p8as9--dateinachweise-nach-dem-scan-vorbereiten) ist mit Workbench 0.26.39 umgesetzt. Nach regulären Scans werden Dateinachweise im Hintergrund vorbereitet.
 - [P8as.10](../architecture/performance-roadmap.md#p8as10--dateinachweise-nach-dem-regulären-scan) ergab nach dem Scan vom 30. Dezember 255 ms mit allen 627 Treffern und 1.191 ms nach Ablauf. Die Ergebnisse waren identisch.
-- [P8as.11](../architecture/performance-roadmap.md#p8as11--kosten-der-dateiprüfung-ohne-cache) ergab 679 ms für den Aufrufkontext und 14 ms fürs Einlesen. P8as.12 soll isoliert messen, was gemeinsam verwendete Dateiinhalte, Zeilenanfänge und Hashes pro Datei einsparen.
+- [P8as.11](../architecture/performance-roadmap.md#p8as11--kosten-der-dateiprüfung-ohne-cache) ergab 679 ms für den Aufrufkontext und 14 ms fürs Einlesen.
+- [P8as.12](../architecture/performance-roadmap.md#p8as12--gemeinsame-dateifassung-im-isolierten-versuch) senkte im isolierten Versuch die Listenzeit ohne Cache von 1.168 auf 958 ms. Vor P8as.13 abstimmen, ob eine während der Prüfung geänderte Datei bis zum nächsten Abruf als ganze Gruppe unbestätigt bleiben soll.
 
 ## Scanprüfung vom 22. Dezember 2026
 
