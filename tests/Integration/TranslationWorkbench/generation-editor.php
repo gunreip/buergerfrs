@@ -139,6 +139,25 @@ try {
     }
     $check($ids($editor->page('Apple', '', 'active', 1, 'source', 'desc')) === [$sortIds[2]], 'Sorting lost the search filter');
     $check($ids($editor->page('', (string) $one, 'active', 1, 'key', 'asc')) === [$one], 'Sorting lost the ID filter');
+    // Nothing has been published yet, so the active list is an independent reference for every open page.
+    foreach (array_keys(GenerationEditor::FINDING_SORTS) as $sort) {
+        foreach (['asc', 'desc'] as $direction) {
+            foreach ([0, 2, PHP_INT_MAX] as $requested) {
+                $active = $editor->page('', '', 'active', $requested, $sort, $direction, 10);
+                $open = $editor->page('', '', 'open', $requested, $sort, $direction, 10);
+                $check($open->total() === 30 && $open->currentPage() === $active->currentPage() && $open->items() === $active->items(),
+                    "Open pagination changed rows or exposed internal columns for $sort $direction on page $requested");
+            }
+        }
+    }
+    $last = $editor->page('', '', 'open', 999, 'id', 'asc', 25);
+    $check($last->currentPage() === 2 && $last->total() === 30 && $ids($last) === array_slice($sortIds, 25),
+        'An oversized request must return the last partial page');
+    $empty = $editor->page('no-such-expression', '', 'open', 999);
+    $check($empty->currentPage() === 1 && $empty->total() === 0 && $empty->items() === [], 'Empty open results must return page one');
+    $check($ids($editor->page('', (string) $one, 'open', 999)) === [$one], 'Open pagination lost the single finding');
+    $check($editor->page('ui.button.example', '', 'open', 1, exactFileKey: true)->items() === $fileKeyFindings->items(),
+        'Open pagination changed the exact key filter');
     $reject(fn () => $editor->page('', '', 'all', 1, 'id; DROP TABLE x', 'asc'), 'Invalid findings sort');
     $reject(fn () => $editor->page('', '', 'all', 1, 'id', 'desc; SELECT 1'), 'Invalid findings sort');
     $db->rollBack();

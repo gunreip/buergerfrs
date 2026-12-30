@@ -136,10 +136,12 @@ class GenerationEditor
         if (! isset(self::FINDING_SORTS[$sort]) || ! in_array($direction, ['asc', 'desc'], true)) {
             throw new RuntimeException('Invalid findings sort.');
         }
-        $order = array_map(fn ($column) => $column.' '.$direction.' NULLS LAST', self::FINDING_SORTS[$sort]);
+        $columns = self::FINDING_SORTS[$sort];
         if ($sort !== 'id') {
-            $order[] = 'f.id '.$direction;
+            $columns[] = 'f.id';
         }
+        $order = array_map(fn ($column) => $column.' '.$direction.' NULLS LAST', $columns);
+        $orderBy = ' ORDER BY '.implode(', ', $order);
         // Test the join column so PostgreSQL can use an anti join for paginated results.
         $where = $unassignedOnly ? ['l.finding_id IS NULL'] : [];
         $parameters = [];
@@ -204,14 +206,38 @@ class GenerationEditor
             $sql = self::FINDINGS.' JOIN candidate_groups g ON g.id=f.id WHERE g.id=g.representative';
             $compactCount = 'g.finding_count';
         }
-        $count = (int) $this->query($prefix.'SELECT count(*)'.$sql, $parameters)->fetchColumn();
-        $page = max(1, min($page, max(1, (int) ceil($count / $perPage))));
-        $rows = $this->query($prefix.'SELECT '.$compactCount." AS compact_count,f.id,f.status,f.retired_reason,f.raw_expression,f.suggested_key,s.path,f.source_line,f.source_column,l.key_id,n.full_name,
+        $fields = $compactCount." AS compact_count,f.id,f.status,f.retired_reason,f.raw_expression,f.suggested_key,s.path,f.source_line,f.source_column,l.key_id,n.full_name,
             (SELECT next.id FROM translation_workbench_findings next WHERE next.predecessor_id=f.id) AS successor_id,
             (SELECT CASE WHEN next.provenance->>'mode'='confirmed_rewrite' THEN 'replaced'
                 WHEN next.provenance->>'mode'='confirmed_nested_update' THEN 'nested_updated'
                 WHEN next.raw_expression=f.raw_expression OR next.provenance->>'mode'='confirmed_movement' THEN 'moved'
-                ELSE 'replaced' END FROM translation_workbench_findings next WHERE next.predecessor_id=f.id) AS successor_kind".$sql.' ORDER BY '.implode(', ', $order).' LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $parameters)->fetchAll(PDO::FETCH_ASSOC);
+                ELSE 'replaced' END FROM translation_workbench_findings next WHERE next.predecessor_id=f.id) AS successor_kind";
+        if ($status === 'open') {
+            // Materialize only IDs and sort columns. Clamp the offset before multiplying, even for oversized page requests.
+            $pageIndex = max(1, $page) - 1;
+            $pageOrder = implode(', ', array_map(fn ($part) => Str::after($part, '.'), $order));
+            $rows = $this->query('WITH eligible AS MATERIALIZED (
+                    SELECT '.implode(', ', $columns).$sql."
+                ), bounds AS (
+                    SELECT count(*) AS total, least($pageIndex, greatest(count(*) - 1, 0) / $perPage) AS page_index
+                    FROM eligible
+                ),
+                chosen AS (
+                    SELECT id FROM eligible
+                    ORDER BY $pageOrder LIMIT $perPage
+                    OFFSET (SELECT page_index * $perPage FROM bounds)
+                )
+                SELECT bounds.total, bounds.page_index, ".$fields.self::FINDINGS.' JOIN chosen ON chosen.id=f.id CROSS JOIN bounds'.$orderBy, $parameters)->fetchAll(PDO::FETCH_ASSOC);
+            $count = (int) ($rows[0]['total'] ?? 0);
+            $page = 1 + (int) ($rows[0]['page_index'] ?? 0);
+            foreach (array_keys($rows) as $index) {
+                unset($rows[$index]['total'], $rows[$index]['page_index']);
+            }
+        } else {
+            $count = (int) $this->query($prefix.'SELECT count(*)'.$sql, $parameters)->fetchColumn();
+            $page = max(1, min($page, max(1, (int) ceil($count / $perPage))));
+            $rows = $this->query($prefix.'SELECT '.$fields.$sql.$orderBy.' LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $parameters)->fetchAll(PDO::FETCH_ASSOC);
+        }
 
         $result = new FindingPage($this->withNestedFindings($rows), $count, $perPage, $page, ['pageName' => 'findingsPage']);
         if ($publicationsJson !== null) {

@@ -107,7 +107,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.25 · Schreibgeschützt messen, ob das bereits mitgeführte Gültigkeitsende auch bei der abschließenden Prüfung aktiver und entfernter Verwendungen erneute Zugriffe erspart.
 - [x] P8as.26 · Nach Abstimmung die beiden abschließenden Zuordnungsabfragen durch das mitgeführte Gültigkeitsende ersetzen und offene Links früh aus der Entfernungsprüfung ausschließen. Grenzfälle, Listen und Tab-Zähler vergleichen.
 - [x] P8as.27 · Gesamtzahl und Seitenabfrage der offenen Findings schreibgeschützt untersuchen. Gemeinsame Arbeit im Plan ermitteln und eine gemeinsame Auswahl auch bei Suche, späteren und leeren Seiten vergleichen.
-- [ ] P8as.28 · Nach Abstimmung die gefilterten IDs und Sortierspalten für Zählung und Seite der offenen Findings gemeinsam verwenden. Seitengrenzen, Filter, Sortierungen, Einzeltreffer und Listenzeit prüfen.
+- [x] P8as.28 · Nach Abstimmung die gefilterten IDs und Sortierspalten für Zählung und Seite der offenen Findings gemeinsam verwenden. Seitengrenzen, Filter, Sortierungen, Einzeltreffer und Listenzeit prüfen.
+- [ ] P8as.29 · Nach einem regulären Scan die Bestätigungen für #46897 und #46898 kontrollieren. Die offene Liste mit leerem und vorbereitetem Datenbank-Cache erneut messen und den Aufwand für fehlende Dateinachweise aufschlüsseln.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2316,3 +2317,26 @@ Nach einem Aufwärmdurchgang folgten pro Fall zwölf Durchgänge in wechselnder 
 Alle Varianten stimmten in Gesamtzahl, vollständigen SQL-Zeilen und Reihenfolge überein. Zwölf absteigende Fälle umfassten zusätzlich Ausdruck und vorgeschlagenen Schlüssel mit „Save“. Fünf aufsteigende Kontrollfälle mit vier Durchgängen deckten alle Sortierungen und die Seitengrößen 10, 25, 50 und 100 ab. Von 20.227 offenen Findings blieben auf Seite 810 zwei Zeilen. Von 333 Treffern für „Save“ blieben bei zehn pro Seite auf Seite 34 drei Zeilen.
 
 Für P8as.28 empfiehlt sich die schmale CTE. Sie spart auf Seite 1 ohne Filter 48 % und bei „Save“ 49 % der beiden Abfragen. Die Suche nach einer einzelnen ID liegt mit beiden Ansätzen unter 1 ms. Dafür rechtfertigt die Messung keinen zusätzlichen Sonderweg. Bei aufsteigender Sortierung nach vorgeschlagenem Schlüssel schrieb auch die CTE 448 temporäre Blöcke. Diesen Fall beim Vergleich der gesamten Liste erneut prüfen. Kompaktansichten und weitere Status waren nicht Teil des Versuchs. Produktcode und Schema blieben unverändert.
+
+## P8as.28 · Gemeinsame Auswahl der offenen Findings
+
+Workbench 0.26.46 ermittelt in `GenerationEditor::page()` für den Status `open` die passenden IDs und Sortierspalten einmal. Aus dieser Menge berechnet PostgreSQL Gesamtzahl und Seitenindex. Es begrenzt den Seitenindex vor der Multiplikation mit der Seitengröße und lädt die Details der ausgewählten IDs in der gleichen Sortierung. Bei null Treffern bleibt Seite 1 ausgewählt. Die internen Felder für Gesamtzahl und Seitenindex bleiben außerhalb der zurückgegebenen Finding-Daten. Die übrigen Status verwenden weiterhin getrennte Abfragen.
+
+Der isolierte Editortest verglich bei 30 unveröffentlichten Findings alle fünf Sortierungen in beiden Richtungen mit der aktiven Liste. Geprüft wurden Seitenanfang, Folgeseite, übergroße Anforderungen bis `PHP_INT_MAX`, vollständige und angebrochene letzte Seiten, leere Trefferlisten, Einzel-ID und exakter Schlüssel. Die vier PostgreSQL-Integrationstests für Editor, Arbeitslisten, Quellcode-Ersetzung und Positionsentscheidungen bestanden mit 1.367 Prüfungen.
+
+Auf Schema 10 mit Scan `e9773dca-3402-4252-9514-be88695c27b2` liefen nach einem Aufwärmpaar zwölf schreibgeschützte Messpaare mit wechselnder Reihenfolge in getrennten PHP-Prozessen. Beide Klassen prüften dieselben aktuellen Quelldateien. Gemessen wurde die Liste für `de` ohne Archiv einschließlich Workflow-Zuständen und Shared-Zusammenfassungen, ohne HTTP oder Rendering. Nach zwei Aufrufen der ersten Seite mit zunächst leerem Array-Cache folgten Tab-Zähler, Suche und weitere Seiten. Parallel liefen die Unit-Suite und zeitweise Integrationstests.
+
+| Median in ms | 0.26.45 | 0.26.46 | Schnellere Paare für 0.26.46 |
+| --- | ---: | ---: | ---: |
+| Erste Seite, leerer Cache | 883,2 | 862,6 | 9 von 12 |
+| Erste Seite, gefüllter Cache | 244,3 | 213,0 | 11 von 12 |
+| Suche nach „Save“ | 238,9 | 176,3 | 12 von 12 |
+| Seite 22 | 244,2 | 209,9 | 11 von 12 |
+| Zu hohe Seitennummer | 289,0 | 217,0 | 12 von 12 |
+| Suche ohne Treffer | 156,7 | 90,3 | 12 von 12 |
+| Vorgeschlagener Schlüssel aufsteigend | 252,4 | 228,0 | 10 von 12 |
+| Quelldatei absteigend | 235,9 | 215,9 | 11 von 12 |
+
+Bei Sortierung nach vorgeschlagenem Schlüssel schrieb die neue Abfrage im Kontrollplan 448 temporäre Blöcke, die bisherigen Abfragen keine. Die Listenzeit sank trotzdem um rund 10 %. Die erste Seite mit gefülltem Cache war rund 13 % schneller, die Suche nach „Save“ rund 26 %. Mit leerem Cache bleibt die Liste über dem Ziel von 500 ms.
+
+Alle verglichenen Listen, Seitenzahlen, Workflow-Ergebnisse und 13 Tab-Zähler stimmten überein. Neun weitere Vergleiche bestätigten unter anderem Seitengrößen 10, 50 und 100, Einzel-IDs, nicht zugewiesene Findings und Wortsuche. Beide Klassen lieferten 20.229 offene Findings und 333 Treffer für „Save“. Der Vergleich der alten und der aktuellen Dateifassung von `GenerationEditor.php` ergab für #46897 und #46898 nur mit der alten Fassung gültige Scanbestätigungen. Das erklärt den Anstieg um zwei seit P8as.27. Die Entwicklungsdatenbank blieb unverändert. Nach dem nächsten regulären Scan die beiden Fundstellen erneut prüfen.
