@@ -113,7 +113,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.31 · Nach Abstimmung die Lebensdauer der vollständigen Dateinachweise untersuchen. Längere Gültigkeit im bestehenden Cache mit separaten Nachweisen vergleichen. Regelwechsel, Zielwechsel, Bereinigung und Kosten der Vorbereitung prüfen.
 - [x] P8as.32 · Nach Abstimmung vollständige Dateinachweise 24 Stunden im bestehenden Cache halten, an Ziel und Prüfversion binden und abgelaufene Einträge gezielt bereinigen. Ablauf, Zielwechsel, Dateiänderungen, Aufräumjob und Rückfall auf die vollständige Prüfung testen.
 - [x] P8as.33 · Die P8-Ziele für Liste, Filter, Folgeseite, Finding-Editor und Tab-Zähler mit Workbench 0.26.47 zusammenhängend nachmessen. Fehlende und vorbereitete Dateinachweise getrennt ausweisen.
-- [ ] P8as.34 · Prüfen, ob beim parallelen Start der offenen Liste und der isolierten Tab-Zähler dieselben fehlenden Dateinachweise mehrfach aufgebaut werden. Gegen die sequenzielle Ausführung vergleichen und die Zahl der geprüften Dateigruppen je Abruf messen.
+- [x] P8as.34 · Prüfen, ob beim parallelen Start der offenen Liste und der isolierten Tab-Zähler dieselben fehlenden Dateinachweise mehrfach aufgebaut werden. Gegen die sequenzielle Ausführung vergleichen und die Zahl der geprüften Dateigruppen je Abruf messen.
+- [ ] P8as.35 · Im Leseversuch die beiden Durchläufe der Dateinachweise innerhalb von `tabCounts()` getrennt messen. Prüfen, wann sich das Ergebnis innerhalb desselben Aufrufs sicher teilen lässt. Cache-Treffer für Source Issues und Änderungen während der Prüfung berücksichtigen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2453,3 +2454,21 @@ In einer zweiten Reihe mit gemeinsamem Cache pro Durchgang dauerte die erste Sei
 Alle 21 Durchgänge einschließlich Aufwärmläufen lieferten dieselben Prüfsummen je Liste, Editor und Zählerstand. Die 20.227 offenen Findings entsprachen dem Tab-Zähler. Seite 1 und 2 hatten keine gemeinsamen IDs. Die Suche ergab 333 und der Filter für nicht zugewiesene Findings 19.205 Treffer.
 
 Mit vorbereiteten Dateinachweisen erreichen alle gemessenen Mediane die P8-Ziele. Ohne Nachweise überschreiten die offene Liste, der direkte Aufruf von Seite 2 und die erste Zählerberechnung ihre Ziele. Die isolierte Livewire-Komponente `TabCounters` kann die Zähler separat anfordern. Die bisherigen Zeiten dürfen daher nicht zu einer Seitenladezeit addiert werden. Für P8as.34 den parallelen Start bei gemeinsamem Cache untersuchen.
+
+## P8as.34 · Überlappende Abrufe von Liste und Tab-Zählern
+
+Stand `06fe37fb`, Workbench 0.26.47, Scan und Auswahl wie in P8as.33. Pro Paar zwei PHP-Prozesse mit getrennten schreibgeschützten Workbench-Transaktionen und gemeinsamem Präfix in einem temporären PostgreSQL-Cache. Je Szenario ein Aufwärmpaar und sechs Messpaare. Bei parallelem Start betrug der Abstand höchstens 0,6 ms. Bei sequenzieller Ausführung starteten die Zähler nach der Liste. Für die vorbereitete Variante lief zuvor `warmSourceEvidence()`. Die Zählerwerte selbst waren anfangs in allen Varianten ungefüllt.
+
+| Median in ms | Liste | Zähler | Bis beide fertig | PHP-CPU beider Prozesse |
+| --- | ---: | ---: | ---: | ---: |
+| Leer, nacheinander | 751,5 | 916,9 | 1.666,3 | 710,5 |
+| Leer, parallel | 778,8 | 1.491,6 | 1.491,6 | 1.299,2 |
+| Nachweise vorbereitet, parallel | 216,2 | 911,2 | 911,4 | 183,2 |
+
+Die gemeinsame Dauer reicht vom ersten Messbeginn bis zum letzten Ende. Die CPU-Zeit umfasst Benutzer- und Systemzeit der PHP-Prozesse ohne PostgreSQL. HTTP, Browser und Rendering sind ausgeklammert. Alle 21 Paare lieferten dieselben Prüfsummen wie P8as.33 für Seite 1 mit Workflow-Zuständen und Shared-Zusammenfassungen sowie alle 13 Zähler. Die Liste und der Findings-Zähler ergaben jeweils 20.227.
+
+Die Messung erfasste fehlende Schlüssel und die anschließend geschriebenen vollständigen Dateigruppen im Datenbank-Cache. Bei leerem Cache und parallelem Start prüften und schrieben beide Prozesse dieselben 627 Gruppen mit 2.933 Findings. Der erste Lesezugriff der Zähler lag im Median 503 ms vor dem Schreibbeginn der Liste. Bei sequenziellem Start schrieb allein die Liste 627 Gruppen. Mit vorbereiteten Nachweisen schrieb keiner der beiden Prozesse eine Gruppe.
+
+Die Liste wird beim regulären Einstieg in Findings serverseitig aufgebaut. Die separate Komponente fordert die Zähler über `wire:init` erst nach dem Rendern an. Der parallele Versuch zeigt daher eine mögliche Überschneidung etwa bei getrennten Anfragen, keine gemessene Häufigkeit im Browser. Trotz rund 83 % mehr PHP-CPU-Zeit endete das parallele Paar mit leerem Cache rund 175 ms früher als das sequenzielle. Aus diesem Versuch ergibt sich kein Grund für eine globale Sperre.
+
+Auch bei sequenzieller Ausführung las die erste Zählerberechnung 1.254 Dateinachweise. Bei leeren Zähler- und Source-Issues-Caches rufen `cachedSourceIssues()` und `sourceCompletionForRows()` jeweils `verifiedAssignedOccurrences()` auf. Der zweite Durchlauf fand alle 627 Gruppen im Cache. Für P8as.35 die Kosten dieser erneuten Hash- und Cache-Prüfung messen, bevor über eine gemeinsame Auswertung entschieden wird.
