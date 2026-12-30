@@ -80,3 +80,27 @@ BLADE;
             ->and($context->check($path, "@lang('Changed')", 0)['state'])->toBe('confirmed_call');
     }
 });
+
+it('finds the active PHP block end before adjacent Blade regions', function (string $body) {
+    $source = "Ä @php\n".$body."\n__('Inside'); @endphp{{ __('Outside') }}@php __('Next'); @endphp";
+    $context = new CopiedSourceContext;
+    $lookup = static fn (string $label) => $context->check('example.blade.php', $source, strpos($source, "__('$label')"));
+
+    expect($lookup('Inside'))->toMatchArray(['state' => 'confirmed_call', 'context' => 'blade_php_block'])
+        ->and($lookup('Outside'))->toMatchArray(['state' => 'confirmed_call', 'context' => 'blade_echo'])
+        ->and($lookup('Next'))->toMatchArray(['state' => 'confirmed_call', 'context' => 'blade_php_block']);
+})->with([
+    'direct end' => '',
+    'escaped quote' => "'it\\'s @endphp';",
+    'nested call' => 'echo trim(strtoupper("@endphp"));',
+    'multiple comments' => "/* @endphp */ // @endphp\n# @endphp",
+    'heredoc' => "<<<TXT\n@endphp\nTXT;",
+    'nowdoc' => "<<<'TXT'\n@endphp\nTXT;",
+]);
+
+it('leaves PHP calls unconfirmed without a real block end', function (string $tail) {
+    $source = "@php __('Incomplete');".$tail;
+
+    expect((new CopiedSourceContext)->check('example.blade.php', $source, strpos($source, '__')))
+        ->toBe(['state' => 'unresolved', 'context' => 'outside_supported_code_region']);
+})->with(['', ' // @endphp', " '@endphp';", ' /* @endphp */']);

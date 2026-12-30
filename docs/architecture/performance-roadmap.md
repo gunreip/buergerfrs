@@ -96,7 +96,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.14 · Die verbleibende Zeit für die Erkennung von Blade-Bereichen aufschlüsseln und häufige Mehrfacharbeit messen.
 - [x] P8as.15 · Vorprüfung in CopiedSourceContext übernehmen. Verschachtelte Öffnungen, Attributbereiche und Dateiwechsel testen und die Listenzeit erneut messen.
 - [x] P8as.16 · Isoliert messen, ob sich die Suche nach `@endphp` auf kürzere Abschnitte begrenzen lässt. Zeichenketten, Kommentare und fehlende Endmarken berücksichtigen.
-- [ ] P8as.17 · Nach Abstimmung die kürzere Suche für Blade-PHP-Blöcke übernehmen. Den Rückgriff auf den gesamten Dateirest und fehlende Endmarken mit Regressionstests absichern und erneut messen.
+- [x] P8as.17 · Die kürzere Suche für Blade-PHP-Blöcke übernehmen. Den Rückgriff auf den gesamten Dateirest und fehlende Endmarken mit Regressionstests absichern und erneut messen.
+- [ ] P8as.18 · Die offene Liste mit leerem und gefülltem Datenbank-Cache erneut messen. Den verbleibenden Aufwand für Abfragen und Dateiprüfung getrennt bewerten.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2098,3 +2099,11 @@ Acht Vergleichspaare mit wechselnder Reihenfolge auf demselben Scan wie P8as.15,
 Die Variante war in allen acht Paaren schneller. Die Listenzeit sank um 9,7 % bezogen auf die Mediane. Die gemessene Blocksuche erklärt rund 56 ms der Differenz. Der übrige Zeitgewinn lässt sich der Änderung nicht eindeutig zuordnen. Bei den 504 Blöcken war kein zweiter Durchgang nötig. Alle 16 Abrufe lieferten identische Blockgrenzen, 20.227 offene Findings, dieselbe Prüfsumme der ersten Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien.
 
 Zusätzlich stimmten die vollständigen erkannten Bereiche in 1.518 Blade-Dateien unter `resources` und `packages` mit insgesamt 1.551 PHP-Blöcken überein. 42 synthetische Fälle verglichen die Bereiche und prüften die erwarteten Blockzahlen und Endpositionen. Dazu gehörten falsche Endmarken in Zeichenketten, Heredoc, Nowdoc und Kommentaren, verschachtelte Aufrufe, lange und aufeinanderfolgende Blöcke sowie fehlende Endmarken. Anwendungscode und Cache blieben unverändert.
+
+## P8as.17 · Blockenden in Blade-Dateien prüfen
+
+Workbench 0.26.42 prüft in `CopiedSourceContext` zunächst nur den Abschnitt bis einschließlich des ersten möglichen `@endphp`. Liegt die Zeichenfolge etwa in einem Kommentar und folgen weitere Bytes, startet die Tokenisierung erneut am Blockanfang und berücksichtigt den gesamten Dateirest. Ohne gültige Endmarke bleibt der Block unbestätigt. Die Erkennung von Inline-PHP bleibt unverändert.
+
+Acht Vergleichspaare gegen `a498f60b` in wechselnder Reihenfolge, je Abruf ein eigener PHP-Prozess mit leerem Array-Cache und schreibgeschützter Workbench. Wie in P8as.16 wurde die offene Liste einschließlich Workflow-Zuständen und Shared-Zusammenfassungen gemessen. In allen acht Paaren war die neue Fassung schneller. Der Median sank von 826,2 auf 762,0 ms (7,8 %). Alle 16 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien.
+
+Der Vergleich aller erkannten Bereiche mit dem Original ergab in 1.518 Blade-Dateien mit 1.551 PHP-Blöcken und 42 synthetischen Fällen keine Abweichung. Die neuen Regressionstests bestanden vor und nach der Änderung. Sie prüfen aufeinanderfolgende Blöcke, benachbarte Blade-Ausgaben, verschachtelte Aufrufe, Zeichenketten, Heredoc, Nowdoc, Kommentare und fehlende Endmarken.

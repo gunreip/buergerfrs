@@ -188,6 +188,20 @@ final class CopiedSourceContext
         }
     }
 
+    private function phpBlockEnd(string $bytes, int $position, ?int $length = null): ?int
+    {
+        $tokens = token_get_all('<?php '.substr($bytes, $position, $length));
+        array_shift($tokens);
+        foreach ($tokens as $token) {
+            if ($token === '@' && substr($bytes, $position, 7) === '@endphp') {
+                return $position;
+            }
+            $position += strlen(is_array($token) ? $token[1] : $token);
+        }
+
+        return null;
+    }
+
     private function blade(string $bytes): void
     {
         // Read in source order so PHP strings inside a recognized region cannot open Blade regions.
@@ -234,19 +248,21 @@ final class CopiedSourceContext
 
                     continue;
                 }
-                $end = false;
-                $position = $offset + 4;
-                $tokens = token_get_all('<?php '.substr($bytes, $position));
-                array_shift($tokens);
-                foreach ($tokens as $token) {
-                    if ($token === '@' && substr($bytes, $position, 7) === '@endphp') {
-                        $end = $position;
-                        break;
-                    }
-                    $position += strlen(is_array($token) ? $token[1] : $token);
+                $start = $offset + 4;
+                $candidate = strpos($bytes, '@endphp', $start);
+                if ($candidate === false) {
+                    continue;
                 }
-                if ($end !== false) {
-                    $this->registerPhp('<?php '.substr($bytes, $offset + 4, $end - $offset - 4), $offset - 2, $offset, $end + 7, 'blade_php_block');
+
+                $length = $candidate + 7 - $start;
+                $end = $this->phpBlockEnd($bytes, $start, $length);
+                if ($end === null && $start + $length < strlen($bytes)) {
+                    // A string or comment can contain the first marker. Restart
+                    // at the block opening to preserve the tokenizer's state.
+                    $end = $this->phpBlockEnd($bytes, $start);
+                }
+                if ($end !== null) {
+                    $this->registerPhp('<?php '.substr($bytes, $start, $end - $start), $offset - 2, $offset, $end + 7, 'blade_php_block');
                 }
             } elseif (str_contains($opening, '{{') || str_contains($opening, '{!!')) {
                 $delimiter = str_contains($opening, '{!!') ? '!!}' : '}}';
