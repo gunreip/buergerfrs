@@ -76,7 +76,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ao · Die Publikationsdaten im Zählerabruf gemeinsam verwenden, Regressionstests ergänzen und die Laufzeiten erneut prüfen.
 - [x] P8ap · Nach dem regulären Scan die neuen Positionen von #46861 und #46862 bestätigen und die Tab-Zähler ohne die beiden Vorschauprüfungen erneut messen.
 - [x] P8aq · Die übrigen P8-Ziele für die offene Liste, Modale, Filter und Seitenwechsel mit dem aktuellen Stand abgleichen und Messlücken benennen.
-- [ ] P8ar · Im Workflow-Status die kompakte Scanbestätigung mit historischem Rückgriff und den Verzicht auf ungenutzte Historie isoliert prüfen.
+- [x] P8ar · Im Workflow-Status die kompakte Scanbestätigung mit historischem Rückgriff und den Verzicht auf ungenutzte Historie isoliert prüfen.
+- [ ] P8ar.1 · Nach Abstimmung die geprüfte Variante in den Workflow-Status übernehmen, die Rückgriffe dauerhaft testen und erneut messen.
 - [ ] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
@@ -1693,3 +1694,23 @@ In drei weiteren Messungen nach dem Aufwärmen beanspruchte die Scanbestätigung
 ### Offene Messungen
 
 P8x belegte für den Finding-Editor 207–274 ms vom Klick bis zum sichtbaren Inhalt im isolierten Browser. Dieser ältere Wert und die aktuellen PHP-Zeiten messen unterschiedliche Abschnitte. Für die Abnahme fehlen aktuelle Browserzeiten im vollständigen Layout für Listenaufbau, Suche, Seitenwechsel, Editor, Workflow-Status und Shared / UI candidates einschließlich Rendern und Übertragung. Auch die HTTP-Zeiten der Tab-Zähler aus P8x sind nach P8ap noch erneut zu prüfen.
+
+## P8ar · Workflow-Status im isolierten Vergleich
+
+Am 30. Dezember 2026 auf `50d402d1` die bestehende Methode `workflowOverview` mit zwei temporären Varianten verglichen. Die erste lädt den englischen Kontext über `inspectForEditor` ohne Historie. Die zweite prüft zusätzlich bei bereits gesetztem Schlüssel die Kombination aus Finding-ID, Pfad und aktuellem Datei-Hash über die vorhandenen Bestätigungsmethoden der offenen Liste. Die Quellcodevorschau bleibt unverändert.
+
+Schreibgeschützte PostgreSQL-Sitzung, PHP CLI, Zielsprache de, Array-Cache. Je Finding und Variante ein Aufwärmlauf und sechs Messungen mit wechselnder Reihenfolge. Mediane in Millisekunden ohne HTTP und Rendering.
+
+| Finding | Bisher | Ohne Historie | Ohne Historie und mit kompakter Bestätigung |
+| --- | ---: | ---: | ---: |
+| #46877 ohne Zuordnung | 349 | 158 | 158 |
+| #40222 mit Schlüssel #1955 | 1.313 | 1.142 | 338 |
+| #46120 mit Schlüssel #1838 | 1.310 | 1.130 | 306 |
+
+Alle 54 gewerteten Aufrufe lieferten je Finding identische vollständige Übersichten einschließlich aller sieben Schritte. In der zweiten Variante lagen alle 18 Zeiten unter 343 ms. Bei den beiden verknüpften Findings sank der Median der SQL-Ausführung für die Bestätigung von 797 bzw. 810 ms auf jeweils unter 0,3 ms. Diese Zahlen gelten für Treffer in der kompakten Tabelle. Die Dauer des historischen Rückgriffs auf großen Beständen bleibt offen.
+
+### Rückgriff und Grenzen
+
+Auf einem separaten PostgreSQL-18-Server stimmten Original und zweite Variante in sieben Fällen überein. Geprüft wurden ein fehlender kompakter Eintrag mit vorhandenem Scannachweis, eine aktuelle Bestätigung, eine unbestätigte Änderung, die anschließend bestätigte neue Fassung sowie die Wiederherstellung der alten Fassung nach neun neueren Scans. Für den älteren Abfrageweg wurden zusätzlich ein Versionsstand 4 und eine nicht verfügbare Bestätigungstabelle simuliert. Die wiederhergestellte Fassung blieb bestätigt und eine weitere Änderung blieb offen. Das war kein vollständiger Test auf einer historischen Installation.
+
+Für P8ar.1 den vorhandenen Weg der offenen Liste gemeinsam nutzen. Ab Schema 5 zuerst die kompakte Bestätigung prüfen. Bei abweichendem oder fehlendem Hash sowie vor Schema 5 die historischen Nachweise berücksichtigen. Den gezielten Abruf der Historie beibehalten. Die Variante ist bisher nur im Versuch aktiv. Die Zeit vom Klick bis zum sichtbaren Modal bleibt Teil der Browserabnahme.
