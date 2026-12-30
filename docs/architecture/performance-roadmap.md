@@ -102,7 +102,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.20 · Auf einer isolierten PostgreSQL-Kopie einen partiellen Index auf `completed_at` für `complete_rescan` mit dem Original vergleichen. Laufzeit, Plan, Ergebnisgleichheit und Rückfallprüfung kontrollieren.
 - [x] P8as.21 · Den partiellen Zeitindex für das nächste Workbench-Schema vorbereiten. Neuaufbau, Upgrade, Schema-Prüfung und Rückfallfälle isoliert testen.
 - [x] P8as.22 · Nach Freigabe Schema 10 lokal aktivieren. Vorher und nachher Plan, Ergebniszeilen und Zeiten der offenen Liste vergleichen.
-- [ ] P8as.23 · Unter Schema 10 die rekursive Nachfolgerprüfung in Startmenge, Übergänge und Belegprüfungen aufschlüsseln. Wiederholte Zugriffe und mögliche Einsparungen messen.
+- [x] P8as.23 · Unter Schema 10 die rekursive Nachfolgerprüfung in Startmenge, Übergänge und Belegprüfungen aufschlüsseln. Wiederholte Zugriffe und mögliche Einsparungen messen.
+- [ ] P8as.24 · Nach Abstimmung die erste Zuordnung direkt lesen und Schlüssel sowie Gültigkeitsende in der Rekursion weitergeben. Beide Belegpfade und die Aufrufer isoliert prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2206,3 +2207,23 @@ Vor und nach dem Upgrade lief dieselbe Messreihe auf Scan `e9773dca-3402-4252-95
 Die Abfragezeit sank um rund 17 %. In allen zwölf Plänen ersetzte der Index die sequenziellen Suchen. Die Knotenzeiten aus `EXPLAIN (ANALYZE, BUFFERS, TIMING ON)` sind wegen der Rundung je Schleife Näherungen. Der zeitunabhängige Rückfall war in dieser Stichprobe nie nötig. Die Listenmessungen erfolgten nacheinander. Ihre Differenz lässt sich daher nicht vollständig dem Index zuschreiben.
 
 Die Vergleichsprüfsummen für SQL, Parameter und alle 1.031 geordneten Workflow-Zeilen zu 514 Findings stimmten überein. Das galt auch für die 20.227 Treffer als Gesamtzahl, die 25 Zeilen der ersten Seite, ihre Zustände und Shared-Zusammenfassungen. Ein neuer Scan war nicht erforderlich. P8as.23 untersucht den verbleibenden Aufwand von `usage_walk` aus P8as.19.
+
+## P8as.23 · Rekursive Nachfolgerprüfung
+
+Auf Schema 10 mit dem Scan aus P8as.22 lieferte die offene Liste für `de` wieder 514 Finding-IDs für die Workflow-Abfrage. In einer schreibgeschützten PostgreSQL-Transaktion wurden das Original und drei Versuchsabfragen nach einem Aufwärmdurchgang je zwölfmal in wechselnder Folge ausgeführt. Die Gesamtzeit umfasst Vorbereitung und Abruf aller Ergebniszeilen. Die Zeiten der Rekursion stammen aus separaten Messungen mit `EXPLAIN (ANALYZE, BUFFERS, TIMING ON)`.
+
+| Variante | Abfrage im Median | Rekursion im Median | Puffertreffer der Rekursion |
+| --- | ---: | ---: | ---: |
+| Original | 79,6 ms | 47,5 ms | 120.311 |
+| Erste Zuordnung direkt lesen | 75,2 ms | 41,3 ms | 105.566 |
+| Schlüssel und Gültigkeitsende weitergeben | 74,9 ms | 41,3 ms | 99.420 |
+| Beide Änderungen | 70,9 ms | 36,6 ms | 84.675 |
+
+Für 516 verschiedene Kombinationen aus Schlüssel und Verwendungsliste benötigte die Startmenge mit 2.914 Zuordnungen rund 6,7 ms. Auf die 5.068 Übergänge entfielen im Original rund 40,3 ms. Darunter waren 2.876 Übergänge aus 190 vollständigen Scans, 2.163 aus 1.421 Quellcode-Ersetzungen und 29 aus 29 Positionsentscheidungen. Die Operationstabelle wurde 5.068-mal über den Primärschlüssel gelesen (15.204 Puffertreffer), der Verschiebungsindex 2.876-mal (5.818 Puffertreffer). Die zugehörigen Indexknoten lagen bei rund 5,1 und 2,9 ms. Die JSON-Prüfungen sind Teil der Join-Bedingungen. Ihre Zeit ist nicht separat ausgewiesen. Knotenzeiten sind wegen gerundeter Werte pro Schleife Näherungen und nicht addierbar.
+
+- Die direkte Suche liest pro Nachfolger über `workbench_finding_link_history` die Zeile mit der kleinsten Zuordnungs-ID mittels `JOIN LATERAL` und `ORDER BY id LIMIT 1`. Erst danach prüft sie Schlüssel und Beginn der Gültigkeit. Ein späterer passender Link darf eine unpassende Erstzuordnung nicht ersetzen.
+- Die zweite Variante übernimmt `key_id` und `valid_to` aus der bereits gelesenen Zuordnung in `usage_walk`. Damit entfallen 5.068 erneute Zugriffe auf `old_link`. PostgreSQL suchte nur noch für 5.115 beendete Zuordnungen nach Nachfolgern statt für alle 7.982 Einträge. Die Anzahl der Belegprüfungen blieb gleich.
+
+Alle Varianten lieferten dieselben 7.982 nach Schlüssel, Verwendungsliste, Zuordnung und Finding sortierten Zeilen der Rekursion und dieselben 1.031 geordneten Workflow-Zeilen. Die kombinierte Variante sparte in dieser Abfrage rund 11 %. Die Messung gilt für den vorliegenden Datenstand und umfasst keine Seitenlaufzeit. Produktcode und Schema blieben unverändert.
+
+Für P8as.24 die Kombination in `ReviewUsageContinuity` für die Pfade mit und ohne Verschiebungsindex prüfen. Insbesondere spätere Neuzuordnungen, abweichende Zeitpunkte, fehlende Belege, mehrstufige Ketten und die Einschränkung auf Workflow-Batches testen. Ergebnisse und Laufzeiten der offenen Liste sowie der Tab-Zähler vergleichen.
