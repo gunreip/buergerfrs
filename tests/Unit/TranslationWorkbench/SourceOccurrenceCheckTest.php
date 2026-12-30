@@ -8,9 +8,20 @@ use Illuminate\Cache\DatabaseStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Filesystem\Filesystem;
+use Pdo\Sqlite;
 use Tests\TestCase;
 
 uses(TestCase::class);
+
+function sourceEvidenceDatabase(): PDO
+{
+    $db = Sqlite::connect('sqlite::memory:');
+    $db->createFunction('current_database', fn () => 'test');
+    $db->createFunction('current_schema', fn () => 'workbench');
+    $db->exec("CREATE TABLE workbench_generation AS SELECT 'first' AS generation, 10 AS version");
+
+    return $db;
+}
 
 it('distinguishes position evidence without assigning a successor', function () {
     $check = new SourceOccurrenceCheck;
@@ -92,7 +103,7 @@ it('reuses verified source evidence only while the matching file bytes remain cu
     $expression = "__('ui.test.example')";
     $bytes = '<?php '.$expression.';';
     file_put_contents($file, $bytes);
-    $groups = new SourceReplacementGroups(new PDO('sqlite::memory:'), $root);
+    $groups = new SourceReplacementGroups(sourceEvidenceDatabase(), $root);
     $row = ['id' => 1, 'key_id' => 2, 'link_id' => 3, 'status' => 'active', 'namespace' => '',
         'path' => 'example.php', 'source_line' => 1, 'source_column' => 7, 'raw_expression' => $expression,
         'raw_source_code_literal' => 'ui.test.example', 'full_name' => 'ui.test.example'];
@@ -128,7 +139,7 @@ it('checks grouped calls at byte positions and discards a file changed between c
     $second = ['id' => 2, 'source_line' => 3] + $first;
     $expected = [['id' => 1, 'path' => $path, 'hash' => $hash], ['id' => 2, 'path' => $path, 'hash' => $hash]];
     $preview = new SourceReplacementPreview;
-    $groups = new SourceReplacementGroups(new PDO('sqlite::memory:'), $root);
+    $groups = new SourceReplacementGroups(sourceEvidenceDatabase(), $root);
 
     try {
         file_put_contents($file, $bytes);
@@ -163,7 +174,7 @@ it('checks grouped calls at byte positions and discards a file changed between c
 
 it('batches only database reads and rechecks just missing or changed file groups', function (bool $database) {
     $root = sys_get_temp_dir().'/source-batches-'.bin2hex(random_bytes(6));
-    $pdo = new PDO('sqlite::memory:');
+    $pdo = sourceEvidenceDatabase();
     $pdo->exec('CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT, expiration INTEGER)');
     $store = $database ? new DatabaseStore(new SQLiteConnection($pdo), 'cache') : new ArrayStore;
     $cache = new class($store) extends Repository
@@ -206,6 +217,21 @@ it('batches only database reads and rechecks just missing or changed file groups
         unset($expected[64]);
         expect($groups->verifiedAssignedOccurrences($rows))->toBe(array_values($expected))
             ->and($cache->reads)->toBe($database ? [[64, 64], [64, 63], [1, 1]] : [[129, 128]]);
+
+        $cache->reads = [];
+        $pdo->exec("UPDATE workbench_generation SET generation='second'");
+        $row = $rows[0];
+        $groups->verifiedAssignedOccurrences([$row]);
+        $groups->verifiedAssignedOccurrences([$row]);
+        $groups->verifiedAssignedOccurrences([['link_id' => 999] + $row]);
+        $pdo->exec('UPDATE workbench_generation SET version=11');
+        $groups->verifiedAssignedOccurrences([$row]);
+        expect($cache->reads)->toBe([[1, 0], [1, 1], [1, 0], [1, 0]]);
+
+        $cache->reads = [];
+        $pdo->exec('DELETE FROM workbench_generation');
+        expect($groups->verifiedAssignedOccurrences([$row]))->toBe([$expected[0]])
+            ->and($cache->reads)->toBe([]);
     } finally {
         app()->instance('cache', $original);
         (new Filesystem)->deleteDirectory($root);

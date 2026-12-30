@@ -111,7 +111,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.29 · Nach einem regulären Scan die Bestätigungen für #46897 und #46898 kontrollieren. Die offene Liste mit leerem und vorbereitetem Datenbank-Cache erneut messen und den Aufwand für fehlende Dateinachweise aufschlüsseln.
 - [x] P8as.30 · Schreibgeschützt prüfen, welche Nachweise des regulären Scans dieselben Garantien wie die erneute Kontextprüfung liefern. Abdeckung, Ausschlussfälle und Listenzeit bei leerem Cache messen.
 - [x] P8as.31 · Nach Abstimmung die Lebensdauer der vollständigen Dateinachweise untersuchen. Längere Gültigkeit im bestehenden Cache mit separaten Nachweisen vergleichen. Regelwechsel, Zielwechsel, Bereinigung und Kosten der Vorbereitung prüfen.
-- [ ] P8as.32 · Nach Abstimmung vollständige Dateinachweise 24 Stunden im bestehenden Cache halten, an Ziel und Prüfversion binden und abgelaufene Einträge gezielt bereinigen. Ablauf, Zielwechsel, Dateiänderungen, Aufräumjob und Rückfall auf die vollständige Prüfung testen.
+- [x] P8as.32 · Nach Abstimmung vollständige Dateinachweise 24 Stunden im bestehenden Cache halten, an Ziel und Prüfversion binden und abgelaufene Einträge gezielt bereinigen. Ablauf, Zielwechsel, Dateiänderungen, Aufräumjob und Rückfall auf die vollständige Prüfung testen.
+- [ ] P8as.33 · Die P8-Ziele für Liste, Filter, Folgeseite, Finding-Editor und Tab-Zähler mit Workbench 0.26.47 zusammenhängend nachmessen. Fehlende und vorbereitete Dateinachweise getrennt ausweisen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2405,3 +2406,21 @@ Drei Einzelkontrollen mit simulierter anderer Generation, anderer Prüfversion o
 Die vorhandenen vollständigen Nachweise 24 Stunden ab dem Schreiben behalten. Die Messung belegt den Vorteil gegenüber fünf Minuten nach einer Stunde. Die konkrete Tagesfrist ist ein Vorschlag. Die zusätzliche Tabelle bietet im gemessenen Szenario keinen Zeitvorteil. Bei unbekanntem Ziel keine zielübergreifende Wiederverwendung zulassen. Bei Änderungen der Prüfregeln die Version des Schlüssels erhöhen. Datei-Hash und Zuordnung weiterhin bei jedem Abruf vergleichen. Scanbestätigung und Prüfung vor Schreibvorgängen bleiben eigenständig.
 
 627 Einträge belegten im Versuch 793.078 Bytes für Schlüssel und Werte ohne Tabellen- oder Indexkosten. Nach zwei simulierten Wechseln lagen 1.881 Einträge unter demselben Testpräfix. Der Datenbanktreiber entfernt beim Lesen abgelaufene angefragte Schlüssel. Er erreicht dabei keine aufgegebenen Schlüssel. Der stündliche Befehl `translation-workbench:prune-scan-cache` erfasst bisher nur `workbench-ui-scan:`. Die Bereinigung gezielt um abgelaufene alte und neue Dateinachweise unter dem konfigurierten Cache-Präfix ergänzen. Aktive Einträge, fremde Präfixe und gespeicherte Scans müssen erhalten bleiben.
+
+## P8as.32 · Tagesfrist für vollständige Dateinachweise
+
+Workbench 0.26.47 hält vollständig geprüfte Dateigruppen ab dem Schreiben 24 Stunden im vorhandenen Cache. Ein Treffer verlängert die Frist nicht. Die Anwendung prüft weiterhin den Dateipfad, den aktuellen Hash und die sortierten Finding-Daten einschließlich Position, Ausdruck und Schlüsselverknüpfung. Der Schlüssel enthält zusätzlich Datenbank, Schema, Arbeitsgeneration und Schemaversion. Ohne vollständige Zielangabe erfolgt die Einzelprüfung ohne Cache. Bei geänderten Prüfregeln die Version in `SourceReplacementGroups::EVIDENCE_PREFIX` erhöhen und bisherige Präfixe für die Bereinigung berücksichtigen.
+
+Der stündliche Befehl `translation-workbench:prune-scan-cache` entfernt im konfigurierten Datenbankcache zusätzlich abgelaufene Einträge mit `tw-verified-assigned-v1:` und `tw-verified-assigned-v2:`. Die Größenangabe für temporäre Scan-Daten im Modal bleibt auf `workbench-ui-scan:` begrenzt. Ein isolierter PostgreSQL-Test mit 16 Einträgen und dem Präfix `ä_%_` entfernte beim ersten Aufruf die drei erwarteten abgelaufenen Einträge und beim zweiten keinen. Alle übrigen Schlüssel blieben erhalten.
+
+### Vergleich mit 6d325e54
+
+Scan und Messumfang wie P8as.31. Je acht Durchgänge in wechselnder Reihenfolge mit separatem PostgreSQL-Cache und schreibgeschützter Workbench während der laufenden Testsuite. Der Zeitversatz betrifft nur die Ablaufzeiten im Testcache.
+
+| Median in ms | 0.26.46 | 0.26.47 |
+| --- | ---: | ---: |
+| Vorbereitung nach dem Scan | 618,4 | 617,9 |
+| Erste Seite nach simulierter Stunde | 781,0 | 210,3 |
+| Direkt danach | 206,1 | 209,6 |
+
+Nach einer Stunde waren bei 0.26.47 alle 627 Gruppen verfügbar. Die Vorversion musste alle Gruppen erneut prüfen. Ein zusätzlicher Abruf nach Ablauf der Tagesfrist benötigte 804,9 ms und erneuerte alle 627 Gruppen. Alle 33 Listenabrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und identische Nachweise. Ohne vorbereitete Nachweise bleibt das Ziel von 500 ms offen. Die Umstellung auf das neue Präfix erfordert einmalig die vollständige Prüfung.

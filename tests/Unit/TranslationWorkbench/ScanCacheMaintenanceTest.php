@@ -23,6 +23,10 @@ it('prunes only expired scan entries in the current database cache prefix', func
         ['test_%_workbench-ui-scan:old:plan', time() - 1],
         ['test_%_workbench-ui-scan:old:progress', time() - 1],
         ['test_%_workbench-ui-scan:running:plan', time() + 7200],
+        ['test_%_tw-verified-assigned-v1:old', time() - 1],
+        ['test_%_tw-verified-assigned-v2:old', time() - 1],
+        ['test_%_tw-verified-assigned-v2:current', time() + 7200],
+        ['test_AB_tw-verified-assigned-v2:old', time() - 1],
         ['test_%_unrelated', time() - 1],
         ['other_workbench-ui-scan:old:plan', time() - 1],
         ['test_AB_workbench-ui-scan:old:plan', time() - 1],
@@ -31,7 +35,9 @@ it('prunes only expired scan entries in the current database cache prefix', func
     }
     $maintenance = new ScanCacheMaintenance;
     expect($maintenance->summary())->toMatchArray(['supported' => true, 'entries' => 3, 'expired' => 2, 'bytes' => 15])
-        ->and($maintenance->prune())->toBe(2)
-        ->and($db->count())->toBe(4)
+        ->and($maintenance->prune())->toBe(4)
+        ->and($db->count())->toBe(6)
+        ->and($db->clone()->where('key', 'test_%_tw-verified-assigned-v2:current')->exists())->toBeTrue()
+        ->and($db->clone()->where('key', 'test_AB_tw-verified-assigned-v2:old')->exists())->toBeTrue()
         ->and($maintenance->prune())->toBe(0);
 });

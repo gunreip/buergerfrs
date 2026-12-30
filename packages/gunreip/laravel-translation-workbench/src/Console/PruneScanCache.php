@@ -9,7 +9,7 @@ class PruneScanCache extends Command
 {
     protected $signature = 'translation-workbench:prune-scan-cache';
 
-    protected $description = 'Remove expired workbench scan cache entries only; preserve saved scans and finding history';
+    protected $description = 'Remove expired Workbench scan cache entries and verified source evidence';
 
     public function handle(ScanCacheMaintenance $cache): int
     {
@@ -18,7 +18,7 @@ class PruneScanCache extends Command
 
             return self::SUCCESS;
         }
-        $this->info('Expired scan cache entries removed: '.$cache->prune());
+        $this->info('Expired scan and source evidence cache entries removed: '.$cache->prune());
 
         return self::SUCCESS;
     }

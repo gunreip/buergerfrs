@@ -11,6 +11,11 @@ final class SourceReplacementGroups
 {
     use ReadsFindingRows;
 
+    // Bump when the rules for verifying an assigned occurrence change.
+    public const EVIDENCE_PREFIX = 'tw-verified-assigned-v2:';
+
+    private const EVIDENCE_TTL_SECONDS = 86_400;
+
     private const DATABASE_CACHE_BATCH_SIZE = 64;
 
     public function __construct(private PDO $db, private ?string $sourceRoot = null, private ?string $languageRoot = null) {}
@@ -92,6 +97,15 @@ final class SourceReplacementGroups
             }
         }
 
+        if (! $groups) {
+            return [];
+        }
+
+        $target = $this->query('SELECT current_database(), current_schema(), generation, version FROM workbench_generation')->fetch(PDO::FETCH_NUM);
+        if (! $target || in_array(null, $target, true) || in_array('', $target, true)) {
+            return $this->inspectAssignedOccurrences($assigned);
+        }
+
         $files = [];
         foreach ($groups as $path => $rows) {
             try {
@@ -103,7 +117,7 @@ final class SourceReplacementGroups
             if ($hash !== false) {
                 $rows = array_column($rows, null, 'id');
                 ksort($rows, SORT_NUMERIC);
-                $key = 'tw-verified-assigned-v1:'.hash('sha256', json_encode([$file, $hash, $rows], JSON_THROW_ON_ERROR));
+                $key = self::EVIDENCE_PREFIX.hash('sha256', json_encode([$target, $file, $hash, $rows], JSON_THROW_ON_ERROR));
                 $files[$key] = ['rows' => array_values($rows), 'hash' => $hash];
             }
         }
@@ -142,7 +156,7 @@ final class SourceReplacementGroups
             }
         }
         if ($new !== []) {
-            $cache->putMany($new, 300);
+            $cache->putMany($new, self::EVIDENCE_TTL_SECONDS);
         }
 
         return $verified;

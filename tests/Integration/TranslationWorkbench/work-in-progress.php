@@ -614,14 +614,23 @@ try {
     $db->exec('CREATE TEMP TABLE cache (key text PRIMARY KEY, value text, expiration integer)');
     $db->exec('CREATE TEMP TABLE cache_locks (key text PRIMARY KEY, owner text, expiration integer)');
     $app->instance('cache', new CacheRepository(new DatabaseStore(new PostgresConnection($db), 'cache')));
-    $evidenceCount = static fn () => (int) $db->query("SELECT count(*) FROM cache WHERE key LIKE 'tw-verified-assigned-v1:%'")->fetchColumn();
+    $evidenceCount = static fn () => (int) $db->query("SELECT count(*) FROM cache WHERE key LIKE 'tw-verified-assigned-v2:%'")->fetchColumn();
     $lists->warmSourceEvidence((string) Str::uuid());
     $check($evidenceCount() === 0, 'Skip evidence for a scan other than the latest completed scan');
     $lists->warmSourceEvidence($scan);
     $check($evidenceCount() === 1, 'Prepare verified evidence for the published file after the saved scan');
     $lists->warmSourceEvidence($scan);
     $check($evidenceCount() === 1, 'Repeated preparation reuses the same evidence');
-    $db->exec("DELETE FROM cache WHERE key LIKE 'tw-verified-assigned-v1:%'");
+    $expires = static fn () => (int) $db->query("SELECT expiration FROM cache WHERE key LIKE 'tw-verified-assigned-v2:%'")->fetchColumn();
+    $check(abs($expires() - time() - 86400) < 10, 'Source evidence is valid for one day');
+    $db->exec("UPDATE cache SET expiration=expiration-3600 WHERE key LIKE 'tw-verified-assigned-v2:%'");
+    $afterHour = $expires();
+    $lists->warmSourceEvidence($scan);
+    $check($expires() === $afterHour, 'An evidence hit after one hour must not extend its lifetime');
+    $db->exec("UPDATE cache SET expiration=0 WHERE key LIKE 'tw-verified-assigned-v2:%'");
+    $lists->warmSourceEvidence($scan);
+    $check($expires() > $afterHour, 'Expired evidence must be verified and cached again');
+    $db->exec("DELETE FROM cache WHERE key LIKE 'tw-verified-assigned-v2:%'");
     file_put_contents($dir.'/snapshot.json', '{"database":"editor","cases":[]}');
     $app->instance(GenerationCaseDecisions::class, new GenerationCaseDecisions($dir, $dir.'/snapshot.json', $db));
     $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
@@ -1528,7 +1537,7 @@ __(\$dynamic);
     $checkOverview(confirmed: true, readInventories: true);
 
     // Simulate the pre-v5 read path on this isolated connection.
-    $db->exec('CREATE TEMP VIEW workbench_generation AS SELECT 4 AS version');
+    $db->exec('CREATE TEMP VIEW workbench_generation AS SELECT generation, 4 AS version FROM current_generation_v2.workbench_generation');
     file_put_contents($sourceFile, $changedBytes);
     $checkOverview(confirmed: true, readInventories: true);
     file_put_contents($sourceFile, $sourceBytes);
