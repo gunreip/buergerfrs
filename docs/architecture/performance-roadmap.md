@@ -99,7 +99,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.17 · Die kürzere Suche für Blade-PHP-Blöcke übernehmen. Den Rückgriff auf den gesamten Dateirest und fehlende Endmarken mit Regressionstests absichern und erneut messen.
 - [x] P8as.18 · Die offene Liste mit leerem und gefülltem Datenbank-Cache erneut messen. Den verbleibenden Aufwand für Abfragen und Dateiprüfung getrennt bewerten.
 - [x] P8as.19 · Den PostgreSQL-Ausführungsplan von `readWorkflowStates()` für die offene Liste untersuchen. Aufwand für Freigaben, Publikationsdaten und Sprachwerte getrennt ermitteln.
-- [ ] P8as.20 · Auf einer isolierten PostgreSQL-Kopie einen partiellen Index auf `completed_at` für `complete_rescan` mit dem Original vergleichen. Laufzeit, Plan, Ergebnisgleichheit und Rückfallprüfung kontrollieren.
+- [x] P8as.20 · Auf einer isolierten PostgreSQL-Kopie einen partiellen Index auf `completed_at` für `complete_rescan` mit dem Original vergleichen. Laufzeit, Plan, Ergebnisgleichheit und Rückfallprüfung kontrollieren.
+- [ ] P8as.21 · Den partiellen Zeitindex für das nächste Workbench-Schema vorbereiten. Neuaufbau, Upgrade, Schema-Prüfung und Rückfallfälle isoliert testen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2154,3 +2155,26 @@ Die Zeiten enthalten untergeordnete Knoten und sind nicht addierbar. Bei wiederh
 Die gezielte Entfernungsprüfung aus P7j durchlief `translation_workbench_operations` 47 Mal sequenziell. Auf diesen Knoten entfielen 16.699 Pufferzugriffe. Die zeitunabhängige Rückfallprüfung wurde in diesem Lauf nicht benötigt. Die Tabelle enthält 10.911 Operationen, davon 529 vollständige Scans mit 529 verschiedenen Abschlusszeitpunkten. Es existiert nur der Primärschlüssel auf `id`.
 
 Für P8as.20 zuerst einen nicht eindeutigen Index auf `completed_at` mit der Bedingung `kind='complete_rescan'` isoliert messen. Der Index zielt auf die 15,7 ms der sequenziellen Suche. Der rekursive Nachweis der Nachfolger bleibt ein eigener Aufwand. Die Rückfallprüfung bei fehlender zeitlicher Übereinstimmung und die Behandlung mehrerer Scans zum selben Zeitpunkt müssen erhalten bleiben. Die Entwicklungsdatenbank blieb unverändert.
+
+## P8as.20 · Partieller Index für Scanzeitpunkte
+
+Für den Scan aus P8as.19 las eine schreibgeschützte Transaktion die acht beteiligten Tabellen, die Abfrage und ihre Parameter für 514 Findings und 1.062 Publikationszeilen. Eine temporäre PostgreSQL-18.7-Instanz übernahm Spaltentypen, Daten, Primärschlüssel und Indizes. Nach `ANALYZE` stimmten alle 1.031 Zeilen einschließlich ihrer Reihenfolge mit der Originalabfrage überein.
+
+Auf der Kopie kam ein nicht eindeutiger B-Tree auf `translation_workbench_operations (completed_at) WHERE kind='complete_rescan'` mit 32 KiB hinzu. Acht Messpaare wechselten die Reihenfolge der Varianten. Vor jeder Messung lief die Abfrage einmal zum Aufwärmen. Der Indexaufbau lag außerhalb der Messung. Die Tabelle zeigt Mediane für die Abfrage und separat erhobene Werte aus `EXPLAIN (ANALYZE, BUFFERS, TIMING ON)`.
+
+| Messgröße | Ohne zusätzlichen Index | Mit partiellem Index |
+| --- | ---: | ---: |
+| PDO einschließlich Abruf aller Zeilen | 106,3 ms | 89,2 ms |
+| Ausführung mit Planmessung | 130,7 ms | 113,5 ms |
+| 47 Suchen nach Scanzeitpunkt | 16,8 ms | ca. 0,05 ms |
+| Puffertreffer dieser Suchen | 16.699 | 141 |
+
+PostgreSQL ersetzte alle 47 sequenziellen Suchen durch Indexzugriffe. Die Knotenzeiten beruhen auf gerundeten Mittelwerten je Aufruf. Die Ersparnis von rund 16 % betrifft die einzelne Abfrage auf der Kopie. Ladezeit der Seite und Schreibkosten wurden nicht gemessen.
+
+In allen Varianten lieferten beide Pläne dieselben geordneten Ergebnisse. Drei Änderungen auf der Kopie prüften die Grenzen jeweils mit und ohne erneutes `ANALYZE`.
+
+- Für jeden Scan kam ein zweiter Scan mit gleichem Zeitpunkt und leerer Entfernungsliste hinzu. Der Index blieb in Gebrauch und das Ergebnis unverändert.
+- Alle Scanzeitpunkte wurden auf einen fremden Zeitpunkt gesetzt. Die zeitunabhängige Prüfung lief einmal und lieferte das ursprüngliche Ergebnis.
+- Ohne `removed` in den Scanbelegen änderten sich die Ergebniswerte trotz gleicher Zeilenzahl. Die Zeit allein genügte damit nicht als Nachweis.
+
+In den letzten beiden Fällen wählte PostgreSQL auch mit Index eine sequenzielle Suche. Die Messung belegt hier die Ergebnisgleichheit, keinen Laufzeitgewinn. Die temporären Instanzen wurden entfernt. Das Entwicklungsschema blieb unverändert. Für P8as.21 empfiehlt sich die Aufnahme des Index über den regulären Schemaweg. Die rekursive Nachfolgerprüfung bleibt separat zu untersuchen.
