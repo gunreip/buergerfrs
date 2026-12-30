@@ -78,8 +78,10 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8aq · Die übrigen P8-Ziele für die offene Liste, Modale, Filter und Seitenwechsel mit dem aktuellen Stand abgleichen und Messlücken benennen.
 - [x] P8ar · Im Workflow-Status die kompakte Scanbestätigung mit historischem Rückgriff und den Verzicht auf ungenutzte Historie isoliert prüfen.
 - [x] P8ar.1 · Die geprüfte Variante in den Workflow-Status übernehmen, die Rückgriffe dauerhaft testen und erneut messen.
-- [ ] P8ar.2 · Nach dem regulären Scan die Bestätigung von #46870 und #46871 sowie die beiden Workflow-Schritte für Quelle und Scan prüfen.
-- [ ] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
+- [x] P8ar.2 · Nach dem regulären Scan die Bestätigung von #46870 und #46871 sowie die beiden Workflow-Schritte für Quelle und Scan prüfen.
+- [x] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
+- [ ] P8as.1 · Nach Abstimmung die Publikationsdaten für offene Findings innerhalb eines Listenabrufs gemeinsam verwenden. ID-Filter und Sonderfälle getrennt prüfen.
+- [ ] P8as.2 · Für Seitenwechsel den Nutzen eines kurzlebigen Caches mit dem tatsächlichen Cache-Treiber und bei konkurrierenden Änderungen prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1735,3 +1737,34 @@ Bei #46870 und #46871 fehlte die Bestätigung für die geänderte Datei. In eine
 Der PostgreSQL-Test `work-in-progress.php` enthält 25 zusätzliche Prüfungen. Sie erfassen den gezielten Historienabruf und die Zugriffe auf Scan-Inventare bei fehlendem Eintrag, aktueller Bestätigung, geänderter Datei, Wiederherstellung nach neun neueren Scans und simuliertem Versionsstand 4. Die beiden isolierten PostgreSQL-Skripte für Arbeitsliste und Editor bestanden 409 und 146 Prüfungen.
 
 Die Änderung in `GenerationEditor.php` ließ #46870 und #46871 an den Positionen 1577:40 und 1629:48. Beide nutzen Schlüssel #1956. Wegen des neuen Datei-Hashes war jeweils nur der Scan-Schritt offen. Quellcodeprobleme und ausstehende Ersetzungen blieben bei null. Für P8ar.2 nach dem regulären Scan die beiden Bestätigungen erneut prüfen.
+
+## P8ar.2 · Prüfung nach dem regulären Scan
+
+Der Scan `d05fc611-0ec4-4bb1-b012-c86615d93506` vom 30. Dezember 2026 um 11:18 Uhr bestätigte #46870 an 1577:40 und #46871 an 1629:48 in `GenerationEditor.php`. Beide sind aktiv, mit #1956 verknüpft und für den aktuellen Datei-Hash bestätigt. Alle sieben Schritte beider Workflow-Übersichten sind erfüllt. Die Zahl der abgeschlossenen Findings stieg wieder auf 2.933. Quellcodeprobleme und ausstehende Ersetzungen blieben bei null.
+
+## P8as · Publikationsdaten bei Suche und Seitenwechsel
+
+Auf `eebccbc0` zwei temporäre Varianten der offenen Liste mit der bisherigen Abfrage verglichen. Beide laden Schlüssel-ID, Sprache, Revision und Arbeitsstatus einmal für die Auswahl veröffentlichter Fundstellen, die Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen. Die zweite Variante verwendet zusätzlich den bestehenden 30-Sekunden-Cache `WorkflowReadCache` für diese vier Felder. Beide prüfen Quellcode, Scanbestätigungen und Sprachdateinachweise pro Abruf erneut. Die fertigen Trefferlisten werden nicht gespeichert.
+
+### Messung am 30. Dezember 2026
+
+Schreibgeschützte PostgreSQL-Sitzung, PHP CLI, Array-Cache, de, 25 Zeilen, ID absteigend, ohne Archiv. Die Zeit umfasst wie in P8aq die Liste, Workflow-Zustände und Shared-Zusammenfassungen. Mediane in ms nach einem Aufwärmlauf und fünf Messungen je Fall und Variante. Die ersten drei Messspalten stammen aus einem Vergleich mit wechselnder Reihenfolge. Die letzte Spalte stammt aus einer zweiten Messreihe mit neuem Cache-Bereich je Abruf einschließlich Pfadliste.
+
+| Offen | Bisher | Gemeinsam je Abruf | Cache-Treffer | Cache leer |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 1 | 457 | 328 | 212 | 375 |
+| Seite 2 | 451 | 329 | 218 | 366 |
+| Seite 22 | 458 | 332 | 214 | 371 |
+| Save, Seite 1 | 388 | 260 | 141 | 306 |
+| Save, Seite 2 | 527 | 266 | 152 | 309 |
+| ID #46850 | 18 | 150 | 33 | 182 |
+
+In allen 90 gewerteten Abrufen der ersten Reihe stimmten Trefferzahlen, vollständige Seiten einschließlich Reihenfolge, sichtbare Workflow-Zustände und Shared-Zusammenfassungen je Fall überein. Vor der Pagination war die ausgeschlossene Menge je Filter identisch. Bei leerer Suche waren es 2.933 abgeschlossene Findings auf allen drei Seiten, bei „Save“ 28 auf beiden Seiten. Die sichtbaren Zeilen unterschieden sich erwartungsgemäß. Auf der zweiten Suchseite sank die Statusabfrage für sechs verknüpfte Zeilen von 136 auf 8 ms. Die ID-Suche nach dem unzugewiesenen Finding profitiert vom bisherigen gezielten Zugriff.
+
+Auf einem isolierten PostgreSQL-Server bestätigten neun Fälle mit temporärem Datenbank-Cache dieselben Zeilen, Trefferzahlen, Abschlussentscheidung für das Test-Finding und Workflow-Zustände. Geprüft wurden Erstabruf, Wiederholung, Veröffentlichung in ein weiteres Ziel, gleich große Dateiänderung bei gleicher Änderungszeit, Wiederherstellung, Scan, Zuordnungsereignis, Aufhebung einer Verknüpfung und erneuter Abruf. Änderungen am Quelltext und neue Ereignisse oder Operationen führten zur Neuberechnung. Die Laufzeiten in der Tabelle enthalten keine HTTP- oder Browserzeiten.
+
+### Empfehlung
+
+Für P8as.1 zunächst die gemeinsame Auswertung pro Listenabruf umsetzen. Die Publikationsdaten explizit auf die betreffende Seite und deren sichtbare Zeilen begrenzen. Die bisherigen Wege für ID-Filter, nur unzugewiesene Findings und andere Status beibehalten. Vor der Übernahme weitere Filter, leere Trefferlisten, unterschiedliche Zielsprachen und geänderte Sprachdateien prüfen.
+
+Mit dieser Variante blieben alle zehn Suchabrufe unter 300 ms. Die ungefilterten Seitenwechsel verfehlten das Ziel noch um rund 30 ms. Bei Cache-Treffern erreichten sie es, bei leerem Cache kostete der Aufbau zusätzliche Zeit. Für P8as.2 deshalb die tatsächlichen Cache-Kosten, Ablauf, parallele Änderungen, Testmodus und Trennung der Datenbankgenerationen prüfen. Die Messung rechtfertigt noch keine dauerhafte Zwischenspeicherung.
