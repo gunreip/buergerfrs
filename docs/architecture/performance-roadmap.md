@@ -98,7 +98,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.16 · Isoliert messen, ob sich die Suche nach `@endphp` auf kürzere Abschnitte begrenzen lässt. Zeichenketten, Kommentare und fehlende Endmarken berücksichtigen.
 - [x] P8as.17 · Die kürzere Suche für Blade-PHP-Blöcke übernehmen. Den Rückgriff auf den gesamten Dateirest und fehlende Endmarken mit Regressionstests absichern und erneut messen.
 - [x] P8as.18 · Die offene Liste mit leerem und gefülltem Datenbank-Cache erneut messen. Den verbleibenden Aufwand für Abfragen und Dateiprüfung getrennt bewerten.
-- [ ] P8as.19 · Den PostgreSQL-Ausführungsplan von `readWorkflowStates()` für die offene Liste untersuchen. Aufwand für Freigaben, Publikationsdaten und Sprachwerte getrennt ermitteln.
+- [x] P8as.19 · Den PostgreSQL-Ausführungsplan von `readWorkflowStates()` für die offene Liste untersuchen. Aufwand für Freigaben, Publikationsdaten und Sprachwerte getrennt ermitteln.
+- [ ] P8as.20 · Auf einer isolierten PostgreSQL-Kopie einen partiellen Index auf `completed_at` für `complete_rescan` mit dem Original vergleichen. Laufzeit, Plan, Ergebnisgleichheit und Rückfallprüfung kontrollieren.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2131,3 +2132,25 @@ Die Einzelzeiten sind separat berechnete Mediane der instrumentierten Läufe. Di
 Ohne vorbereitete Nachweise dominierte die Dateiprüfung. Bei gefülltem Cache entfielen rund 78 % der gemessenen Listenzeit auf zehn Workbench-Abfragen. Davon beanspruchte allein `readWorkflowStates()` in `completedSourceFindings()` 97,9 ms für 1.031 Ergebniszeilen. Die Abfragen für die Gesamtzahl und die 25 Zeilen der Seite benötigten 22,0 und 23,7 ms, die Kandidatengruppen für die Shared-Zusammenfassungen 16,7 ms.
 
 Für P8as.19 zuerst den Ausführungsplan der Workflow-Abfrage mit den tatsächlichen Parametern prüfen. Die Messung belegt bislang nur die Dauer der gesamten Abfrage. Welchen Anteil die Freigabeprüfung oder die Gruppierung der Sprachwerte hat, ist offen.
+
+## P8as.19 · Ausführungsplan der Workflow-Zustände
+
+Stand `ba5afe01`, PostgreSQL 18.7, Scan wie in P8as.18. Die offene Liste für Deutsch lieferte die tatsächliche Abfrage von `readWorkflowStates()` für `completedSourceFindings()` einschließlich der 514 Finding-IDs und 1.062 Publikationszeilen. Messung in einer schreibgeschützten Transaktion mit konstantem Datenstand, nach einer Aufwärmrunde acht Runden mit wechselnder Reihenfolge. Die regulären Aufrufe lieferten dieselben 1.031 Zeilen in derselben Reihenfolge, alle mit Status `published`. Andere Statusverteilungen wurden hier nicht gemessen.
+
+Die reguläre PDO-Ausführung dauerte im Median 95,4 ms. `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` ergab 2,8 ms Planung und 95,6 ms Ausführung. Mit Zeitmessung je Knoten stieg die Ausführungszeit auf 101,7 ms. Je Plan gab es 213.600 Zugriffe auf bereits gepufferte Blöcke, keine nachgeladenen Blöcke und keine temporären Schreibblöcke.
+
+| Planteil | Zeilen bzw. Aufrufe | Median in ms |
+|---|---:|---:|
+| Publikationsdaten aus JSON lesen | 1.062 Zeilen | 0,2 |
+| Sprachwerte gruppieren (`scalar_slots`) | 1.069 Zeilen | 0,7 |
+| Freigaben zuordnen | 1.031 Zeilen | 97,4 |
+| Verwendungslisten auflösen (`resolved`) | 516 Listen | 91,3 |
+| Nachfolger verfolgen (`usage_walk`) | 516 Aufrufe | 46,7 |
+| Entfernungen prüfen | 516 Aufrufe | 27,1 |
+| Operationsdaten nach Scanzeitpunkt durchsuchen | 47 Aufrufe | 15,7 |
+
+Die Zeiten enthalten untergeordnete Knoten und sind nicht addierbar. Bei wiederholten Aufrufen wurde die gerundete Zeit pro Aufruf mit der Schleifenzahl multipliziert. PostgreSQL schätzte für die Freigabezuordnung eine Zeile und für `resolved` fünf. Ob diese Unterschätzung einen schlechteren Plan verursacht, bleibt offen.
+
+Die gezielte Entfernungsprüfung aus P7j durchlief `translation_workbench_operations` 47 Mal sequenziell. Auf diesen Knoten entfielen 16.699 Pufferzugriffe. Die zeitunabhängige Rückfallprüfung wurde in diesem Lauf nicht benötigt. Die Tabelle enthält 10.911 Operationen, davon 529 vollständige Scans mit 529 verschiedenen Abschlusszeitpunkten. Es existiert nur der Primärschlüssel auf `id`.
+
+Für P8as.20 zuerst einen nicht eindeutigen Index auf `completed_at` mit der Bedingung `kind='complete_rescan'` isoliert messen. Der Index zielt auf die 15,7 ms der sequenziellen Suche. Der rekursive Nachweis der Nachfolger bleibt ein eigener Aufwand. Die Rückfallprüfung bei fehlender zeitlicher Übereinstimmung und die Behandlung mehrerer Scans zum selben Zeitpunkt müssen erhalten bleiben. Die Entwicklungsdatenbank blieb unverändert.
