@@ -99,8 +99,8 @@ final class ReviewUsageContinuity
                 SELECT f.id, f.retired_at, count(*) OVER () AS removals
                 FROM usage_walk retired
                 JOIN translation_workbench_findings f ON f.id=retired.finding
-                JOIN translation_workbench_key_findings l ON l.id=retired.link
-                WHERE f.status='obsolete' AND f.retired_at=l.valid_to
+                WHERE retired.valid_to IS NOT NULL
+                    AND f.status='obsolete' AND f.retired_at=retired.valid_to
                     AND f.retired_reason IN ('Absent from completed scan inventory',
                         'Surplus capture: all matching source occurrences already covered')
             ) candidate
@@ -114,8 +114,8 @@ final class ReviewUsageContinuity
             THEN COALESCE(jsonb_agg(jsonb_build_object('link',w.link,'finding',w.finding) ORDER BY w.link),'[]'::jsonb)
             ELSE NULL END
         FROM usage_walk w
-        JOIN translation_workbench_key_findings l ON l.id=w.link AND l.valid_to IS NULL
-        JOIN translation_workbench_findings f ON f.id=w.finding AND f.status='active')
+        JOIN translation_workbench_findings f ON f.id=w.finding AND f.status='active'
+        WHERE w.valid_to IS NULL)
         SQL;
 
     public const RESOLVED = self::WALK."\n".self::RESOLVE;

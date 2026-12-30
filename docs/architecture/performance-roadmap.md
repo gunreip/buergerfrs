@@ -105,7 +105,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.23 · Unter Schema 10 die rekursive Nachfolgerprüfung in Startmenge, Übergänge und Belegprüfungen aufschlüsseln. Wiederholte Zugriffe und mögliche Einsparungen messen.
 - [x] P8as.24 · Nach Abstimmung die erste Zuordnung direkt lesen und Schlüssel sowie Gültigkeitsende in der Rekursion weitergeben. Beide Belegpfade und die Aufrufer isoliert prüfen.
 - [x] P8as.25 · Schreibgeschützt messen, ob das bereits mitgeführte Gültigkeitsende auch bei der abschließenden Prüfung aktiver und entfernter Verwendungen erneute Zugriffe erspart.
-- [ ] P8as.26 · Nach Abstimmung die beiden abschließenden Zuordnungsabfragen durch das mitgeführte Gültigkeitsende ersetzen und offene Links früh aus der Entfernungsprüfung ausschließen. Grenzfälle, Listen und Tab-Zähler vergleichen.
+- [x] P8as.26 · Nach Abstimmung die beiden abschließenden Zuordnungsabfragen durch das mitgeführte Gültigkeitsende ersetzen und offene Links früh aus der Entfernungsprüfung ausschließen. Grenzfälle, Listen und Tab-Zähler vergleichen.
+- [ ] P8as.27 · Gesamtzahl und Seitenabfrage der offenen Findings schreibgeschützt untersuchen. Gemeinsame Arbeit im Plan ermitteln und eine gemeinsame Auswahl auch bei Suche, späteren und leeren Seiten vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2266,3 +2267,24 @@ Bei Entfernungen ersetzte `f.retired_at=retired.valid_to` allein nur 47 Zugriffe
 Die letzte Variante war in 18 von 20 Durchgängen ohne Filter und 14 von 20 mit „Save“ schneller als das Original. Ohne Filter sank die Abfragezeit im Median um rund 9,5 %. Bei „Save“ lag der Unterschied unter 0,4 ms. Alle Varianten lieferten dieselben 516 bzw. 20 aufgelösten Verwendungslisten und 1.031 bzw. 41 geordneten Workflow-Zeilen. Die Laufzeit der gesamten Seite wurde nicht gemessen.
 
 Produktcode und Schema blieben unverändert. Für P8as.26 die letzte Variante in beiden Belegpfaden prüfen. Insbesondere beendete Links an aktiven Findings, offene Links an archivierten Findings, abweichende Zeitpunkte sowie fehlende und doppelte Entfernungsbelege abdecken.
+
+## P8as.26 · Gültigkeitsende aus der Nachfolgerprüfung übernehmen
+
+Workbench 0.26.45 verwendet in `ReviewUsageContinuity` das Gültigkeitsende der jeweiligen Zuordnung aus `usage_walk`. Damit entfallen zwei erneute Zugriffe auf die Zuordnungstabelle. Aktiv zählt eine Verwendung nur bei aktivem Finding und offener Zuordnung. Für eine Entfernung kommen nur beendete Zuordnungen infrage. Archivierungszeitpunkt und Gültigkeitsende müssen übereinstimmen. Zulässiger Grund und Entfernungsbeleg bleiben erforderlich.
+
+Der Integrationstest vergleicht die Auflösung mit und ohne Verschiebungsindex. Ein Entfernungsbeleg genügt weder bei einem aktiven Finding mit beendeter Zuordnung noch bei einem archivierten Finding mit offener Zuordnung oder abweichendem Endzeitpunkt. Fehlende, ungültige und wiederholte Belege sind in beiden Pfaden geprüft. Die vier isolierten PostgreSQL-Läufe für Arbeitslisten, Quellcode-Ersetzung, Editor und Positionsentscheidungen bestanden mit 1.333 Prüfungen.
+
+Auf Schema 10 und Scan `e9773dca-3402-4252-9514-be88695c27b2` folgten auf ein Aufwärmpaar zwölf Messpaare mit wechselnder Reihenfolge und eigenem PHP-Prozess je Variante. Die schreibgeschützte Messung umfasste die erste offene Seite für `de` ohne Archiv, einschließlich Workflow-Zuständen und Shared-Zusammenfassungen. Der Array-Cache war beim ersten Abruf leer und beim zweiten gefüllt. Danach folgten die Tab-Zähler ohne Benutzerfilter und die Suche nach „Save“. Die Workflow-Abfragen wurden zusätzlich separat einschließlich Ergebnisabruf gemessen. Die Unit-Suite lief parallel.
+
+| Median in ms | 0.26.44 | 0.26.45 | Schnellere Paare für 0.26.45 |
+| --- | ---: | ---: | ---: |
+| Liste mit leerem Cache | 775,0 | 766,3 | 7 von 12 |
+| Liste mit gefülltem Cache | 212,9 | 207,6 | 8 von 12 |
+| Workflow-Abfrage ohne Filter | 72,7 | 65,5 | 12 von 12 |
+| 13 Tab-Zähler | 804,3 | 778,5 | 10 von 12 |
+| Liste mit „Save“ | 209,2 | 209,4 | 7 von 12 |
+| Workflow-Abfrage mit „Save“ | 9,15 | 8,96 | 9 von 12 |
+
+Die Workflow-Abfrage ohne Filter benötigte rund 9,9 % weniger Zeit. Bei der gesamten Liste war der Unterschied kleiner, mit „Save“ praktisch null. Die Puffertreffer für die Auflösung der Verwendungslisten sanken ohne Filter von 142.467 auf 109.596 und mit „Save“ von 4.437 auf 3.669. Die 516 bzw. 20 Verwendungslisten, 1.031 bzw. 41 Workflow-Zeilen, Trefferzahlen (20.227 bzw. 333), ersten Seiten und alle Tab-Zähler stimmten überein.
+
+Für P8as.27 die getrennten Abfragen von Gesamtzahl und Seiteninhalt in `GenerationEditor::page()` untersuchen. P8as.18 maß dafür zusammen rund 46 ms. Eine gemeinsame Auswahl muss auch bei einem Offset hinter dem letzten Treffer die korrekte Gesamtzahl liefern.

@@ -159,7 +159,15 @@ try {
     $other = $editor->assign($three, 0, null, 8, 'Other user', 'ui.button.other');
     $db->beginTransaction();
     $usages = $q('SELECT id AS link, finding_id AS finding FROM translation_workbench_key_findings WHERE key_id=? AND valid_to IS NULL ORDER BY id', [$key])->fetchAll(PDO::FETCH_ASSOC);
-    $resolve = static fn () => ReviewUsageContinuity::resolveUsages($db, $usages, $key, null);
+    $resolve = static function () use ($db, $usages, $key, $q, $check) {
+        $resolved = ReviewUsageContinuity::resolveUsages($db, $usages, $key, null);
+        $indexed = $q('SELECT '.ReviewUsageContinuity::INDEXED_RESOLVED.' FROM (SELECT ?::bigint AS review_key, ?::jsonb AS review_usages) input',
+            [$key, json_encode($usages, JSON_THROW_ON_ERROR)])->fetchColumn();
+        $check(($indexed === null ? null : json_decode($indexed, true, flags: JSON_THROW_ON_ERROR)) === $resolved,
+            'Indexed and receipt-only checks must agree on reviewed usages');
+
+        return $resolved;
+    };
     foreach ([null, [(string) Str::uuid()]] as $batches) {
         $check(ReviewUsageContinuity::resolveUsages($db, $usages, $key, $batches) === $usages,
             'Unchanged links must resolve with or without a workflow batch restriction');
@@ -173,7 +181,20 @@ try {
     $receipt = static fn ($result, $kind = 'complete_rescan') => $q('INSERT INTO translation_workbench_operations VALUES(?,?,?,?::jsonb,now())', [
         (string) Str::uuid(), $kind, str_repeat('a', 64), json_encode($result, JSON_THROW_ON_ERROR),
     ]);
+    $db->exec('SAVEPOINT active_finding');
+    $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=? AND valid_to IS NULL', [$two]);
+    $receipt(['removed' => [$two]]);
+    $check($resolve() === null, 'An active finding cannot preserve a review through an expired assignment or a removal receipt');
+    $db->exec('ROLLBACK TO active_finding');
+
     $q("UPDATE translation_workbench_findings SET status='obsolete', retired_at=now(), retired_reason='Absent from completed scan inventory' WHERE id=?", [$two]);
+    $db->exec('SAVEPOINT retired_finding');
+    $receipt(['removed' => [$two]]);
+    $check($resolve() === null, 'A retired finding with an open assignment must not count as active or removed');
+    $q("UPDATE translation_workbench_key_findings SET valid_to=now() + interval '1 second' WHERE finding_id=? AND valid_to IS NULL", [$two]);
+    $check($resolve() === null, 'A removal receipt cannot bridge a mismatch between retirement and assignment expiry');
+    $db->exec('ROLLBACK TO retired_finding');
+
     $q('UPDATE translation_workbench_key_findings SET valid_to=now() WHERE finding_id=? AND valid_to IS NULL', [$two]);
     $check($resolve() === null, 'Retirement alone cannot preserve a review');
     $receipt(['removed' => [$two]], 'fixture');
