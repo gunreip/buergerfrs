@@ -66,7 +66,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ae · Entwicklungsdatenbank auf Schema 8 aktualisieren, Katalog und alle Zähler prüfen und die Laufzeiten vergleichen.
 - [x] P8af · Mehrfachabfragen veröffentlichter Fundstellen beim Neuaufbau der Tab-Zähler messen und eine gemeinsame Auswahl isoliert vergleichen.
 - [x] P8ag · Die Auswahl veröffentlichter Fundstellen je Abruf gemeinsam nutzen und die getrennten Cache-Laufzeiten absichern.
-- [ ] P8ah · Nach dem regulären Scan die beiden verschobenen Fundstellen prüfen und den Zeitanteil der fünf Workflow-Zähler erneut messen.
+- [x] P8ah · Nach dem regulären Scan die beiden verschobenen Fundstellen prüfen und den Zeitanteil der fünf Workflow-Zähler erneut messen.
+- [ ] P8ai · Den JIT-Vergleich für persönliche Filter und den gesamten Neuaufbau wiederholen und die Begrenzung auf eine Abfrage prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1440,3 +1441,22 @@ Der isolierte PostgreSQL-Test `work-in-progress.php` bestand 311 Prüfungen. Bei
 Am 30. Dezember 2026 wurden der Stand `5313c677` und die neue Abfrage mit denselben lokalen Quelldateien unter Schema 8 verglichen. Die schreibgeschützte PostgreSQL-Sitzung ließ eigene Vorschau-Transaktionen zu. Nach einem Aufwärmdurchlauf je Variante folgten sechs Durchläufe in wechselnder Reihenfolge mit isoliertem Array-Cache, warmen Dateiprüfungen, Zielsprache `de` und ohne Benutzerfilter. Alle 13 Zähler und beide Problemlisten stimmten überein. Die PHP-Laufzeit ohne HTTP sank beim gemeinsamen Neuaufbau im Median von 1.815 auf 1.514 ms (16,6 %).
 
 Gegenüber P8af sind in `GenerationEditor.php` die Aufrufe für #46787 und #46788 von 1536 und 1588 auf 1545 und 1597 gerückt. Beide Varianten melden deshalb 2.931 abgeschlossene Fundstellen und zwei Positionsprobleme. Nach dem nächsten regulären Scan die Zuordnung und die Zähler erneut prüfen. Für das Ziel unter einer Sekunde anschließend den verbleibenden Anteil der fünf Workflow-Zähler messen.
+
+## P8ah · Scanbestätigung und Zeitanteil der Workflow-Zähler
+
+Der reguläre Scan `e55bd93a-3948-4fc3-88e9-4c81d8b661eb` vom 30. Dezember 2026 um 05:44 Uhr (MEZ) erfasste in `GenerationEditor.php` die aktiven Nachfolger #46861 (1545:40, zuvor #46787) und #46862 (1597:48, zuvor #46788). Beide behalten Schlüssel #1956. Der Datei-Hash stimmt mit dem Scan überein. Die Vorgänger sind inaktiv. Die Zähler zeigen 20.227 offene und 2.933 abgeschlossene Fundstellen, keine ausstehenden Ersetzungen und keine Quellcodeprobleme.
+
+Auf Stand `6f15c369` umschloss eine temporäre Zeitmessung den Aufruf von `WorkInProgress::tabCounts` in `GenerationEditor::tabCounts`. Nach einem Aufwärmdurchlauf folgten acht Paare aus Neuaufbau und Wiederholung mit isoliertem Array-Cache, warmen Dateiprüfungen, Zielsprache `de` und ohne Benutzerfilter. Die PostgreSQL-Sitzung war schreibgeschützt. Alle 13 Werte blieben gleich.
+
+| PHP-Laufzeit ohne HTTP | Median in ms |
+| --- | ---: |
+| Neuaufbau aller 13 Zähler | 1.487 |
+| Davon fünf Workflow-Zähler | 922 |
+| Übrige Zeit je Durchlauf | 559 |
+| Wiederholung mit gefülltem Cache | 68 |
+
+Der Median der pro Durchlauf berechneten Anteile beträgt 62,5 %. Bei Cache-Treffern entfiel der Workflow-Aufruf. Die Mediane wurden getrennt berechnet.
+
+Ein einzelner Ausführungsplan mit `EXPLAIN (ANALYZE, BUFFERS)` wies 166 ms für die JIT-Kompilierung aus. In einer separaten schreibgeschützten Transaktion mit `REPEATABLE READ` wurden nur die fünf Zähler nach je einem Aufwärmdurchlauf sechsmal pro Variante in wechselnder Reihenfolge gemessen. Mit `SET LOCAL jit=on` lag der Median bei 917 ms, mit `SET LOCAL jit=off` bei 766 ms. Alle fünf Werte waren identisch. Die Transaktion wurde zurückgerollt. Anwendung und Serverkonfiguration blieben unverändert.
+
+Der gemessene Vorteil von rund 151 ms allein reicht für das Ziel unter einer Sekunde nicht aus. In P8ai den gesamten Neuaufbau und persönliche Filter vergleichen. Vor einer Umsetzung prüfen, wie sich die Wirkung auf genau diese Abfrage begrenzen lässt, auch innerhalb bestehender Transaktionen.

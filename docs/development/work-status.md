@@ -36,7 +36,8 @@
 - [P8ad](../architecture/performance-roadmap.md#p8ad--workflow-indizes-in-schema-8) ist mit Workbench 0.26.30 umgesetzt. Auf der privaten Kopie sank der Neuaufbau aller 13 Tab-Zähler von 2.361 auf 1.704 ms.
 - [P8ae](../architecture/performance-roadmap.md#p8ae--schema-8-auf-der-entwicklungsdatenbank) ist abgeschlossen. Die Entwicklungsdatenbank verwendet Schema 8 und beide Indizes. Alle 13 Zähler blieben gleich. Der Neuaufbau sank von 2.459 auf 1.740 ms.
 - [P8af](../architecture/performance-roadmap.md#p8af--veröffentlichte-fundstellen-einmal-je-abruf-laden) ist abgeschlossen. Im isolierten Vergleich sank der Median für alle 13 Zähler von 1.733 auf 1.461 ms.
-- [P8ag](../architecture/performance-roadmap.md#p8ag--gemeinsame-auswahl-im-generationeditor) ist mit Workbench 0.26.31 umgesetzt. Der Median sank von 1.815 auf 1.514 ms. Nach dem nächsten regulären Scan #46787 und #46788 in GenerationEditor.php auf den Zeilen 1545 und 1597 prüfen.
+- [P8ag](../architecture/performance-roadmap.md#p8ag--gemeinsame-auswahl-im-generationeditor) ist mit Workbench 0.26.31 umgesetzt. Der Median sank von 1.815 auf 1.514 ms.
+- [P8ah](../architecture/performance-roadmap.md#p8ah--scanbestätigung-und-zeitanteil-der-workflow-zähler) bestätigt #46861 und #46862 als Nachfolger mit Schlüssel #1956. Keine offenen Quellcodeprobleme. Die fünf Workflow-Zähler beanspruchen 62,5 % der Zeit beim Neuaufbau. P8ai soll den Einfluss der JIT-Kompilierung über weitere Filter prüfen.
 
 ## Scanprüfung vom 22. Dezember 2026
 
