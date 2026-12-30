@@ -110,7 +110,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.28 · Nach Abstimmung die gefilterten IDs und Sortierspalten für Zählung und Seite der offenen Findings gemeinsam verwenden. Seitengrenzen, Filter, Sortierungen, Einzeltreffer und Listenzeit prüfen.
 - [x] P8as.29 · Nach einem regulären Scan die Bestätigungen für #46897 und #46898 kontrollieren. Die offene Liste mit leerem und vorbereitetem Datenbank-Cache erneut messen und den Aufwand für fehlende Dateinachweise aufschlüsseln.
 - [x] P8as.30 · Schreibgeschützt prüfen, welche Nachweise des regulären Scans dieselben Garantien wie die erneute Kontextprüfung liefern. Abdeckung, Ausschlussfälle und Listenzeit bei leerem Cache messen.
-- [ ] P8as.31 · Nach Abstimmung die Lebensdauer der vollständigen Dateinachweise untersuchen. Längere Gültigkeit im bestehenden Cache mit separaten Nachweisen vergleichen. Regelwechsel, Zielwechsel, Bereinigung und Kosten der Vorbereitung prüfen.
+- [x] P8as.31 · Nach Abstimmung die Lebensdauer der vollständigen Dateinachweise untersuchen. Längere Gültigkeit im bestehenden Cache mit separaten Nachweisen vergleichen. Regelwechsel, Zielwechsel, Bereinigung und Kosten der Vorbereitung prüfen.
+- [ ] P8as.32 · Nach Abstimmung vollständige Dateinachweise 24 Stunden im bestehenden Cache halten, an Ziel und Prüfversion binden und abgelaufene Einträge gezielt bereinigen. Ablauf, Zielwechsel, Dateiänderungen, Aufräumjob und Rückfall auf die vollständige Prüfung testen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2384,3 +2385,23 @@ Je acht Durchgänge pro Variante in wechselnder Reihenfolge, Messumfang wie P8as
 Zwei Einzelkontrollen mit leerem Cache ergaben 739,7 ms bei anderer Regelversion (kein Treffer) und 314,8 ms bei 60 fehlenden Nachweisen (567 Treffer). Alle 34 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite einschließlich Workflow-Zuständen und Shared-Zusammenfassungen sowie identische Inhalte der 627 Cache-Einträge.
 
 Die Messung zeigt den Nutzen über die bisherigen 300 Sekunden hinaus verfügbarer Nachweise. Sie belegt keinen Vorteil einer zusätzlichen Tabelle gegenüber länger gültigen Cache-Einträgen. Ohne vorherige Prüfung bleibt der Aufwand bestehen. Vor einer Umsetzung insbesondere die Bindung an die Arbeitsgeneration und die Prüfregeln sowie das Verhalten bei Änderungen während der Prüfung klären.
+
+## P8as.31 · Gültigkeit der Dateinachweise
+
+Stand `8a1af670`, Scan und Listenauswahl wie in P8as.30. Acht Durchgänge pro Variante in getrennten PHP-Prozessen, je ein neues Cache-Präfix und wechselnde Reihenfolge der beiden reinen Cache-Varianten. Die Workbench wurde nur gelesen. Ein temporärer PostgreSQL-Server hielt Cache und Vergleichstabelle. Nach der Vorbereitung durch `warmSourceEvidence()` wurden die Ablaufzeiten der Cache-Einträge um eine Stunde zurückgesetzt. Die Tabelle blieb erhalten. Danach folgten zwei Listenabrufe.
+
+| Median in ms | Vorbereitung | Nach simulierter Stunde | Direkt danach |
+| --- | ---: | ---: | ---: |
+| 5 Minuten | 601,9 | 763,4 | 194,5 |
+| 24 Stunden | 593,4 | 196,7 | 197,4 |
+| 5 Minuten mit separater Nachweistabelle | 611,5 | 247,2 | 197,8 |
+
+Alle Varianten verwendeten in temporären Kopien zusätzlich Datenbankname, Schema, Arbeitsgeneration und Prüfversion im Cache-Schlüssel. Die Tabellenvariante übernahm nach der Vorbereitung die Schlüssel mit Scan-ID und Version. Beim ersten Abruf nach einer Stunde trafen alle 627 länger gültigen Cache-Einträge. Die Tabellenvariante musste alle 627 aus der Tabelle rekonstruieren. Ohne diese beiden Möglichkeiten war die vollständige Prüfung nötig. Bei leerem Cache ohne Vorbereitung und nach Ablauf von 24 Stunden bleibt dieser Aufwand bestehen.
+
+Drei Einzelkontrollen mit simulierter anderer Generation, anderer Prüfversion oder abgelaufenen 24 Stunden ergaben jeweils null Cache-Treffer und 723 bis 755 ms. Alle 51 Abrufe lieferten 20.227 offene Findings und dieselbe Prüfsumme der ersten Seite mit Workflow-Zuständen und Shared-Zusammenfassungen. Neun Prüfungen mit temporärer PHP-Datei und Array-Cache bestätigten unter anderem das Verhalten bei verändertem Dateiinhalt, Position, Ausdruck, Schlüssel und Link sowie nach Wiederherstellung der Datei.
+
+### Empfehlung
+
+Die vorhandenen vollständigen Nachweise 24 Stunden ab dem Schreiben behalten. Die Messung belegt den Vorteil gegenüber fünf Minuten nach einer Stunde. Die konkrete Tagesfrist ist ein Vorschlag. Die zusätzliche Tabelle bietet im gemessenen Szenario keinen Zeitvorteil. Bei unbekanntem Ziel keine zielübergreifende Wiederverwendung zulassen. Bei Änderungen der Prüfregeln die Version des Schlüssels erhöhen. Datei-Hash und Zuordnung weiterhin bei jedem Abruf vergleichen. Scanbestätigung und Prüfung vor Schreibvorgängen bleiben eigenständig.
+
+627 Einträge belegten im Versuch 793.078 Bytes für Schlüssel und Werte ohne Tabellen- oder Indexkosten. Nach zwei simulierten Wechseln lagen 1.881 Einträge unter demselben Testpräfix. Der Datenbanktreiber entfernt beim Lesen abgelaufene angefragte Schlüssel. Er erreicht dabei keine aufgegebenen Schlüssel. Der stündliche Befehl `translation-workbench:prune-scan-cache` erfasst bisher nur `workbench-ui-scan:`. Die Bereinigung gezielt um abgelaufene alte und neue Dateinachweise unter dem konfigurierten Cache-Präfix ergänzen. Aktive Einträge, fremde Präfixe und gespeicherte Scans müssen erhalten bleiben.
