@@ -44,7 +44,8 @@
 - [P8al](../architecture/performance-roadmap.md#p8al--gemeinsame-publikationskontexte) ist mit Workbench 0.26.33 umgesetzt. Ohne Benutzerfilter sank der Median beim Neuaufbau von 1.327 auf 1.104 ms.
 - [P8am](../architecture/performance-roadmap.md#p8am--publikationszugriffe-beim-neuaufbau) ist abgeschlossen. Die isolierte gemeinsame Auswahl senkte die Zeit für zwei Abfragen von 376 auf 244 ms.
 - [P8an](../architecture/performance-roadmap.md#p8an--vollständiger-neuaufbau-mit-gemeinsamen-publikationsdaten) ist abgeschlossen. Die isolierte Variante senkte den Median ohne Filter von 1.103 auf 986 ms. 15 von 18 Neuaufbauten blieben unter einer Sekunde.
-- [P8ao](../architecture/performance-roadmap.md#p8ao--gemeinsame-publikationsdaten-im-zählerabruf) ist in Workbench 0.26.34 umgesetzt. Der Median ohne Filter sank beim vollständigen Neuaufbau von 1.141 auf 1.030 ms. Für P8ap nach „Run new scan“ die verschobenen Aufrufe #46861 und #46862 prüfen und erneut messen.
+- [P8ao](../architecture/performance-roadmap.md#p8ao--gemeinsame-publikationsdaten-im-zählerabruf) ist in Workbench 0.26.34 umgesetzt. Der Median ohne Filter sank beim vollständigen Neuaufbau von 1.141 auf 1.030 ms.
+- [P8ap](../architecture/performance-roadmap.md#p8ap--tab-zähler-nach-dem-regulären-scan) bestätigt #46870 und #46871 für Schlüssel #1956. Alle 18 vollständigen Neuaufbauten blieben unter einer Sekunde, alle direkten Cache-Treffer unter 72 ms. Für P8aq die Messwerte für Liste, Modale, Filter und Seitenwechsel abgleichen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

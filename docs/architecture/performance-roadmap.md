@@ -74,7 +74,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8am · Restlaufzeit des Neuaufbaus nach P8al aufschlüsseln und die Kosten wiederholter Publikationsabfragen zwischen den Teilberechnungen messen.
 - [x] P8an · Gemeinsame Publikationsdaten für Fundstellen und Sprachzustände beim vollständigen Neuaufbau isoliert vergleichen.
 - [x] P8ao · Die Publikationsdaten im Zählerabruf gemeinsam verwenden, Regressionstests ergänzen und die Laufzeiten erneut prüfen.
-- [ ] P8ap · Nach dem regulären Scan die neuen Positionen von #46861 und #46862 bestätigen und die Tab-Zähler ohne die beiden Vorschauprüfungen erneut messen.
+- [x] P8ap · Nach dem regulären Scan die neuen Positionen von #46861 und #46862 bestätigen und die Tab-Zähler ohne die beiden Vorschauprüfungen erneut messen.
+- [ ] P8aq · Die übrigen P8-Ziele für die offene Liste, Modale, Filter und Seitenwechsel mit dem aktuellen Stand abgleichen und Messlücken benennen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1635,3 +1636,19 @@ Alle 13 Zähler stimmten je Filter in allen 144 gewerteten Abrufen überein. All
 Beim vollständigen Neuaufbau blieben 10 von 18 Abrufen unter einer Sekunde, zuvor keiner. Ohne Filter waren es zwei von sechs. Waren die Quellcodeprobleme bereits im Cache, blieben alle 18 Neuaufbauten der Tab-Zähler unter einer Sekunde. Mit beiden Cache-Einträgen lagen alle Abrufe unter 81 ms.
 
 Für P8ap nach „Run new scan“ die aktuellen Fundstellen und die Bestätigung beider Aufrufe prüfen. Danach die Messreihe ohne parallelen Testlauf wiederholen und die Sekundengrenze erneut bewerten.
+
+## P8ap · Tab-Zähler nach dem regulären Scan
+
+Der reguläre Scan `54e3478d-c106-4616-bcd0-d90526607b81` vom 30. Dezember 2026 bestätigte in `GenerationEditor.php` die Nachfolger #46870 (1577:40 für #46861) und #46871 (1629:48 für #46862). Beide sind aktiv, mit Schlüssel #1956 verknüpft und für den aktuellen Datei-Hash bestätigt. Die Vorgänger sind inaktiv. Quellcodeprobleme und ausstehende Ersetzungen sanken jeweils von zwei auf null, abgeschlossene Fundstellen stiegen von 2.931 auf 2.933.
+
+Vergleich von `24c3e94e` und `87591a79` auf demselben Scanstand nach dem Verfahren aus P8an, ohne parallelen Testlauf. PostgreSQL war für die Messung schreibgeschützt. Je Filter und Variante ein Aufwärmlauf und sechs Messungen in wechselnder Reihenfolge. Die Tabelle zeigt die Mediane der PHP-Laufzeit ohne HTTP in Millisekunden, jeweils vorher und nachher.
+
+| Filter | Beide fehlen | Beide vorhanden | Nur Quellcodeprobleme fehlen | Nur Tab-Zähler fehlen |
+| --- | ---: | ---: | ---: | ---: |
+| Alle | 1.111 / 952 | 67 / 66 | 231 / 234 | 1.036 / 907 |
+| Benutzer mit Bearbeitungen | 1.087 / 958 | 67 / 68 | 231 / 236 | 1.024 / 918 |
+| Ohne Treffer | 1.020 / 889 | 67 / 67 | 232 / 232 | 964 / 837 |
+
+Alle 13 Zähler stimmten je Filter in allen 144 Abrufen überein. Beim vollständigen Neuaufbau sank die Zahl der Zugriffe auf Publikationspläne von drei auf zwei. Alle 18 vollständigen Neuaufbauten der neuen Version lagen unter einer Sekunde (874–982 ms), zuvor keiner. Alle 18 direkten Cache-Treffer blieben unter 72 ms. Damit sind beide Zeitziele für diese Stichprobe erreicht.
+
+Fehlten nur die Tab-Zähler, dauerte ein Abruf mit Benutzerfilter 1.089 ms. Die übrigen 17 blieben unter einer Sekunde. Alle 535 letzten Bearbeitungen gehörten einem Benutzer und „In progress“ war leer. Die Messung erlaubt keine Aussage über parallele Zugriffe. Gegenüber P8ao änderten sich sowohl der Scanstand als auch die Testlast.
