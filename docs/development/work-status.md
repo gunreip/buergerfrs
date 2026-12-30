@@ -51,7 +51,8 @@
 - [P8ar.1](../architecture/performance-roadmap.md#p8ar1--scanbestätigung-im-workflow-status) ist mit Workbench 0.26.35 umgesetzt. Der Workflow-Status für zwei verknüpfte Findings benötigt im Backend 340 und 311 ms.
 - [P8ar.2](../architecture/performance-roadmap.md#p8ar2--prüfung-nach-dem-regulären-scan) bestätigt alle Schritte für #46870 und #46871. [P8as](../architecture/performance-roadmap.md#p8as--publikationsdaten-bei-suche-und-seitenwechsel) ergab im Versuch 260 und 266 ms für „Save“ mit einmaliger Publikationsauswahl.
 - [P8as.1](../architecture/performance-roadmap.md#p8as1--gemeinsame-publikationsdaten-für-offene-findings) ist mit Workbench 0.26.36 umgesetzt. Die Suche nach „Save“ lag vor dem Scan bei 280 und 274 ms.
-- [P8as.2](../architecture/performance-roadmap.md#p8as2--seitenwechsel-mit-datenbank-cache) bestätigt alle 22 Fundstellen nach dem Scan. Der Kurzzeit-Cache lieferte im Parallelversuch veraltete Daten. Für P8as.3 vorab extrahierte Publikationskontexte isoliert gegen die aktuelle Abfrage messen.
+- [P8as.2](../architecture/performance-roadmap.md#p8as2--seitenwechsel-mit-datenbank-cache) bestätigt alle 22 Fundstellen nach dem Scan. Der Kurzzeit-Cache lieferte im Parallelversuch veraltete Daten.
+- [P8as.3](../architecture/performance-roadmap.md#p8as3--vorab-extrahierte-publikationskontexte) senkte im isolierten Versuch die Publikationsabfrage von rund 131 auf unter 5 ms. Fehlende Kontexte verfälschten das Ergebnis. Für P8as.4 Vollständigkeit und Rückgriff auf den Originalplan prüfen und die gesamte Liste messen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

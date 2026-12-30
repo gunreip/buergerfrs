@@ -82,7 +82,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
 - [x] P8as.1 · Die Publikationsdaten für offene Findings innerhalb eines Listenabrufs gemeinsam verwenden. ID-Filter und Sonderfälle getrennt prüfen.
 - [x] P8as.2 · 22 Fundstellen bestätigt und Seitenwechsel mit PostgreSQL-Cache geprüft. Der bestehende Cache-Schlüssel kann Änderungen übersehen.
-- [ ] P8as.3 · Isoliert prüfen, ob sich das wiederholte Auslesen der JSON-Pläne durch vorab extrahierte Publikationskontexte beschleunigen lässt. Aktuelle Namen, Revisionen und Publikationsreihenfolge bei jedem Abruf prüfen.
+- [x] P8as.3 · Vorab extrahierte Publikationskontexte isoliert geprüft. Die Abfrage der vier Felder sank von rund 131 auf unter 5 ms.
+- [ ] P8as.4 · Im isolierten PostgreSQL-Versuch die Vollständigkeit je Lauf absichern, bei fehlenden oder veralteten Kontexten den Plan lesen und die gesamte offene Liste samt Suche messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1815,3 +1816,23 @@ Bei allen 120 gewerteten Abrufen stimmten Trefferzahl, Seite, Zeilenfolge, Workf
 Die Publikationsdaten bleiben auf einen Abruf begrenzt. Zwei PostgreSQL-Sitzungen mit vereinfachten Tabellen und echtem `WorkflowReadCache` zeigten eine Lücke im Cache-Schlüssel. A schrieb das erste Ereignis, B danach das zweite und schloss zuerst ab. B speicherte ein sichtbares Ereignis im Cache. Nach dem Commit von A waren zwei sichtbar, aber höchste Ereignis-ID und zuletzt abgeschlossene Operation blieben gleich. Der Cache lieferte weiterhin eins. Ein separates Testtoken, ein simulierter Zeitsprung um 31 Sekunden und ein neues Ereignis führten jeweils zur Neuberechnung. Ein isolierter Wechsel der Generations-UUID bei sonst identischen Merkmalen blieb unerkannt. Der Versuch prüft den Cache-Schlüssel. Ob ein konkreter Publikationsablauf diese Reihenfolge zulässt, hängt von seinen Sperren ab.
 
 Für P8as.3 die Kosten des JSON-Auslesens isolieren und `PublishedWorklist::CURRENT_FROM_CONTEXTS` mit zuvor extrahierten Kontexten vergleichen. Auch Aufbaukosten messen und die Ergebnisse nach Änderungen an Namen, Revisionen und Veröffentlichungen mit `CURRENT_PUBLICATIONS` abgleichen.
+
+## P8as.3 · Vorab extrahierte Publikationskontexte
+
+Zwei isolierte Messreihen mit PostgreSQL 18 und `C.UTF-8` ergaben für die vier Felder von `GenerationEditor::currentPublicationsJson()` rund 126 ms Ersparnis je Abruf. Die Messung umfasst SQL und das Abholen der Zeilen über PDO. Die Laufzeit der gesamten Findings-Liste mit dieser Variante ist noch offen.
+
+Je Reihe diente ein schreibgeschützter Snapshot als Referenz. 526 Pläne mit 53.865.009 Zeichen ergaben 1.066 Kontexte und 1.062 Ergebniszeilen. Ein eigener temporärer Cluster enthielt nur die benötigten Daten in vereinfachten Tabellen. Die Vergleichsabfrage nutzte `PublishedWorklist::CURRENT_PUBLICATIONS`. Für die Variante mit `CURRENT_FROM_CONTEXTS` wurden Lauf-ID, Verzeichnis und das JSONB-Objekt `context` einmal je Eintrag aus `plan::jsonb` extrahiert. Der Join über die Lauf-ID las den aktuellen Status. Ereignisreihenfolge, aktive Namen und Revisionen wurden bei jedem Abruf neu ausgewertet.
+
+| Median in ms | Reihe 1 | Reihe 2 |
+|---|---:|---:|
+| Alle Kontexte aufbauen, Lauf-ID indizieren und ANALYZE ausführen | 133,7 | 133,5 |
+| Originalpläne bei jedem Abruf auslesen | 130,8 | 131,2 |
+| Vorab extrahierte Kontexte abfragen | 4,8 | 4,7 |
+
+Nach je einer Aufwärmrunde wurden sieben Neuaufbauten und zehn Abrufe pro Variante in wechselnder Reihenfolge gewertet. Die temporäre Kontexttabelle belegte inklusive Index 1.122.304 Byte. Ein einzelner synthetischer Plan mit einem Kontext benötigte für die zusätzliche Extraktion und das Einfügen 0,29 bzw. 0,23 ms. Dauerhafte Speicherung, Protokollierung und Commit-Kosten sind darin nicht enthalten.
+
+Alle 40 gewerteten Ergebnisse stimmten nach Sortierung einschließlich Mehrfachvorkommen für `key_id`, `locale`, `revision` und `working_state` mit der Referenz überein. Beide Abfragen reagierten gleich auf Umbenennung, Rollback, Revisionswechsel und eine neuere Veröffentlichung am selben Ziel. Die zweite Reihe prüfte zusätzlich die Kombinationen aus Laufstatus und Ereignis. Erst `complete` zusammen mit `revisions_published` ließ den neuen Stand erscheinen. Er blieb nach dem Commit sichtbar.
+
+### Grenze und nächster Versuch
+
+Nach absichtlichem Entfernen des neuen Kontexts wich die Variante vom Original ab. Ein bloßer Join kann dann eine ältere Veröffentlichung zeigen. Für P8as.4 im isolierten Cluster die Planidentität und die erwartete Anzahl der Einträge je Lauf prüfen. Eindeutige Positionen je Lauf sollen doppelte Einträge verhindern. Bei fehlendem Nachweis, geändertem Plan oder unvollständiger Menge alle Kontexte dieses Laufs direkt aus dem Plan lesen. Auch leere Pläne, parallele Veröffentlichungen und Rollback prüfen. Anschließend die gesamte Liste aus P8as.2 einschließlich Suche und Direkt-ID vergleichen. Produktivschema und Workbench bleiben bis zur fachlichen Abstimmung unverändert.
