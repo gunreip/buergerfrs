@@ -90,7 +90,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.8 · Dateinachweise beim Datenbank-Cache in Gruppen zu 64 lesen. Cache-Zustände, Dateiänderungen, Filter und Array-Cache geprüft.
 - [x] P8as.9 · Dateinachweise nach einem erfolgreichen regulären Scan im Hintergrund vorbereiten.
 - [x] P8as.10 · Treffer und Laufzeit nach dem regulären Scan vor und nach Ablauf der Dateinachweise messen.
-- [ ] P8as.11 · Bei fehlenden Dateinachweisen den Aufwand für Dateizugriffe, Positionsberechnung und Parser isoliert messen.
+- [x] P8as.11 · Bei fehlenden Dateinachweisen den Aufwand für Dateizugriffe, Positionsberechnung und Parser isoliert messen.
+- [ ] P8as.12 · Isoliert prüfen, ob eine gemeinsame Dateifassung mit Zeilenanfängen und Hash pro Dateigruppe die Prüfung beschleunigt. Änderungen während der Prüfung und identische Ergebnisse absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1987,3 +1988,22 @@ Je Zeitfenster fünf neue PHP-Prozesse, jeweils Seite 1 der offenen Findings fü
 Alle 15 Abrufe ergaben 20.227 offene Findings, dieselben 25 IDs in derselben Reihenfolge und dieselbe Prüfsumme über Gesamtzahl, Zeilen, Workflow-Zustände und Shared-Zusammenfassungen. Der vollständige Cache spart hier rund 937 ms. Im Normalbetrieb füllt der erste Abruf fehlende Nachweise wieder auf.
 
 Als nächster Versuch bietet sich an, die Kosten der erneuten Dateiprüfung aufzuschlüsseln. Insbesondere liest `SourceReplacementPreview::inspect()` dieselbe Datei für jede Fundstelle erneut und bestimmt jeweils den Zeilenanfang. Vor Änderungen zunächst isoliert messen, wie viel davon gegenüber der Parserlaufzeit ins Gewicht fällt. Die fünf Minuten Gültigkeit bleiben unverändert.
+
+## P8as.11 · Kosten der Dateiprüfung ohne Cache
+
+Stand `29489b43`, Scan wie in P8as.10. Sechs Paare mit wechselnder Reihenfolge, je Abruf ein neuer PHP-Prozess, schreibgeschützte Workbench und leerer Array-Cache. Gleiche Auswahl wie in P8as.10. Die unveränderte Liste brauchte im Median 1.211,8 ms, die temporär mit Zeitmessung versehenen Kopien 1.210,2 ms. Alle zwölf Abrufe ergaben 20.227 offene Findings, dieselbe Ergebnisprüfsumme wie P8as.10 und identische Dateinachweise für 2.933 Fundstellen in 627 Dateien.
+
+Bei den sechs instrumentierten Abrufen dauerte die Prüfung aller Dateigruppen im Median 970,2 ms. Die vorgelagerte Pfad- und Hashprüfung für die Cache-Schlüssel kostete weitere 13,7 ms. Die Tabelle zeigt Mediane der aufsummierten Zeiten in Millisekunden. Die Spalten werden separat berechnet.
+
+| Arbeit innerhalb der Dateigruppen | Erste Fundstelle je Datei (627) | Weitere Fundstellen (2.306) | Alle |
+|---|---:|---:|---:|
+| Pfad auflösen | 6,8 | 19,9 | 26,5 |
+| Datei lesen und auf leeren Inhalt prüfen | 4,0 | 10,3 | 14,2 |
+| Zeilen aufteilen, Byteposition und Ausdruck prüfen | 5,0 | 28,9 | 33,8 |
+| Aufrufkontext prüfen, einschließlich Kontext-Hash | 578,9 | 100,8 | 679,3 |
+| Einzelnen Ausdruck für die Ersetzung parsen | 29,3 | 21,0 | 50,1 |
+| Ergebnis mit Datei-Hash aufbauen | 5,6 | 47,6 | 53,3 |
+
+Innerhalb der Kontextprüfung entfielen 260,8 ms auf die Erkennung der Blade-Bereiche, 255,1 ms auf das Parsen der PHP-Bereiche, 46,0 ms auf deren Tokenisierung, 47,2 ms auf die Auswertung der Syntaxbäume und 52,5 ms auf die Hashberechnung für die Kontextidentität. Diese Zeiten sind in den 679,3 ms enthalten. Die Blade-Bereiche wurden bereits nur einmal je Blade-Datei ermittelt.
+
+Bei den weiteren Fundstellen kosteten Pfadauflösung, Einlesen, Positionsprüfung und die beiden Abschnitte mit Hashberechnung zusammen 153,9 ms. Davon lässt sich nur ein Teil einsparen. Für P8as.12 zunächst in einer temporären Kopie pro Dateigruppe dieselben Bytes, Zeilenanfänge und denselben Hash verwenden. Die einzelne Fundstelle weiterhin vollständig prüfen. Bei zwischenzeitlicher Dateiänderung dürfen keine veralteten Nachweise übernommen werden. Mit dem Original auch bei veränderten Dateien vergleichen. Die Gültigkeitsdauer und die schreibenden Ersetzungspfade bleiben unverändert.
