@@ -77,13 +77,17 @@ try {
     preg_match('/CREATE FUNCTION tw_capture_guard\(\).*?END \$\$;/s', $baselineSql, $guard);
     $check(isset($guard[0]), 'Original capture guard not found');
     $hashMethod = new ReflectionMethod(WorkingGenerationSchema::class, 'catalogHash');
-    foreach ([2, 3, 4, 5, 6] as $version) {
+    foreach ([2, 3, 4, 5, 6, 7] as $version) {
         $schema = 'upgrade_fixture_'.$version;
         $legacyGeneration = (string) Str::uuid();
-        $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
+        $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP INDEX workbench_publication_key_ids');
-        $manifest = "manifest-'v7/publication-key-index.sql'";
+        $db->exec('DROP INDEX workbench_latest_submission, workbench_active_key_links');
+        $manifest = "manifest-'v8/workflow-counter-indexes.sql'";
+        if ($version < 7) {
+            $db->exec('DROP INDEX workbench_publication_key_ids');
+            $manifest .= "-'v7/publication-key-index.sql'";
+        }
         if ($version < 6) {
             $db->exec('DROP TRIGGER record_scan_movements ON translation_workbench_operations;
                 DROP TABLE translation_workbench_scan_movements;
@@ -139,7 +143,7 @@ try {
         $check((new GenerationEditor($db))->workflowStates([1], false) === [],
             'Legacy findings must work without the movement table');
         $check(array_sum((new WorkInProgress($db))->tabCounts('de', null)) === 0, 'Legacy workflow counters must work without the movement table');
-        $check(! WorkingGenerationSchema::hasPublicationKeyIndex($db), 'Legacy schema must use the original lookup');
+        $check(WorkingGenerationSchema::hasPublicationKeyIndex($db) === ($version >= 7), 'Unexpected publication index support');
         $db->exec(<<<'SQL'
             INSERT INTO translation_workbench_keys DEFAULT VALUES;
             INSERT INTO translation_workbench_key_names(key_id,full_name) VALUES (1,'ui.test');
@@ -164,11 +168,13 @@ try {
 
             return $result;
         };
-        $before = $inspectPublication(false);
+        $before = $inspectPublication($version >= 7);
+        $counts = (new WorkInProgress($db))->tabCounts('de', null);
         $check($before['publication'] === ['id' => '00000000-0000-0000-0000-000000000012', 'state' => 'interrupted'],
             'Latest publication must match key and locale in one context');
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
-        $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === WorkingGenerationSchema::VERSION, 'Upgraded catalog verification failed');
+        $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration) === $fresh, 'Upgraded catalog must match a fresh installation');
+        $check((new WorkInProgress($db))->tabCounts('de', null) === $counts, 'Upgrade changed workflow counts');
         $check(WorkingGenerationSchema::hasPublicationKeyIndex($db), 'Missing publication index after upgrade');
         $check($inspectPublication(true) === $before, 'Upgrade changed editor data');
         $check($legacyEditor->inspectForEditor(1, 'en')['publication']['state'] === 'prepared'

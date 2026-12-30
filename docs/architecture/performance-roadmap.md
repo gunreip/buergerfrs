@@ -62,7 +62,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8aa · Aktive Namen für die Sprachdateizähler per UNION ermitteln und die Übereinstimmung mit der Detailansicht absichern.
 - [x] P8ab · Den PostgreSQL-Ausführungsplan der fünf gemeinsamen Workflow-Zähler mit und ohne Benutzerfilter untersuchen.
 - [x] P8ac · Auf einer isolierten Datenkopie zwei partielle Indizes einzeln und gemeinsam gegen den Ausgangsstand messen.
-- [ ] P8ad · Nach Freigabe beide Indizes in Schema 8 aufnehmen und Neuinstallation sowie Upgrade von Schema 7 isoliert prüfen.
+- [x] P8ad · Beide Indizes in Schema 8 aufnehmen und Neuinstallation sowie Upgrade von Schema 7 isoliert prüfen.
+- [ ] P8ae · Nach ausdrücklicher Freigabe die Entwicklungsdatenbank auf Schema 8 aktualisieren, Katalog und alle Zähler prüfen und die Laufzeiten vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1367,3 +1368,23 @@ Mit beiden Indizes lagen alle 15 gewerteten Aufrufe zwischen 819 und 910 ms (nac
 Alle 60 gewerteten Aufrufe ergaben die Referenzwerte aus P8ab. Für alle zwölf Kombinationen aus Variante und Filter stimmten die sortierten Revisionslisten exakt überein (0 ausstehend, 1.031 genehmigt). Die 535 letzten Bearbeitungen stammten von einem Benutzer. Eine temporäre Fassung von `work-in-progress.php` mit beiden Indizes bestand auf einem eigenen PostgreSQL-Server alle 299 Prüfungen, darunter offene Einreichungen und mehrere Benutzer.
 
 Für P8ad beide Indizes gemeinsam in Schema 8 vorsehen. Neuinstallation, Upgrade von 7 und Katalogprüfung isoliert absichern und die Zähler erneut vergleichen. Die Entwicklungsdatenbank blieb auf Schema 7. Die Messung erfasst keine laufenden Schreibkosten.
+
+## P8ad · Workflow-Indizes in Schema 8
+
+Workbench 0.26.30 ergänzt beide partiellen Indizes über `v8/workflow-counter-indexes.sql`. Die bisherigen SQL-Dateien bleiben unverändert. PostgreSQL wählt die Indizes selbst aus. Die Zählerabfrage läuft weiterhin auf Schema 7.
+
+Der isolierte Test `source-replacement.php` vergleicht den verifizierten Katalog nach jedem Upgrade von Version 2 bis 7 mit einer Neuinstallation im selben Schema. Er prüft auch Zähler, Editordaten und den erneuten Upgrade-Aufruf. Alle 624 Prüfungen und die 299 Prüfungen aus `work-in-progress.php` bestanden.
+
+### Upgrade einer privaten Kopie von Schema 7
+
+Auf der PostgreSQL-Kopie mit den vorhandenen Daten wurde das Upgrade über `WorkingGenerationSchema::upgrade` ausgeführt. Die Katalogprüfung bestätigte Version 8, eine Wiederholung meldete keine Änderung. Alle 13 Zähler blieben gleich. Nach dem Upgrade lief ANALYZE für die beiden betroffenen Tabellen.
+
+Mediane in Millisekunden für de ohne Benutzerfilter, je ein Aufwärmlauf und fünf Messungen pro Version. Gemessen wurden die PHP-Methoden mit Array-Cache. Beim Neuaufbau erhielt jeder Durchlauf einen eigenen Cache-Schlüssel für die Zähler. Die Dateinachweise blieben verfügbar. Der direkte Wiederholungsabruf verwendete denselben Schlüssel.
+
+| Messung | Schema 7 | Schema 8 |
+| --- | ---: | ---: |
+| Fünf Workflow-Zähler | 1.546 | 907 |
+| Alle 13 Tab-Zähler beim Neuaufbau | 2.361 | 1.704 |
+| Alle 13 Tab-Zähler bei Wiederholung | 57 | 60 |
+
+Für den Neuaufbau aller Tab-Zähler bleibt das Ziel unter einer Sekunde offen. Die Messung enthält keine HTTP-Laufzeit. Die schreibgeschützte Vorschau bestätigte für die Entwicklungsdatenbank weiterhin Schema 7. Für P8ae das explizite Upgrade in einer Schreibpause abstimmen. Während des Indexaufbaus können Schreibzugriffe auf Ereignisse und Schlüsselzuordnungen warten.

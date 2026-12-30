@@ -1,6 +1,6 @@
 # Versionierte Arbeitsgeneration
 
-Neue Arbeitsgenerationen verwenden **Version 7**. Die Dateiprüfsummen der
+Neue Arbeitsgenerationen verwenden **Version 8**. Die Dateiprüfsummen der
 vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata ab
 Version 2 anhand ihrer jeweiligen Manifestdateien. Der explizite Befehl
 `php artisan translation-workbench:upgrade-scan-schema --apply` ergänzt die
@@ -13,6 +13,14 @@ Verschiebungspaare. Version 7 ergänzt den GIN-Index
 Der Aufbau kann Schreibzugriffe auf Veröffentlichungspläne kurz blockieren.
 Die Workbench verwendet die Vorauswahl erst ab Version 7 mit vorhandenem
 Index und prüft weiterhin Schlüssel und Sprache im selben Kontext.
+
+Version 8 ergänzt zwei partielle Indizes für die Workflow-Zähler.
+`workbench_latest_submission` unterstützt die Suche nach der letzten
+Einreichung einer Revision. `workbench_active_key_links` liefert die aktiven
+Zuordnungen eines Schlüssels in der Reihenfolge der Zuordnungs-IDs.
+Die Abfragen bleiben mit Version 7 kompatibel. Für das explizite Upgrade
+eine Schreibpause einplanen, da der Indexaufbau Schreibzugriffe auf
+Ereignisse und Schlüsselzuordnungen bis zum Transaktionsende blockiert.
 
 `v1/` ist die zentrale PostgreSQL-Schemagrundlage der neuen Arbeitsgeneration.
 Sie ist **nicht** als automatisch laufende Laravel-Migration registriert.
