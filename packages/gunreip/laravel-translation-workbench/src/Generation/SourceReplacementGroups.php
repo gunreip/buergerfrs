@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use Illuminate\Cache\DatabaseStore;
 use PDO;
 use RuntimeException;
 
@@ -9,6 +10,8 @@ use RuntimeException;
 final class SourceReplacementGroups
 {
     use ReadsFindingRows;
+
+    private const DATABASE_CACHE_BATCH_SIZE = 64;
 
     public function __construct(private PDO $db, private ?string $sourceRoot = null, private ?string $languageRoot = null) {}
 
@@ -110,7 +113,16 @@ final class SourceReplacementGroups
         }
 
         $cache = cache();
-        $cached = $cache->many(array_keys($files));
+        $keys = array_keys($files);
+        // DatabaseStore searches the returned rows once per key. Bound the size of each search.
+        $batches = $cache->getStore() instanceof DatabaseStore
+            ? array_chunk($keys, self::DATABASE_CACHE_BATCH_SIZE)
+            : [$keys];
+        $cached = [];
+        foreach ($batches as $batch) {
+            $cached += $cache->many($batch);
+        }
+
         $verified = [];
         $new = [];
         foreach ($files as $key => $file) {

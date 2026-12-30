@@ -87,7 +87,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.5 · Schema 9 für Publikationskontexte umgesetzt und isoliert geprüft. Die Abfrage der vier Felder sank von 132,6 auf 7,9 ms.
 - [x] P8as.6 · Schema 9 lokal aktiviert. Alle sechs Listenfälle und 13 Tab-Zähler stimmen überein.
 - [x] P8as.7 · Beide Nachfolger bestätigt. Den Aufwand bei leerem, gefülltem und abgelaufenem Datenbank-Cache über mehrere PHP-Prozesse gemessen.
-- [ ] P8as.8 · Nach Abstimmung die Dateinachweise beim Datenbank-Cache in Gruppen zu 64 lesen. Leere und teilweise gefüllte Caches, geänderte Dateien, Suchfilter und andere Cache-Treiber prüfen.
+- [x] P8as.8 · Dateinachweise beim Datenbank-Cache in Gruppen zu 64 lesen. Cache-Zustände, Dateiänderungen, Filter und Array-Cache geprüft.
+- [ ] P8as.9 · Nach Abstimmung die Dateinachweise nach einem erfolgreichen regulären Scan im Hintergrund vorbereiten. Fehler, konkurrierende Abrufe, Generation und Testmodus prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1934,3 +1935,29 @@ Laravels `DatabaseStore::many()` sucht jeden angeforderten Schlüssel mit `first
 Bei einem gezielt entfernten Eintrag mit zwei Fundstellen wurden nur diese beiden erneut geprüft. Mit Gruppen zu 64 dauerte die Liste dann 237,6 ms. Über alle 49 Abrufe beider Reihen stimmten die Prüfsummen für Listendaten und verifizierte Fundstellen überein.
 
 Für P8as.8 empfehlen sich lokal Gruppen zu 64. Sie erreichten praktisch dieselbe Listenzeit wie 32 bei halb so vielen Abfragen. Bei höherer Datenbanklatenz können zusätzliche Abfragen teurer sein. Die Änderung würde nur vorhandene Nachweise schneller laden. Für den vollständigen Neuaufbau bleibt separat zu prüfen, ob sich die Arbeit nach einem Scan vorziehen lässt, ohne die Prüfung geänderter Dateien zu umgehen.
+
+## P8as.8 · Dateinachweise in Gruppen lesen
+
+Workbench 0.26.38 begrenzt in `SourceReplacementGroups::verifiedAssignedOccurrences()` ausschließlich die Lesezugriffe auf Laravels `DatabaseStore` auf 64 Schlüssel je Aufruf. Andere Treiber erhalten weiterhin alle Schlüssel auf einmal. Cache-Schlüssel, Datei- und Positionsprüfungen, Rückgabereihenfolge, gemeinsames Schreiben und die Laufzeit von 300 Sekunden bleiben gleich.
+
+### Vergleich mit c25ec290
+
+Vier Durchgänge mit wechselnder Reihenfolge, je Abruf ein neuer PHP-Prozess mit schreibgeschützter Workbench und gemeinsamem isoliertem PostgreSQL-Cache. Gemessen wurden Seite 1 für Deutsch ohne Archiv, Workflow-Zustände und Shared-Zusammenfassungen. Die Zeiten sind Mediane in Millisekunden ohne Laravel-Start, HTTP oder Rendering.
+
+| Abruf | Treffer je Dateigruppe | Bisher | 0.26.38 |
+|---|---:|---:|---:|
+| Offen, leer | 0 / 627 | 1.206,8 | 1.246,2 |
+| Offen, gefüllt | 627 / 627 | 309,1 | 250,6 |
+| Offen, ein Eintrag entfernt | 626 / 627 | 310,6 | 253,5 |
+| Save nach Offen | 1 / 16 | 205,9 | 209,7 |
+| Save wiederholt | 16 / 16 | 149,8 | 161,2 |
+
+Mit 627 Treffern sank die reine Cache-Lesezeit von 72,0 auf 13,6 ms bei zehn statt einer Abfrage. Bei leerem Cache stieg sie von 2,3 auf 4,4 ms. Die übrige Differenz der Gesamtlaufzeit lässt sich aus vier Durchgängen nicht eindeutig zuordnen. Bei „Save“ blieb es bei einem Lesezugriff. Durch den Filter ändern sich die Kandidaten pro Datei und damit die Cache-Schlüssel.
+
+### Vorbereitung nach einem Scan
+
+Ein separater Prozess las im Versuch die aktuellen Publikationsdaten und die zugehörigen aktiven Fundstellen über die bestehende Auswahl für die Tab-Zähler. Anschließend prüfte er sie mit `verifiedAssignedOccurrences()`. Das dauerte bei leerem Cache im Median 1.020 ms für 2.933 Fundstellen. Alle vier folgenden Listenabrufe fanden 627 von 627 Einträgen und brauchten im Median 253 ms. Über alle 44 Listenabrufe beider Versuche stimmten die Prüfsummen je Auswahl überein. Dazu kamen vier Vorbereitungsläufe. Der Versuch verwendete den gespeicherten Stand nach dem Scan und löste keinen neuen Scan aus.
+
+Für P8as.9 bietet sich eine separate Hintergrundaufgabe nach dem Speichern des erfolgreichen Abschlussstatus in `RunWorkbenchScan` an. Nur bei tatsächlich gespeichertem regulärem Scan und passender Arbeitsgeneration starten. Vorschau, geänderte Vorschau, Fehler und Testdaten ausschließen. Doppelte Arbeit bei parallelen Abrufen und Fehler im Hintergrund prüfen. Ein Fehlschlag darf den Scanstatus nicht ändern. Die Liste muss jederzeit auch ohne vorbereitete Einträge funktionieren. Eine längere Gültigkeit würde zusätzlich eine zuverlässige Trennung bei Änderungen der Prüfregeln erfordern.
+
+45 gezielte Pest-Tests mit 271 Assertions, 439 isolierte PostgreSQL-Prüfungen und Pint bestanden. Die neuen Tests prüfen die Grenze bei 64, mehrere Gruppen samt Rest, Teiltreffer und eine geänderte Datei mit Datenbank- und Array-Cache.

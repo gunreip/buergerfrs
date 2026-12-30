@@ -56,7 +56,8 @@
 - [P8as.4](../architecture/performance-roadmap.md#p8as4--vollständigkeit-und-rückgriff-auf-den-originalplan) erreichte im isolierten Versuch mit Inhaltsprüfung 203–207 ms für die offene Liste.
 - [P8as.5](../architecture/performance-roadmap.md#p8as5--publikationskontexte-in-schema-9) ist mit Workbench 0.26.37 umgesetzt. Das Upgrade auf Schema 9 wurde isoliert geprüft.
 - [P8as.6](../architecture/performance-roadmap.md#p8as6--lokale-aktivierung-von-schema-9) ist abgeschlossen. Schema 9 ist lokal aktiv. Alle 526 Läufe sind vollständig übernommen. Die erste offene Seite sank im Median von 346 auf 224 ms.
-- [P8as.7](../architecture/performance-roadmap.md#p8as7--erster-listenabruf-und-dateinachweise) bestätigt #46888 und #46889 für Schlüssel #1956. Der Neuaufbau der Dateinachweise kostet rund eine Sekunde. Bei gefülltem Datenbank-Cache sank die Listenzeit im Versuch mit 64 Schlüsseln je Abfrage von 302 auf 238 ms. P8as.8 ist noch offen.
+- [P8as.7](../architecture/performance-roadmap.md#p8as7--erster-listenabruf-und-dateinachweise) bestätigt #46888 und #46889 für Schlüssel #1956. Der Neuaufbau der Dateinachweise kostet rund eine Sekunde. Bei gefülltem Datenbank-Cache sank die Listenzeit im Versuch mit 64 Schlüsseln je Abfrage von 302 auf 238 ms.
+- [P8as.8](../architecture/performance-roadmap.md#p8as8--dateinachweise-in-gruppen-lesen) ist mit Workbench 0.26.38 umgesetzt. Bei 627 Cache-Treffern sank der Median der offenen Liste von 309 auf 251 ms. Die Vorbereitung nach dem Scan ist bislang nur ein Versuch. Vor P8as.9 die Ausführung im Hintergrund abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

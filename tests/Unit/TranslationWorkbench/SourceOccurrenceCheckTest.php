@@ -2,6 +2,11 @@
 
 use Gunreip\TranslationWorkbench\Generation\SourceOccurrenceCheck;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementGroups;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\DatabaseStore;
+use Illuminate\Cache\Repository;
+use Illuminate\Database\SQLiteConnection;
+use Illuminate\Filesystem\Filesystem;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -105,3 +110,54 @@ it('reuses verified source evidence only while the matching file bytes remain cu
         rmdir($root);
     }
 });
+
+it('batches only database reads and rechecks just missing or changed file groups', function (bool $database) {
+    $root = sys_get_temp_dir().'/source-batches-'.bin2hex(random_bytes(6));
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->exec('CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT, expiration INTEGER)');
+    $store = $database ? new DatabaseStore(new SQLiteConnection($pdo), 'cache') : new ArrayStore;
+    $cache = new class($store) extends Repository
+    {
+        public array $reads = [];
+
+        public function many(array $keys)
+        {
+            $values = parent::many($keys);
+            $this->reads[] = [count($keys), count(array_filter($values, 'is_array'))];
+
+            return $values;
+        }
+    };
+    $original = app('cache');
+    $groups = new SourceReplacementGroups($pdo, $root);
+    $bytes = "<?php __('ui.test.example');";
+    $rows = [];
+    $expected = [];
+    mkdir($root);
+    try {
+        app()->instance('cache', $cache);
+        foreach (range(1, 129) as $id) {
+            $path = "example-$id.php";
+            file_put_contents($root.'/'.$path, $bytes);
+            $rows[] = ['id' => $id, 'key_id' => 2, 'link_id' => $id, 'status' => 'active', 'namespace' => '',
+                'path' => $path, 'source_line' => 1, 'source_column' => 7, 'raw_expression' => "__('ui.test.example')",
+                'raw_source_code_literal' => 'ui.test.example', 'full_name' => 'ui.test.example'];
+            $expected[] = ['id' => $id, 'path' => $path, 'hash' => hash('sha256', $bytes)];
+        }
+
+        expect($groups->verifiedAssignedOccurrences(array_slice($rows, 0, 64)))->toBe(array_slice($expected, 0, 64))
+            ->and($cache->reads)->toBe([[64, 0]]);
+        $cache->reads = [];
+        expect($groups->verifiedAssignedOccurrences($rows))->toBe($expected)
+            ->and($cache->reads)->toBe($database ? [[64, 64], [64, 0], [1, 0]] : [[129, 64]]);
+
+        $cache->reads = [];
+        file_put_contents($root.'/example-65.php', "<?php __('ui.test.changed');");
+        unset($expected[64]);
+        expect($groups->verifiedAssignedOccurrences($rows))->toBe(array_values($expected))
+            ->and($cache->reads)->toBe($database ? [[64, 64], [64, 63], [1, 1]] : [[129, 128]]);
+    } finally {
+        app()->instance('cache', $original);
+        (new Filesystem)->deleteDirectory($root);
+    }
+})->with(['database' => true, 'array' => false]);
