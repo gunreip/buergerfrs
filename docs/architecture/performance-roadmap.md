@@ -95,7 +95,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.13 · Lesende Nachweise bei mehreren Fundstellen gemeinsam prüfen und bei erkannter Dateiänderung die betroffene Gruppe verwerfen.
 - [x] P8as.14 · Die verbleibende Zeit für die Erkennung von Blade-Bereichen aufschlüsseln und häufige Mehrfacharbeit messen.
 - [x] P8as.15 · Vorprüfung in CopiedSourceContext übernehmen. Verschachtelte Öffnungen, Attributbereiche und Dateiwechsel testen und die Listenzeit erneut messen.
-- [ ] P8as.16 · Isoliert messen, ob sich die Suche nach `@endphp` auf kürzere Abschnitte begrenzen lässt. Zeichenketten, Kommentare und fehlende Endmarken berücksichtigen.
+- [x] P8as.16 · Isoliert messen, ob sich die Suche nach `@endphp` auf kürzere Abschnitte begrenzen lässt. Zeichenketten, Kommentare und fehlende Endmarken berücksichtigen.
+- [ ] P8as.17 · Nach Abstimmung die kürzere Suche für Blade-PHP-Blöcke übernehmen. Den Rückgriff auf den gesamten Dateirest und fehlende Endmarken mit Regressionstests absichern und erneut messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2081,3 +2082,19 @@ Workbench 0.26.41 merkt sich in `CopiedSourceContext::blade()` für eine Dateifa
 Acht Vergleichspaare gegen `50096e64` mit wechselnder Reihenfolge, je Abruf ein neuer PHP-Prozess mit leerem Array-Cache und schreibgeschützter Workbench. Wie in P8as.14 wurde die offene Liste einschließlich Workflow-Zuständen und Shared-Zusammenfassungen gemessen. In allen acht Paaren war die neue Fassung schneller. Der Median sank von 931,3 auf 831,7 ms (10,7 %). Alle 16 Abrufe ergaben 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien.
 
 Die neuen Regressionstests bestanden vor und nach der Änderung. Sie prüfen gebundene Attribute mit einem normalen Blade-Ausdruck dazwischen, verschachtelte Marker in Zeichenketten und Kommentaren, direkt angrenzende Bereiche sowie Datei- und Inhaltswechsel.
+
+## P8as.16 · Kürzere Suche nach dem PHP-Blockende
+
+Stand `690fe9a2`. Eine temporäre Kopie von `CopiedSourceContext` sucht ab dem Blockanfang die erste Zeichenfolge `@endphp`. Fehlt sie, bleibt der Block wie bisher ohne registriertes Ende. Andernfalls tokenisiert die Variante den Abschnitt bis einschließlich dieser Zeichenfolge. Nur ein freies `@` an der passenden Position gilt wie bisher als Endmarke. Erkennt der Tokenizer dort keine Endmarke und folgen weitere Bytes, wiederholt die Variante die bisherige Prüfung ab Blockanfang bis zum Dateiende. Dadurch bleibt der Kontext etwa bei Kommentaren und Zeichenketten erhalten.
+
+Acht Vergleichspaare mit wechselnder Reihenfolge auf demselben Scan wie P8as.15, schreibgeschützte Workbench und je Abruf ein neuer PHP-Prozess mit leerem Array-Cache. Beide Varianten erfassten Zeit und Grenzen der Blocksuche. Die Bytezahlen zählen den an den Tokenizer übergebenen Quelltext ohne das künstliche PHP-Präfix.
+
+| Messwert je Abruf | Original | Versuch |
+|---|---:|---:|
+| Verarbeitete Bytes für 504 Blöcke | 12.353.105 | 455.703 |
+| Blocksuche im Median | 61,4 ms | 5,2 ms |
+| Offene Liste im Median | 848,3 ms | 765,6 ms |
+
+Die Variante war in allen acht Paaren schneller. Die Listenzeit sank um 9,7 % bezogen auf die Mediane. Die gemessene Blocksuche erklärt rund 56 ms der Differenz. Der übrige Zeitgewinn lässt sich der Änderung nicht eindeutig zuordnen. Bei den 504 Blöcken war kein zweiter Durchgang nötig. Alle 16 Abrufe lieferten identische Blockgrenzen, 20.227 offene Findings, dieselbe Prüfsumme der ersten Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien.
+
+Zusätzlich stimmten die vollständigen erkannten Bereiche in 1.518 Blade-Dateien unter `resources` und `packages` mit insgesamt 1.551 PHP-Blöcken überein. 42 synthetische Fälle verglichen die Bereiche und prüften die erwarteten Blockzahlen und Endpositionen. Dazu gehörten falsche Endmarken in Zeichenketten, Heredoc, Nowdoc und Kommentaren, verschachtelte Aufrufe, lange und aufeinanderfolgende Blöcke sowie fehlende Endmarken. Anwendungscode und Cache blieben unverändert.
