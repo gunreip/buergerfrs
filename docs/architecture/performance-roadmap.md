@@ -108,7 +108,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.26 · Nach Abstimmung die beiden abschließenden Zuordnungsabfragen durch das mitgeführte Gültigkeitsende ersetzen und offene Links früh aus der Entfernungsprüfung ausschließen. Grenzfälle, Listen und Tab-Zähler vergleichen.
 - [x] P8as.27 · Gesamtzahl und Seitenabfrage der offenen Findings schreibgeschützt untersuchen. Gemeinsame Arbeit im Plan ermitteln und eine gemeinsame Auswahl auch bei Suche, späteren und leeren Seiten vergleichen.
 - [x] P8as.28 · Nach Abstimmung die gefilterten IDs und Sortierspalten für Zählung und Seite der offenen Findings gemeinsam verwenden. Seitengrenzen, Filter, Sortierungen, Einzeltreffer und Listenzeit prüfen.
-- [ ] P8as.29 · Nach einem regulären Scan die Bestätigungen für #46897 und #46898 kontrollieren. Die offene Liste mit leerem und vorbereitetem Datenbank-Cache erneut messen und den Aufwand für fehlende Dateinachweise aufschlüsseln.
+- [x] P8as.29 · Nach einem regulären Scan die Bestätigungen für #46897 und #46898 kontrollieren. Die offene Liste mit leerem und vorbereitetem Datenbank-Cache erneut messen und den Aufwand für fehlende Dateinachweise aufschlüsseln.
+- [ ] P8as.30 · Schreibgeschützt prüfen, welche Nachweise des regulären Scans dieselben Garantien wie die erneute Kontextprüfung liefern. Abdeckung, Ausschlussfälle und Listenzeit bei leerem Cache messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2340,3 +2341,24 @@ Auf Schema 10 mit Scan `e9773dca-3402-4252-9514-be88695c27b2` liefen nach einem 
 Bei Sortierung nach vorgeschlagenem Schlüssel schrieb die neue Abfrage im Kontrollplan 448 temporäre Blöcke, die bisherigen Abfragen keine. Die Listenzeit sank trotzdem um rund 10 %. Die erste Seite mit gefülltem Cache war rund 13 % schneller, die Suche nach „Save“ rund 26 %. Mit leerem Cache bleibt die Liste über dem Ziel von 500 ms.
 
 Alle verglichenen Listen, Seitenzahlen, Workflow-Ergebnisse und 13 Tab-Zähler stimmten überein. Neun weitere Vergleiche bestätigten unter anderem Seitengrößen 10, 50 und 100, Einzel-IDs, nicht zugewiesene Findings und Wortsuche. Beide Klassen lieferten 20.229 offene Findings und 333 Treffer für „Save“. Der Vergleich der alten und der aktuellen Dateifassung von `GenerationEditor.php` ergab für #46897 und #46898 nur mit der alten Fassung gültige Scanbestätigungen. Das erklärt den Anstieg um zwei seit P8as.27. Die Entwicklungsdatenbank blieb unverändert. Nach dem nächsten regulären Scan die beiden Fundstellen erneut prüfen.
+
+## P8as.29 · Dateiprüfung nach dem Scan
+
+Stand `dc1a56f6`, Workbench 0.26.46, Scan `d7fb9725-12e7-4f9b-934d-66bd1c05cdf0`. In `GenerationEditor.php` folgten #46906 (1612:40) und #46907 (1664:48) auf #46897 und #46898. Die Vorgänger sind veraltet. Beide Nachfolger sind aktiv, scanbestätigt und abgeschlossen. Die Zahl der offenen Findings sank wieder von 20.229 auf 20.227.
+
+Wie in P8as.18 liefen je acht Paare mit Originalcode und temporären Messpunkten in wechselnder Reihenfolge. Jeder Abruf verwendete einen eigenen PHP-Prozess, eine schreibgeschützte Workbench und einen separaten PostgreSQL-Server für den Cache. Jedes Paar begann mit einem leeren Schlüsselpräfix. Gemessen wurde die erste Seite für Deutsch ohne Archiv einschließlich Workflow-Zuständen und Shared-Zusammenfassungen, ohne Anwendungsstart, HTTP und Rendering. Alle 32 Abrufe ergaben dieselbe Prüfsumme der Liste und dieselben 627 Cache-Einträge für 2.933 Fundstellen.
+
+| Median in ms | Cache leer | Cache gefüllt |
+| --- | ---: | ---: |
+| Liste im Original | 755,2 | 202,1 |
+| Liste mit Messpunkten | 760,6 | 203,9 |
+| Neun Workbench-Abfragen über PDO execute | 148,0 | 149,3 |
+| Gruppierung, Datei-Hashes und Cache-Schlüssel | 16,9 | 17,6 |
+| Cache lesen | 3,7 | 14,1 |
+| Fehlende Nachweise prüfen | 552,0 | 0,0 |
+| Cache schreiben | 12,5 | 0,0 |
+| Übrige Zeit | 19,6 | 23,1 |
+
+Von der Nachweisprüfung entfielen 470,1 ms auf den Quellkontext, 33,2 ms auf das separate Parsen der Aufrufe und 48,3 ms auf übrige Arbeiten. Innerhalb der Kontextprüfung benötigten 36 PHP-Dateien 268,2 ms, davon 187,9 ms für den Parser. Die Erkennung der Bereiche in 591 Blade-Dateien dauerte 123,0 ms und die Analyse von 2.613 eingebetteten PHP-Bereichen 70,9 ms. Alle Mediane sind separat berechnet.
+
+Für das Ziel von 500 ms fehlen beim ersten Abruf rund 255 ms. In P8as.30 prüfen, ob der Scan für unveränderte Dateien einen aktiven Aufruf an exakt derselben Position mit demselben Ausdruck und Schlüssel belegt. Datei-Hash, aktuelle Zuordnung und Gültigkeit der Prüfregeln berücksichtigen. Bei fehlenden oder widersprüchlichen Belegen die vollständige Prüfung beibehalten. Eine Scanbestätigung allein belegt die Gleichwertigkeit noch nicht.
