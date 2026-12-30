@@ -83,7 +83,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.1 · Die Publikationsdaten für offene Findings innerhalb eines Listenabrufs gemeinsam verwenden. ID-Filter und Sonderfälle getrennt prüfen.
 - [x] P8as.2 · 22 Fundstellen bestätigt und Seitenwechsel mit PostgreSQL-Cache geprüft. Der bestehende Cache-Schlüssel kann Änderungen übersehen.
 - [x] P8as.3 · Vorab extrahierte Publikationskontexte isoliert geprüft. Die Abfrage der vier Felder sank von rund 131 auf unter 5 ms.
-- [ ] P8as.4 · Im isolierten PostgreSQL-Versuch die Vollständigkeit je Lauf absichern, bei fehlenden oder veralteten Kontexten den Plan lesen und die gesamte offene Liste samt Suche messen.
+- [x] P8as.4 · Vollständigkeit, Inhaltsprüfung und Rückgriff auf den Originalplan isoliert geprüft. Die offene Liste lag mit Prüfungen bei 203–207 ms.
+- [ ] P8as.5 · Nach Abstimmung die abgeleiteten Publikationsdaten im isolierten Workbench-Schema erproben. Schemawechsel, Schreibpfade und Betrieb mit älterem Schema absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1836,3 +1837,30 @@ Alle 40 gewerteten Ergebnisse stimmten nach Sortierung einschließlich Mehrfachv
 ### Grenze und nächster Versuch
 
 Nach absichtlichem Entfernen des neuen Kontexts wich die Variante vom Original ab. Ein bloßer Join kann dann eine ältere Veröffentlichung zeigen. Für P8as.4 im isolierten Cluster die Planidentität und die erwartete Anzahl der Einträge je Lauf prüfen. Eindeutige Positionen je Lauf sollen doppelte Einträge verhindern. Bei fehlendem Nachweis, geändertem Plan oder unvollständiger Menge alle Kontexte dieses Laufs direkt aus dem Plan lesen. Auch leere Pläne, parallele Veröffentlichungen und Rollback prüfen. Anschließend die gesamte Liste aus P8as.2 einschließlich Suche und Direkt-ID vergleichen. Produktivschema und Workbench bleiben bis zur fachlichen Abstimmung unverändert.
+
+## P8as.4 · Vollständigkeit und Rückgriff auf den Originalplan
+
+Der Versuch speicherte pro Lauf eine Zeile mit Lauf-ID als Primärschlüssel, `plan_hash`, Verzeichnis, erwarteter Anzahl und einem JSONB-Array der Kontexte in Originalreihenfolge. Die Position ergibt sich aus dem Array. Beim Aufbau wurde der Hash des Originalplans geprüft. Ein Trigger entfernte die Zeile bei Änderungen an Plan oder Hash. Die zweite Messreihe prüfte zusätzlich bei jedem Abruf die gespeicherte SHA-256-Prüfsumme über Verzeichnis und Array. Nur geprüfte Zeilen mit passender Lauf-ID, Planidentität, Arraytyp und Anzahl wurden verwendet. Für alle übrigen Läufe lieferte derselbe SQL-Befehl ausschließlich die Kontexte aus dem jeweiligen Originalplan.
+
+Beide Versuche verwendeten 526 Pläne und 1.066 Kontexte. Die Publikationsabfrage dauerte ohne Inhaltsprüfung rund 4 ms, mit Inhaltsprüfung rund 7 ms. Der einmalige Aufbau mit Inhaltsprüfung dauerte 194 ms und belegte einschließlich Index 770.048 Byte in einer Tabelle ohne WAL-Protokollierung. Die Kosten einer dauerhaften Speicherung mit Transaktionsprotokoll sind noch offen.
+
+### Listenmessung mit Inhaltsprüfung
+
+| Abruf | 0.26.36, Median in ms | Versuch, Median in ms | Versuch, Spanne in ms |
+|---|---:|---:|---:|
+| Offen, Seite 1 | 330,2 | 207,2 | 205–208 |
+| Offen, Seite 2 | 333,6 | 204,7 | 201–208 |
+| Offen, Seite 22 | 331,5 | 202,6 | 200–209 |
+| Save, Seite 1 | 257,9 | 135,7 | 132–140 |
+| Save, Seite 2 | 266,9 | 144,5 | 140–145 |
+| Direkt-ID #46850 | 17,2 | 17,6 | 17–19 |
+
+Gemessen wurden Liste, Workflow-Zustände und Shared-Zusammenfassungen für Deutsch ohne Archiv, fünfmal nach einer Aufwärmrunde in wechselnder Reihenfolge. Die Listenabfragen liefen auf einem schreibgeschützten Snapshot. Eine temporäre Editor-Kopie bezog nur die vier Publikationsfelder aus einem separaten PostgreSQL-18-Cluster mit vereinfachten Tabellen aus demselben Snapshot. Die Direkt-ID behielt ihren bisherigen Abfrageweg. Browser, Livewire-Rendering und der erste kalte Aufruf sind in den Zahlen nicht enthalten.
+
+Bei allen 120 gewerteten Abrufen beider Reihen stimmten Trefferzahl, Seite, Zeilen samt Reihenfolge, Zustände und Shared-Zusammenfassungen mit der jeweiligen Referenz überein. „Offen“ ergab 20.227 Treffer und „Save“ 333. Die drei offenen Seiten enthielten keine verknüpften Zeilen, die zweite Suchseite sechs.
+
+### Fehlerfälle und Umsetzungsvorschlag
+
+Der Vergleich mit der Originalabfrage bestand bei fehlenden, verkürzten, verlängerten und falsch typisierten Daten, abweichendem Hash, Planänderung, Rollback, leerem Plan sowie vollständig leerer Hilfstabelle. Die Inhaltsprüfung erfasste auch eine ausgetauschte Revision bei gleicher Anzahl und ein verändertes Verzeichnis. Eine zweite Sitzung schrieb eine neue Veröffentlichung ohne vorbereitete Kontexte. Vor dem Commit blieb der alte Stand sichtbar, danach lieferte der Rückgriff sofort die neue Revision.
+
+Für P8as.5 nach Abstimmung eine dauerhaft protokollierte Tabelle im isolierten Workbench-Schema prüfen. Vorhandene Pläne beim Upgrade übernehmen und neue Kontexte in der Transaktion des Publikationslaufs anlegen. Den bisherigen Leseweg bei älterem Schema erhalten. Vor einem Einsatz die Pflege bei parallelem Aufbau und Planänderungen, Rollback, Upgrade und wiederholter Ausführung mit echten Workbench-Schreibpfaden prüfen. Anschließend beide Abfragen auf derselben Datenbankverbindung vergleichen. Die Entwicklungsdatenbank wurde nicht migriert.
