@@ -75,7 +75,9 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8an · Gemeinsame Publikationsdaten für Fundstellen und Sprachzustände beim vollständigen Neuaufbau isoliert vergleichen.
 - [x] P8ao · Die Publikationsdaten im Zählerabruf gemeinsam verwenden, Regressionstests ergänzen und die Laufzeiten erneut prüfen.
 - [x] P8ap · Nach dem regulären Scan die neuen Positionen von #46861 und #46862 bestätigen und die Tab-Zähler ohne die beiden Vorschauprüfungen erneut messen.
-- [ ] P8aq · Die übrigen P8-Ziele für die offene Liste, Modale, Filter und Seitenwechsel mit dem aktuellen Stand abgleichen und Messlücken benennen.
+- [x] P8aq · Die übrigen P8-Ziele für die offene Liste, Modale, Filter und Seitenwechsel mit dem aktuellen Stand abgleichen und Messlücken benennen.
+- [ ] P8ar · Im Workflow-Status die kompakte Scanbestätigung mit historischem Rückgriff und den Verzicht auf ungenutzte Historie isoliert prüfen.
+- [ ] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1652,3 +1654,42 @@ Vergleich von `24c3e94e` und `87591a79` auf demselben Scanstand nach dem Verfahr
 Alle 13 Zähler stimmten je Filter in allen 144 Abrufen überein. Beim vollständigen Neuaufbau sank die Zahl der Zugriffe auf Publikationspläne von drei auf zwei. Alle 18 vollständigen Neuaufbauten der neuen Version lagen unter einer Sekunde (874–982 ms), zuvor keiner. Alle 18 direkten Cache-Treffer blieben unter 72 ms. Damit sind beide Zeitziele für diese Stichprobe erreicht.
 
 Fehlten nur die Tab-Zähler, dauerte ein Abruf mit Benutzerfilter 1.089 ms. Die übrigen 17 blieben unter einer Sekunde. Alle 535 letzten Bearbeitungen gehörten einem Benutzer und „In progress“ war leer. Die Messung erlaubt keine Aussage über parallele Zugriffe. Gegenüber P8ao änderten sich sowohl der Scanstand als auch die Testlast.
+
+## P8aq · Findings und Modale nach dem Scan
+
+Am 30. Dezember 2026 auf `09f5d90f` mit Workbench 0.26.34 gemessen. PHP CLI, schreibgeschützte PostgreSQL-Sitzung, Array-Cache, Zielsprache de. Auf einen Aufwärmlauf folgten fünf Messungen je Fall mit wechselnder Reihenfolge der Listen. Ereignisstand und letzte Operation blieben gleich. Die Prüfsummen der Ergebnisse je Fall waren stabil. Die Seiten 1 und 2 hatten weder bei leerer Suche noch bei „Save“ gemeinsame IDs.
+
+### Liste und sichtbare Zeilen
+
+25 Zeilen, ID absteigend, ohne Archiv. Mediane in ms. Die Gesamtzeit umfasst `page`, die Workflow-Zustände aktiver verknüpfter Zeilen und die Shared-Zusammenfassungen gemäß der Auswahl in Livewire. Einzelmediane sind nicht additiv. Die Ziele gelten hier als Vergleichswerte für das Backend.
+
+| Auswahl | Treffer | page | Workflow | Shared | Gesamt | Ziel |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Offen, Seite 1 | 20.227 | 459 | – | 21 | 480 | < 500 |
+| Offen, Seite 2 | 20.227 | 460 | – | 20 | 478 | < 300 |
+| Offen, Seite 22 | 20.227 | 479 | – | 21 | 506 | < 300 |
+| Offen, Save | 333 | 404 | – | 24 | 431 | < 300 |
+| Offen, Save, Seite 2 | 333 | 400 | 137 | 25 | 564 | < 300 |
+| Offen, nur unzugewiesen | 19.205 | 36 | – | 25 | 61 | < 300 |
+| Offen, ID #46850 | 1 | 2 | – | 23 | 26 | < 300 |
+| Shared candidates | 12.001 | 168 | – | 25 | 193 | < 300 |
+| Aktiv, Seite 1 | 23.160 | 49 | 167 | 26 | 241 | < 300 |
+| Aktiv, Seite 22 | 23.160 | 38 | 162 | 27 | 227 | < 300 |
+
+„Offen“ lag beim ersten Aufruf des Prozesses bei 1.621 ms und danach bei 473–515 ms. Vier von fünf gewerteten Aufrufen blieben unter 500 ms. Zum Vergleich mit P8a lag allein `page` bei 459 statt 466 ms, mit „Save“ bei 404 statt 391 ms. Die SQL-Ausführung innerhalb von `sourceCompletion` beanspruchte auf den drei offenen Seiten jeweils 380–383 ms im Median, bei „Save“ 282–288 ms. Auf der zweiten Suchseite kamen sechs verknüpfte Zeilen hinzu. Für P8as die Abschlussmenge bei gleichem Filter über mehrere Seiten vergleichen und deren Aktualität bei Änderungen an Dateien, Scans, Zuordnungen und Veröffentlichungen absichern.
+
+### Daten für die Modale
+
+Mediane in ms. Die drei Spalten messen eigenständige Methoden. Bei Shared / UI candidates wurde nur die erste Seite der Gruppe geladen.
+
+| Finding | inspectForEditor | workflowOverview | sharedFindings |
+| --- | ---: | ---: | ---: |
+| #46877 ohne Zuordnung | 3 | 361 | 76 |
+| #40222 mit Schlüssel #1955 | 19 | 1.340 | 91 |
+| #46120 mit Schlüssel #1838 | 13 | 1.333 | 55 |
+
+In drei weiteren Messungen nach dem Aufwärmen beanspruchte die Scanbestätigung in `workflowOverview` für die beiden verknüpften Findings 811–829 ms pro Aufruf. Bei allen drei Findings lud `inspect` die Historie für 175–190 ms, obwohl die Übersicht sie nicht ausgibt. Für P8ar zuerst die Gleichheit der Workflow-Schritte bei aktuellen und früher bestätigten Dateifassungen, fehlenden Bestätigungen und älteren Schemas prüfen. Die Historie muss beim gezielten Aufruf weiter verfügbar sein.
+
+### Offene Messungen
+
+P8x belegte für den Finding-Editor 207–274 ms vom Klick bis zum sichtbaren Inhalt im isolierten Browser. Dieser ältere Wert und die aktuellen PHP-Zeiten messen unterschiedliche Abschnitte. Für die Abnahme fehlen aktuelle Browserzeiten im vollständigen Layout für Listenaufbau, Suche, Seitenwechsel, Editor, Workflow-Status und Shared / UI candidates einschließlich Rendern und Übertragung. Auch die HTTP-Zeiten der Tab-Zähler aus P8x sind nach P8ap noch erneut zu prüfen.

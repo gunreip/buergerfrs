@@ -45,7 +45,8 @@
 - [P8am](../architecture/performance-roadmap.md#p8am--publikationszugriffe-beim-neuaufbau) ist abgeschlossen. Die isolierte gemeinsame Auswahl senkte die Zeit für zwei Abfragen von 376 auf 244 ms.
 - [P8an](../architecture/performance-roadmap.md#p8an--vollständiger-neuaufbau-mit-gemeinsamen-publikationsdaten) ist abgeschlossen. Die isolierte Variante senkte den Median ohne Filter von 1.103 auf 986 ms. 15 von 18 Neuaufbauten blieben unter einer Sekunde.
 - [P8ao](../architecture/performance-roadmap.md#p8ao--gemeinsame-publikationsdaten-im-zählerabruf) ist in Workbench 0.26.34 umgesetzt. Der Median ohne Filter sank beim vollständigen Neuaufbau von 1.141 auf 1.030 ms.
-- [P8ap](../architecture/performance-roadmap.md#p8ap--tab-zähler-nach-dem-regulären-scan) bestätigt #46870 und #46871 für Schlüssel #1956. Alle 18 vollständigen Neuaufbauten blieben unter einer Sekunde, alle direkten Cache-Treffer unter 72 ms. Für P8aq die Messwerte für Liste, Modale, Filter und Seitenwechsel abgleichen.
+- [P8ap](../architecture/performance-roadmap.md#p8ap--tab-zähler-nach-dem-regulären-scan) bestätigt #46870 und #46871 für Schlüssel #1956. Alle 18 vollständigen Neuaufbauten blieben unter einer Sekunde, alle direkten Cache-Treffer unter 72 ms.
+- [P8aq](../architecture/performance-roadmap.md#p8aq--findings-und-modale-nach-dem-scan) zeigt 480 ms für die offene Liste und 431–564 ms für die Suche nach Save. Im Workflow-Status beansprucht die Scanbestätigung allein 811–829 ms. Für P8ar zuerst die Bestätigung und die ungenutzte Historie isoliert prüfen, danach in P8as die Abschlussprüfung bei Suche und Seitenwechsel.
 
 ## Scanprüfung vom 22. Dezember 2026
 
