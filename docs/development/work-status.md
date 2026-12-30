@@ -54,7 +54,8 @@
 - [P8as.2](../architecture/performance-roadmap.md#p8as2--seitenwechsel-mit-datenbank-cache) bestätigt alle 22 Fundstellen nach dem Scan. Der Kurzzeit-Cache lieferte im Parallelversuch veraltete Daten.
 - [P8as.3](../architecture/performance-roadmap.md#p8as3--vorab-extrahierte-publikationskontexte) senkte im isolierten Versuch die Publikationsabfrage von rund 131 auf unter 5 ms. Fehlende Kontexte verfälschten das Ergebnis.
 - [P8as.4](../architecture/performance-roadmap.md#p8as4--vollständigkeit-und-rückgriff-auf-den-originalplan) erreichte im isolierten Versuch mit Inhaltsprüfung 203–207 ms für die offene Liste.
-- [P8as.5](../architecture/performance-roadmap.md#p8as5--publikationskontexte-in-schema-9) ist mit Workbench 0.26.37 umgesetzt. Das Upgrade auf Schema 9 wurde isoliert geprüft. Lokal bleibt Schema 8 aktiv. Für P8as.6 nach Freigabe den Ausgangsstand messen, das Upgrade ausführen und Ergebnisse und Laufzeiten vergleichen.
+- [P8as.5](../architecture/performance-roadmap.md#p8as5--publikationskontexte-in-schema-9) ist mit Workbench 0.26.37 umgesetzt. Das Upgrade auf Schema 9 wurde isoliert geprüft.
+- [P8as.6](../architecture/performance-roadmap.md#p8as6--lokale-aktivierung-von-schema-9) ist abgeschlossen. Schema 9 ist lokal aktiv. Alle 526 Läufe sind vollständig übernommen. Die erste offene Seite sank im Median von 346 auf 224 ms. Die bereits vor dem Upgrade verschobenen Fundstellen #46879 und #46880 nach „Run new scan“ prüfen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

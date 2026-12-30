@@ -85,7 +85,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.3 · Vorab extrahierte Publikationskontexte isoliert geprüft. Die Abfrage der vier Felder sank von rund 131 auf unter 5 ms.
 - [x] P8as.4 · Vollständigkeit, Inhaltsprüfung und Rückgriff auf den Originalplan isoliert geprüft. Die offene Liste lag mit Prüfungen bei 203–207 ms.
 - [x] P8as.5 · Schema 9 für Publikationskontexte umgesetzt und isoliert geprüft. Die Abfrage der vier Felder sank von 132,6 auf 7,9 ms.
-- [ ] P8as.6 · Nach Freigabe Schema 9 lokal aktivieren. Vorher und nachher die offenen Listen, Suche, Direkt-ID, Workflow-Zähler und Laufzeiten vergleichen.
+- [x] P8as.6 · Schema 9 lokal aktiviert. Alle sechs Listenfälle und 13 Tab-Zähler stimmen überein.
+- [ ] P8as.7 · Nach dem regulären Scan die Nachfolger von #46879 und #46880 prüfen. Die Kosten des ersten Listenabrufs getrennt von den Folgeabrufen untersuchen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1879,3 +1880,24 @@ Die isolierten PostgreSQL-Tests prüften Neuinstallation, Upgrades von Version 2
 Auf einer isolierten PostgreSQL-18-Kopie der benötigten Spalten mit vereinfachten Tabellen wurde die SQL-Datei für Schema 9 einschließlich Commit in 232 ms ausgeführt. Die regulär protokollierte Tabelle belegte mit Index 736 KiB für 526 Läufe und 1.066 Kontexte. Die beiden Abfragen der vier Publikationsfelder liefen abwechselnd auf derselben Verbindung. Nach einer Aufwärmrunde lagen die Mediane aus je zehn Abrufen bei 132,6 ms für die Originalpläne und 7,9 ms mit Inhaltsprüfung. Alle 20 Ergebnisse stimmten einschließlich Mehrfachvorkommen mit der schreibgeschützten Referenz überein. Das sind Teilabfragen ohne Schemaprüfung und ohne Rendering.
 
 Die lokale Arbeitsgeneration bleibt bis zur Freigabe auf Schema 8. Für P8as.6 zuerst die Generation mit `php artisan translation-workbench:upgrade-scan-schema` prüfen und dieselben sechs Listenfälle wie in P8as.4 sowie die 13 Tab-Zähler erfassen. Nach Freigabe mit `--apply` aktualisieren, Katalog und Übernahme prüfen, anschließend alle Vergleichswerte mit demselben Datenstand erneut erheben. Ein regulärer Quellcode-Scan führt kein Schema-Upgrade aus.
+
+## P8as.6 · Lokale Aktivierung von Schema 9
+
+Am 30.12.2026 wurde `buergerfrs / current_generation_v2` mit `php artisan translation-workbench:upgrade-scan-schema --apply` von Schema 8 auf 9 aktualisiert. Der Befehl ohne `--apply` bestätigte vor und nach dem Upgrade Version, Manifest und Katalog. Für alle 526 Läufe stimmten Plan-Hash, Verzeichnis, Anzahl, Inhalte und Prüfsumme mit der erneuten Extraktion überein. Die 1.066 Kontexte belegen einschließlich Index 736 KiB. Auch die vier Publikationsfelder ergaben mit und ohne Kontexttabelle dieselbe Ergebnismenge einschließlich Mehrfachvorkommen.
+
+| Abruf | Schema 8, Median in ms | Schema 9, Median in ms |
+|---|---:|---:|
+| Offen, Seite 1 | 345,6 | 224,4 |
+| Offen, Seite 2 | 339,0 | 215,1 |
+| Offen, Seite 22 | 347,8 | 214,8 |
+| Save, Seite 1 | 267,3 | 145,7 |
+| Save, Seite 2 | 274,7 | 147,8 |
+| Direkt-ID #46850 | 20,0 | 18,2 |
+| Tab-Zähler neu aufbauen | 969,9 | 837,0 |
+| Tab-Zähler aus dem Cache | 68,1 | 66,0 |
+
+Je Schema liefen die Listen mit Ziel Deutsch ohne Archiv auf einem schreibgeschützten Snapshot in wechselnder Reihenfolge. Nach einer Aufwärmrunde wurden jeweils fünf Abrufe einschließlich Workflow-Zuständen und Shared-Zusammenfassungen gemessen. Alle 60 gewerteten Ergebnisse stimmten bei Gesamtzahl, Seite, Zeilen und Reihenfolge, Zuständen und Zusammenfassungen überein. Alle 15 gewerteten ungefilterten Abrufe unter Schema 9 blieben unter 245 ms. Der erste Aufruf der offenen Liste je Prozess benötigte dagegen 1.443 ms bzw. 1.189 ms. Das sind Einzelmessungen ohne Livewire-Rendering und Browser.
+
+Für die Zähler wurden je Schema nach einer Aufwärmrunde drei Paare mit frischem Token und anschließendem Wiederabruf im prozesslokalen Array-Cache gemessen. Alle 13 Zähler blieben gleich. Die Workbench zeigte 20.229 offene und 2.931 abgeschlossene Findings. Die Suche nach „Save“ ergab 333 Treffer.
+
+Bereits unter Schema 8 meldeten #46879 und #46880 verschobene Quellpositionen in `GenerationEditor.php`. Beide Meldungen blieben nach dem Upgrade identisch. Die Aufrufe stehen jetzt bei 1589:40 und 1641:48. Für den Vergleich blieb der Scan-Stand unverändert. Nach dem nächsten regulären Scan Zuordnung zu Schlüssel #1956, Bestätigungen und Workflow-Schritte beider Nachfolger prüfen.
