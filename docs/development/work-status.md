@@ -39,7 +39,8 @@
 - [P8ag](../architecture/performance-roadmap.md#p8ag--gemeinsame-auswahl-im-generationeditor) ist mit Workbench 0.26.31 umgesetzt. Der Median sank von 1.815 auf 1.514 ms.
 - [P8ah](../architecture/performance-roadmap.md#p8ah--scanbestätigung-und-zeitanteil-der-workflow-zähler) bestätigt #46861 und #46862 als Nachfolger mit Schlüssel #1956. Keine offenen Quellcodeprobleme. Die fünf Workflow-Zähler beanspruchen 62,5 % der Zeit beim Neuaufbau.
 - [P8ai](../architecture/performance-roadmap.md#p8ai--jit-nur-für-die-fünf-workflow-zähler-aussetzen) ist abgeschlossen. Die isolierte Variante spart beim Neuaufbau 135 bis 153 ms.
-- [P8aj](../architecture/performance-roadmap.md#p8aj--jit-für-die-workflow-zähler) ist mit Workbench 0.26.32 umgesetzt. Der Median ohne Benutzerfilter sank beim Neuaufbau von 1.498 auf 1.346 ms. Für P8ak die Kosten der wiederholten Auswertung von Publikationsplänen untersuchen.
+- [P8aj](../architecture/performance-roadmap.md#p8aj--jit-für-die-workflow-zähler) ist mit Workbench 0.26.32 umgesetzt. Der Median ohne Benutzerfilter sank beim Neuaufbau von 1.498 auf 1.346 ms.
+- [P8ak](../architecture/performance-roadmap.md#p8ak--publikationskontexte-einmal-auswerten) ist abgeschlossen. Die isolierte Variante senkte den Median ohne Benutzerfilter von 1.360 auf 1.131 ms. Für P8al die gemeinsame Auswertung in der Zählerabfrage abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

@@ -69,7 +69,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ah · Nach dem regulären Scan die beiden verschobenen Fundstellen prüfen und den Zeitanteil der fünf Workflow-Zähler erneut messen.
 - [x] P8ai · Den JIT-Vergleich für persönliche Filter und den gesamten Neuaufbau wiederholen und die Begrenzung auf eine Abfrage prüfen.
 - [x] P8aj · JIT nur für die gemeinsame Abfrage der fünf Workflow-Zähler aussetzen und Transaktionsgrenzen sowie persönliche Filter absichern.
-- [ ] P8ak · Mehrfaches Lesen der Publikationspläne in der Zählerabfrage messen und eine gemeinsame Auswertung isoliert vergleichen.
+- [x] P8ak · Mehrfaches Lesen der Publikationspläne in der Zählerabfrage messen und eine gemeinsame Auswertung isoliert vergleichen.
+- [ ] P8al · Nach Abstimmung die Publikationskontexte für die fünf Workflow-Zähler gemeinsam auswerten und die getrennten Auswahlregeln absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1498,3 +1499,25 @@ Direkter Vergleich mit `14bc8f8e` am 30. Dezember 2026 unter denselben Messbedin
 | Ohne Treffer | 872,5 | 729,6 | 1.435,4 | 1.299,9 | 69,5 |
 
 Alle 13 Zähler stimmten je Filter überein. Bei Cache-Treffern entfiel die gemeinsame Abfrage. Das Ziel von unter einer Sekunde beim Neuaufbau bleibt offen. Für P8ak prüfen, wie oft die Abfrage dieselben Publikationspläne in JSONB umwandelt und ihre Kontexte liest. Beim isolierten Vergleich die unterschiedlichen Mengen für die Bearbeitungshistorie, aktuelle Veröffentlichungen je Ziel und die vollständige Veröffentlichungshistorie beibehalten.
+
+## P8ak · Publikationskontexte einmal auswerten
+
+Am 30. Dezember 2026 auf Stand `e9933be1` die bisherige Abfrage und eine temporäre Variante verglichen. Der PostgreSQL-Ausführungsplan ohne Benutzerfilter zeigte 526 Aufrufe von `jsonb_array_elements` für die Bearbeitungshistorie, 525 für die aktuellen Veröffentlichungen und 525 für den Abgleich genehmigter Revisionen mit der Veröffentlichungshistorie. Dieselben 525 abgeschlossenen Läufe gehörten zu allen drei Mengen.
+
+Die Variante liest die Pläne der abgeschlossenen Läufe und der für die Bearbeitung benötigten Läufe in einer materialisierten CTE. Sie extrahiert Verzeichnis, Benutzer und Kontext und kennzeichnet die für die Bearbeitung ausgewählten Läufe. Die drei Verbraucher behalten ihre eigenen Filter. Die Zahl der Aufrufe für diese drei Mengen sank von 1.576 auf 526. Die separate Prüfung offener Publikationen blieb unverändert. In dieser Stichprobe musste sie keinen Kontext auslesen.
+
+### Laufzeiten
+
+Schreibgeschützte PostgreSQL-Sitzung, Zielsprache `de`, isolierter Array-Cache, warme Dateiprüfungen. Nach je einem Aufwärmlauf folgten sechs Messungen pro Variante und Filter mit wechselnder Reihenfolge. Die Tabelle zeigt Mediane der PHP-Laufzeiten in Millisekunden ohne HTTP. Für den Neuaufbau erhielten beide Zähler-Caches jeweils einen neuen Schlüssel.
+
+| Filter | Fünf bisher | Fünf gemeinsam | Alle 13 bisher | Alle 13 gemeinsam | Wiederholung bisher / gemeinsam |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Alle | 795,1 | 560,1 | 1.360,3 | 1.130,7 | 68,4 / 68,5 |
+| Benutzer mit Bearbeitungen | 798,2 | 561,4 | 1.363,2 | 1.137,8 | 68,1 / 68,6 |
+| Ohne Treffer | 732,4 | 490,6 | 1.301,0 | 1.050,7 | 69,3 / 68,2 |
+
+### Gleichheit und Grenzen
+
+Alle 13 Zähler stimmten je Filter überein. Im selben schreibgeschützten Snapshot wurden zusätzlich die sortierten Zeilen einschließlich Duplikaten verglichen. Beide Varianten lieferten je Filter dieselben 1.066 Einträge in `publication_keys`, 1.062 aktuellen Veröffentlichungen, 1.065 historischen Kontextkombinationen aus Revision, Name und Namespace sowie keine unveröffentlichten genehmigten Revisionen. Auch die letzten Bearbeitungen stimmten überein (535 für alle und den einzigen beteiligten Benutzer, null für den Filter ohne Treffer). Die temporäre Variante bestand alle 358 Prüfungen von `work-in-progress.php` in einem eigenen PostgreSQL-18-Cluster.
+
+Für P8al die gemeinsame Auswahl auf den Zählerpfad begrenzen. Aktuelle Veröffentlichungen je Ziel brauchen weiterhin das passende Ereignis und einen skalaren Kontext. Für die Veröffentlichungshistorie zählen alle abgeschlossenen Läufe. Die Bearbeitungshistorie muss auch vorbereitete Läufe berücksichtigen. Diese Unterschiede mit gezielten Testdaten absichern und die getrennte Prüfung offener Läufe beibehalten. Das Ziel unter einer Sekunde bleibt offen.
