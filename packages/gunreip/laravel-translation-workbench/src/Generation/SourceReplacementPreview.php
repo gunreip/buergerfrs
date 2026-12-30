@@ -32,53 +32,14 @@ final class SourceReplacementPreview
     public function inspect(array $context, string $sourceLocale, string $root, string $languageRoot): array
     {
         $finding = $context['finding'];
-        if ($finding['status'] !== 'active' || ! $finding['key_id']) {
-            throw new RuntimeException('An active finding with an explicit key assignment is required.');
-        }
-        $key = $finding['full_name'];
-        if (($finding['namespace'] ?? '') !== '' || ! preg_match('/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2,}$/D', $key)
-            || array_filter(array_slice(explode('.', $key), 1), 'is_numeric') !== []) {
-            throw new RuntimeException('Source replacement requires a valid unnamespaced array key.');
-        }
+        $key = $this->assignedKey($finding);
         $path = $this->path($root, $finding['path']);
-        $bytes = file_get_contents($path);
-        if ($bytes === false) {
-            throw new SourceLocationUnavailable('Source file cannot be read.');
-        }
-        if (trim($bytes) === '') {
-            throw new SourceLocationUnavailable('The source file is empty. The captured position no longer exists in this file.');
-        }
-        $lines = explode("\n", $bytes);
+        $bytes = $this->sourceBytes($path);
+        ['offset' => $offset, 'start' => $start, 'length' => $length, 'already_set' => $already] = $this->inspectCall($finding, $bytes, explode("\n", $bytes));
         $line = (int) $finding['source_line'];
         $column = (int) $finding['source_column'];
-        if ($line < 1 || $column < 1 || ! isset($lines[$line - 1]) || $column > strlen($lines[$line - 1]) + 1) {
-            throw new SourceLocationUnavailable(self::POSITION_CHANGED);
-        }
-        $offset = array_sum(array_map('strlen', array_slice($lines, 0, $line - 1))) + $line - 1 + $column - 1;
         $before = $finding['raw_expression'];
-        if ($before === '' || substr($bytes, $offset, strlen($before)) !== $before) {
-            throw new RuntimeException(self::OCCURRENCE_CHANGED);
-        }
-        $sourceContext = ($this->sourceContext ??= new CopiedSourceContext)->check($finding['path'], $bytes, $offset);
-        if ($sourceContext['state'] !== 'confirmed_call') {
-            throw new RuntimeException('The selected occurrence is not a confirmed active translation call.');
-        }
-        $parseable = preg_replace('/^@lang\s*\(/', '__(', $before);
-        $statements = ($this->parser ??= (new ParserFactory)->createForHostVersion())->parse('<?php '.$parseable.';');
-        $call = count($statements ?? []) === 1 && $statements[0] instanceof Node\Stmt\Expression ? $statements[0]->expr : null;
-        $supported = $call instanceof Node\Expr\FuncCall && $call->name instanceof Node\Name
-            && in_array($call->name->toString(), ['__', 'trans', 'trans_choice'], true);
-        $supported = $supported || ($call instanceof Node\Expr\StaticCall && $call->class instanceof Node\Name
-            && in_array($call->class->toString(), ['Lang', 'Illuminate\\Support\\Facades\\Lang'], true)
-            && $call->name instanceof Node\Identifier && in_array($call->name->toString(), ['get', 'choice'], true));
-        $argument = $supported ? ($call->args[0] ?? null) : null;
-        if (! $argument instanceof Node\Arg || ! $argument->value instanceof Node\Scalar\String_ || $argument->unpack || $argument->name !== null) {
-            throw new RuntimeException('Only supported calls with a static first string argument can be previewed. Dynamic values require a separate decision.');
-        }
-        $start = $argument->value->getStartFilePos() - 6 + strlen($before) - strlen($parseable);
-        $length = $argument->value->getEndFilePos() - $argument->value->getStartFilePos() + 1;
         $after = substr_replace($before, "'".$key."'", $start, $length);
-        $already = $argument->value->value === $key;
         if ($already) {
             $after = $before;
         }
@@ -136,6 +97,114 @@ final class SourceReplacementPreview
         $result['fingerprint'] = hash('sha256', json_encode($result, JSON_THROW_ON_ERROR));
 
         return $result;
+    }
+
+    /**
+     * Verify read-only evidence against one file version. Never expose a partial
+     * result if the file changed while we were checking its occurrences.
+     */
+    public function verifiedFileOccurrences(string $root, string $relative, string $hash, iterable $rows): array
+    {
+        try {
+            $path = $this->path($root, $relative);
+            $bytes = $this->sourceBytes($path);
+            if (hash('sha256', $bytes) !== $hash) {
+                return [];
+            }
+
+            $lines = explode("\n", $bytes);
+            $starts = [];
+            $position = 0;
+            foreach ($lines as $line) {
+                $starts[] = $position;
+                $position += strlen($line) + 1;
+            }
+
+            $verified = [];
+            foreach ($rows as $row) {
+                if ($row['path'] !== $relative) {
+                    throw new RuntimeException('Source evidence must belong to one file.');
+                }
+                try {
+                    $this->assignedKey($row);
+                    if ($this->inspectCall($row, $bytes, $lines, $starts)['already_set']) {
+                        $verified[] = ['id' => $row['id'], 'path' => $relative, 'hash' => $hash];
+                    }
+                } catch (RuntimeException) {
+                    // A stale position does not invalidate other calls in the same bytes.
+                    continue;
+                }
+            }
+
+            clearstatcache(true, $path);
+
+            return $this->sourceBytes($this->path($root, $relative)) === $bytes ? $verified : [];
+        } catch (SourceLocationUnavailable) {
+            return [];
+        }
+    }
+
+    private function assignedKey(array $finding): string
+    {
+        if ($finding['status'] !== 'active' || ! $finding['key_id']) {
+            throw new RuntimeException('An active finding with an explicit key assignment is required.');
+        }
+        $key = $finding['full_name'];
+        if (($finding['namespace'] ?? '') !== '' || ! preg_match('/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2,}$/D', $key)
+            || array_filter(array_slice(explode('.', $key), 1), 'is_numeric') !== []) {
+            throw new RuntimeException('Source replacement requires a valid unnamespaced array key.');
+        }
+
+        return $key;
+    }
+
+    private function sourceBytes(string $path): string
+    {
+        $bytes = @file_get_contents($path);
+        if ($bytes === false) {
+            throw new SourceLocationUnavailable('Source file cannot be read.');
+        }
+        if (trim($bytes) === '') {
+            throw new SourceLocationUnavailable('The source file is empty. The captured position no longer exists in this file.');
+        }
+
+        return $bytes;
+    }
+
+    /** @return array{offset: int, start: int, length: int, already_set: bool} */
+    private function inspectCall(array $finding, string $bytes, array $lines, array $starts = []): array
+    {
+        $line = (int) $finding['source_line'];
+        $column = (int) $finding['source_column'];
+        if ($line < 1 || $column < 1 || ! isset($lines[$line - 1]) || $column > strlen($lines[$line - 1]) + 1) {
+            throw new SourceLocationUnavailable(self::POSITION_CHANGED);
+        }
+        $startOfLine = $starts[$line - 1] ?? (array_sum(array_map('strlen', array_slice($lines, 0, $line - 1))) + $line - 1);
+        $offset = $startOfLine + $column - 1;
+        $before = $finding['raw_expression'];
+        if ($before === '' || substr($bytes, $offset, strlen($before)) !== $before) {
+            throw new RuntimeException(self::OCCURRENCE_CHANGED);
+        }
+        $sourceContext = ($this->sourceContext ??= new CopiedSourceContext)->check($finding['path'], $bytes, $offset);
+        if ($sourceContext['state'] !== 'confirmed_call') {
+            throw new RuntimeException('The selected occurrence is not a confirmed active translation call.');
+        }
+        $parseable = preg_replace('/^@lang\s*\(/', '__(', $before);
+        $statements = ($this->parser ??= (new ParserFactory)->createForHostVersion())->parse('<?php '.$parseable.';');
+        $call = count($statements ?? []) === 1 && $statements[0] instanceof Node\Stmt\Expression ? $statements[0]->expr : null;
+        $supported = $call instanceof Node\Expr\FuncCall && $call->name instanceof Node\Name
+            && in_array($call->name->toString(), ['__', 'trans', 'trans_choice'], true);
+        $supported = $supported || ($call instanceof Node\Expr\StaticCall && $call->class instanceof Node\Name
+            && in_array($call->class->toString(), ['Lang', 'Illuminate\\Support\\Facades\\Lang'], true)
+            && $call->name instanceof Node\Identifier && in_array($call->name->toString(), ['get', 'choice'], true));
+        $argument = $supported ? ($call->args[0] ?? null) : null;
+        if (! $argument instanceof Node\Arg || ! $argument->value instanceof Node\Scalar\String_ || $argument->unpack || $argument->name !== null) {
+            throw new RuntimeException('Only supported calls with a static first string argument can be previewed. Dynamic values require a separate decision.');
+        }
+        $start = $argument->value->getStartFilePos() - 6 + strlen($before) - strlen($parseable);
+        $length = $argument->value->getEndFilePos() - $argument->value->getStartFilePos() + 1;
+
+        return ['offset' => $offset, 'start' => $start, 'length' => $length, 'already_set' => $argument->value->value === $finding['full_name']];
     }
 
     public function path(string $root, string $relative): string

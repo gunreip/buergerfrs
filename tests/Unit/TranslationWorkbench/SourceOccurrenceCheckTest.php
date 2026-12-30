@@ -2,6 +2,7 @@
 
 use Gunreip\TranslationWorkbench\Generation\SourceOccurrenceCheck;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementGroups;
+use Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\DatabaseStore;
 use Illuminate\Cache\Repository;
@@ -110,6 +111,55 @@ it('reuses verified source evidence only while the matching file bytes remain cu
         rmdir($root);
     }
 });
+
+it('checks grouped calls at byte positions and discards a file changed between calls', function (string $path) {
+    $root = sys_get_temp_dir().'/source-group-'.bin2hex(random_bytes(6));
+    mkdir($root);
+    $file = $root.'/'.$path;
+    $call = "__('ui.test.example')";
+    $blade = str_ends_with($path, '.blade.php');
+    $prefix = $blade ? 'Ä {{ ' : '/* Ä */ ';
+    $line = $prefix.$call.($blade ? ' }}' : ';');
+    $bytes = ($blade ? '<p>' : '<?php')."\r\n".$line."\r\n".$line;
+    $hash = hash('sha256', $bytes);
+    $first = ['id' => 1, 'key_id' => 2, 'link_id' => 3, 'status' => 'active', 'namespace' => '',
+        'path' => $path, 'source_line' => 2, 'source_column' => strlen($prefix) + 1, 'raw_expression' => $call,
+        'raw_source_code_literal' => 'ui.test.example', 'full_name' => 'ui.test.example'];
+    $second = ['id' => 2, 'source_line' => 3] + $first;
+    $expected = [['id' => 1, 'path' => $path, 'hash' => $hash], ['id' => 2, 'path' => $path, 'hash' => $hash]];
+    $preview = new SourceReplacementPreview;
+    $groups = new SourceReplacementGroups(new PDO('sqlite::memory:'), $root);
+
+    try {
+        file_put_contents($file, $bytes);
+        expect($groups->verifiedAssignedOccurrences([$second, $first]))->toBe($expected)
+            ->and($groups->verifiedAssignedOccurrences([$first, $second]))->toBe($expected)
+            ->and($groups->verifiedAssignedOccurrences([['source_column' => 1] + $first, $second]))->toBe([$expected[1]])
+            ->and($groups->verifiedAssignedOccurrences([['status' => 'archived'] + $first, $second]))->toBe([$expected[1]]);
+
+        foreach (['edit', 'append', 'remove'] as $change) {
+            $rows = (function () use ($first, $second, $file, $change, $bytes) {
+                yield $first;
+                match ($change) {
+                    'edit' => file_put_contents($file, str_replace('example', 'another', $bytes)),
+                    'append' => file_put_contents($file, "\n", FILE_APPEND),
+                    'remove' => unlink($file),
+                };
+                yield $second;
+            })();
+            expect($preview->verifiedFileOccurrences($root, $path, $hash, $rows))->toBe([]);
+            file_put_contents($file, $bytes);
+            expect($preview->verifiedFileOccurrences($root, $path, $hash, [$first, $second]))->toBe($expected);
+        }
+
+        file_put_contents($file, $bytes."\n");
+        expect($preview->verifiedFileOccurrences($root, $path, $hash, [$first, $second]))->toBe([])
+            ->and(array_column($groups->verifiedAssignedOccurrences([$first, $second]), 'hash'))
+            ->toBe(array_fill(0, 2, hash('sha256', $bytes."\n")));
+    } finally {
+        (new Filesystem)->deleteDirectory($root);
+    }
+})->with(['example.php', 'example.blade.php']);
 
 it('batches only database reads and rechecks just missing or changed file groups', function (bool $database) {
     $root = sys_get_temp_dir().'/source-batches-'.bin2hex(random_bytes(6));

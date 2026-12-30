@@ -132,7 +132,9 @@ final class SourceReplacementGroups
                 continue;
             }
 
-            $matches = $this->inspectAssignedOccurrences($file['rows']);
+            $matches = count($file['rows']) > 1
+                ? $preview->verifiedFileOccurrences($root, $file['rows'][0]['path'], $file['hash'], $file['rows'])
+                : $this->inspectAssignedOccurrences($file['rows']);
             array_push($verified, ...$matches);
             // Only reuse evidence when every occurrence was verified against these exact bytes.
             if (count($matches) === count($file['rows']) && array_unique(array_column($matches, 'hash')) === [$file['hash']]) {

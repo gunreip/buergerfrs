@@ -92,7 +92,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.10 · Treffer und Laufzeit nach dem regulären Scan vor und nach Ablauf der Dateinachweise messen.
 - [x] P8as.11 · Bei fehlenden Dateinachweisen den Aufwand für Dateizugriffe, Positionsberechnung und Parser isoliert messen.
 - [x] P8as.12 · Isoliert prüfen, ob eine gemeinsame Dateifassung mit Zeilenanfängen und Hash pro Dateigruppe die Prüfung beschleunigt. Änderungen während der Prüfung und identische Ergebnisse absichern.
-- [ ] P8as.13 · Nach Abstimmung die gemeinsame Dateiprüfung nur für lesende Nachweise bei mehreren Fundstellen umsetzen. Bei erkannter Änderung die betroffene Gruppe verwerfen und das Verhalten mit Tests absichern.
+- [x] P8as.13 · Lesende Nachweise bei mehreren Fundstellen gemeinsam prüfen und bei erkannter Dateiänderung die betroffene Gruppe verwerfen.
+- [ ] P8as.14 · Die verbleibende Zeit für die Erkennung von Blade-Bereichen aufschlüsseln und häufige Mehrfacharbeit messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2029,3 +2030,13 @@ Temporäre PHP- und Blade-Dateien mit je zwei Aufrufen, CRLF und mehrbyteigen Ze
 Bei Änderung des ersten Aufrufs, angehängtem Zeilenumbruch oder Entfernen der Datei unmittelbar nach der ersten Einzelprüfung lieferte das Original noch einen Nachweis mit altem Dateihash. Die Variante verwarf die betroffene Gruppe. Keine der beiden Varianten speicherte in diesen Fällen Nachweise im Cache. Die Abschlussprüfung sperrt die Datei nicht gegen spätere Änderungen.
 
 Für P8as.13 vorab abstimmen, ob bei einer während der Prüfung erkannten Änderung die ganze Gruppe bis zum nächsten Abruf unbestätigt bleiben soll. Die Optimierung auf die lesende Gruppenprüfung begrenzen. Einzelvorschauen, schreibende Pfade, Cache-Treffer und die Gültigkeit von 300 Sekunden beibehalten.
+
+## P8as.13 · Gemeinsame Prüfung der Dateinachweise
+
+Workbench 0.26.40 nutzt bei fehlendem Cache-Eintrag und mehreren passenden Fundstellen eine gemeinsame Dateifassung. Die Prüfung vergleicht den SHA-256-Wert mit dem für die Cache-Suche gelesenen Wert und berechnet die Zeilenanfänge einmal. Der Kontextparser vergleicht Pfad und Inhalt direkt. Einzelvorschau und Gruppenprüfung verwenden dieselben Regeln zur Prüfung von Schlüssel, Position, Ausdruck und aktivem Aufruf. Die Gruppe braucht keine einzelnen Ersetzungspläne.
+
+Eine ungültige Position lässt andere bestätigte Fundstellen derselben Fassung bestehen. Nur vollständig bestätigte Gruppen gelangen in den Cache. Vor der Rückgabe prüft die Gruppe den Pfad und liest die Datei erneut. Bei abweichendem Inhalt oder fehlender Datei verwirft sie sämtliche Nachweise dieser Datei für diesen Abruf. Spätere Änderungen bleiben möglich. Einzelvorschauen und Ersetzungen behalten ihre eigene Abschlussprüfung. Cache-Schlüssel, Trefferpfad und 300 Sekunden Gültigkeit bleiben erhalten.
+
+Acht Vergleichspaare gegen `6a694ac0` mit wechselnder Reihenfolge und der Messmethode aus P8as.12. Ohne Cache sank der Median von 1.192,7 auf 908,6 ms (23,8 %). Die neue Fassung war in allen acht Paaren schneller. Der PHP-Spitzenspeicher stieg um rund 0,5 MiB. Alle 16 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Nachweise für 2.933 Fundstellen in 627 Dateien.
+
+51 gezielte Pest-Tests mit 325 Assertions, 442 isolierte PostgreSQL-Prüfungen zur Arbeitsliste, 672 zur Ersetzung und Pint bestanden. PHP- und Blade-Tests ändern, erweitern und entfernen eine Datei zwischen zwei Fundstellen und prüfen anschließend die Wiederherstellung.

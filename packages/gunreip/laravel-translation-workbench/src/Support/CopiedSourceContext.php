@@ -11,7 +11,9 @@ use PhpParser\ParserFactory;
 /** Conservative static context check. Never compiles/evaluates application Blade directives. */
 final class CopiedSourceContext
 {
-    private string $identity = '';
+    private ?string $sourcePath = null;
+
+    private ?string $sourceBytes = null;
 
     private array $regions = [];
 
@@ -19,10 +21,11 @@ final class CopiedSourceContext
 
     public function check(string $path, string $bytes, int $offset): array
     {
-        $identity = $path.':'.hash('sha256', $bytes);
-        if ($identity !== $this->identity) {
+        // Repeated calls on the same immutable string can reuse its parsed regions.
+        if ($path !== $this->sourcePath || $bytes !== $this->sourceBytes) {
             $this->regions = [];
-            $this->identity = $identity;
+            $this->sourcePath = $path;
+            $this->sourceBytes = $bytes;
             if (str_ends_with($path, '.blade.php')) {
                 $this->blade($bytes);
             } else {
