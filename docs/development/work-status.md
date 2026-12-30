@@ -78,7 +78,8 @@
 - [P8as.26](../architecture/performance-roadmap.md#p8as26--gültigkeitsende-aus-der-nachfolgerprüfung-übernehmen) ist mit Workbench 0.26.45 umgesetzt. Die Workflow-Abfrage sank von 72,7 auf 65,5 ms, die Tab-Zähler von 804,3 auf 778,5 ms. Die Ergebnisse blieben gleich.
 - [P8as.27](../architecture/performance-roadmap.md#p8as27--gesamtzahl-und-seiteninhalt-der-offenen-findings) ergab im schreibgeschützten Versuch für Zählung und erste Seite 26,21 statt 50,65 ms, mit „Save“ 48,29 statt 95,51 ms. Alle 17 Fälle lieferten identische Ergebnisse.
 - [P8as.28](../architecture/performance-roadmap.md#p8as28--gemeinsame-auswahl-der-offenen-findings) ist mit Workbench 0.26.46 umgesetzt. Die erste Seite mit gefülltem Cache sank von 244,3 auf 213,0 ms und die Suche nach „Save“ von 238,9 auf 176,3 ms.
-- [P8as.29](../architecture/performance-roadmap.md#p8as29--dateiprüfung-nach-dem-scan) bestätigt die Nachfolger #46906 und #46907. Die offene Liste benötigt mit leerem Cache 755,2 ms und mit gefülltem Cache 202,1 ms. Die Dateiprüfung allein kostet 552,0 ms. Für P8as.30 die Wiederverwendung gleichwertiger Scanbelege schreibgeschützt untersuchen.
+- [P8as.29](../architecture/performance-roadmap.md#p8as29--dateiprüfung-nach-dem-scan) bestätigt die Nachfolger #46906 und #46907. Die offene Liste benötigt mit leerem Cache 755,2 ms und mit gefülltem Cache 202,1 ms. Die Dateiprüfung allein kostet 552,0 ms.
+- [P8as.30](../architecture/performance-roadmap.md#p8as30--wiederverwendung-geprüfter-dateinachweise) ergab im Leseversuch mit vorab vollständig geprüften Dateigruppen 205,1 statt 731,7 ms bei leerem Anwendungscache. Scanbestätigungen allein reichen nicht aus. Für P8as.31 zuerst längere Gültigkeit der bestehenden Cache-Einträge mit separaten Nachweisen vergleichen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

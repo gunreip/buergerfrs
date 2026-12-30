@@ -109,7 +109,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.27 · Gesamtzahl und Seitenabfrage der offenen Findings schreibgeschützt untersuchen. Gemeinsame Arbeit im Plan ermitteln und eine gemeinsame Auswahl auch bei Suche, späteren und leeren Seiten vergleichen.
 - [x] P8as.28 · Nach Abstimmung die gefilterten IDs und Sortierspalten für Zählung und Seite der offenen Findings gemeinsam verwenden. Seitengrenzen, Filter, Sortierungen, Einzeltreffer und Listenzeit prüfen.
 - [x] P8as.29 · Nach einem regulären Scan die Bestätigungen für #46897 und #46898 kontrollieren. Die offene Liste mit leerem und vorbereitetem Datenbank-Cache erneut messen und den Aufwand für fehlende Dateinachweise aufschlüsseln.
-- [ ] P8as.30 · Schreibgeschützt prüfen, welche Nachweise des regulären Scans dieselben Garantien wie die erneute Kontextprüfung liefern. Abdeckung, Ausschlussfälle und Listenzeit bei leerem Cache messen.
+- [x] P8as.30 · Schreibgeschützt prüfen, welche Nachweise des regulären Scans dieselben Garantien wie die erneute Kontextprüfung liefern. Abdeckung, Ausschlussfälle und Listenzeit bei leerem Cache messen.
+- [ ] P8as.31 · Nach Abstimmung die Lebensdauer der vollständigen Dateinachweise untersuchen. Längere Gültigkeit im bestehenden Cache mit separaten Nachweisen vergleichen. Regelwechsel, Zielwechsel, Bereinigung und Kosten der Vorbereitung prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2362,3 +2363,24 @@ Wie in P8as.18 liefen je acht Paare mit Originalcode und temporären Messpunkten
 Von der Nachweisprüfung entfielen 470,1 ms auf den Quellkontext, 33,2 ms auf das separate Parsen der Aufrufe und 48,3 ms auf übrige Arbeiten. Innerhalb der Kontextprüfung benötigten 36 PHP-Dateien 268,2 ms, davon 187,9 ms für den Parser. Die Erkennung der Bereiche in 591 Blade-Dateien dauerte 123,0 ms und die Analyse von 2.613 eingebetteten PHP-Bereichen 70,9 ms. Alle Mediane sind separat berechnet.
 
 Für das Ziel von 500 ms fehlen beim ersten Abruf rund 255 ms. In P8as.30 prüfen, ob der Scan für unveränderte Dateien einen aktiven Aufruf an exakt derselben Position mit demselben Ausdruck und Schlüssel belegt. Datei-Hash, aktuelle Zuordnung und Gültigkeit der Prüfregeln berücksichtigen. Bei fehlenden oder widersprüchlichen Belegen die vollständige Prüfung beibehalten. Eine Scanbestätigung allein belegt die Gleichwertigkeit noch nicht.
+
+## P8as.30 · Wiederverwendung geprüfter Dateinachweise
+
+Stand `4e24135f`, Scan wie in P8as.29. Alle 2.933 geprüften Findings in 627 Dateien sind direkt im letzten regulären Scan erfasst. Der Hash der jeweiligen Datei stimmt mit der letzten Bestätigung überein.
+
+Die Tabelle `translation_workbench_finding_confirmations` enthält keine Version der Prüfregeln und keine Bindung an die Schlüsselzuordnung. Auch die Prüfungen unterscheiden sich. Zum Beispiel lässt `CopiedSourceCapture::capture()` beim ersten Stringargument einen Parameternamen zu, während `SourceReplacementPreview::inspectCall()` ihn ablehnt. Daher die Scanbestätigung allein nicht als Ersatz für die vollständige Prüfung verwenden.
+
+### Leseversuch
+
+Der vorhandene Aufruf `warmSourceEvidence()` prüfte vorab alle Dateigruppen mit leerem Cache. Nur die 627 dadurch erzeugten Cache-Schlüssel wurden als positive Nachweise mit Scan-ID und einer Testversion der Regeln in einer separaten Tabelle des temporären PostgreSQL-Servers hinterlegt. Der Schlüssel umfasst den absoluten Pfad, den aktuellen Datei-Hash und die sortierten Finding-Daten einschließlich Position, Ausdruck und Schlüsselverknüpfung. Bei einem Cache-Fehlschlag prüfte eine temporäre PHP-Kopie diese Nachweise in Gruppen von bis zu 64 Schlüsseln. Bei fehlender Übereinstimmung lief die bisherige Prüfung. Die Workbench blieb schreibgeschützt.
+
+Je acht Durchgänge pro Variante in wechselnder Reihenfolge, Messumfang wie P8as.29. Leer und gefüllt beziehen sich auf den kurzlebigen Anwendungscache. Die einmalige Vorbereitung der separaten Nachweise ist in den Listenzeiten nicht enthalten.
+
+| Median der ersten Seite | Cache leer | Cache gefüllt |
+| --- | ---: | ---: |
+| Workbench 0.26.46 | 731,7 ms | 199,0 ms |
+| Mit vorbereiteten Nachweisen | 205,1 ms | 197,0 ms |
+
+Zwei Einzelkontrollen mit leerem Cache ergaben 739,7 ms bei anderer Regelversion (kein Treffer) und 314,8 ms bei 60 fehlenden Nachweisen (567 Treffer). Alle 34 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite einschließlich Workflow-Zuständen und Shared-Zusammenfassungen sowie identische Inhalte der 627 Cache-Einträge.
+
+Die Messung zeigt den Nutzen über die bisherigen 300 Sekunden hinaus verfügbarer Nachweise. Sie belegt keinen Vorteil einer zusätzlichen Tabelle gegenüber länger gültigen Cache-Einträgen. Ohne vorherige Prüfung bleibt der Aufwand bestehen. Vor einer Umsetzung insbesondere die Bindung an die Arbeitsgeneration und die Prüfregeln sowie das Verhalten bei Änderungen während der Prüfung klären.
