@@ -66,7 +66,8 @@
 - [P8as.14](../architecture/performance-roadmap.md#p8as14--aufwand-der-blade-erkennung) ergab im isolierten Versuch 891 ms ohne und 804 ms mit Vorprüfung der Blade-Bereiche. Damit entfielen 99,6 % der Bereichsvergleiche.
 - [P8as.15](../architecture/performance-roadmap.md#p8as15--vorprüfung-der-blade-bereiche) ist mit Workbench 0.26.41 umgesetzt. Die Listenzeit ohne Cache sank im Median von 931 auf 832 ms.
 - [P8as.16](../architecture/performance-roadmap.md#p8as16--kürzere-suche-nach-dem-php-blockende) senkte im isolierten Versuch die Zeit für die Erkennung der PHP-Blockenden von 61,4 auf 5,2 ms.
-- [P8as.17](../architecture/performance-roadmap.md#p8as17--blockenden-in-blade-dateien-prüfen) ist mit Workbench 0.26.42 umgesetzt. Die Listenzeit ohne Cache sank im Median von 826 auf 762 ms. P8as.18 soll Abfragen und Dateiprüfung mit leerem und gefülltem Datenbank-Cache erneut messen.
+- [P8as.17](../architecture/performance-roadmap.md#p8as17--blockenden-in-blade-dateien-prüfen) ist mit Workbench 0.26.42 umgesetzt. Die Listenzeit ohne Cache sank im Median von 826 auf 762 ms.
+- [P8as.18](../architecture/performance-roadmap.md#p8as18--offene-liste-mit-datenbank-cache) ergab im Median 766 ms mit leerem und 243 ms mit gefülltem Datenbank-Cache. P8as.19 soll den Ausführungsplan von `readWorkflowStates()` für die offene Liste untersuchen (98 ms).
 
 ## Scanprüfung vom 22. Dezember 2026
 

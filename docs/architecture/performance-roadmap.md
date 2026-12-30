@@ -97,7 +97,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.15 · Vorprüfung in CopiedSourceContext übernehmen. Verschachtelte Öffnungen, Attributbereiche und Dateiwechsel testen und die Listenzeit erneut messen.
 - [x] P8as.16 · Isoliert messen, ob sich die Suche nach `@endphp` auf kürzere Abschnitte begrenzen lässt. Zeichenketten, Kommentare und fehlende Endmarken berücksichtigen.
 - [x] P8as.17 · Die kürzere Suche für Blade-PHP-Blöcke übernehmen. Den Rückgriff auf den gesamten Dateirest und fehlende Endmarken mit Regressionstests absichern und erneut messen.
-- [ ] P8as.18 · Die offene Liste mit leerem und gefülltem Datenbank-Cache erneut messen. Den verbleibenden Aufwand für Abfragen und Dateiprüfung getrennt bewerten.
+- [x] P8as.18 · Die offene Liste mit leerem und gefülltem Datenbank-Cache erneut messen. Den verbleibenden Aufwand für Abfragen und Dateiprüfung getrennt bewerten.
+- [ ] P8as.19 · Den PostgreSQL-Ausführungsplan von `readWorkflowStates()` für die offene Liste untersuchen. Aufwand für Freigaben, Publikationsdaten und Sprachwerte getrennt ermitteln.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2107,3 +2108,26 @@ Workbench 0.26.42 prüft in `CopiedSourceContext` zunächst nur den Abschnitt bi
 Acht Vergleichspaare gegen `a498f60b` in wechselnder Reihenfolge, je Abruf ein eigener PHP-Prozess mit leerem Array-Cache und schreibgeschützter Workbench. Wie in P8as.16 wurde die offene Liste einschließlich Workflow-Zuständen und Shared-Zusammenfassungen gemessen. In allen acht Paaren war die neue Fassung schneller. Der Median sank von 826,2 auf 762,0 ms (7,8 %). Alle 16 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien.
 
 Der Vergleich aller erkannten Bereiche mit dem Original ergab in 1.518 Blade-Dateien mit 1.551 PHP-Blöcken und 42 synthetischen Fällen keine Abweichung. Die neuen Regressionstests bestanden vor und nach der Änderung. Sie prüfen aufeinanderfolgende Blöcke, benachbarte Blade-Ausgaben, verschachtelte Aufrufe, Zeichenketten, Heredoc, Nowdoc, Kommentare und fehlende Endmarken.
+
+## P8as.18 · Offene Liste mit Datenbank-Cache
+
+Stand `8d06abe4`, Workbench 0.26.42, Scan `e9773dca-3402-4252-9514-be88695c27b2`. Gemessen wurde Seite 1 der offenen Findings für Deutsch ohne Archiv einschließlich Workflow-Zuständen und Shared-Zusammenfassungen. Die Zeiten umfassen weder den Laravel-Start noch HTTP oder Rendering.
+
+Je acht Paare mit unverändertem Code und mit temporären Messpunkten in wechselnder Reihenfolge. Jeder Abruf lief in einem eigenen PHP-Prozess mit schreibgeschützter Workbench. Ein eigener temporärer PostgreSQL-Server über einen lokalen Unix-Socket diente als Cache. Pro Paar verwendete der erste Abruf ein neues Schlüsselpräfix, der zweite dieselben Einträge. Leer und gefüllt beziehen sich auf die Dateinachweise. Datenbankpuffer und Dateisystem-Cache wurden nicht geleert.
+
+| Median in ms | Leer | Gefüllt |
+|---|---:|---:|
+| Liste ohne zusätzliche Messpunkte | 765,7 | 242,7 |
+| Liste mit Messpunkten | 773,2 | 247,6 |
+| Workbench-Abfragen über PDO execute | 189,7 | 193,5 |
+| Dateien gruppieren, Hashes und Cache-Schlüssel bilden | 16,9 | 16,5 |
+| Cache lesen | 3,5 | 13,3 |
+| Fehlende Nachweise prüfen | 526,9 | 0,0 |
+| Cache schreiben | 12,6 | 0,0 |
+| Übrige Zeit einschließlich Ergebnisaufbereitung | 19,2 | 22,2 |
+
+Die Einzelzeiten sind separat berechnete Mediane der instrumentierten Läufe. Die PDO-Zeit umfasst die Aufrufe von `PDOStatement::execute()` einschließlich Kommunikation mit PostgreSQL. Die Cache-Zeiten enthalten auch die Verarbeitung durch den Laravel-Datenbanktreiber. Alle 32 Abrufe ergaben 20.227 offene Findings, dieselbe Prüfsumme der ersten Seite und identische Inhalte für 627 Cache-Einträge. Die zehn Cache-Lesezugriffe je instrumentiertem Abruf ergaben zuerst 0 und anschließend 627 Treffer. Die Workbench lud jeweils 2.933 Fundstellen zur Prüfung.
+
+Ohne vorbereitete Nachweise dominierte die Dateiprüfung. Bei gefülltem Cache entfielen rund 78 % der gemessenen Listenzeit auf zehn Workbench-Abfragen. Davon beanspruchte allein `readWorkflowStates()` in `completedSourceFindings()` 97,9 ms für 1.031 Ergebniszeilen. Die Abfragen für die Gesamtzahl und die 25 Zeilen der Seite benötigten 22,0 und 23,7 ms, die Kandidatengruppen für die Shared-Zusammenfassungen 16,7 ms.
+
+Für P8as.19 zuerst den Ausführungsplan der Workflow-Abfrage mit den tatsächlichen Parametern prüfen. Die Messung belegt bislang nur die Dauer der gesamten Abfrage. Welchen Anteil die Freigabeprüfung oder die Gruppierung der Sprachwerte hat, ist offen.
