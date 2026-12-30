@@ -62,7 +62,8 @@
 - [P8as.10](../architecture/performance-roadmap.md#p8as10--dateinachweise-nach-dem-regulären-scan) ergab nach dem Scan vom 30. Dezember 255 ms mit allen 627 Treffern und 1.191 ms nach Ablauf. Die Ergebnisse waren identisch.
 - [P8as.11](../architecture/performance-roadmap.md#p8as11--kosten-der-dateiprüfung-ohne-cache) ergab 679 ms für den Aufrufkontext und 14 ms fürs Einlesen.
 - [P8as.12](../architecture/performance-roadmap.md#p8as12--gemeinsame-dateifassung-im-isolierten-versuch) senkte im isolierten Versuch die Listenzeit ohne Cache von 1.168 auf 958 ms.
-- [P8as.13](../architecture/performance-roadmap.md#p8as13--gemeinsame-prüfung-der-dateinachweise) ist mit Workbench 0.26.40 umgesetzt. Die Liste ohne Cache sank im Median von 1.193 auf 909 ms. Bei einer erkannten Änderung während der Gruppenprüfung bleibt die Datei für diesen Abruf unbestätigt. P8as.14 soll die Erkennung der Blade-Bereiche genauer messen.
+- [P8as.13](../architecture/performance-roadmap.md#p8as13--gemeinsame-prüfung-der-dateinachweise) ist mit Workbench 0.26.40 umgesetzt. Die Liste ohne Cache sank im Median von 1.193 auf 909 ms. Bei einer erkannten Änderung während der Gruppenprüfung bleibt die Datei für diesen Abruf unbestätigt.
+- [P8as.14](../architecture/performance-roadmap.md#p8as14--aufwand-der-blade-erkennung) ergab im isolierten Versuch 891 ms ohne und 804 ms mit Vorprüfung der Blade-Bereiche. Damit entfielen 99,6 % der Bereichsvergleiche. Für P8as.15 die Übernahme in CopiedSourceContext abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

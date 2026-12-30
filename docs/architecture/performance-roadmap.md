@@ -93,7 +93,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.11 · Bei fehlenden Dateinachweisen den Aufwand für Dateizugriffe, Positionsberechnung und Parser isoliert messen.
 - [x] P8as.12 · Isoliert prüfen, ob eine gemeinsame Dateifassung mit Zeilenanfängen und Hash pro Dateigruppe die Prüfung beschleunigt. Änderungen während der Prüfung und identische Ergebnisse absichern.
 - [x] P8as.13 · Lesende Nachweise bei mehreren Fundstellen gemeinsam prüfen und bei erkannter Dateiänderung die betroffene Gruppe verwerfen.
-- [ ] P8as.14 · Die verbleibende Zeit für die Erkennung von Blade-Bereichen aufschlüsseln und häufige Mehrfacharbeit messen.
+- [x] P8as.14 · Die verbleibende Zeit für die Erkennung von Blade-Bereichen aufschlüsseln und häufige Mehrfacharbeit messen.
+- [ ] P8as.15 · Nach Abstimmung die Vorprüfung in CopiedSourceContext übernehmen. Verschachtelte Öffnungen, Attributbereiche und Dateiwechsel testen und die Listenzeit erneut messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2040,3 +2041,34 @@ Eine ungültige Position lässt andere bestätigte Fundstellen derselben Fassung
 Acht Vergleichspaare gegen `6a694ac0` mit wechselnder Reihenfolge und der Messmethode aus P8as.12. Ohne Cache sank der Median von 1.192,7 auf 908,6 ms (23,8 %). Die neue Fassung war in allen acht Paaren schneller. Der PHP-Spitzenspeicher stieg um rund 0,5 MiB. Alle 16 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Nachweise für 2.933 Fundstellen in 627 Dateien.
 
 51 gezielte Pest-Tests mit 325 Assertions, 442 isolierte PostgreSQL-Prüfungen zur Arbeitsliste, 672 zur Ersetzung und Pint bestanden. PHP- und Blade-Tests ändern, erweitern und entfernen eine Datei zwischen zwei Fundstellen und prüfen anschließend die Wiederherstellung.
+
+## P8as.14 · Aufwand der Blade-Erkennung
+
+Stand `781b4613`, Scan und offene Liste wie in P8as.13. Die Workbench wurde schreibgeschützt abgefragt. Jeder Abruf lief in einem eigenen PHP-Prozess mit leerem Array-Cache. Nur temporäre Kopien von `CopiedSourceContext` enthielten Messpunkte oder die Vorprüfung.
+
+### Zeit und Mehrfacharbeit
+
+Sechs Durchgänge je Messart ergaben im Median 900,4 ms für die unveränderte Liste. Mit einer Zeitmessung um `blade()` entfielen 252,3 ms auf 591 Blade-Dateien. Die detaillierte Messung erhöhte diesen Wert auf 275,9 ms. Die folgenden Einzelwerte dienen der Einordnung. Sie überlappen sich teilweise, da beispielsweise die Attributprüfung ebenfalls `close()` aufruft.
+
+| Arbeit | Aufrufe je Liste | Median in ms |
+|---|---:|---:|
+| Öffnungen per regulärem Ausdruck suchen | 591 | 9,0 |
+| Bereits erfasste Bereiche prüfen | 66.154 | 76,4 |
+| PHP-Blöcke ab `@php` erkennen | 504 | 61,3 |
+| Ausdrucksenden und Klammern suchen | 18.909 | 59,6 |
+| Komponenten und Attribute auswerten | 43.438 | 34,9 |
+
+Zwei separate Zählläufe ergaben je 5.083.062 Vergleiche in `covered()`. Nur 161 Öffnungen lagen in einem bereits erfassten Bereich. Die zehn aufwendigsten Dateien verursachten 51,7 % der Vergleiche. Bei den 504 PHP-Blöcken tokenisierte die Erkennung 12.353.105 Bytes ab der jeweiligen Öffnung bis zum Dateiende. Bis einschließlich der erkannten `@endphp` waren es 455.703 Bytes. Bei `close()` wiederholten sich dagegen nur 37 Kombinationen aus Startposition und Trennzeichen.
+
+### Versuch mit dem größten bisher erfassten Bereichsende
+
+Die Öffnungen kommen in Quellreihenfolge. Vor jeder Öffnung berücksichtigt die Variante alle seit dem letzten Schritt hinzugekommenen Bereiche. Liegt die Öffnung am größten bisher erfassten Ende oder dahinter, kann kein bisheriger Bereich sie enthalten. Davor bleibt die genaue Prüfung erforderlich, etwa bei Lücken zwischen gebundenen Attributen. Die Reihenfolge der gespeicherten Bereiche bleibt gleich.
+
+In zwei Kontrollläufen lief die Originalprüfung bei jeder Öffnung mit. Die Regel hätte je 65.711 Aufrufe und 5.062.822 Vergleiche (99,6 %) ohne abweichende Entscheidung übersprungen. In sechs weiteren Vergleichspaaren mit wechselnder Reihenfolge war die temporäre Variante jedes Mal schneller.
+
+| Median in ms | Original | Vorprüfung |
+|---|---:|---:|
+| Blade-Erkennung | 254,6 | 177,2 |
+| Offene Liste ohne Cache | 890,6 | 803,6 |
+
+Alle 34 Abrufe lieferten 20.227 offene Findings, identische Prüfsummen für die erste Seite und dieselben Cache-Schlüssel und Nachweise für 2.933 Fundstellen in 627 Dateien. Die Listenzeit sank im Paarvergleich um 9,8 % bezogen auf die Mediane. Ein Effekt bei gefülltem Cache wurde nicht gemessen. Für P8as.15 bietet sich die Vorprüfung an. Die Suche nach `@endphp` bleibt ein eigener Untersuchungspunkt, weil Zeichenketten und Kommentare das Trennzeichen enthalten können.
