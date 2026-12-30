@@ -77,13 +77,19 @@ try {
     preg_match('/CREATE FUNCTION tw_capture_guard\(\).*?END \$\$;/s', $baselineSql, $guard);
     $check(isset($guard[0]), 'Original capture guard not found');
     $hashMethod = new ReflectionMethod(WorkingGenerationSchema::class, 'catalogHash');
-    foreach ([2, 3, 4, 5, 6, 7] as $version) {
+    foreach (range(2, WorkingGenerationSchema::VERSION - 1) as $version) {
         $schema = 'upgrade_fixture_'.$version;
         $legacyGeneration = (string) Str::uuid();
         $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP INDEX workbench_latest_submission, workbench_active_key_links');
-        $manifest = "manifest-'v8/workflow-counter-indexes.sql'";
+        $db->exec('DROP TRIGGER record_publication_contexts ON translation_workbench_publication_runs;
+            DROP FUNCTION tw_record_publication_contexts(), tw_publication_contexts(text,text);
+            DROP TABLE translation_workbench_publication_contexts');
+        $manifest = "manifest-'v9/publication-contexts.sql'";
+        if ($version < 8) {
+            $db->exec('DROP INDEX workbench_latest_submission, workbench_active_key_links');
+            $manifest .= "-'v8/workflow-counter-indexes.sql'";
+        }
         if ($version < 7) {
             $db->exec('DROP INDEX workbench_publication_key_ids');
             $manifest .= "-'v7/publication-key-index.sql'";
@@ -157,6 +163,31 @@ try {
                 ('00000000-0000-0000-0000-000000000012','{"contexts":[{"context":{"key_id":1,"locale":"de"}}]}','b','interrupted',NULL),
                 ('00000000-0000-0000-0000-000000000013','{"contexts":[{"context":{"key_id":1,"locale":"en"}},{"context":{"key_id":2,"locale":"de"}}]}','c','prepared',NULL);
             SQL);
+        $insertPlan = "INSERT INTO translation_workbench_publication_runs
+            SELECT gen_random_uuid(),plan,encode(sha256(convert_to(plan,'UTF8')),'hex'),'closed',NULL
+            FROM translation_workbench_publication_runs WHERE state='prepared'";
+        if ($version === 8) {
+            // A concurrent publication must either precede the backfill or enter through the new trigger.
+            $writer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
+            $writer->beginTransaction();
+            $writer->exec("SET LOCAL search_path TO $schema,pg_catalog");
+            $writer->exec($insertPlan);
+            $db->exec("SET lock_timeout='200ms'");
+            try {
+                $schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration);
+                throw new RuntimeException('Upgrade skipped a pending publication');
+            } catch (PDOException $error) {
+                $check($error->getCode() === '55P03', 'Expected a lock timeout during the concurrent upgrade');
+            } finally {
+                $db->exec('RESET lock_timeout');
+            }
+            $writer->commit();
+            $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === 8,
+                'An interrupted upgrade must leave the previous catalog intact');
+        } else {
+            $db->exec($insertPlan);
+        }
+        $check(! WorkingGenerationSchema::hasPublicationContexts($db), 'Legacy schema must expand original plans');
         $legacyEditor = new GenerationEditor($db, $dir, $dir.'/lang');
         $inspectPublication = static function (bool $indexed) use ($db, $legacyEditor, $check) {
             $db->preparedStatements = [];
@@ -168,6 +199,7 @@ try {
 
             return $result;
         };
+        $legacyPage = $legacyEditor->page('', '', 'open', 1, target: 'de');
         $before = $inspectPublication($version >= 7);
         $counts = (new WorkInProgress($db))->tabCounts('de', null);
         $check($before['publication'] === ['id' => '00000000-0000-0000-0000-000000000012', 'state' => 'interrupted'],
@@ -175,6 +207,12 @@ try {
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
         $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration) === $fresh, 'Upgraded catalog must match a fresh installation');
         $check((new WorkInProgress($db))->tabCounts('de', null) === $counts, 'Upgrade changed workflow counts');
+        $check(WorkingGenerationSchema::hasPublicationContexts($db)
+            && $db->query('SELECT expected FROM translation_workbench_publication_contexts')->fetchAll(PDO::FETCH_COLUMN) === [2],
+            'Only plans with matching hashes should be backfilled');
+        $upgradedPage = $legacyEditor->page('', '', 'open', 1, target: 'de');
+        $check($legacyPage->items() === $upgradedPage->items() && $legacyPage->workflowStates === $upgradedPage->workflowStates,
+            'Upgrading must preserve open findings and workflow states');
         $check(WorkingGenerationSchema::hasPublicationKeyIndex($db), 'Missing publication index after upgrade');
         $check($inspectPublication(true) === $before, 'Upgrade changed editor data');
         $check($legacyEditor->inspectForEditor(1, 'en')['publication']['state'] === 'prepared'

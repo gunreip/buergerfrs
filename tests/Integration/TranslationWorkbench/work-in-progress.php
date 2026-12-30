@@ -8,6 +8,7 @@ use Gunreip\TranslationWorkbench\Generation\FindingSearch;
 use Gunreip\TranslationWorkbench\Generation\GenerationDatabase;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
+use Gunreip\TranslationWorkbench\Generation\PublishedWorklist;
 use Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity;
 use Gunreip\TranslationWorkbench\Generation\RevisionReviewContext;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
@@ -395,6 +396,9 @@ try {
     $plan = $publisher->prepare($publication, array_keys($expected), 7, 'Publish both languages');
     $check($work->find($done['key'], 'de')['open_publication'] === $publication, 'Resume the prepared run instead of preparing twice');
     $prepared = json_decode($q('SELECT plan FROM translation_workbench_publication_runs WHERE id=?', [$publication])->fetchColumn(), true, flags: JSON_THROW_ON_ERROR);
+    $contexts = $q('SELECT items FROM translation_workbench_publication_contexts WHERE id=?', [$publication])->fetchColumn();
+    $check(json_decode($contexts, true, flags: JSON_THROW_ON_ERROR) == array_column($prepared['contexts'], 'context'),
+        'Preparing a real publication stores all contexts in order');
     $db->beginTransaction();
     try {
         $insertRun = static function (array $contexts, string $state, int $actor) use ($prepared, $q): string {
@@ -404,6 +408,9 @@ try {
 
             return $id;
         };
+        $emptyRun = $insertRun([], 'prepared', 7);
+        $check($q('SELECT items FROM translation_workbench_publication_contexts WHERE id=?', [$emptyRun])->fetchColumn() === '[]',
+            'Empty plans have an empty context array');
         $firstContext = $prepared['contexts'][0];
         $secondContext = $prepared['contexts'][1];
         $anotherRun = $insertRun([$firstContext], 'prepared', 95);
@@ -485,6 +492,30 @@ try {
         $q("INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,'complete')", [$id, $copy, hash('sha256', $copy)]);
         $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES(?,'revisions_published',7,'Test destination','{}')", [$id]);
     }
+    $readPublications = static fn (string $sql) => $q("SELECT * FROM ($sql) p ORDER BY run, locale, revision")->fetchAll(PDO::FETCH_ASSOC);
+    $original = $readPublications(PublishedWorklist::CURRENT_PUBLICATIONS);
+    $check(count($original) === 4 && $readPublications(PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS) === $original,
+        'Verified contexts must preserve latest publications by destination');
+    foreach ([
+        'missing' => 'DELETE FROM translation_workbench_publication_contexts',
+        'hash' => "UPDATE translation_workbench_publication_contexts SET plan_hash='wrong'",
+        'count' => 'UPDATE translation_workbench_publication_contexts SET expected=0',
+        'partial' => 'UPDATE translation_workbench_publication_contexts SET items=items-0',
+        'invalid' => "UPDATE translation_workbench_publication_contexts SET items='{}'",
+        'directory' => "UPDATE translation_workbench_publication_contexts SET directory='other'",
+        'revision' => "UPDATE translation_workbench_publication_contexts SET items=jsonb_set(items,'{0,revision_id}','-1')",
+    ] as $case => $change) {
+        $db->exec('SAVEPOINT damage');
+        $check($q($change.' WHERE id=?', [$newer])->rowCount() === 1
+            && $readPublications(PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS) === $original,
+            'Use the whole original plan for a damaged projection: '.$case);
+        $db->exec('ROLLBACK TO SAVEPOINT damage');
+    }
+    $observer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
+    $observer->exec('SET search_path TO current_generation_v2,pg_catalog');
+    $check($observer->query('SELECT DISTINCT run FROM ('.PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS.') p')->fetchAll(PDO::FETCH_COLUMN) === [$publication],
+        'Other sessions must not observe an uncommitted publication');
+    $observer = null;
     $checkTabCounts(null);
     $checkTabCounts(7);
     $check($work->tabCounts('de', 7)['published'] === 4, 'Count both locales once per destination after republication');
@@ -498,6 +529,9 @@ try {
         && array_column($states[$doneFinding], 'published_revision') === array_column($pendingStates, 'revision'),
         'Each locale must keep its own published revision without duplicate rows across destinations');
     $db->rollBack();
+
+    $check(! $q('SELECT 1 FROM translation_workbench_publication_contexts WHERE id=?', [$newer])->fetchColumn(),
+        'Rolling back a run must remove its derived contexts');
 
     $check($editor->sourceReplacementPage('ui.button.2fa_done', 1, findingId: (string) $doneFinding, keyId: (string) $done['key'])->total() === 1, 'Source replacement combines all filters');
     $check($editor->sourceReplacementPage('', 1, findingId: (string) $three, keyId: (string) $done['key'])->total() === 0, 'Source replacement requires both IDs to match');

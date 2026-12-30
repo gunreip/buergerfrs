@@ -51,6 +51,30 @@ final class PublishedWorklist
 
     public const CURRENT_FROM_CONTEXTS = self::LATEST_DESTINATIONS.' FROM publication_contexts p '.self::PUBLICATION_STATE;
 
+    /** Choose exactly one source per run, keeping publication order and working state live. */
+    public const CURRENT_WITH_VERIFIED_CONTEXTS = <<<'SQL'
+        WITH verified AS MATERIALIZED (
+            SELECT id,plan_hash,directory,items FROM translation_workbench_publication_contexts
+            WHERE CASE WHEN jsonb_typeof(items)='array' THEN jsonb_array_length(items)=expected ELSE false END
+              AND checksum=sha256(convert_to(jsonb_build_array(directory,items)::text,'UTF8'))
+        ), publication_contexts AS (
+            SELECT r.id,r.state,v.directory,c
+            FROM translation_workbench_publication_runs r
+            JOIN verified v USING (id,plan_hash)
+            CROSS JOIN LATERAL jsonb_array_elements(v.items) c
+            UNION ALL
+            SELECT fallback.id,fallback.state,fallback.doc->>'directory',item->'context'
+            FROM (
+                SELECT r.id,r.state,r.plan::jsonb AS doc
+                FROM translation_workbench_publication_runs r
+                LEFT JOIN verified v USING (id,plan_hash)
+                WHERE v.id IS NULL OFFSET 0
+            ) fallback
+            CROSS JOIN LATERAL jsonb_array_elements(fallback.doc->'contexts') item
+        )
+        SELECT * FROM (
+        SQL.self::CURRENT_FROM_CONTEXTS.') current_rows';
+
     public function page(string $search, int $page, int $perPage = 25, string $keyId = '', string $locale = '', string $sort = 'published', string $direction = 'desc', bool $caseSensitive = false, bool $wholeWord = false): LengthAwarePaginator
     {
         if (! isset(self::SORTS[$sort]) || ! in_array($direction, ['asc', 'desc'], true)) {

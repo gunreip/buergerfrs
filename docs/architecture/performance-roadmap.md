@@ -84,7 +84,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.2 · 22 Fundstellen bestätigt und Seitenwechsel mit PostgreSQL-Cache geprüft. Der bestehende Cache-Schlüssel kann Änderungen übersehen.
 - [x] P8as.3 · Vorab extrahierte Publikationskontexte isoliert geprüft. Die Abfrage der vier Felder sank von rund 131 auf unter 5 ms.
 - [x] P8as.4 · Vollständigkeit, Inhaltsprüfung und Rückgriff auf den Originalplan isoliert geprüft. Die offene Liste lag mit Prüfungen bei 203–207 ms.
-- [ ] P8as.5 · Nach Abstimmung die abgeleiteten Publikationsdaten im isolierten Workbench-Schema erproben. Schemawechsel, Schreibpfade und Betrieb mit älterem Schema absichern.
+- [x] P8as.5 · Schema 9 für Publikationskontexte umgesetzt und isoliert geprüft. Die Abfrage der vier Felder sank von 132,6 auf 7,9 ms.
+- [ ] P8as.6 · Nach Freigabe Schema 9 lokal aktivieren. Vorher und nachher die offenen Listen, Suche, Direkt-ID, Workflow-Zähler und Laufzeiten vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1864,3 +1865,17 @@ Bei allen 120 gewerteten Abrufen beider Reihen stimmten Trefferzahl, Seite, Zeil
 Der Vergleich mit der Originalabfrage bestand bei fehlenden, verkürzten, verlängerten und falsch typisierten Daten, abweichendem Hash, Planänderung, Rollback, leerem Plan sowie vollständig leerer Hilfstabelle. Die Inhaltsprüfung erfasste auch eine ausgetauschte Revision bei gleicher Anzahl und ein verändertes Verzeichnis. Eine zweite Sitzung schrieb eine neue Veröffentlichung ohne vorbereitete Kontexte. Vor dem Commit blieb der alte Stand sichtbar, danach lieferte der Rückgriff sofort die neue Revision.
 
 Für P8as.5 nach Abstimmung eine dauerhaft protokollierte Tabelle im isolierten Workbench-Schema prüfen. Vorhandene Pläne beim Upgrade übernehmen und neue Kontexte in der Transaktion des Publikationslaufs anlegen. Den bisherigen Leseweg bei älterem Schema erhalten. Vor einem Einsatz die Pflege bei parallelem Aufbau und Planänderungen, Rollback, Upgrade und wiederholter Ausführung mit echten Workbench-Schreibpfaden prüfen. Anschließend beide Abfragen auf derselben Datenbankverbindung vergleichen. Die Entwicklungsdatenbank wurde nicht migriert.
+
+## P8as.5 · Publikationskontexte in Schema 9
+
+Workbench 0.26.37 speichert je Publikationslauf eine abgeleitete Zeile in `translation_workbench_publication_contexts`. Beim expliziten Upgrade sperrt PostgreSQL Schreibzugriffe auf die Lauf-Tabelle, übernimmt vorhandene Pläne mit passendem SHA-256-Hash und installiert einen Trigger für neue Pläne. Der Trigger läuft in derselben Transaktion wie das Einfügen. Der bestehende Schutz vor Änderungen am Originalplan und seinem Hash bleibt erhalten.
+
+`GenerationEditor::currentPublicationsJson()` nutzt die neue Abfrage für die offene Liste und beim Neuaufbau der Tab-Zähler. Sie prüft pro Lauf Planidentität, Arraytyp, Anzahl und Prüfsumme über Verzeichnis und Inhalte. Fehlt ein gültiger Eintrag, liest sie den gesamten betroffenen Lauf aus dem Originalplan. Status, Publikationsereignisse, Namen und Revisionen stammen weiterhin aus den aktuellen Tabellen. Ältere Schemas verwenden die bisherige Abfrage.
+
+Die isolierten PostgreSQL-Tests prüften Neuinstallation, Upgrades von Version 2 bis 8 mit Katalogvergleich, wiederholtes Upgrade, echte Publikationsvorbereitung, leere Pläne, beschädigte Daten, Sichtbarkeit aus einer zweiten Verbindung und Rollback. `source-replacement.php`, `work-in-progress.php` und `generation-editor.php` bestanden 672, 439 und 146 Prüfungen. Bei einer offenen Veröffentlichung brach der Test das Upgrade über ein kurzes Sperrzeitlimit ab. Schema 8 blieb gültig und beim erneuten Upgrade wurde der inzwischen gespeicherte Plan übernommen. Zusätzlich bestanden alle 1.447 Workbench-Unit-Tests mit 10.267 Assertions.
+
+### Messung und lokale Aktivierung
+
+Auf einer isolierten PostgreSQL-18-Kopie der benötigten Spalten mit vereinfachten Tabellen wurde die SQL-Datei für Schema 9 einschließlich Commit in 232 ms ausgeführt. Die regulär protokollierte Tabelle belegte mit Index 736 KiB für 526 Läufe und 1.066 Kontexte. Die beiden Abfragen der vier Publikationsfelder liefen abwechselnd auf derselben Verbindung. Nach einer Aufwärmrunde lagen die Mediane aus je zehn Abrufen bei 132,6 ms für die Originalpläne und 7,9 ms mit Inhaltsprüfung. Alle 20 Ergebnisse stimmten einschließlich Mehrfachvorkommen mit der schreibgeschützten Referenz überein. Das sind Teilabfragen ohne Schemaprüfung und ohne Rendering.
+
+Die lokale Arbeitsgeneration bleibt bis zur Freigabe auf Schema 8. Für P8as.6 zuerst die Generation mit `php artisan translation-workbench:upgrade-scan-schema` prüfen und dieselben sechs Listenfälle wie in P8as.4 sowie die 13 Tab-Zähler erfassen. Nach Freigabe mit `--apply` aktualisieren, Katalog und Übernahme prüfen, anschließend alle Vergleichswerte mit demselben Datenstand erneut erheben. Ein regulärer Quellcode-Scan führt kein Schema-Upgrade aus.

@@ -914,7 +914,10 @@ class GenerationEditor
 
     private function currentPublicationsJson(): string
     {
-        $rows = $this->query('SELECT key_id,locale,revision,working_state FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') p');
+        $publications = WorkingGenerationSchema::hasPublicationContexts($this->db)
+            ? PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS
+            : PublishedWorklist::CURRENT_PUBLICATIONS;
+        $rows = $this->query('SELECT key_id,locale,revision,working_state FROM ('.$publications.') p');
 
         return json_encode($rows->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR);
     }
