@@ -106,7 +106,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.24 · Nach Abstimmung die erste Zuordnung direkt lesen und Schlüssel sowie Gültigkeitsende in der Rekursion weitergeben. Beide Belegpfade und die Aufrufer isoliert prüfen.
 - [x] P8as.25 · Schreibgeschützt messen, ob das bereits mitgeführte Gültigkeitsende auch bei der abschließenden Prüfung aktiver und entfernter Verwendungen erneute Zugriffe erspart.
 - [x] P8as.26 · Nach Abstimmung die beiden abschließenden Zuordnungsabfragen durch das mitgeführte Gültigkeitsende ersetzen und offene Links früh aus der Entfernungsprüfung ausschließen. Grenzfälle, Listen und Tab-Zähler vergleichen.
-- [ ] P8as.27 · Gesamtzahl und Seitenabfrage der offenen Findings schreibgeschützt untersuchen. Gemeinsame Arbeit im Plan ermitteln und eine gemeinsame Auswahl auch bei Suche, späteren und leeren Seiten vergleichen.
+- [x] P8as.27 · Gesamtzahl und Seitenabfrage der offenen Findings schreibgeschützt untersuchen. Gemeinsame Arbeit im Plan ermitteln und eine gemeinsame Auswahl auch bei Suche, späteren und leeren Seiten vergleichen.
+- [ ] P8as.28 · Nach Abstimmung die gefilterten IDs und Sortierspalten für Zählung und Seite der offenen Findings gemeinsam verwenden. Seitengrenzen, Filter, Sortierungen, Einzeltreffer und Listenzeit prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2288,3 +2289,30 @@ Auf Schema 10 und Scan `e9773dca-3402-4252-9514-be88695c27b2` folgten auf ein Au
 Die Workflow-Abfrage ohne Filter benötigte rund 9,9 % weniger Zeit. Bei der gesamten Liste war der Unterschied kleiner, mit „Save“ praktisch null. Die Puffertreffer für die Auflösung der Verwendungslisten sanken ohne Filter von 142.467 auf 109.596 und mit „Save“ von 4.437 auf 3.669. Die 516 bzw. 20 Verwendungslisten, 1.031 bzw. 41 Workflow-Zeilen, Trefferzahlen (20.227 bzw. 333), ersten Seiten und alle Tab-Zähler stimmten überein.
 
 Für P8as.27 die getrennten Abfragen von Gesamtzahl und Seiteninhalt in `GenerationEditor::page()` untersuchen. P8as.18 maß dafür zusammen rund 46 ms. Eine gemeinsame Auswahl muss auch bei einem Offset hinter dem letzten Treffer die korrekte Gesamtzahl liefern.
+
+## P8as.27 · Gesamtzahl und Seiteninhalt der offenen Findings
+
+Auf Schema 10 mit Workbench 0.26.45 und Scan `e9773dca-3402-4252-9514-be88695c27b2` wurden die beiden SQL-Abfragen aus `GenerationEditor::page()` samt Parametern für „Offen“ und Zielsprache `de` schreibgeschützt verglichen. Für die erste Seite las PostgreSQL zweimal die Findings, Quelldateien, aktiven Zuordnungen und Schlüsselnamen. Beide Pläne werteten auch die 2.933 ausgeschlossenen IDs aus. Allein die Zählung dauerte im Median 23,46 ms, bei „Save“ 47,31 ms.
+
+Nach einem Aufwärmdurchgang folgten pro Fall zwölf Durchgänge in wechselnder Reihenfolge. Die Mediane in ms umfassen nur Zählung und Seitenabfrage einschließlich Vorbereitung, Abruf und gegebenenfalls Rückfall. Dateiprüfung, Workflow, verschachtelte Findings, Shared-Zusammenfassungen und Darstellung liegen außerhalb der Messung.
+
+| Fall, absteigend, 25 pro Seite | Getrennt | Schmale CTE | ID-Array | Fensterfunktion |
+| --- | ---: | ---: | ---: | ---: |
+| Offen, Seite 1 | 50,65 | 26,21 | 25,43 | 35,32 |
+| Offen, Seite 22 | 40,35 | 21,37 | 19,42 | 30,14 |
+| Save, Seite 1 | 95,51 | 48,29 | 48,73 | 48,31 |
+| Save, Seite 2 | 94,89 | 47,81 | 48,13 | 48,05 |
+| Offen, Seite 99.999 angefordert | 71,63 | 21,30 | 19,21 | 134,12 |
+| Keine Suchtreffer, Seite 2 angefordert | 91,75 | 46,41 | 47,12 | 92,36 |
+| Nach Quelldatei | 39,49 | 23,22 | 25,85 | 31,43 |
+| Nach Schlüssel | 37,97 | 21,08 | 23,05 | 29,87 |
+| Eine Finding-ID mit Treffer | 0,79 | 0,84 | 0,88 | 0,44 |
+| Eine Finding-ID ohne Treffer | 0,69 | 0,76 | 0,79 | 0,38 |
+
+- Die materialisierte CTE speichert ID und benötigte Sortierspalten der gefilterten Treffer einmal. Die Zählung liefert die Grenze für den Offset. Bei null Treffern gilt Seite 1, sonst ist der größte Offset `((total - 1) / perPage) * perPage` mit Ganzzahldivision. Nur die ausgewählten IDs erhalten anschließend die vollständigen Details. Die äußere Abfrage wiederholt die Sortierung einschließlich NULL-Reihenfolge und ID als letztem Kriterium.
+- `array_agg` sammelt alle IDs in sortierter Reihenfolge und entnimmt daraus den Seitenausschnitt. Das war bei ID-Sortierung etwas schneller, erfordert aber das vollständige sortierte Array und war bei Quelle und Schlüssel langsamer als die CTE.
+- `count(*) OVER ()` zählt auf den vollständigen Zeilen. Auf der ersten offenen Seite schrieb PostgreSQL 1.000 temporäre Blöcke. Bei leerer Folgeseite fehlte die Gesamtzahl. Der Versuch zählte dann separat und lud bei Bedarf die letzte Seite nach.
+
+Alle Varianten stimmten in Gesamtzahl, vollständigen SQL-Zeilen und Reihenfolge überein. Zwölf absteigende Fälle umfassten zusätzlich Ausdruck und vorgeschlagenen Schlüssel mit „Save“. Fünf aufsteigende Kontrollfälle mit vier Durchgängen deckten alle Sortierungen und die Seitengrößen 10, 25, 50 und 100 ab. Von 20.227 offenen Findings blieben auf Seite 810 zwei Zeilen. Von 333 Treffern für „Save“ blieben bei zehn pro Seite auf Seite 34 drei Zeilen.
+
+Für P8as.28 empfiehlt sich die schmale CTE. Sie spart auf Seite 1 ohne Filter 48 % und bei „Save“ 49 % der beiden Abfragen. Die Suche nach einer einzelnen ID liegt mit beiden Ansätzen unter 1 ms. Dafür rechtfertigt die Messung keinen zusätzlichen Sonderweg. Bei aufsteigender Sortierung nach vorgeschlagenem Schlüssel schrieb auch die CTE 448 temporäre Blöcke. Diesen Fall beim Vergleich der gesamten Liste erneut prüfen. Kompaktansichten und weitere Status waren nicht Teil des Versuchs. Produktcode und Schema blieben unverändert.
