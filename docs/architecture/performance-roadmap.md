@@ -101,7 +101,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.19 · Den PostgreSQL-Ausführungsplan von `readWorkflowStates()` für die offene Liste untersuchen. Aufwand für Freigaben, Publikationsdaten und Sprachwerte getrennt ermitteln.
 - [x] P8as.20 · Auf einer isolierten PostgreSQL-Kopie einen partiellen Index auf `completed_at` für `complete_rescan` mit dem Original vergleichen. Laufzeit, Plan, Ergebnisgleichheit und Rückfallprüfung kontrollieren.
 - [x] P8as.21 · Den partiellen Zeitindex für das nächste Workbench-Schema vorbereiten. Neuaufbau, Upgrade, Schema-Prüfung und Rückfallfälle isoliert testen.
-- [ ] P8as.22 · Nach Freigabe Schema 10 lokal aktivieren. Vorher und nachher Plan, Ergebniszeilen und Zeiten der offenen Liste vergleichen.
+- [x] P8as.22 · Nach Freigabe Schema 10 lokal aktivieren. Vorher und nachher Plan, Ergebniszeilen und Zeiten der offenen Liste vergleichen.
+- [ ] P8as.23 · Unter Schema 10 die rekursive Nachfolgerprüfung in Startmenge, Übergänge und Belegprüfungen aufschlüsseln. Wiederholte Zugriffe und mögliche Einsparungen messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2187,3 +2188,21 @@ Workbench 0.26.43 ergänzt `workbench_complete_rescan_time` über das Schema-Man
 Auf temporären PostgreSQL-Instanzen prüfte `source-replacement.php` den Neuaufbau und die Upgrades von Version 2 bis 9. Die Kataloge entsprachen jeweils dem Neuaufbau. Ein erneutes Upgrade änderte nichts. Die Prüfung umfasst Indexspalte, Bedingung, Gültigkeit und fehlende Eindeutigkeitsvorgabe sowie den Vergleich von Findings, Workflow-Zuständen und Zählern. `work-in-progress.php` prüfte unter anderem gleichzeitige Scans, abweichende Zeitpunkte, ungültige Entfernungsbelege und große Gruppen.
 
 Die schreibgeschützte lokale Katalogprüfung bestätigte Schema 9. Vor dem expliziten Upgrade eine Schreibpause einplanen, da der Indexaufbau Schreibzugriffe auf die Operationstabelle blockiert. Für P8as.22 denselben Scanstand und dieselben Filter vor und nach dem Upgrade verwenden. Den Effekt auf die Listenzeit getrennt von der Workflow-Abfrage messen.
+
+## P8as.22 · Lokale Aktivierung von Schema 10
+
+Das explizite Upgrade der lokalen Arbeitsgeneration `current_generation_v2` von Version 9 auf 10 ist abgeschlossen. Die anschließende schreibgeschützte Prüfung bestätigte Manifest und Katalog. Der gültige, einsatzbereite Index `workbench_complete_rescan_time` belegt 32 KiB.
+
+Vor und nach dem Upgrade lief dieselbe Messreihe auf Scan `e9773dca-3402-4252-9514-be88695c27b2`. Je Schema folgten auf einen Aufwärmlauf zwölf PHP-Prozesse mit jeweils einer schreibgeschützten Transaktion. Jeder Prozess lud die erste offene Seite für `de` ohne Suche und Archiv zweimal einschließlich Workflow-Zuständen und Shared-Zusammenfassungen. Leer und gefüllt beziehen sich auf den prozesslokalen Array-Cache. Die Messung umfasst weder HTTP noch die Darstellung im Browser.
+
+| Median | Schema 9 | Schema 10 |
+| --- | ---: | ---: |
+| Liste mit leerem Cache | 751,1 ms | 727,2 ms |
+| Liste mit gefülltem Cache | 214,1 ms | 188,9 ms |
+| Separat ausgeführte Workflow-Abfrage mit Abruf aller Zeilen | 96,3 ms | 80,1 ms |
+| 47 Suchen nach Scanzeitpunkt im Ausführungsplan | 15,6 ms | ca. 0,05 ms |
+| Puffertreffer der 47 Suchen | 16.699 | 141 |
+
+Die Abfragezeit sank um rund 17 %. In allen zwölf Plänen ersetzte der Index die sequenziellen Suchen. Die Knotenzeiten aus `EXPLAIN (ANALYZE, BUFFERS, TIMING ON)` sind wegen der Rundung je Schleife Näherungen. Der zeitunabhängige Rückfall war in dieser Stichprobe nie nötig. Die Listenmessungen erfolgten nacheinander. Ihre Differenz lässt sich daher nicht vollständig dem Index zuschreiben.
+
+Die Vergleichsprüfsummen für SQL, Parameter und alle 1.031 geordneten Workflow-Zeilen zu 514 Findings stimmten überein. Das galt auch für die 20.227 Treffer als Gesamtzahl, die 25 Zeilen der ersten Seite, ihre Zustände und Shared-Zusammenfassungen. Ein neuer Scan war nicht erforderlich. P8as.23 untersucht den verbleibenden Aufwand von `usage_walk` aus P8as.19.
