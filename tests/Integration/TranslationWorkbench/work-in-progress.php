@@ -33,10 +33,20 @@ final class WorkListStatement extends PDOStatement
 {
     public static int $publishedReads = 0;
 
+    public static int $planReads = 0;
+
+    public static int $snapshotReads = 0;
+
     public static ?Closure $beforeCounters = null;
 
     public function execute(?array $params = null): bool
     {
+        if (str_contains($this->queryString, 'translation_workbench_publication_runs')) {
+            self::$planReads++;
+        }
+        if (str_contains($this->queryString, 'jsonb_to_recordset(?::jsonb) AS snapshot')) {
+            self::$snapshotReads++;
+        }
         if (self::$beforeCounters && str_contains($this->queryString, 'progressed AS MATERIALIZED')) {
             (self::$beforeCounters)();
         }
@@ -500,18 +510,53 @@ try {
     $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
     $readCounts = static function (int $expectedReads, string $token = '') use ($lists, $check) {
         WorkListStatement::$publishedReads = 0;
+        WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;
         $result = $lists->tabCounts('de', 7, $token);
         $check(WorkListStatement::$publishedReads === $expectedReads, 'Unexpected number of published source queries');
 
         return $result;
     };
+    $checkReads = static function (int $plans, int $snapshots) use ($check): void {
+        $check(WorkListStatement::$planReads === $plans, 'Unexpected number of publication plan reads');
+        $check(WorkListStatement::$snapshotReads === $snapshots, 'Unexpected number of publication snapshot reads');
+    };
     $counts = $readCounts(1);
+    $checkReads(2, 2);
     $check($counts['completed'] === 1 && $counts['source-issues'] === 0, 'Initial counts reflect the confirmed source');
     $check($readCounts(0) === $counts, 'A repeated read preserves the display counts');
+    $checkReads(0, 0);
     foreach (['source-issues', 'tab-counts'] as $name) {
         $q('DELETE FROM cache WHERE key LIKE ?', ['tw-'.$name.':%']);
         $check($readCounts(1) === $counts, 'Rebuild only '.$name);
+        if ($name === 'source-issues') {
+            $checkReads(1, 0);
+        } else {
+            $checkReads(2, 2);
+        }
     }
+    $db->beginTransaction();
+    try {
+        $copy = json_encode(['directory' => $dir.'/other'] + $prepared, JSON_THROW_ON_ERROR);
+        $q("INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,'complete')", [$otherDirectory, $copy, hash('sha256', $copy)]);
+        $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES(?,'revisions_published',7,'Test destination','{}')", [$otherDirectory]);
+        foreach ([null, 7, 8, 93] as $actor) {
+            $multi = $lists->tabCounts('de', $actor, 'multi');
+            $check($multi['completed'] === 1 && $multi['published'] === 4 && $multi['source-replacement'] === 0, 'No duplicate completions for repeated publication');
+            $check($multi['in-progress'] === $work->page('de', $actor, '', 1)->total(), 'Match personal page');
+        }
+    } finally {
+        $db->rollBack();
+    }
+    $db->beginTransaction();
+    try {
+        $q("UPDATE translation_workbench_publication_runs SET state='closed' WHERE id=?", [$publication]);
+        $emptyPubs = $readCounts(1, 'no-pubs');
+        $checkReads(2, 1);
+        $check($emptyPubs['published'] === 0 && $emptyPubs['completed'] === 0 && $emptyPubs['source-replacement'] === 0, 'No current publications');
+    } finally {
+        $db->rollBack();
+    }
+
     $db->beginTransaction();
     $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES(?,?)', [$create(6), $done['key']]);
     $mixed = $readCounts(1, 'mixed');

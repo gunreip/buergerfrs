@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use Closure;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
 use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
@@ -406,6 +407,11 @@ class GenerationEditor
 
     public function workflowStates(array $ids, bool $includePending = true): array
     {
+        return $this->readWorkflowStates($ids, $includePending, null);
+    }
+
+    private function readWorkflowStates(array $ids, bool $includePending, ?string $publicationsJson): array
+    {
         if ($ids === []) {
             return [];
         }
@@ -424,9 +430,10 @@ class GenerationEditor
             default => ReviewWorklist::APPROVED_FOR_FINDINGS,
         };
         $findings = $includePending ? $marks : 'SELECT finding_id FROM wanted';
+        $publications = $publicationsJson === null ? PublishedWorklist::CURRENT_PUBLICATIONS : self::PUBLICATION_ROWS;
         $sql = 'WITH current_publications AS MATERIALIZED (
                 SELECT key_id,locale,revision,working_state
-                FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') publications
+                FROM ('.$publications.') publications
             ), '.$scope.'approved AS ('.$approved."),
             scalar_slots AS MATERIALIZED (
                 SELECT v.key_id,v.locale,v.current_revision_id,max(pub.revision) AS published_revision,
@@ -450,6 +457,9 @@ class GenerationEditor
             LEFT JOIN approved a ON a.revision=r.id
             WHERE f.status='active' AND f.id IN ($findings)
             ORDER BY f.id,s.locale";
+        if ($publicationsJson !== null) {
+            array_unshift($ids, $publicationsJson);
+        }
         $result = [];
         foreach ($this->query($sql, $ids)->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $result[$row['finding_id']][] = $row;
@@ -889,14 +899,30 @@ class GenerationEditor
         return $this->cachedSourceIssues($this->readCache($testToken));
     }
 
-    private function publishedSourceRows(): array
+    private const PUBLICATION_ROWS = 'SELECT * FROM jsonb_to_recordset(?::jsonb) AS snapshot(
+        key_id bigint, locale text, revision bigint, working_state integer)';
+
+    private function counterPublicationsJson(): string
     {
-        return $this->query(self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION)->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $this->query('SELECT key_id,locale,revision,working_state FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') p');
+
+        return json_encode($rows->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR);
     }
 
-    private function cachedSourceIssues(WorkflowReadCache $cache, ?array &$published = null): array
+    private function publishedSourceRows(?string $publicationsJson = null): array
     {
-        return $cache->remember('source-issues', [], function () use (&$published) {
+        $from = self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND ";
+        if ($publicationsJson === null) {
+            return $this->query($from.self::HAS_PUBLICATION)->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        return $this->query($from.'EXISTS (SELECT 1 FROM ('.self::PUBLICATION_ROWS.') published WHERE published.key_id=l.key_id)',
+            [$publicationsJson])->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function cachedSourceIssues(WorkflowReadCache $cache, ?Closure $loadPublished = null): array
+    {
+        return $cache->remember('source-issues', [], function () use ($loadPublished) {
             $root = $this->sourceRoot ?? base_path();
             $rows = $this->query("WITH chosen AS MATERIALIZED (
                 SELECT o.id FROM translation_workbench_operations o JOIN translation_workbench_scan_runs s USING (id)
@@ -911,7 +937,7 @@ class GenerationEditor
             $cases = array_column($rows, null, 'id');
             $writer = new SourceReplacementWriter($this->db, $root, $this->languageRoot ?? lang_path(),
                 app(TranslationWorkbenchScanner::class));
-            $published = $this->publishedSourceRows();
+            $published = $loadPublished ? $loadPublished() : $this->publishedSourceRows();
             $assigned = array_column($this->sourceReplacementGroups()->verifiedAssignedOccurrences($published), null, 'id');
             $groups = [];
             foreach ($published as $row) {
@@ -1251,11 +1277,17 @@ class GenerationEditor
         $cache = $this->readCache($testToken);
         $issueCount = null;
         $counts = $cache->remember('tab-counts', [$target, $actor], function () use ($target, $actor, $cache, &$issueCount) {
-            // On a double miss, read the rows only after acquiring the issue cache lock.
+            // Share only within this build. On a double miss, wait for the issue lock before reading.
             $published = null;
-            $issueCount = count($this->cachedSourceIssues($cache, $published));
-            $published ??= $this->publishedSourceRows();
-            $completion = $this->sourceCompletionForRows($published, $target, compactConfirmations: true);
+            $publicationsJson = null;
+            $loadPublished = function () use (&$publicationsJson, &$published): array {
+                $publicationsJson ??= $this->counterPublicationsJson();
+
+                return $published ??= $this->publishedSourceRows($publicationsJson);
+            };
+            $issueCount = count($this->cachedSourceIssues($cache, $loadPublished));
+            $published = $loadPublished();
+            $completion = $this->sourceCompletionForRows($published, $target, compactConfirmations: true, publicationsJson: $publicationsJson);
             $complete = count($completion['finished']);
             $awaitingScan = count($completion['verified']) - count($completion['confirmed']);
             $active = (int) $this->db->query("SELECT count(*) FROM translation_workbench_findings WHERE status='active'")->fetchColumn();
@@ -2189,14 +2221,14 @@ class GenerationEditor
         return $this->sourceCompletionForRows($candidates, $target, $compactConfirmations);
     }
 
-    private function sourceCompletionForRows(array $candidates, string $target, bool $compactConfirmations): array
+    private function sourceCompletionForRows(array $candidates, string $target, bool $compactConfirmations, ?string $publicationsJson = null): array
     {
         // verifiedAssignedOccurrences already checks the literal and the empty namespace.
         $verified = $this->sourceReplacementGroups()->verifiedAssignedOccurrences($candidates);
         $confirmed = $verified && $compactConfirmations && WorkingGenerationSchema::hasFindingConfirmations($this->db)
             ? $this->currentScanConfirmedFindingIds($verified)
             : $this->scanConfirmedFindingIds($verified);
-        $finished = $this->completedSourceFindings($candidates, $target, $confirmed);
+        $finished = $this->completedSourceFindings($candidates, $target, $confirmed, $publicationsJson);
 
         return compact('verified', 'confirmed', 'finished');
     }
@@ -2369,7 +2401,7 @@ class GenerationEditor
         return array_map(static fn ($row) => $row + ['published_translations' => $byKey[$row['key_id']] ?? []], $rows);
     }
 
-    private function completedSourceFindings(array $assigned, string $target, array $confirmed): array
+    private function completedSourceFindings(array $assigned, string $target, array $confirmed, ?string $publicationsJson): array
     {
         $assigned = array_intersect_key(array_column($assigned, null, 'id'), array_flip($confirmed));
         if (! $assigned) {
@@ -2378,7 +2410,7 @@ class GenerationEditor
 
         // Shared members have the same revisions. Only published states can complete a key.
         $keys = array_column($assigned, null, 'key_id');
-        $states = $this->workflowStates(array_column($keys, 'id'), includePending: false);
+        $states = $this->readWorkflowStates(array_column($keys, 'id'), false, $publicationsJson);
         $publishedKeys = [];
         $evidenceByKey = [];
         $marks = implode(',', array_fill(0, count($keys), '?'));

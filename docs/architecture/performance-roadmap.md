@@ -73,7 +73,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8al · Die Publikationskontexte für die fünf Workflow-Zähler gemeinsam auswerten und die getrennten Auswahlregeln absichern.
 - [x] P8am · Restlaufzeit des Neuaufbaus nach P8al aufschlüsseln und die Kosten wiederholter Publikationsabfragen zwischen den Teilberechnungen messen.
 - [x] P8an · Gemeinsame Publikationsdaten für Fundstellen und Sprachzustände beim vollständigen Neuaufbau isoliert vergleichen.
-- [ ] P8ao · Nach Abstimmung die Publikationsdaten im Zählerabruf gemeinsam verwenden, Regressionstests ergänzen und die Laufzeiten erneut prüfen.
+- [x] P8ao · Die Publikationsdaten im Zählerabruf gemeinsam verwenden, Regressionstests ergänzen und die Laufzeiten erneut prüfen.
+- [ ] P8ap · Nach dem regulären Scan die neuen Positionen von #46861 und #46862 bestätigen und die Tab-Zähler ohne die beiden Vorschauprüfungen erneut messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1610,3 +1611,27 @@ Beim Neuaufbau der Tab-Zähler sank die Zahl der SQL-Abfragen mit Zugriff auf di
 Beide Varianten bestanden je 374 Prüfungen einer temporär erweiterten Fassung von `work-in-progress.php` in getrennten PostgreSQL-18-Clustern. Die protokollierten Ergebnisse waren identisch. Geprüft wurden unter anderem leere Publikationsdaten, gemischte Fundstellen, mehrere Ziele derselben Veröffentlichung, unterschiedliche Benutzer und Änderungen beim Erwerb der Sperre.
 
 Für P8ao die gemeinsame Auswahl auf den Neuaufbau der Tab-Zähler begrenzen. Die eigenständige Quellcodeprüfung und die öffentlichen Methoden für andere Aufrufer unverändert halten. Die Abfragezahlen und die Ergebnisgleichheit dauerhaft testen. Nach Umsetzung erneut prüfen, wie oft die Sekundengrenze eingehalten wird.
+
+## P8ao · Gemeinsame Publikationsdaten im Zählerabruf
+
+Workbench 0.26.34 verwendet beim Neuaufbau der Tab-Zähler dieselbe Auswahl aktueller Veröffentlichungen für die aktiven Fundstellen und deren Sprachzustände. Die Auswahl entsteht nach Erwerb der benötigten Cache-Sperren und gilt nur für diesen Aufruf. Die fünf Workflow-Zähler lesen die Publikationspläne eigenständig. Fehlen ausschließlich die Quellcodeprobleme, bleibt es bei der direkten Abfrage.
+
+Der PostgreSQL-Test `work-in-progress.php` prüft die Zahl der Zugriffe auf Publikationspläne und die Wiederverwendung der Daten in allen vier Cache-Zuständen. Er prüft auch leere Veröffentlichungen, mehrere Zielverzeichnisse für dieselbe Revision und die Übereinstimmung mit der persönlichen Liste. Die beiden isolierten Skripte für Arbeitsliste und Editor bestanden 384 und 146 Prüfungen.
+
+### Messung vor dem nächsten Scan
+
+Am 30. Dezember 2026 mit demselben Verfahren wie in P8an gegen `24c3e94e` gemessen. Beide Varianten lasen denselben aktuellen Quellcode. In `GenerationEditor.php` verschoben sich #46861 von Zeile 1545 auf 1577 und #46862 von 1597 auf 1629. Beim Aufbau der Quellcodeprobleme prüfen beide Varianten deshalb zwei zusätzliche Freigaben. Damit sinkt die Zahl der Abfragen mit Zugriff auf Publikationspläne beim vollständigen Neuaufbau von fünf auf vier, bei bereits vorliegenden Quellcodeproblemen von drei auf zwei.
+
+Mediane der PHP-Laufzeit ohne HTTP in Millisekunden, jeweils bisheriger und neuer Stand. Während der Messung lief auch die isolierte Pest-Prüfung.
+
+| Filter | Beide fehlen | Beide vorhanden | Nur Quellcodeprobleme fehlen | Nur Tab-Zähler fehlen |
+| --- | ---: | ---: | ---: | ---: |
+| Alle | 1.141 / 1.030 | 69 / 70 | 267 / 268 | 1.064 / 950 |
+| Benutzer mit Bearbeitungen | 1.129 / 999 | 69 / 68 | 265 / 267 | 1.094 / 933 |
+| Ohne Treffer | 1.096 / 949 | 69 / 70 | 268 / 264 | 1.013 / 885 |
+
+Alle 13 Zähler stimmten je Filter in allen 144 gewerteten Abrufen überein. Alle 535 letzten Bearbeitungen entfielen auf einen Benutzer, „In progress“ war leer. Der zusätzliche PHP-Spitzenspeicher beim Neuaufbau stieg von 6,344 auf 6,410 MiB.
+
+Beim vollständigen Neuaufbau blieben 10 von 18 Abrufen unter einer Sekunde, zuvor keiner. Ohne Filter waren es zwei von sechs. Waren die Quellcodeprobleme bereits im Cache, blieben alle 18 Neuaufbauten der Tab-Zähler unter einer Sekunde. Mit beiden Cache-Einträgen lagen alle Abrufe unter 81 ms.
+
+Für P8ap nach „Run new scan“ die aktuellen Fundstellen und die Bestätigung beider Aufrufe prüfen. Danach die Messreihe ohne parallelen Testlauf wiederholen und die Sekundengrenze erneut bewerten.
