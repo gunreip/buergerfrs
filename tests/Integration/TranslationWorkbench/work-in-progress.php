@@ -37,6 +37,10 @@ final class WorkListStatement extends PDOStatement
 
     public static int $snapshotReads = 0;
 
+    public static int $historyReads = 0;
+
+    public static int $inventoryReads = 0;
+
     public static ?Closure $beforeCounters = null;
 
     public function execute(?array $params = null): bool
@@ -46,6 +50,12 @@ final class WorkListStatement extends PDOStatement
         }
         if (str_contains($this->queryString, 'jsonb_to_recordset(?::jsonb) AS snapshot')) {
             self::$snapshotReads++;
+        }
+        if (str_contains($this->queryString, 'SELECT id,result,completed_at FROM translation_workbench_operations')) {
+            self::$historyReads++;
+        }
+        if (str_contains($this->queryString, 'scope_snapshot')) {
+            self::$inventoryReads++;
         }
         if (self::$beforeCounters && str_contains($this->queryString, 'progressed AS MATERIALIZED')) {
             (self::$beforeCounters)();
@@ -1334,6 +1344,48 @@ __(\$dynamic);
     $secondBatch = $scanWriter->automaticConfirmationStatus($batchScan, $batchHashes);
     $check(! $secondBatch['pending'] && $secondBatch['files']['absent_1.php'] === $firstBatch['files']['absent_1.php'],
         'Scan continuation preserves previous outcomes');
+
+    // Exercise the status modal with a real source file and the scan receipt trigger.
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    $checkOverview = static function (bool $confirmed, bool $readInventories) use ($lists, $doneFinding, $check): void {
+        WorkListStatement::$inventoryReads = WorkListStatement::$historyReads = 0;
+        $overview = $lists->workflowOverview($doneFinding, 'de');
+        $steps = array_column($overview['steps'], 'done', 'id');
+        $check(count($steps) === 7 && $steps['source'] && $steps['scan'] === $confirmed, 'Workflow scan status must match the current file');
+        $check(WorkListStatement::$historyReads === 0, 'Opening workflow status must not load finding history');
+        $check((WorkListStatement::$inventoryReads > 0) === $readInventories, 'Only read scan inventories when compact evidence is insufficient');
+    };
+    $recordScan = static function (string $bytes) use ($q, $doneFinding): void {
+        $id = (string) Str::uuid();
+        $scope = ['mode' => 'generation_rescan', 'inventory' => ['hashes' => ['fixture.php' => hash('sha256', $bytes)]]];
+        $q("INSERT INTO translation_workbench_scan_runs VALUES(?,'completed',?::jsonb,now())", [$id, json_encode($scope, JSON_THROW_ON_ERROR)]);
+        $q('INSERT INTO translation_workbench_scan_findings VALUES(?,?)', [$id, $doneFinding]);
+        $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}',now())", [$id, hash('sha256', $id)]);
+    };
+    $checkOverview(confirmed: true, readInventories: true);
+    $recordScan($sourceBytes);
+    $checkOverview(confirmed: true, readInventories: false);
+    $check($lists->recentHistory($doneFinding) !== [] && WorkListStatement::$historyReads > 0, 'History remains available on demand');
+
+    $changedBytes = $sourceBytes."\n";
+    file_put_contents($sourceFile, $changedBytes);
+    $checkOverview(confirmed: false, readInventories: true);
+    // Restoring the original file must still work outside the eight most recent scans.
+    for ($i = 0; $i < 9; $i++) {
+        $recordScan($changedBytes);
+    }
+    $checkOverview(confirmed: true, readInventories: false);
+    file_put_contents($sourceFile, $sourceBytes);
+    $checkOverview(confirmed: true, readInventories: true);
+
+    // Simulate the pre-v5 read path on this isolated connection.
+    $db->exec('CREATE TEMP VIEW workbench_generation AS SELECT 4 AS version');
+    file_put_contents($sourceFile, $changedBytes);
+    $checkOverview(confirmed: true, readInventories: true);
+    file_put_contents($sourceFile, $sourceBytes);
+    $checkOverview(confirmed: true, readInventories: true);
+    file_put_contents($sourceFile, $changedBytes."\n");
+    $checkOverview(confirmed: false, readInventories: true);
 
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {

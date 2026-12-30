@@ -77,7 +77,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ap · Nach dem regulären Scan die neuen Positionen von #46861 und #46862 bestätigen und die Tab-Zähler ohne die beiden Vorschauprüfungen erneut messen.
 - [x] P8aq · Die übrigen P8-Ziele für die offene Liste, Modale, Filter und Seitenwechsel mit dem aktuellen Stand abgleichen und Messlücken benennen.
 - [x] P8ar · Im Workflow-Status die kompakte Scanbestätigung mit historischem Rückgriff und den Verzicht auf ungenutzte Historie isoliert prüfen.
-- [ ] P8ar.1 · Nach Abstimmung die geprüfte Variante in den Workflow-Status übernehmen, die Rückgriffe dauerhaft testen und erneut messen.
+- [x] P8ar.1 · Die geprüfte Variante in den Workflow-Status übernehmen, die Rückgriffe dauerhaft testen und erneut messen.
+- [ ] P8ar.2 · Nach dem regulären Scan die Bestätigung von #46870 und #46871 sowie die beiden Workflow-Schritte für Quelle und Scan prüfen.
 - [ ] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
@@ -1714,3 +1715,23 @@ Alle 54 gewerteten Aufrufe lieferten je Finding identische vollständige Übersi
 Auf einem separaten PostgreSQL-18-Server stimmten Original und zweite Variante in sieben Fällen überein. Geprüft wurden ein fehlender kompakter Eintrag mit vorhandenem Scannachweis, eine aktuelle Bestätigung, eine unbestätigte Änderung, die anschließend bestätigte neue Fassung sowie die Wiederherstellung der alten Fassung nach neun neueren Scans. Für den älteren Abfrageweg wurden zusätzlich ein Versionsstand 4 und eine nicht verfügbare Bestätigungstabelle simuliert. Die wiederhergestellte Fassung blieb bestätigt und eine weitere Änderung blieb offen. Das war kein vollständiger Test auf einer historischen Installation.
 
 Für P8ar.1 den vorhandenen Weg der offenen Liste gemeinsam nutzen. Ab Schema 5 zuerst die kompakte Bestätigung prüfen. Bei abweichendem oder fehlendem Hash sowie vor Schema 5 die historischen Nachweise berücksichtigen. Den gezielten Abruf der Historie beibehalten. Die Variante ist bisher nur im Versuch aktiv. Die Zeit vom Klick bis zum sichtbaren Modal bleibt Teil der Browserabnahme.
+
+## P8ar.1 · Scanbestätigung im Workflow-Status
+
+Workbench 0.26.35 lädt den Kontext für den Workflow-Status ohne Historie. Der gezielte Historienabruf bleibt verfügbar. Die offene Liste und der Workflow-Status verwenden dieselbe Schema-Prüfung. Bei passendem Bestätigungseintrag genügt der Vergleich von Finding-ID und aktuellem Datei-Hash. Fehlt der Nachweis, werden die letzten acht Scans und bei Bedarf ältere Nachweise für das Finding geprüft. Vor Schema 5 greift direkt dieser historische Weg.
+
+Am 30. Dezember 2026 mit `2d4d52f3` verglichen. Schreibgeschützte PostgreSQL-Sitzung, PHP CLI, Zielsprache de, Array-Cache. Je Finding und Version ein Aufwärmlauf und sechs Messungen in wechselnder Reihenfolge ohne parallelen Testlauf. Die Zeiten umfassen den Backend-Aufruf ohne HTTP und Rendering.
+
+| Finding | Median vorher in ms | Median jetzt in ms | Spanne jetzt in ms |
+| --- | ---: | ---: | ---: |
+| #46877 ohne Zuordnung | 348 | 161 | 159–164 |
+| #40222 mit Schlüssel #1955 | 1.344 | 340 | 337–346 |
+| #46120 mit Schlüssel #1838 | 1.334 | 311 | 303–315 |
+
+Alle 36 gewerteten Aufrufe lieferten je Finding identische Übersichten mit allen sieben Schritten. Der Median der SQL-Zeit für die beiden kompakten Bestätigungen lag jeweils unter 0,3 ms. Die Zeit bis zum sichtbaren Modal bleibt separat zu messen.
+
+Bei #46870 und #46871 fehlte die Bestätigung für die geänderte Datei. In einer zweiten Reihe mit parallelem Pest-Lauf sank der Median von 2.643 auf 342 ms und von 2.633 auf 351 ms. Nach einem Aufwärmlauf je Kombination stimmten alle zwölf gewerteten Übersichten mit dem bisherigen Stand überein. Für beide Findings lag je ein Scanbeleg vor. Für lange Historien lässt sich daraus keine Obergrenze ableiten.
+
+Der PostgreSQL-Test `work-in-progress.php` enthält 25 zusätzliche Prüfungen. Sie erfassen den gezielten Historienabruf und die Zugriffe auf Scan-Inventare bei fehlendem Eintrag, aktueller Bestätigung, geänderter Datei, Wiederherstellung nach neun neueren Scans und simuliertem Versionsstand 4. Die beiden isolierten PostgreSQL-Skripte für Arbeitsliste und Editor bestanden 409 und 146 Prüfungen.
+
+Die Änderung in `GenerationEditor.php` ließ #46870 und #46871 an den Positionen 1577:40 und 1629:48. Beide nutzen Schlüssel #1956. Wegen des neuen Datei-Hashes war jeweils nur der Scan-Schritt offen. Quellcodeprobleme und ausstehende Ersetzungen blieben bei null. Für P8ar.2 nach dem regulären Scan die beiden Bestätigungen erneut prüfen.

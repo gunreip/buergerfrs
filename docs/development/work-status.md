@@ -47,7 +47,8 @@
 - [P8ao](../architecture/performance-roadmap.md#p8ao--gemeinsame-publikationsdaten-im-zählerabruf) ist in Workbench 0.26.34 umgesetzt. Der Median ohne Filter sank beim vollständigen Neuaufbau von 1.141 auf 1.030 ms.
 - [P8ap](../architecture/performance-roadmap.md#p8ap--tab-zähler-nach-dem-regulären-scan) bestätigt #46870 und #46871 für Schlüssel #1956. Alle 18 vollständigen Neuaufbauten blieben unter einer Sekunde, alle direkten Cache-Treffer unter 72 ms.
 - [P8aq](../architecture/performance-roadmap.md#p8aq--findings-und-modale-nach-dem-scan) zeigt 480 ms für die offene Liste und 431–564 ms für die Suche nach Save. Im Workflow-Status beansprucht die Scanbestätigung allein 811–829 ms.
-- [P8ar](../architecture/performance-roadmap.md#p8ar--workflow-status-im-isolierten-vergleich) senkte im isolierten Versuch die Zeit für zwei verknüpfte Findings von rund 1.310 auf 338 und 306 ms. Alle sieben Prüffälle für die Scanbestätigung bestanden. Für P8ar.1 die Übernahme in den Workflow-Status abstimmen und die Regressionstests dauerhaft ergänzen.
+- [P8ar](../architecture/performance-roadmap.md#p8ar--workflow-status-im-isolierten-vergleich) senkte im isolierten Versuch die Zeit für zwei verknüpfte Findings von rund 1.310 auf 338 und 306 ms. Alle sieben Prüffälle für die Scanbestätigung bestanden.
+- [P8ar.1](../architecture/performance-roadmap.md#p8ar1--scanbestätigung-im-workflow-status) ist mit Workbench 0.26.35 umgesetzt. Der Workflow-Status für zwei verknüpfte Findings benötigt im Backend 340 und 311 ms. Für P8ar.2 nach „Run new scan“ die Bestätigung von #46870 und #46871 prüfen. Anschließend in P8as Suche und Seitenwechsel untersuchen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

@@ -350,7 +350,7 @@ class GenerationEditor
 
     public function workflowOverview(int $finding, string $target): array
     {
-        $context = $this->inspect($finding, 'en');
+        $context = $this->inspectForEditor($finding, 'en');
         $row = $context['finding'];
         $states = array_column($this->workflowStates([$finding])[$finding] ?? [], null, 'locale');
         $states = $this->withPublishedEvidence($row['key_id'], $row['namespace'] ?? '', $row['full_name'] ?? '', $states);
@@ -376,7 +376,7 @@ class GenerationEditor
                 $source = (new SourceReplacementPreview)->inspect($context, 'en', $this->sourceRoot ?? base_path(), $this->languageRoot ?? lang_path());
                 $sourceSet = $source['already_set'];
                 if ($sourceSet) {
-                    $confirmed = (bool) $this->query("SELECT 1 FROM translation_workbench_scan_findings sf JOIN translation_workbench_scan_runs s ON s.id=sf.scan_run_id WHERE sf.finding_id=? AND s.status='completed' AND s.scope_snapshot->>'mode'='generation_rescan' AND s.scope_snapshot->'inventory'->'hashes'->>? = ? LIMIT 1", [$finding, $row['path'], $source['source_sha256']])->fetchColumn();
+                    $confirmed = (bool) $this->currentScanConfirmedFindingIds([['id' => $finding, 'path' => $row['path'], 'hash' => $source['source_sha256']]]);
                 } elseif (! $source['ready']) {
                     $sourceIssue = $source['blocker'];
                 }
@@ -2225,7 +2225,7 @@ class GenerationEditor
     {
         // verifiedAssignedOccurrences already checks the literal and the empty namespace.
         $verified = $this->sourceReplacementGroups()->verifiedAssignedOccurrences($candidates);
-        $confirmed = $verified && $compactConfirmations && WorkingGenerationSchema::hasFindingConfirmations($this->db)
+        $confirmed = $compactConfirmations
             ? $this->currentScanConfirmedFindingIds($verified)
             : $this->scanConfirmedFindingIds($verified);
         $finished = $this->completedSourceFindings($candidates, $target, $confirmed, $publicationsJson);
@@ -2436,6 +2436,10 @@ class GenerationEditor
 
     private function currentScanConfirmedFindingIds(array $verified): array
     {
+        if (! $verified || ! WorkingGenerationSchema::hasFindingConfirmations($this->db)) {
+            return $this->scanConfirmedFindingIds($verified);
+        }
+
         $confirmed = $this->query(<<<'SQL'
             SELECT c.finding_id
             FROM jsonb_to_recordset(?::jsonb) AS v(id bigint,hash text)
