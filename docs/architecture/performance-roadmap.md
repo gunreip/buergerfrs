@@ -115,7 +115,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.33 · Die P8-Ziele für Liste, Filter, Folgeseite, Finding-Editor und Tab-Zähler mit Workbench 0.26.47 zusammenhängend nachmessen. Fehlende und vorbereitete Dateinachweise getrennt ausweisen.
 - [x] P8as.34 · Prüfen, ob beim parallelen Start der offenen Liste und der isolierten Tab-Zähler dieselben fehlenden Dateinachweise mehrfach aufgebaut werden. Gegen die sequenzielle Ausführung vergleichen und die Zahl der geprüften Dateigruppen je Abruf messen.
 - [x] P8as.35 · Im Leseversuch die beiden Durchläufe der Dateinachweise innerhalb von `tabCounts()` getrennt messen. Prüfen, wann sich das Ergebnis innerhalb desselben Aufrufs sicher teilen lässt. Cache-Treffer für Source Issues und Änderungen während der Prüfung berücksichtigen.
-- [ ] P8as.36 · Die gesamte Zählerberechnung nach Teilschritten messen. Bei vorbereiteten Dateinachweisen die größten verbleibenden Kosten für die erste Berechnung und die direkte Wiederholung bestimmen.
+- [x] P8as.36 · Die gesamte Zählerberechnung nach Teilschritten messen. Bei vorbereiteten Dateinachweisen die größten verbleibenden Kosten für die erste Berechnung und die direkte Wiederholung bestimmen.
+- [ ] P8as.37 · Im Leseversuch die fünf benötigten Felder aus vorbereiteten Quellcode-Ersetzungen separat bereitstellen. Laufzeit der Workflow-Abfrage und aller Zähler vergleichen. Benutzerfilter, offene Vorgänge, fehlende Felder und Rückfall auf Originaldaten prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2491,3 +2492,32 @@ Bei vorbereiteten Source Issues fehlte das erste Ergebnis. Beide Varianten prüf
 Sieben Kontrollen an einer temporären PHP-Datei verglichen den Versuch mit einer erneuten Prüfung. Nur bei unveränderten Daten wurde das Ergebnis übernommen. Bei geänderten Bytes, entfernter Datei, anderer Verknüpfung, anderer Position, unvollständiger erster Prüfung und fehlendem ersten Ergebnis griff die reguläre Prüfung.
 
 Der zweite Durchlauf sparte bei vorbereiteten Nachweisen rund 16 ms. Insgesamt lag der Median nur 8,4 ms niedriger, bei leerem Cache 19,8 ms. In beiden Szenarien war der Versuch in fünf von sechs Paaren schneller. Das Ziel von einer Sekunde bei leerem Cache bleibt verfehlt. Empfehlung für P8as.36 ist daher, die übrigen Kosten aufzuschlüsseln und den bisherigen Prüfweg vorerst beizubehalten.
+
+## P8as.36 · Laufzeit der 13 Tab-Zähler
+
+Stand `c66441d7`, Workbench 0.26.47, Schema 10, Scan `d7fb9725-12e7-4f9b-934d-66bd1c05cdf0`. Zielsprache Deutsch, kein Benutzerfilter. Je ein Aufwärmpaar und acht gewertete Paare mit wechselnder Reihenfolge von Original und temporären PHP-Kopien mit Messpunkten. Jeder Prozess nutzte eine schreibgeschützte Workbench und einen eigenen Bereich im temporären PostgreSQL-Cache. Nur die 627 Dateinachweise waren anfangs vorbereitet. Die direkte Wiederholung lief im selben Prozess. Alle 18 Erstberechnungen und 18 Wiederholungen ergaben dieselben 13 Werte wie P8as.35.
+
+| Median in ms | Erste Berechnung | Direkte Wiederholung |
+| --- | ---: | ---: |
+| Gesamt im Original | 924,84 | 76,39 |
+| Gesamt mit Messpunkten | 917,07 | 77,57 |
+| Datenbankstand und Pfadliste | 32,85 | 1,86 |
+| Aktuelle Datei-Hashes für den Cache | 14,64 | 13,49 |
+| Source Issues ohne Publikationen und Dateinachweise | 15,55 | – |
+| Publikationen und zugehörige Findings | 21,90 | – |
+| Dateinachweise für Source Issues | 30,81 | – |
+| Dateinachweise für Abschlussprüfung | 30,13 | – |
+| Scanbestätigungen | 7,17 | – |
+| Abgeschlossene Findings | 84,73 | – |
+| Aktive Findings zählen und Differenzen bilden | 21,64 | – |
+| Fünf Workflow-Zähler gemeinsam | 494,96 | – |
+| Entscheidungen zur Quellverwendung | 8,81 | – |
+| Verwendete Schlüssel und Literale für Sprachdateien | 54,18 | 53,26 |
+| Sprachdateien und Abgleich | 82,84 | 7,96 |
+| Übrige Cache-Zugriffe und Rückgabe | 9,17 | 0,79 |
+
+Die Mediane sind je Abschnitt separat berechnet. Die fünf Zähler für In Bearbeitung, Übersetzungen, Prüfung, Veröffentlichung und Veröffentlicht teilen sich eine SQL-Abfrage in `WorkInProgress::tabCounts()`. Allein ihr PDO-Aufruf benötigte 493,66 ms. Bei der direkten Wiederholung entfiel diese Abfrage. Rund 69 % der verbleibenden Zeit beanspruchte die Abfrage aktiver Schlüsselnamen und Literale samt Aufbau der Suchmenge in `TranslationFileInventory::statusCounts()`. Die einzelnen Sprachdateien profitierten vom inzwischen gefüllten Inventar-Cache.
+
+Ein zusätzlicher Ausführungsplan mit den tatsächlichen Parametern und deaktiviertem JIT ergab 521,7 ms am Wurzelknoten. In `last_work` (300,2 ms) stecken unter anderem die Publikationskontexte (136,3 ms, 1.066 Zeilen) und `prepared_source` (145,4 ms, 1.861 Zeilen). Die Freigabeprüfung `approved` benötigte 133,9 ms. Diese Planzeiten sind eine Einzelmessung und überlappen sich.
+
+Für P8as.37 zuerst die Extraktion aus `source_replacement_prepared` untersuchen. Für den Vergleich werden Zeitpunkt, Benutzer, Schlüssel, Lauf und Abschlussstatus benötigt. Der Benutzerfilter gilt für die persönliche Bearbeitung, offene Vorgänge gelten benutzerübergreifend. Für die spätere Prüfung der Publikationskontexte beachten, dass die abgeleiteten Daten aus Schema 9 den Benutzer des Plans nicht separat enthalten. Beim wiederholten Abruf bleibt die Verwendungssuche der Sprachdateien ein eigener Ansatzpunkt.
