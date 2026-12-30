@@ -64,7 +64,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ac · Auf einer isolierten Datenkopie zwei partielle Indizes einzeln und gemeinsam gegen den Ausgangsstand messen.
 - [x] P8ad · Beide Indizes in Schema 8 aufnehmen und Neuinstallation sowie Upgrade von Schema 7 isoliert prüfen.
 - [x] P8ae · Entwicklungsdatenbank auf Schema 8 aktualisieren, Katalog und alle Zähler prüfen und die Laufzeiten vergleichen.
-- [ ] P8af · Mehrfachabfragen veröffentlichter Fundstellen beim Neuaufbau der Tab-Zähler messen und eine gemeinsame Auswahl isoliert vergleichen.
+- [x] P8af · Mehrfachabfragen veröffentlichter Fundstellen beim Neuaufbau der Tab-Zähler messen und eine gemeinsame Auswahl isoliert vergleichen.
+- [ ] P8ag · Nach Abstimmung die Auswahl veröffentlichter Fundstellen je Abruf gemeinsam nutzen und die getrennten Cache-Laufzeiten absichern.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1409,3 +1410,22 @@ Je Version ein Aufwärmlauf und fünf Messungen mit Zielsprache de ohne Benutzer
 Alle 13 Werte stimmten vor und nach dem Upgrade überein, darunter 20.227 offene und 2.933 abgeschlossene Findings. Die fünf Workflow-Zähler lagen in allen fünf Messungen mit Schema 8 unter einer Sekunde (896–919 ms). Der Neuaufbau aller 13 Zähler braucht weiter mehr als eine Sekunde.
 
 Für P8af die Kosten von `HAS_PUBLICATION` in `sourceCompletion`, der separaten Gesamtzahl und `cachedSourceIssues` messen. Eine gemeinsame Auswahl innerhalb eines Abrufs isoliert vergleichen. Dabei die engere Kandidatenauswahl für den Abschluss und die getrennten Cache-Laufzeiten der Zähler und Quellcodeprobleme berücksichtigen.
+
+## P8af · Veröffentlichte Fundstellen einmal je Abruf laden
+
+Am 30. Dezember 2026 zwei temporäre Varianten von `GenerationEditor::tabCounts` auf Basis von `6c837f33` verglichen. Die Entwicklungsdatenbank mit Schema 8 wurde unter PostgreSQL schreibgeschützt mit `REPEATABLE READ` gelesen. Gemessen wurde die PHP-Laufzeit ohne HTTP für `de` ohne Benutzerfilter, mit isoliertem Array-Cache und bereits gefülltem Cache für Dateiprüfungen. Nach je einem Aufwärmdurchlauf folgten sechs Runden mit wechselnder Reihenfolge der Varianten. Pro Runde wurden beide Caches neu aufgebaut, erneut abgerufen und anschließend einzeln geleert.
+
+| Zustand beim Abruf | Bisher, Median in ms | Gemeinsame Auswahl, Median in ms |
+| --- | ---: | ---: |
+| Tab-Zähler und Quellcodeprobleme fehlen | 1.733 | 1.461 |
+| Beide vorhanden | 64 | 63 |
+| Nur Quellcodeprobleme fehlen | 227 | 227 |
+| Nur Tab-Zähler fehlen | 1.543 | 1.401 |
+
+Beim gemeinsamen Neuaufbau kosteten die drei Abfragen mit `HAS_PUBLICATION` einschließlich Ergebnisabruf im Median 141 ms für `sourceCompletion`, 138 ms für die Gesamtzahl und 144 ms für `cachedSourceIssues`. Die Variante lud alle veröffentlichten Fundstellen einmal in 144 ms, zählte die Zeilen und berücksichtigte für den Abschluss nur Zeilen mit `raw_source_code_literal === full_name` und leerem Namespace. Die Quellcodeprüfung konnte dieselben Zeilen innerhalb des Abrufs verwenden. Fehlten nur die Quellcodeprobleme, lud sie die Daten weiterhin selbst. Bei zwei Cache-Treffern entfiel die Auswahl in beiden Varianten.
+
+Der Neuaufbau wurde um 272 ms (15,7 %) schneller. Der zusätzliche PHP-Spitzenspeicher stieg im Median von 6,35 auf 6,41 MiB. Das Ziel von unter einer Sekunde bleibt offen. Alle 13 Zähler und die IDs der 2.933 abgeschlossenen Fundstellen stimmten überein. Im Entwicklungsbestand waren alle 2.933 betroffenen Fundstellen abgeschlossen.
+
+In getrennten PostgreSQL-18-Testclustern bestanden beide Varianten je 303 Prüfungen der temporär erweiterten Integration `work-in-progress.php`. Eine Änderung bei gleicher Dateigröße und gleichem Zeitstempel senkte den Abschlusszähler von eins auf null. Beide Varianten meldeten dieselbe Fundstelle als Quellcodeproblem und zählten eine ausstehende Ersetzung. Auch das getrennte Leeren der Caches und die Wiederherstellung wurden geprüft.
+
+Für P8ag die gemeinsame Auswahl auf einen Abruf begrenzen. Die eigenständige Aktualisierung von `tw-source-issues` und `tw-tab-counts` erhalten. Abfragezahlen bei leeren und gemischten Ergebnissen sowie die Filter für Namespace und Literal testen. Bei konkurrierenden Abrufen die Aktualität der Daten nach dem Erwerb der Sperre prüfen. Parallelzugriffe waren kein Teil dieser Messung.
