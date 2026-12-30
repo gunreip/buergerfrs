@@ -81,7 +81,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ar.2 · Nach dem regulären Scan die Bestätigung von #46870 und #46871 sowie die beiden Workflow-Schritte für Quelle und Scan prüfen.
 - [x] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
 - [x] P8as.1 · Die Publikationsdaten für offene Findings innerhalb eines Listenabrufs gemeinsam verwenden. ID-Filter und Sonderfälle getrennt prüfen.
-- [ ] P8as.2 · Nach dem regulären Scan die 22 Fundstellen und die Laufzeiten erneut prüfen. Für Seitenwechsel den Nutzen eines kurzlebigen Caches mit dem tatsächlichen Cache-Treiber und bei konkurrierenden Änderungen prüfen.
+- [x] P8as.2 · 22 Fundstellen bestätigt und Seitenwechsel mit PostgreSQL-Cache geprüft. Der bestehende Cache-Schlüssel kann Änderungen übersehen.
+- [ ] P8as.3 · Isoliert prüfen, ob sich das wiederholte Auslesen der JSON-Pläne durch vorab extrahierte Publikationskontexte beschleunigen lässt. Aktuelle Namen, Revisionen und Publikationsreihenfolge bei jedem Abruf prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1791,3 +1792,26 @@ Die Vergleichswerte für Trefferzahl, Zeilen samt Reihenfolge, Zustände und Sha
 Die beiden isolierten PostgreSQL-Skripte bestanden 427 und 146 Prüfungen. Die zusätzlichen Fälle prüfen die Abfragezahlen, den Wechsel der Zielsprache, unveränderte Direktzugriffe, geschlossene Veröffentlichungen und Änderungen an Quell- und Sprachdateien. Livewire-Tests decken leere und gefüllte Zustände auf der Seite ab.
 
 Vor dem nächsten Scan warteten 20 Fundstellen in `TranslationWorkbench.php` auf die Bestätigung der geänderten Datei. In `GenerationEditor.php` verschoben sich die Aufrufe von #46870 und #46871 nach 1586:40 und 1638:48. Die Workbench zeigte zwei Quellcodeprobleme und 2.911 abgeschlossene Findings. Für P8as.2 nach „Run new scan“ die Zuordnungen und Bestätigungen prüfen und die Messreihe auf der aktualisierten offenen Liste wiederholen.
+
+## P8as.2 · Seitenwechsel mit Datenbank-Cache
+
+Der Scan `7db31386-69cf-4894-8f13-7b3ab0ba87bc` vom 30.12.2026 um 11:58 Uhr erfasste alle 20 verknüpften Fundstellen in `TranslationWorkbench.php` und beide Nachfolger in `GenerationEditor.php`. Aus #46870 wurde #46879 bei 1586:40 und aus #46871 wurde #46880 bei 1638:48. Beide behalten Schlüssel #1956. Bei allen 22 stimmten Bestätigung, Scan-Hash und Datei überein und alle sieben Schritte waren für Deutsch abgeschlossen. Die Workbench zählte 20.227 offene und 2.933 abgeschlossene Findings, keine Quellcodeprobleme und keine ausstehende Ersetzung.
+
+Gemessen wurden Liste, Workflow-Zustände und Shared-Zusammenfassungen für Deutsch ohne Archiv, jeweils fünfmal nach einer Aufwärmrunde in wechselnder Reihenfolge. Die Tabelle zeigt Mediane in Millisekunden ohne Browser und Livewire-Rendering. Die Workbench-Daten wurden schreibgeschützt gelesen. Eine temporäre Editor-Kopie nutzte für die vier Publikationsfelder den `WorkflowReadCache` mit Laravels Datenbanktreiber in einem eigenen PostgreSQL-18-Cluster. Pro Runde wurde ein Testtoken vorgewärmt. Für jeden Neuaufbau gab es ein frisches Token, sodass auch die Pfadliste neu geladen wurde.
+
+| Abruf | Vor P8as.1 | 0.26.36 | Cache-Treffer | Neuaufbau |
+|---|---:|---:|---:|---:|
+| Offen, Seite 1 | 526 | 400 | 289 | 437 |
+| Offen, Seite 2 | 534 | 400 | 283 | 455 |
+| Offen, Seite 22 | 528 | 403 | 284 | 446 |
+| Save, Seite 1 | 385 | 253 | 139 | 301 |
+| Save, Seite 2 | 534 | 267 | 150 | 307 |
+| ID #46850 ohne Cache | 18 | 17 | 17 | 17 |
+
+Bei allen 120 gewerteten Abrufen stimmten Trefferzahl, Seite, Zeilenfolge, Workflow-Zustände und Shared-Zusammenfassungen überein. „Save“ lieferte 333 Treffer, davon sechs verknüpfte Zeilen auf Seite 2. Die drei ungefilterten Seiten enthielten keine verknüpften Zeilen. Mit warmem Cache blieben 13 von 15 ungefilterten Abrufen unter 300 ms. Der Neuaufbau kostete gegenüber 0.26.36 rund 37–55 ms zusätzlich. Die Trefferquote im Betrieb ist unbekannt.
+
+### Entscheidung
+
+Die Publikationsdaten bleiben auf einen Abruf begrenzt. Zwei PostgreSQL-Sitzungen mit vereinfachten Tabellen und echtem `WorkflowReadCache` zeigten eine Lücke im Cache-Schlüssel. A schrieb das erste Ereignis, B danach das zweite und schloss zuerst ab. B speicherte ein sichtbares Ereignis im Cache. Nach dem Commit von A waren zwei sichtbar, aber höchste Ereignis-ID und zuletzt abgeschlossene Operation blieben gleich. Der Cache lieferte weiterhin eins. Ein separates Testtoken, ein simulierter Zeitsprung um 31 Sekunden und ein neues Ereignis führten jeweils zur Neuberechnung. Ein isolierter Wechsel der Generations-UUID bei sonst identischen Merkmalen blieb unerkannt. Der Versuch prüft den Cache-Schlüssel. Ob ein konkreter Publikationsablauf diese Reihenfolge zulässt, hängt von seinen Sperren ab.
+
+Für P8as.3 die Kosten des JSON-Auslesens isolieren und `PublishedWorklist::CURRENT_FROM_CONTEXTS` mit zuvor extrahierten Kontexten vergleichen. Auch Aufbaukosten messen und die Ergebnisse nach Änderungen an Namen, Revisionen und Veröffentlichungen mit `CURRENT_PUBLICATIONS` abgleichen.
