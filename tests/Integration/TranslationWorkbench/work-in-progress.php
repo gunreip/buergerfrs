@@ -530,6 +530,46 @@ try {
         $check(WorkListStatement::$planReads === $plans, 'Unexpected number of publication plan reads');
         $check(WorkListStatement::$snapshotReads === $snapshots, 'Unexpected number of publication snapshot reads');
     };
+    // Share publications across completion and the visible rows of a single open page.
+    $openKey = static fn (string $target) => $lists->page('ui.button.2fa_done', '', 'open', 1,
+        target: $target, exactFileKey: true, sourceArea: 'app');
+    WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;
+    $french = $openKey('fr');
+    $checkReads(1, 3);
+    $check(array_column($french->items(), 'id') === [$doneFinding] && $french->total() === 1,
+        'A missing language keeps the published key on the filtered open page');
+    $check($french->workflowStates === $lists->workflowStates([$doneFinding]), 'Visible states match the standalone query');
+    WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;
+    $german = $openKey('de');
+    $checkReads(1, 2);
+    $check($german->total() === 0 && $german->workflowStates === [], 'Completed keys need no visible state query');
+    $check($lists->page('NO_MATCH', '', 'open', 2, wholeLiteral: true)->workflowStates === [], 'No workflow states for an empty search');
+    WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;
+    $direct = $lists->page('', (string) $doneFinding, 'open', 1, target: 'fr');
+    $checkReads(2, 0);
+    $check($direct->items() === $french->items() && $direct->workflowStates === null, 'ID lookup retains the direct path');
+    WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;
+    $check($lists->page('', '', 'open', 1, unassignedOnly: true)->workflowStates === null
+        && $lists->page('', '', 'active', 1)->workflowStates === null, 'Other lists retain their own workflow lookup');
+    $checkReads(0, 0);
+
+    $db->beginTransaction();
+    try {
+        $languageFile = $dir.'/lang/fr/ui.php';
+        mkdir(dirname($languageFile));
+        $bytes = "<?php return ['button' => ['2fa_done' => 'Fini']];";
+        file_put_contents($languageFile, $bytes);
+        $q("INSERT INTO published_value_baselines VALUES('open','backup','[]','{}')");
+        $q("INSERT INTO published_value_sources VALUES('open','lang/fr/ui.php',?,'fr','ui')", [hash('sha256', $bytes)]);
+        $q("INSERT INTO published_value_evidence VALUES('open','lang/fr/ui.php','fr','ui.button.2fa_done','Fini','linked',?)", [$done['key']]);
+        $check($openKey('fr')->total() === 0, 'Matching language file evidence completes the key');
+        file_put_contents($languageFile, str_replace('Fini', 'Faux', $bytes));
+        $check($openKey('fr')->items() === $french->items(), 'Recheck the file on the next page request');
+    } finally {
+        $db->rollBack();
+        unlink($languageFile);
+    }
+
     $counts = $readCounts(1);
     $checkReads(2, 2);
     $check($counts['completed'] === 1 && $counts['source-issues'] === 0, 'Initial counts reflect the confirmed source');
@@ -560,6 +600,7 @@ try {
     $db->beginTransaction();
     try {
         $q("UPDATE translation_workbench_publication_runs SET state='closed' WHERE id=?", [$publication]);
+        $check($openKey('de')->total() === 1, 'A closed publication must no longer complete the key');
         $emptyPubs = $readCounts(1, 'no-pubs');
         $checkReads(2, 1);
         $check($emptyPubs['published'] === 0 && $emptyPubs['completed'] === 0 && $emptyPubs['source-replacement'] === 0, 'No current publications');
@@ -595,6 +636,7 @@ try {
     $mtime = filemtime($sourceFile);
     file_put_contents($sourceFile, str_replace('2fa_done', '2fa_gone', $sourceBytes));
     touch($sourceFile, $mtime);
+    $check($openKey('de')->total() === 1, 'Recheck changed source bytes on the next open page');
     $issues = $lists->sourceIssues('');
     $changedCounts = $lists->tabCounts('de', 7, '');
     $check($changedCounts['completed'] === 0 && count($issues) > 0 && $changedCounts['source-issues'] === count($issues),

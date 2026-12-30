@@ -184,8 +184,12 @@ class GenerationEditor
         }
         $filters = $where ? ' WHERE '.implode(' AND ', $where) : '';
         $sql = self::FINDINGS.$filters;
+        $publicationsJson = null;
         if ($status === 'open' && ! $unassignedOnly) {
-            $completion = $this->sourceCompletion($sql.' AND '.self::HAS_PUBLICATION, $parameters, $target, compactConfirmations: true);
+            // Keep the indexed single-finding lookup independent of the full publication set.
+            $publicationsJson = trim($id) === '' ? $this->currentPublicationsJson() : null;
+            $published = $publicationsJson === null ? self::HAS_PUBLICATION : self::HAS_PUBLICATION_ROW;
+            $completion = $this->sourceCompletion($sql.' AND '.$published, $parameters, $target, compactConfirmations: true, publicationsJson: $publicationsJson);
             if ($completion['finished']) {
                 $sql .= ' AND f.id NOT IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))';
                 $parameters[] = json_encode($completion['finished'], JSON_THROW_ON_ERROR);
@@ -212,7 +216,13 @@ class GenerationEditor
                 WHEN next.raw_expression=f.raw_expression OR next.provenance->>'mode'='confirmed_movement' THEN 'moved'
                 ELSE 'replaced' END FROM translation_workbench_findings next WHERE next.predecessor_id=f.id) AS successor_kind".$sql.' ORDER BY '.implode(', ', $order).' LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $parameters)->fetchAll(PDO::FETCH_ASSOC);
 
-        return new LengthAwarePaginator($this->withNestedFindings($rows), $count, $perPage, $page, ['pageName' => 'findingsPage']);
+        $result = new FindingPage($this->withNestedFindings($rows), $count, $perPage, $page, ['pageName' => 'findingsPage']);
+        if ($publicationsJson !== null) {
+            $linked = array_filter($rows, static fn ($row) => isset($row['key_id']));
+            $result->workflowStates = $this->readWorkflowStates(array_column($linked, 'id'), true, $publicationsJson);
+        }
+
+        return $result;
     }
 
     private function withNestedFindings(array $rows): array
@@ -902,7 +912,7 @@ class GenerationEditor
     private const PUBLICATION_ROWS = 'SELECT * FROM jsonb_to_recordset(?::jsonb) AS snapshot(
         key_id bigint, locale text, revision bigint, working_state integer)';
 
-    private function counterPublicationsJson(): string
+    private function currentPublicationsJson(): string
     {
         $rows = $this->query('SELECT key_id,locale,revision,working_state FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') p');
 
@@ -916,8 +926,7 @@ class GenerationEditor
             return $this->query($from.self::HAS_PUBLICATION)->fetchAll(PDO::FETCH_ASSOC);
         }
 
-        return $this->query($from.'EXISTS (SELECT 1 FROM ('.self::PUBLICATION_ROWS.') published WHERE published.key_id=l.key_id)',
-            [$publicationsJson])->fetchAll(PDO::FETCH_ASSOC);
+        return $this->query($from.self::HAS_PUBLICATION_ROW, [$publicationsJson])->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function cachedSourceIssues(WorkflowReadCache $cache, ?Closure $loadPublished = null): array
@@ -1281,7 +1290,7 @@ class GenerationEditor
             $published = null;
             $publicationsJson = null;
             $loadPublished = function () use (&$publicationsJson, &$published): array {
-                $publicationsJson ??= $this->counterPublicationsJson();
+                $publicationsJson ??= $this->currentPublicationsJson();
 
                 return $published ??= $this->publishedSourceRows($publicationsJson);
             };
@@ -2211,14 +2220,19 @@ class GenerationEditor
 
     private const HAS_PUBLICATION = 'EXISTS (SELECT 1 FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') published WHERE published.key_id=l.key_id)';
 
+    private const HAS_PUBLICATION_ROW = 'EXISTS (SELECT 1 FROM ('.self::PUBLICATION_ROWS.') published WHERE published.key_id=l.key_id)';
+
     private const SOURCE_FIELDS = 'SELECT f.id,f.status,s.path,f.source_line,f.source_column,f.raw_expression,
             f.raw_source_code_literal,l.key_id,l.id AS link_id,n.namespace,n.full_name';
 
-    private function sourceCompletion(string $from, array $params, string $target, bool $compactConfirmations = false): array
+    private function sourceCompletion(string $from, array $params, string $target, bool $compactConfirmations = false, ?string $publicationsJson = null): array
     {
+        if ($publicationsJson !== null) {
+            $params[] = $publicationsJson;
+        }
         $candidates = $this->query(self::SOURCE_FIELDS.$from." AND f.raw_source_code_literal=n.full_name AND n.namespace=''", $params)->fetchAll(PDO::FETCH_ASSOC);
 
-        return $this->sourceCompletionForRows($candidates, $target, $compactConfirmations);
+        return $this->sourceCompletionForRows($candidates, $target, $compactConfirmations, $publicationsJson);
     }
 
     private function sourceCompletionForRows(array $candidates, string $target, bool $compactConfirmations, ?string $publicationsJson = null): array

@@ -49,7 +49,8 @@
 - [P8aq](../architecture/performance-roadmap.md#p8aq--findings-und-modale-nach-dem-scan) zeigt 480 ms für die offene Liste und 431–564 ms für die Suche nach Save. Im Workflow-Status beansprucht die Scanbestätigung allein 811–829 ms.
 - [P8ar](../architecture/performance-roadmap.md#p8ar--workflow-status-im-isolierten-vergleich) senkte im isolierten Versuch die Zeit für zwei verknüpfte Findings von rund 1.310 auf 338 und 306 ms. Alle sieben Prüffälle für die Scanbestätigung bestanden.
 - [P8ar.1](../architecture/performance-roadmap.md#p8ar1--scanbestätigung-im-workflow-status) ist mit Workbench 0.26.35 umgesetzt. Der Workflow-Status für zwei verknüpfte Findings benötigt im Backend 340 und 311 ms.
-- [P8ar.2](../architecture/performance-roadmap.md#p8ar2--prüfung-nach-dem-regulären-scan) bestätigt alle Schritte für #46870 und #46871. [P8as](../architecture/performance-roadmap.md#p8as--publikationsdaten-bei-suche-und-seitenwechsel) ergab im Versuch 260 und 266 ms für „Save“ mit einmaliger Publikationsauswahl. Für P8as.1 die gemeinsame Auswertung pro Listenabruf abstimmen und die direkte ID-Suche erhalten.
+- [P8ar.2](../architecture/performance-roadmap.md#p8ar2--prüfung-nach-dem-regulären-scan) bestätigt alle Schritte für #46870 und #46871. [P8as](../architecture/performance-roadmap.md#p8as--publikationsdaten-bei-suche-und-seitenwechsel) ergab im Versuch 260 und 266 ms für „Save“ mit einmaliger Publikationsauswahl.
+- [P8as.1](../architecture/performance-roadmap.md#p8as1--gemeinsame-publikationsdaten-für-offene-findings) ist mit Workbench 0.26.36 umgesetzt. Die Suche nach „Save“ lag vor dem Scan bei 280 und 274 ms. Für P8as.2 nach „Run new scan“ 20 Bestätigungen in `TranslationWorkbench.php` und die Verschiebungen von #46870 und #46871 prüfen. Danach Seitenwechsel erneut messen und den Kurzzeit-Cache isoliert untersuchen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

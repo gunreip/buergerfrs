@@ -1981,7 +1981,7 @@ class TranslationWorkbench extends Component
                 $workflowIds[] = $row['id'];
             }
         }
-        $findingStates = $workflowIds ? $repository->workflowStates($workflowIds) : [];
+        $findingStates = $rows->workflowStates ?? ($workflowIds ? $repository->workflowStates($workflowIds) : []);
         foreach ($findingStates as $states) {
             foreach ($states as $state) {
                 $taskLocales[] = $state['locale'];

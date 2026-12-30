@@ -7,6 +7,7 @@ use Gunreip\TranslationWorkbench\Foundation\PackageTranslationSources;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorAccess;
 use Gunreip\TranslationWorkbench\Foundation\TranslationWorkbenchEditorLocales;
 use Gunreip\TranslationWorkbench\Generation\AutomaticWorkflow;
+use Gunreip\TranslationWorkbench\Generation\FindingPage;
 use Gunreip\TranslationWorkbench\Generation\GenerationEditor;
 use Gunreip\TranslationWorkbench\Generation\GenerationPublisher;
 use Gunreip\TranslationWorkbench\Generation\InitialTranslationDrafts;
@@ -2088,6 +2089,19 @@ it('offers review reasons in both review forms without mixing publication reason
     expect($component->instance()->workflowReasonOptions('reviewBatchReason'))->toContain('New review explanation');
     expect($component->instance()->workflowReasonOptions('publicationReason'))->not->toContain('New review explanation');
 });
+
+it('uses workflow states supplied with the finding page without querying again', function (array $states) {
+    [$editor, $context] = translationWorkbenchFixture();
+    $page = new FindingPage([$context['finding']], 1, 25);
+    $page->workflowStates = $states;
+    $editor->shouldReceive('page')->andReturn($page);
+    $editor->shouldNotReceive('workflowStates');
+
+    Livewire::test(TranslationWorkbench::class)->assertViewHas('findingWorkflowStates', $states);
+})->with([
+    'no revisions' => [[]],
+    'published' => [[11 => [['locale' => 'de', 'revision' => 2, 'state' => 'published', 'published_revision' => 2]]]],
+]);
 
 it('loads workflow states only for active assigned rows and keeps all shared summaries', function (array $kinds, array $workflowIds) {
     [$editor, $context] = translationWorkbenchFixture();

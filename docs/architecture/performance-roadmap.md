@@ -80,8 +80,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ar.1 · Die geprüfte Variante in den Workflow-Status übernehmen, die Rückgriffe dauerhaft testen und erneut messen.
 - [x] P8ar.2 · Nach dem regulären Scan die Bestätigung von #46870 und #46871 sowie die beiden Workflow-Schritte für Quelle und Scan prüfen.
 - [x] P8as · Für Suche und Seitenwechsel die wiederholte Abschlussprüfung und die Statusabfrage der sichtbaren Zeilen untersuchen.
-- [ ] P8as.1 · Nach Abstimmung die Publikationsdaten für offene Findings innerhalb eines Listenabrufs gemeinsam verwenden. ID-Filter und Sonderfälle getrennt prüfen.
-- [ ] P8as.2 · Für Seitenwechsel den Nutzen eines kurzlebigen Caches mit dem tatsächlichen Cache-Treiber und bei konkurrierenden Änderungen prüfen.
+- [x] P8as.1 · Die Publikationsdaten für offene Findings innerhalb eines Listenabrufs gemeinsam verwenden. ID-Filter und Sonderfälle getrennt prüfen.
+- [ ] P8as.2 · Nach dem regulären Scan die 22 Fundstellen und die Laufzeiten erneut prüfen. Für Seitenwechsel den Nutzen eines kurzlebigen Caches mit dem tatsächlichen Cache-Treiber und bei konkurrierenden Änderungen prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1768,3 +1768,26 @@ Auf einem isolierten PostgreSQL-Server bestätigten neun Fälle mit temporärem 
 Für P8as.1 zunächst die gemeinsame Auswertung pro Listenabruf umsetzen. Die Publikationsdaten explizit auf die betreffende Seite und deren sichtbare Zeilen begrenzen. Die bisherigen Wege für ID-Filter, nur unzugewiesene Findings und andere Status beibehalten. Vor der Übernahme weitere Filter, leere Trefferlisten, unterschiedliche Zielsprachen und geänderte Sprachdateien prüfen.
 
 Mit dieser Variante blieben alle zehn Suchabrufe unter 300 ms. Die ungefilterten Seitenwechsel verfehlten das Ziel noch um rund 30 ms. Bei Cache-Treffern erreichten sie es, bei leerem Cache kostete der Aufbau zusätzliche Zeit. Für P8as.2 deshalb die tatsächlichen Cache-Kosten, Ablauf, parallele Änderungen, Testmodus und Trennung der Datenbankgenerationen prüfen. Die Messung rechtfertigt noch keine dauerhafte Zwischenspeicherung.
+
+## P8as.1 · Gemeinsame Publikationsdaten für offene Findings
+
+Workbench 0.26.36 lädt die aktuellen Veröffentlichungen einmal je Abruf von „Offen“ ohne ID-Filter und ohne „Nur unzugewiesen“. Fundstellenauswahl, Abschlussprüfung und Workflow-Zustände der sichtbaren verknüpften Zeilen verwenden dieselben vier Felder aus P8as. Die Daten gelten nur für diesen Aufruf. Der Paginator `FindingPage` liefert die berechneten Zustände an Livewire. Auch ein leeres Ergebnis verhindert eine zweite Abfrage. Bei ID-Suche, anderen Status und „Nur unzugewiesen“ bleibt die bisherige Abfrage erhalten.
+
+### Vergleich vor dem regulären Scan
+
+Am 30. Dezember 2026 mit `596e2f55` verglichen. Beide Versionen lasen denselben aktuellen Quellcode und Datenbestand. Schreibgeschützte PostgreSQL-Sitzung, PHP CLI, de, 25 Zeilen, ID absteigend, ohne Archiv. Ein Aufwärmlauf und fünf Messungen je Fall und Version in wechselnder Reihenfolge ohne parallelen Testlauf. Die Zeiten umfassen Liste, sichtbare Workflow-Zustände und Shared-Zusammenfassungen ohne HTTP und Rendering.
+
+| Auswahl | Treffer | Verknüpfte Zeilen | Median vorher in ms | Median jetzt in ms | Spanne jetzt in ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Offen, Seite 1 | 20.249 | 14 | 617 | 372 | 355–377 |
+| Offen, Seite 2 | 20.249 | 4 | 606 | 345 | 340–358 |
+| Offen, Seite 22 | 20.249 | 0 | 457 | 334 | 330–357 |
+| Save, Seite 1 | 336 | 3 | 539 | 280 | 275–303 |
+| Save, Seite 2 | 336 | 6 | 529 | 274 | 268–292 |
+| ID #46850 | 1 | 0 | 17 | 18 | 17–19 |
+
+Die Vergleichswerte für Trefferzahl, Zeilen samt Reihenfolge, Zustände und Shared-Zusammenfassungen stimmten bei allen 60 gewerteten Abrufen überein. Neun von zehn Suchabrufen blieben unter 300 ms. Die ungefilterten Seitenwechsel liegen noch über dem Ziel. Weitere 15 Vergleiche bestätigten Trefferzahl, aktuelle Seite, Zeilen und Zustände unter anderem für Textoptionen, Quellbereiche, andere Sortierung und Zielsprache, leere Trefferlisten, direkte IDs, Archiv und kompakte Liste.
+
+Die beiden isolierten PostgreSQL-Skripte bestanden 427 und 146 Prüfungen. Die zusätzlichen Fälle prüfen die Abfragezahlen, den Wechsel der Zielsprache, unveränderte Direktzugriffe, geschlossene Veröffentlichungen und Änderungen an Quell- und Sprachdateien. Livewire-Tests decken leere und gefüllte Zustände auf der Seite ab.
+
+Vor dem nächsten Scan warteten 20 Fundstellen in `TranslationWorkbench.php` auf die Bestätigung der geänderten Datei. In `GenerationEditor.php` verschoben sich die Aufrufe von #46870 und #46871 nach 1586:40 und 1638:48. Die Workbench zeigte zwei Quellcodeprobleme und 2.911 abgeschlossene Findings. Für P8as.2 nach „Run new scan“ die Zuordnungen und Bestätigungen prüfen und die Messreihe auf der aktualisierten offenen Liste wiederholen.
