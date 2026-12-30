@@ -65,7 +65,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ad · Beide Indizes in Schema 8 aufnehmen und Neuinstallation sowie Upgrade von Schema 7 isoliert prüfen.
 - [x] P8ae · Entwicklungsdatenbank auf Schema 8 aktualisieren, Katalog und alle Zähler prüfen und die Laufzeiten vergleichen.
 - [x] P8af · Mehrfachabfragen veröffentlichter Fundstellen beim Neuaufbau der Tab-Zähler messen und eine gemeinsame Auswahl isoliert vergleichen.
-- [ ] P8ag · Nach Abstimmung die Auswahl veröffentlichter Fundstellen je Abruf gemeinsam nutzen und die getrennten Cache-Laufzeiten absichern.
+- [x] P8ag · Die Auswahl veröffentlichter Fundstellen je Abruf gemeinsam nutzen und die getrennten Cache-Laufzeiten absichern.
+- [ ] P8ah · Nach dem regulären Scan die beiden verschobenen Fundstellen prüfen und den Zeitanteil der fünf Workflow-Zähler erneut messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1429,3 +1430,13 @@ Der Neuaufbau wurde um 272 ms (15,7 %) schneller. Der zusätzliche PHP-Spitzensp
 In getrennten PostgreSQL-18-Testclustern bestanden beide Varianten je 303 Prüfungen der temporär erweiterten Integration `work-in-progress.php`. Eine Änderung bei gleicher Dateigröße und gleichem Zeitstempel senkte den Abschlusszähler von eins auf null. Beide Varianten meldeten dieselbe Fundstelle als Quellcodeproblem und zählten eine ausstehende Ersetzung. Auch das getrennte Leeren der Caches und die Wiederherstellung wurden geprüft.
 
 Für P8ag die gemeinsame Auswahl auf einen Abruf begrenzen. Die eigenständige Aktualisierung von `tw-source-issues` und `tw-tab-counts` erhalten. Abfragezahlen bei leeren und gemischten Ergebnissen sowie die Filter für Namespace und Literal testen. Bei konkurrierenden Abrufen die Aktualität der Daten nach dem Erwerb der Sperre prüfen. Parallelzugriffe waren kein Teil dieser Messung.
+
+## P8ag · Gemeinsame Auswahl im GenerationEditor
+
+Workbench 0.26.31 lädt die aktiven Fundstellen veröffentlichter Schlüssel beim Neuaufbau der Tab-Zähler einmal. Fehlen auch die Quellcodeprobleme, übernimmt deren Berechnung die Abfrage nach dem Warten auf die Cache-Sperre. Der Abschluss verwendet die vorhandene Prüfung von Literal und Namespace. Die Gesamtzahl umfasst weiterhin alle ausgewählten Zeilen. Beide Caches behalten ihre eigenen Schlüssel und Laufzeiten. Die Zeilen bleiben nur während des Abrufs im Speicher.
+
+Der isolierte PostgreSQL-Test `work-in-progress.php` bestand 311 Prüfungen. Bei zwei Cache-Treffern entfällt die Abfrage, bei einem oder zwei fehlenden Einträgen läuft sie einmal. Der Test deckt gemischte Fundstellen und Namespaces ab. Ein Trigger simuliert beim Erwerb der Sperre das Ausscheiden der letzten Fundstelle. Beide Berechnungen sehen dann die leere Auswahl. Ein paralleler Lasttest steht damit noch aus.
+
+Am 30. Dezember 2026 wurden der Stand `5313c677` und die neue Abfrage mit denselben lokalen Quelldateien unter Schema 8 verglichen. Die schreibgeschützte PostgreSQL-Sitzung ließ eigene Vorschau-Transaktionen zu. Nach einem Aufwärmdurchlauf je Variante folgten sechs Durchläufe in wechselnder Reihenfolge mit isoliertem Array-Cache, warmen Dateiprüfungen, Zielsprache `de` und ohne Benutzerfilter. Alle 13 Zähler und beide Problemlisten stimmten überein. Die PHP-Laufzeit ohne HTTP sank beim gemeinsamen Neuaufbau im Median von 1.815 auf 1.514 ms (16,6 %).
+
+Gegenüber P8af sind in `GenerationEditor.php` die Aufrufe für #46787 und #46788 von 1536 und 1588 auf 1545 und 1597 gerückt. Beide Varianten melden deshalb 2.931 abgeschlossene Fundstellen und zwei Positionsprobleme. Nach dem nächsten regulären Scan die Zuordnung und die Zähler erneut prüfen. Für das Ziel unter einer Sekunde anschließend den verbleibenden Anteil der fünf Workflow-Zähler messen.

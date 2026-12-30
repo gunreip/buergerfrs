@@ -29,6 +29,18 @@ use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Symfony\Component\Process\Process;
 
+final class WorkListStatement extends PDOStatement
+{
+    public static int $publishedReads = 0;
+
+    protected function __construct()
+    {
+        if (str_contains($this->queryString, 'published WHERE published.key_id=l.key_id)')) {
+            self::$publishedReads++;
+        }
+    }
+}
+
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
 $app = new Application($root);
@@ -389,9 +401,45 @@ try {
     $app->instance('cache', new CacheRepository(new DatabaseStore(new PostgresConnection($db), 'cache')));
     file_put_contents($dir.'/snapshot.json', '{"database":"editor","cases":[]}');
     $app->instance(GenerationCaseDecisions::class, new GenerationCaseDecisions($dir, $dir.'/snapshot.json', $db));
-    $counts = $lists->tabCounts('de', 7, '');
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    $readCounts = static function (int $expectedReads, string $token = '') use ($lists, $check) {
+        WorkListStatement::$publishedReads = 0;
+        $result = $lists->tabCounts('de', 7, $token);
+        $check(WorkListStatement::$publishedReads === $expectedReads, 'Unexpected number of published source queries');
+
+        return $result;
+    };
+    $counts = $readCounts(1);
     $check($counts['completed'] === 1 && $counts['source-issues'] === 0, 'Initial counts reflect the confirmed source');
-    $check($lists->tabCounts('de', 7, '') === $counts, 'A repeated read preserves the display counts');
+    $check($readCounts(0) === $counts, 'A repeated read preserves the display counts');
+    foreach (['source-issues', 'tab-counts'] as $name) {
+        $q('DELETE FROM cache WHERE key LIKE ?', ['tw-'.$name.':%']);
+        $check($readCounts(1) === $counts, 'Rebuild only '.$name);
+    }
+    $db->beginTransaction();
+    $q('INSERT INTO translation_workbench_key_findings(finding_id,key_id) VALUES(?,?)', [$create(6), $done['key']]);
+    $mixed = $readCounts(1, 'mixed');
+    $check($mixed['completed'] === 1 && $mixed['source-replacement'] === 1, 'A linked literal still needs replacement alongside the completed occurrence');
+    $q("UPDATE translation_workbench_key_names SET namespace='package' WHERE key_id=?", [$done['key']]);
+    $namespaced = $readCounts(1, 'namespace');
+    $check($namespaced['completed'] === 0 && $namespaced['source-replacement'] === 2, 'A namespaced key cannot complete an unqualified occurrence');
+    $db->rollBack();
+    $db->beginTransaction();
+    // Simulate retirement during lock acquisition. Both builders must see the empty selection.
+    $db->exec(<<<'SQL'
+        CREATE FUNCTION pg_temp.retire_on_lock() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            UPDATE translation_workbench_findings SET status='obsolete',retired_at=now(),retired_reason='Removed'
+            WHERE id=TG_ARGV[0]::bigint;
+            RETURN NEW;
+        END $$;
+        SQL);
+    $db->exec("CREATE TRIGGER retire_on_lock AFTER INSERT ON cache_locks FOR EACH ROW
+        WHEN (NEW.key LIKE 'tw-source-issues:%') EXECUTE FUNCTION pg_temp.retire_on_lock('$doneFinding')");
+    $empty = $readCounts(1, 'empty');
+    $check($empty['completed'] === 0 && $empty['source-replacement'] === 0 && $empty['source-issues'] === 0, 'Reuse an empty selection');
+    $db->rollBack();
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
     $check($lists->tabCounts('fr', 7, '')['completed'] === 0, 'The target locale separates cached counts');
     $mtime = filemtime($sourceFile);
     file_put_contents($sourceFile, str_replace('2fa_done', '2fa_gone', $sourceBytes));

@@ -889,9 +889,14 @@ class GenerationEditor
         return $this->cachedSourceIssues($this->readCache($testToken));
     }
 
-    private function cachedSourceIssues(WorkflowReadCache $cache): array
+    private function publishedSourceRows(): array
     {
-        return $cache->remember('source-issues', [], function () {
+        return $this->query(self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function cachedSourceIssues(WorkflowReadCache $cache, ?array &$published = null): array
+    {
+        return $cache->remember('source-issues', [], function () use (&$published) {
             $root = $this->sourceRoot ?? base_path();
             $rows = $this->query("WITH chosen AS MATERIALIZED (
                 SELECT o.id FROM translation_workbench_operations o JOIN translation_workbench_scan_runs s USING (id)
@@ -906,7 +911,7 @@ class GenerationEditor
             $cases = array_column($rows, null, 'id');
             $writer = new SourceReplacementWriter($this->db, $root, $this->languageRoot ?? lang_path(),
                 app(TranslationWorkbenchScanner::class));
-            $published = $this->query(self::SOURCE_FIELDS.self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION)->fetchAll(PDO::FETCH_ASSOC);
+            $published = $this->publishedSourceRows();
             $assigned = array_column($this->sourceReplacementGroups()->verifiedAssignedOccurrences($published), null, 'id');
             $groups = [];
             foreach ($published as $row) {
@@ -1244,16 +1249,20 @@ class GenerationEditor
     public function tabCounts(string $target, ?int $actor, string $testToken): array
     {
         $cache = $this->readCache($testToken);
-        $counts = $cache->remember('tab-counts', [$target, $actor], function () use ($target, $actor) {
-            $publishedSources = self::FINDINGS." WHERE f.status='active' AND ".self::HAS_PUBLICATION;
-            $completion = $this->sourceCompletion($publishedSources, [], $target, compactConfirmations: true);
+        $issueCount = null;
+        $counts = $cache->remember('tab-counts', [$target, $actor], function () use ($target, $actor, $cache, &$issueCount) {
+            // On a double miss, read the rows only after acquiring the issue cache lock.
+            $published = null;
+            $issueCount = count($this->cachedSourceIssues($cache, $published));
+            $published ??= $this->publishedSourceRows();
+            $completion = $this->sourceCompletionForRows($published, $target, compactConfirmations: true);
             $complete = count($completion['finished']);
             $awaitingScan = count($completion['verified']) - count($completion['confirmed']);
             $active = (int) $this->db->query("SELECT count(*) FROM translation_workbench_findings WHERE status='active'")->fetchColumn();
             $counts = [
                 'findings' => $active - $complete,
                 ...(new WorkInProgress($this->db))->tabCounts($target, $actor),
-                'source-replacement' => (int) $this->db->query('SELECT count(*)'.$publishedSources)->fetchColumn() - $complete - $awaitingScan,
+                'source-replacement' => count($published) - $complete - $awaitingScan,
                 'completed' => $complete,
             ];
             try {
@@ -1268,7 +1277,7 @@ class GenerationEditor
             return $counts;
         });
 
-        $counts['source-issues'] = count($this->cachedSourceIssues($cache));
+        $counts['source-issues'] = $issueCount ?? count($this->cachedSourceIssues($cache));
         $fileCounts = (new TranslationFileInventory)->statusCounts($this->languageRoot ?? lang_path(), $this->db);
         $counts['translation-files'] = $fileCounts['warning'] ?: $fileCounts['allowed'];
         $counts['translation-files-warning'] = $fileCounts['warning'];
@@ -2176,6 +2185,13 @@ class GenerationEditor
     private function sourceCompletion(string $from, array $params, string $target, bool $compactConfirmations = false): array
     {
         $candidates = $this->query(self::SOURCE_FIELDS.$from." AND f.raw_source_code_literal=n.full_name AND n.namespace=''", $params)->fetchAll(PDO::FETCH_ASSOC);
+
+        return $this->sourceCompletionForRows($candidates, $target, $compactConfirmations);
+    }
+
+    private function sourceCompletionForRows(array $candidates, string $target, bool $compactConfirmations): array
+    {
+        // verifiedAssignedOccurrences already checks the literal and the empty namespace.
         $verified = $this->sourceReplacementGroups()->verifiedAssignedOccurrences($candidates);
         $confirmed = $verified && $compactConfirmations && WorkingGenerationSchema::hasFindingConfirmations($this->db)
             ? $this->currentScanConfirmedFindingIds($verified)
