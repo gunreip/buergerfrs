@@ -42,7 +42,8 @@
 - [P8aj](../architecture/performance-roadmap.md#p8aj--jit-für-die-workflow-zähler) ist mit Workbench 0.26.32 umgesetzt. Der Median ohne Benutzerfilter sank beim Neuaufbau von 1.498 auf 1.346 ms.
 - [P8ak](../architecture/performance-roadmap.md#p8ak--publikationskontexte-einmal-auswerten) ist abgeschlossen. Die isolierte Variante senkte den Median ohne Benutzerfilter von 1.360 auf 1.131 ms.
 - [P8al](../architecture/performance-roadmap.md#p8al--gemeinsame-publikationskontexte) ist mit Workbench 0.26.33 umgesetzt. Ohne Benutzerfilter sank der Median beim Neuaufbau von 1.327 auf 1.104 ms.
-- [P8am](../architecture/performance-roadmap.md#p8am--publikationszugriffe-beim-neuaufbau) ist abgeschlossen. Die isolierte gemeinsame Auswahl senkte die Zeit für zwei Abfragen von 376 auf 244 ms. In P8an die Wirkung auf alle 13 Zähler und getrennte Cache-Abläufe messen.
+- [P8am](../architecture/performance-roadmap.md#p8am--publikationszugriffe-beim-neuaufbau) ist abgeschlossen. Die isolierte gemeinsame Auswahl senkte die Zeit für zwei Abfragen von 376 auf 244 ms.
+- [P8an](../architecture/performance-roadmap.md#p8an--vollständiger-neuaufbau-mit-gemeinsamen-publikationsdaten) ist abgeschlossen. Die isolierte Variante senkte den Median ohne Filter von 1.103 auf 986 ms. 15 von 18 Neuaufbauten blieben unter einer Sekunde. Für P8ao die Umsetzung im Zählerabruf abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

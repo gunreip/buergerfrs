@@ -72,7 +72,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8ak · Mehrfaches Lesen der Publikationspläne in der Zählerabfrage messen und eine gemeinsame Auswertung isoliert vergleichen.
 - [x] P8al · Die Publikationskontexte für die fünf Workflow-Zähler gemeinsam auswerten und die getrennten Auswahlregeln absichern.
 - [x] P8am · Restlaufzeit des Neuaufbaus nach P8al aufschlüsseln und die Kosten wiederholter Publikationsabfragen zwischen den Teilberechnungen messen.
-- [ ] P8an · Gemeinsame Publikationsdaten für Fundstellen und Sprachzustände beim vollständigen Neuaufbau isoliert vergleichen.
+- [x] P8an · Gemeinsame Publikationsdaten für Fundstellen und Sprachzustände beim vollständigen Neuaufbau isoliert vergleichen.
+- [ ] P8ao · Nach Abstimmung die Publikationsdaten im Zählerabruf gemeinsam verwenden, Regressionstests ergänzen und die Laufzeiten erneut prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -1581,3 +1582,31 @@ In einer schreibgeschützten Transaktion mit `REPEATABLE READ` wurden die beiden
 Der gemessene Vorteil von rund 132 ms gilt für diese Teilmessung. Die fünf Workflow-Zähler blieben eigenständig. Die Messung belegt noch keine Gesamtlaufzeit unter einer Sekunde.
 
 Für P8an die Variante in einer temporären Kopie über alle 13 Zähler messen. Die Daten nur innerhalb eines Abrufs nach dem Erwerb der jeweiligen Sperren verwenden. Bei ausschließlich fehlenden Quellcodeproblemen die bisherige Einzelabfrage erhalten. Leere und gemischte Ergebnisse, mehrere Veröffentlichungsziele, persönliche Filter, getrennte Cache-Abläufe und den zusätzlichen PHP-Spitzenspeicher prüfen.
+
+## P8an · Vollständiger Neuaufbau mit gemeinsamen Publikationsdaten
+
+Am 30. Dezember 2026 auf Stand `c1c07766` die beiden Abfragewege in einer temporären Kopie von `GenerationEditor` verglichen. Die Variante lädt Schlüssel-ID, Sprache, Revision und Arbeitsstatus einmal nach dem Erwerb der benötigten Cache-Sperren. Sie übergibt die Zeilen als JSON-Parameter an die Fundstellenauswahl und die Ermittlung der Sprachzustände. Die Daten gelten nur für diesen Aufruf. Die fünf Workflow-Zähler bleiben eigenständig.
+
+Schreibgeschützte PostgreSQL-Sitzung, Zielsprache `de`, isolierter Array-Cache und warme Dateiprüfungen. Je Filter und Variante ein Aufwärmlauf und sechs gewertete Durchläufe mit wechselnder Reihenfolge. Jeder Durchlauf umfasste vier Abrufe. Nach dem Neuaufbau und dem direkten Cache-Treffer wurde zuerst nur der Eintrag für Quellcodeprobleme und danach nur der für Tab-Zähler entfernt. Alle 13 Zähler stimmten je Filter in allen 144 gewerteten Abrufen überein.
+
+### PHP-Laufzeit ohne HTTP
+
+Mediane in Millisekunden. In jeder Zelle steht zuerst der bisherige Wert, dann der Wert der Variante.
+
+| Filter | Beide fehlen | Beide vorhanden | Nur Quellcodeprobleme fehlen | Nur Tab-Zähler fehlen |
+| --- | ---: | ---: | ---: | ---: |
+| Alle | 1.103 / 986 | 67 / 68 | 233 / 240 | 1.038 / 935 |
+| Benutzer mit Bearbeitungen | 1.081 / 980 | 68 / 67 | 230 / 234 | 1.031 / 905 |
+| Ohne Treffer | 1.036 / 901 | 67 / 68 | 233 / 236 | 993 / 870 |
+
+Die Variante blieb beim vollständigen Neuaufbau in 15 von 18 Messungen unter einer Sekunde. Ohne Filter waren es fünf von sechs (945–1.026 ms), mit Benutzerfilter vier von sechs (928–1.011 ms) und ohne Treffer sechs von sechs (874–940 ms). Alle 535 letzten Bearbeitungen gehörten demselben Benutzer. „In progress“ war leer. Die Messung belegt keine garantierte Antwortzeit unter Last.
+
+### Speicher und Abfragegrenzen
+
+Der zusätzliche PHP-Spitzenspeicher pro Abruf stieg beim Neuaufbau von 6,343 auf 6,409 MiB und bei ausschließlich fehlenden Tab-Zählern von 6,218 auf 6,284 MiB. Bei zwei Cache-Treffern (1,927 MiB) und ausschließlich fehlenden Quellcodeproblemen (4,175 MiB) blieb er gleich. Gemessen wurde der Anstieg gegenüber dem belegten PHP-Speicher unmittelbar vor dem Aufruf.
+
+Beim Neuaufbau der Tab-Zähler sank die Zahl der SQL-Abfragen mit Zugriff auf die Publikationspläne von drei auf zwei. Bei ausschließlich fehlenden Quellcodeproblemen blieb es bei einer direkten Abfrage ohne JSON-Übergabe. Die Zeitspannen beider Varianten überlappten hier. Bei zwei Cache-Treffern entfiel der Zugriff vollständig.
+
+Beide Varianten bestanden je 374 Prüfungen einer temporär erweiterten Fassung von `work-in-progress.php` in getrennten PostgreSQL-18-Clustern. Die protokollierten Ergebnisse waren identisch. Geprüft wurden unter anderem leere Publikationsdaten, gemischte Fundstellen, mehrere Ziele derselben Veröffentlichung, unterschiedliche Benutzer und Änderungen beim Erwerb der Sperre.
+
+Für P8ao die gemeinsame Auswahl auf den Neuaufbau der Tab-Zähler begrenzen. Die eigenständige Quellcodeprüfung und die öffentlichen Methoden für andere Aufrufer unverändert halten. Die Abfragezahlen und die Ergebnisgleichheit dauerhaft testen. Nach Umsetzung erneut prüfen, wie oft die Sekundengrenze eingehalten wird.
