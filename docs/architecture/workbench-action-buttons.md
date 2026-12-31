@@ -33,7 +33,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Abbrechen und Zurück in [Short track](#short-track) umgestellt.
 - [x] Drei Aktionen für [Quellcode-Ersetzungen](#quellcode-ersetzungen) umgestellt.
 - [x] Die beiden Aktionen für [Archiv- und Paketdetails](#archiv--und-paketdetails) umgestellt.
-- [ ] Die übrigen 9 B1-Gruppen prüfen. Als Nächstes `showTranslationFile`, `reviewTranslationFileRemoval` und `showTranslationFileMigration` in `tabs/translation-files/table` vergleichen.
+- [x] Drei Aktionen in der [Sprachdateitabelle](#sprachdateitabelle) umgestellt.
+- [ ] Die übrigen 6 B1-Gruppen prüfen. Als Nächstes `openScanUsage` in `scan/captured-source` und `open` in `scan/preserved-findings` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -101,6 +102,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel öffnete sich der Tooltip per T
 Mit Workbench 0.29.14 enthält jede Archivzeile mit ID einen Details-Button. Entfernte Einträge öffnen `removed`, entfernte Dateien `snapshot`. Zeilen ohne ID bleiben ohne Aktion. Bei Paketdateien erhält `openDetails` weiterhin nur die Datei-ID. Im Paket verbleiben 97 Gruppen, darunter 76 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel waren beide Buttons zwei Pixel breiter. Die Höhe von 32 Pixeln und die Icon-Größe von 20 Pixeln blieben gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils ein Ereignis mit den bisherigen Argumenten aus.
+
+## Sprachdateitabelle
+
+Seit Workbench 0.29.15 verwenden Dateidetails, Prüfung der Entfernung und Migrationsprüfung den gemeinsamen Button. `icon-color` färbt nur das Symbol, damit der Papierkorb rot bleibt. Die Bedingungen für Entfernung und Migration sowie die separate Sortieraktion mit Ladesperre bleiben erhalten. Im Paket verbleiben 94 Gruppen, darunter 73 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel wurden alle drei Buttons zwei Pixel breiter. Höhe, Icon-Größen und Farben blieben gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text übergaben jeweils den bisherigen Aufruf einschließlich eines Dateipfads mit Apostroph.
 
 ## Fundstellen
 

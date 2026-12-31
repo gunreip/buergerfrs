@@ -243,25 +243,14 @@
                 {{-- Table Body Row Column Actions --}}
                 <flux:table.cell>
                     <div class="flex flex-wrap gap-2">
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="amber"
-                                square
-                                wire:click="showTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                            >
-                                <flux:icon.eye class="size-6" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="amber"
-                                wire:click="showTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                            >
-                                {{ __('translation-workbench.details.details') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="eye"
+                            icon-class="size-6 mx-1"
+                            color="amber"
+                            wire:click="showTranslationFile({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                        >
+                            {{ __('translation-workbench.details.details') }}
+                        </x-translation-workbench::ui.common.action-button>
                         @if ($file['status'] === 'allowed' && !$file['error'])
                             <flux:button.group>
                                 <flux:button
@@ -289,40 +278,22 @@
                             </flux:button.group>
                         @endif
                         @if ($unusedMigrationFile && $this->testToken === '')
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    square
-                                    wire:click="reviewTranslationFileRemoval({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                >
-                                    <flux:icon.trash
-                                        class="size-5"
-                                        color="red"
-                                    />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    wire:click="reviewTranslationFileRemoval({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                >
-                                    {{ __('translation-workbench.file.review_file_removal') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="trash"
+                                icon-class="size-5 mx-1.5"
+                                icon-color="red"
+                                wire:click="reviewTranslationFileRemoval({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                            >
+                                {{ __('translation-workbench.file.review_file_removal') }}
+                            </x-translation-workbench::ui.common.action-button>
                         @elseif ($file['status'] === 'migration' && !$file['error'])
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    square
-                                    wire:click="showTranslationFileMigration({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                >
-                                    <flux:icon.arrow-right class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    wire:click="showTranslationFileMigration({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                >
-                                    {{ __('translation-workbench.review.review_migration') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="arrow-right"
+                                icon-class="size-5 mx-1.5"
+                                wire:click="showTranslationFileMigration({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                            >
+                                {{ __('translation-workbench.review.review_migration') }}
+                            </x-translation-workbench::ui.common.action-button>
                         @endif
                     </div>
                 </flux:table.cell>

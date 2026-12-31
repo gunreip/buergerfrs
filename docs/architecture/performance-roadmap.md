@@ -3066,4 +3066,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] Abbrechen und Zurück in [Short track](workbench-action-buttons.md#short-track) umgestellt und geprüft.
 - [x] Drei Aktionen für [Quellcode-Ersetzungen](workbench-action-buttons.md#quellcode-ersetzungen) umgestellt und geprüft.
 - [x] Die Buttons für [Archiv- und Paketdetails](workbench-action-buttons.md#archiv--und-paketdetails) umgestellt und geprüft.
-- [ ] Die restlichen 9 B1-Gruppen nach Gestaltung prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] Drei Aktionen in der [Sprachdateitabelle](workbench-action-buttons.md#sprachdateitabelle) umgestellt und geprüft.
+- [ ] Die restlichen 6 B1-Gruppen nach Gestaltung prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

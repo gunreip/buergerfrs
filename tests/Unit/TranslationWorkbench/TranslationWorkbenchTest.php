@@ -36,6 +36,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -4146,12 +4147,18 @@ it('reviews only the selected language file and opens its active key findings', 
     $editor->shouldReceive('migratingSourceKeys')->with(['legacy.button.save', 'legacy.only_de_at', 'legacy.other_de_at'], 'de')
         ->andReturn(['legacy.button.save']);
 
-    Livewire::test(TranslationWorkbench::class)
+    $component = Livewire::test(TranslationWorkbench::class)
         ->set('tab', 'translation-files')
         ->set('fileFilters.locale', 'en')
         ->assertSee('Review migration')
         ->assertDontSeeHtml('data-modal="translation-file-migration"')
-        ->call('showTranslationFileMigration', 'en/legacy.php')
+        ->assertDontSeeHtml('wire:click="reviewTranslationFileRemoval(');
+
+    $path = Js::from('en/legacy.php');
+    expect(substr_count($component->html(), "wire:click=\"showTranslationFile($path)\""))->toBe(1)
+        ->and(substr_count($component->html(), "wire:click=\"showTranslationFileMigration($path)\""))->toBe(1);
+
+    $component->call('showTranslationFileMigration', 'en/legacy.php')
         ->assertSeeHtml('data-modal="translation-file-migration"')
         ->assertSee('lang/en/legacy.php')
         ->assertSee('legacy.only_en')
@@ -4233,7 +4240,12 @@ it('requires confirmation and a reason before removing the reviewed language fil
     ]);
     $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'translation-files')
         ->assertSee('Review file removal')
-        ->call('reviewTranslationFileRemoval', 'de/legacy.php')
+        ->assertDontSeeHtml('wire:click="showTranslationFileMigration(');
+
+    $path = Js::from('de/legacy.php');
+    expect(substr_count($component->html(), "wire:click=\"reviewTranslationFileRemoval($path)\""))->toBe(1);
+
+    $component->call('reviewTranslationFileRemoval', 'de/legacy.php')
         ->assertSee('legacy.example')
         ->assertSee('Last saved regular scan')
         ->assertSet('translationFileRemovalReasonLocale', 'de')

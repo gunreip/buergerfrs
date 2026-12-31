@@ -1,5 +1,6 @@
 @props([
     'icon',
+    'iconColor' => null,
     'iconClass' => 'size-5 mx-2',
     'color' => 'zinc',
     'size' => 'sm',
@@ -38,7 +39,7 @@
     {{ $attributes->style(['padding-inline-start: 0']) }}
 >
     <span class="flex items-center">
-        <flux:icon :name="$icon" variant="outline" :class="$iconClass" />
+        <flux:icon :name="$icon" variant="outline" :color="$iconColor" :class="$iconClass" />
         <flux:separator
             class="{{ $separatorClass }} bg-current! opacity-25"
             vertical
