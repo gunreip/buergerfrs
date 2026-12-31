@@ -26,7 +26,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] B1 begonnen mit „Edit translations“ in Published und Translations sowie „Publication result“ in Published.
 - [x] Drei Aktionen in `shared/source-batch-preview` zusammengeführt. Bei einer Blockade hat der Vergleich des blockierenden Findings Vorrang. Eine vorbereitete Operation bleibt unabhängig davon erreichbar.
 - [x] Die drei kompakten Öffnen-Buttons in `publication-runs`, `scan-results` und `source-runs` umgestellt.
-- [ ] Die übrigen 30 B1-Gruppen prüfen. Als Nächstes die kompakten Aktionen in `shared/source-batch-run` und `scan/position-group` mit ihren bisherigen Icon-Größen vergleichen.
+- [x] Die drei kompakten Aktionen in `shared/source-batch-run` und `scan/position-group` mit den bisherigen Icon-Größen umgestellt.
+- [ ] Die übrigen 27 B1-Gruppen prüfen. Als Nächstes die fünf Aktionen in `scan/results-table` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -52,6 +53,12 @@ Mit Workbench 0.29.6 verbleiben 121 Gruppen, davon 100 Paare mit identischem Liv
 Mit Workbench 0.29.7 verbleiben 118 Gruppen, davon 97 Paare mit identischem Livewire-Aufruf. Die Komponente gibt dem Icon explizit die Variante `outline`, damit es auch in einem `filled`-Button rendert. Bei `xs` ist der Trenner 24 Pixel hoch und hat rechts 8 Pixel Abstand. Die bisherigen Werte für `sm` bleiben erhalten.
 
 Im isolierten Chromium-Test mit englischer Beschriftung „Open“ waren die drei Buttons in Hell und Dunkel vor und nach der Umstellung 85 × 24 Pixel groß. Der unveränderte `sm`-Trenner hätte bei `xs` oben und unten je 2 Pixel übergestanden. Nach Öffnen der Akkordeons erreichte Tab jede Aktion einmal. Icon, Text, Enter und Leertaste lösten jeweils ein Klickereignis aus. Die Blade-Tests prüfen die Bindungen einschließlich der getrennten Scan-Detailaktionen.
+
+## Dateioperationen und Scanpositionen
+
+Mit 0.29.8 verbleiben 115 Gruppen, darunter 94 Paare mit identischem Livewire-Aufruf. Über `icon-class` können Aufrufer Größe und Abstand des Symbols anpassen. Ohne Angabe bleibt `size-5 mx-2` aktiv.
+
+Im isolierten Chromium-Vergleich in Hell und Dunkel blieb die Höhe bei 24 Pixeln. Die Dateioperation behielt ihr 20-Pixel-Icon und die Positionsaktionen ihre 16-Pixel-Icons. Die gefüllten Buttons wurden einen Pixel breiter, die Positionsauswahl zwei Pixel. Tab, Enter, Leertaste sowie Klicks auf Symbol und Text wurden für zwei Dateiläufe, zwei belegende Findings und eine freie Position geprüft. Die Blade-Tests prüfen die Ziel-IDs und schließen eine Auswahl der belegten Position aus.
 
 ## Fundstellen
 

@@ -78,3 +78,32 @@ it('renders one compact open button for each overview run', function (string $vi
     ['scan-results', 'scanRuns', 'openScan'],
     ['source-runs', 'sourceRuns', 'openSourceRun'],
 ]);
+
+it('opens each file in a source batch by its own run ID', function () {
+    $file = ['path' => 'example.php', 'state' => 'complete', 'file_state' => 'original', 'impacts' => []];
+    $html = view('translation-workbench::livewire.translation-workbench.shared.source-batch-run', ['sourceRun' => [
+        'actor' => 7, 'reason' => 'Test', 'state' => 'complete', 'preview' => ['key_id' => 8, 'items' => []],
+        'files' => [['run' => 'file-1'] + $file, ['run' => 'file-2', 'path' => 'other.php'] + $file],
+    ]])->render();
+
+    foreach (['file-1', 'file-2'] as $run) {
+        expect(substr_count($html, "wire:click=\"openSourceRun('{$run}')\""))->toBe(1);
+    }
+});
+
+it('offers one inspection per occupant and selection only for the free position', function () {
+    $html = view('translation-workbench::livewire.translation-workbench.scan.position-group', [
+        'finding' => ['id' => 11, 'path' => 'example.php'],
+        'positionGroup' => ['stored' => [], 'current' => [
+            '8:15' => ['line' => 8, 'column' => 15, 'occupants' => [21, 22], 'confirmed' => [21]],
+            '12:19' => ['line' => 12, 'column' => 19, 'occupants' => [], 'confirmed' => []],
+        ]],
+        'sourceComparison' => ['decision' => ['can_move' => true]],
+        'plannedMoves' => [], 'sourcePositionChoice' => '', 'windowChecks' => [],
+    ])->render();
+
+    expect(substr_count($html, 'wire:click="inspectSourcePositionOccupant(21)"'))->toBe(1)
+        ->and(substr_count($html, 'wire:click="inspectSourcePositionOccupant(22)"'))->toBe(1)
+        ->and(substr_count($html, 'wire:click="selectSourcePosition(12, 19)"'))->toBe(1)
+        ->and($html)->not->toContain('selectSourcePosition(8, 15)');
+});

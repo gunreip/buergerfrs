@@ -191,27 +191,18 @@
                         :label="__('translation-workbench.finding.finding_id')"
                     >
                         @foreach ($position['occupants'] as $id)
-                            <flux:button.group>
-                                <flux:button
-                                    size="xs"
-                                    variant="filled"
-                                    color="sky"
-                                    square
-                                    wire:click="inspectSourcePositionOccupant({{ $id }})"
-                                >
-                                    <flux:icon.square-dashed-plus class="size-4" />
-                                </flux:button>
-                                <flux:button
-                                    size="xs"
-                                    variant="filled"
-                                    color="sky"
-                                    wire:click="inspectSourcePositionOccupant({{ $id }})"
-                                >
-                                    {{ in_array($id, $position['confirmed'], true)
-                                        ? __('Finding #:id matches here', ['id' => $id])
-                                        : __('translation-workbench.finding.occupied_by_finding_id', ['id' => $id]) }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="square-dashed-plus"
+                                icon-class="size-4 mx-1"
+                                size="xs"
+                                variant="filled"
+                                color="sky"
+                                wire:click="inspectSourcePositionOccupant({{ $id }})"
+                            >
+                                {{ in_array($id, $position['confirmed'], true)
+                                    ? __('Finding #:id matches here', ['id' => $id])
+                                    : __('translation-workbench.finding.occupied_by_finding_id', ['id' => $id]) }}
+                            </x-translation-workbench::ui.common.action-button>
                         @endforeach
                         @if ($position['occupants'] === [])
                             <flux:badge
@@ -256,23 +247,14 @@
                                     icon-variant="outline"
                                 >{{ __('Selected position') }}</flux:badge>
                             @elseif (!$plannedMoves && $sourceComparison['decision']['can_move'])
-                                <flux:button.group>
-                                    <flux:button
-                                        size="xs"
-                                        variant="outline"
-                                        square
-                                        wire:click="selectSourcePosition({{ $position['line'] }}, {{ $position['column'] }})"
-                                    >
-                                        <flux:icon.mouse-pointer-click class="size-4" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="xs"
-                                        variant="outline"
-                                        wire:click="selectSourcePosition({{ $position['line'] }}, {{ $position['column'] }})"
-                                    >
-                                        {{ __('translation-workbench.occurrence.select_this_occurrence') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="mouse-pointer-click"
+                                    icon-class="size-4 mx-1"
+                                    size="xs"
+                                    wire:click="selectSourcePosition({{ $position['line'] }}, {{ $position['column'] }})"
+                                >
+                                    {{ __('translation-workbench.occurrence.select_this_occurrence') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                         @endif
                     </x-translation-workbench::ui.common.details.item>

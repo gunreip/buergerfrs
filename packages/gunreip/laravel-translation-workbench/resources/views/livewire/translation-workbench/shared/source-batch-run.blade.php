@@ -129,25 +129,16 @@
                         </flux:table.cell>
                         {{-- Table Body Column Actions --}}
                         <flux:table.cell>
-                            <flux:button.group>
-                                <flux:button
-                                    size="xs"
-                                    variant="filled"
-                                    color="sky"
-                                    square
-                                    wire:click="openSourceRun('{{ $file['run'] }}')"
-                                >
-                                    <flux:icon.scan-search class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="xs"
-                                    variant="filled"
-                                    color="sky"
-                                    wire:click="openSourceRun('{{ $file['run'] }}')"
-                                >
-                                    {{ __('Inspect file operation') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="scan-search"
+                                icon-class="size-5 mx-0.5"
+                                size="xs"
+                                variant="filled"
+                                color="sky"
+                                wire:click="openSourceRun('{{ $file['run'] }}')"
+                            >
+                                {{ __('Inspect file operation') }}
+                            </x-translation-workbench::ui.common.action-button>
                         </flux:table.cell>
                     </flux:table.row>
                     @foreach ($file['impacts'] as $impact)
