@@ -137,6 +137,11 @@ it('offers short track only for an open finding', function (bool $alreadyAssigne
     $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
 
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
+    $dialog = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)
+        ->querySelector('dialog[data-modal="generation-finding-editor"]');
+    expect($dialog->querySelectorAll('button[wire\\:click="openWorkflowStatus(11)"]')->length)->toBe(1)
+        ->and($dialog->querySelectorAll('button[wire\\:click="openShortTrack"]')->length)->toBe($alreadyAssigned ? 0 : 1);
+
     if ($alreadyAssigned) {
         $component->assertDontSeeHtml('wire:click="openShortTrack"')->call('openShortTrack')->assertForbidden();
     } else {

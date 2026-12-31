@@ -43,7 +43,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Nutzungsentscheidungen in der Scan-Übersicht](#nutzungsentscheidungen-in-der-scan-übersicht) umgestellt.
 - [x] [Konkurrierende Findings](#konkurrierende-findings) im Positionsvergleich umgestellt.
 - [x] [Zurück zur Scan-Vorschau](#zurück-zur-scan-vorschau) umgestellt.
-- [ ] Die übrigen 10 B2-Gruppen prüfen. Als Nächstes `openWorkflowStatus` und `openShortTrack` in `modals/finding-editor` prüfen.
+- [x] [Workflow status und Short track](#workflow-status-und-short-track) im Finding-Editor umgestellt.
+- [ ] Die übrigen 8 B2-Gruppen prüfen. Als Nächstes bei `openShared` in `modals/finding-editor` Farbe und Zähler prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -173,6 +174,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel blieben der Abstand zum Nachbar
 Seit Workbench 0.29.24 hat `returnToScanPositions` im Quellcodevergleich nur einen Fokuspunkt. Der Button erscheint nur beim Einstieg über die Scan-Vorschau. In der Flex-Spalte des Callouts hält `self-start` den Button links auf seiner Inhaltsbreite. Im Paket verbleiben 80 Gruppen, darunter 59 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten mit hellem und dunklem Farbschema blieben Höhe (32 px), oberer Abstand (12 px), Icon (20 px) und Hover-Farbe der Variante `ghost` erhalten. Mit der Trennlinie wuchs die Breite von 205 auf 206 px.
+
+## Workflow status und Short track
+
+Seit Workbench 0.29.25 haben `openWorkflowStatus` und `openShortTrack` im Finding-Editor je einen Fokuspunkt. Der Statusaufruf erhält weiterhin die ausgewählte Finding-ID. `canOpenShortTrack()` steuert die Sichtbarkeit des Kurzverfahrens. Im Paket verbleiben 78 Gruppen, darunter 57 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben die rechten Kanten, die Höhe (32 px), die Symbolgröße (20 px) und die Hover-Farben erhalten. Beide Buttons wurden zwei Pixel breiter. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils den bisherigen Aufruf aus.
 
 ## Fundstellen
 

@@ -97,26 +97,15 @@
                     <flux:icon.square-pen class="inline size-8" />
                     {{ __('translation-workbench.finding.edit_finding') }} #{{ $selected }}
                 </flux:heading>
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        variant="outline"
-                        color="sky"
-                        square
-                        wire:click="openWorkflowStatus({{ $selected }})"
-                    >
-                        <flux:icon.queue-list class="size-5" />
-                    </flux:button>
-                    <flux:button
-                        class="mr-8"
-                        size="sm"
-                        variant="outline"
-                        color="sky"
-                        wire:click="openWorkflowStatus({{ $selected }})"
-                    >
-                        {{ __('translation-workbench.workflow.workflow_status') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    class="mr-8"
+                    icon="queue-list"
+                    icon-class="size-5 mx-1.5"
+                    color="sky"
+                    wire:click="openWorkflowStatus({{ $selected }})"
+                >
+                    {{ __('translation-workbench.workflow.workflow_status') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
             @if ($finding['status'] !== 'active')
                 <flux:callout
@@ -140,25 +129,15 @@
                     </flux:field>
 
                     @if ($this->canOpenShortTrack())
-                        <flux:button.group class="ms-auto">
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="red"
-                                square
-                                wire:click="openShortTrack"
-                            >
-                                <flux:icon.bolt class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="red"
-                                wire:click="openShortTrack"
-                            >
-                                {{ __('Short track') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            class="ms-auto"
+                            icon="bolt"
+                            icon-class="size-5 mx-1.5"
+                            color="red"
+                            wire:click="openShortTrack"
+                        >
+                            {{ __('Short track') }}
+                        </x-translation-workbench::ui.common.action-button>
                     @endif
                 </div>
 
