@@ -465,64 +465,34 @@
                 @if (in_array($detail['state'], ['verified', 'active_missing', 'comparison_unavailable'], true))
                     <div class="flex flex-wrap justify-end gap-2">
                         @if ($record['kind'] === 'language_entries_removed')
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    square
-                                    :variant="$mode === 'removed' ? 'filled' : 'outline'"
-                                    :aria-pressed="$mode === 'removed' ? 'true' : 'false'"
-                                    wire:click="$set('detailMode', 'removed')"
-                                >
-                                    <flux:icon.delete class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    :variant="$mode === 'removed' ? 'filled' : 'outline'"
-                                    :aria-pressed="$mode === 'removed' ? 'true' : 'false'"
-                                    wire:click="$set('detailMode', 'removed')"
-                                >
-                                    {{ __('Removed translation keys') }}
-                                </flux:button>
-                            </flux:button.group>
+<x-translation-workbench::ui.common.action-button
+                                icon="delete"
+                                icon-class="size-5 mx-1.5"
+                                :variant="$mode === 'removed' ? 'filled' : 'outline'"
+                                :aria-pressed="$mode === 'removed' ? 'true' : 'false'"
+                                wire:click="$set('detailMode', 'removed')"
+                            >
+                                {{ __('Removed translation keys') }}
+                            </x-translation-workbench::ui.common.action-button>
                         @endif
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                square
-                                :variant="$mode === 'snapshot' ? 'filled' : 'outline'"
-                                :aria-pressed="$mode === 'snapshot' ? 'true' : 'false'"
-                                wire:click="$set('detailMode', 'snapshot')"
-                            >
-                                <flux:icon.file-check class="size=5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                :variant="$mode === 'snapshot' ? 'filled' : 'outline'"
-                                :aria-pressed="$mode === 'snapshot' ? 'true' : 'false'"
-                                wire:click="$set('detailMode', 'snapshot')"
-                            >
-                                {{ __('Complete archived file') }}
-                            </flux:button>
-                        </flux:button.group>
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                square
-                                :variant="$mode === 'comparison' ? 'filled' : 'outline'"
-                                :aria-pressed="$mode === 'comparison' ? 'true' : 'false'"
-                                wire:click="$set('detailMode', 'comparison')"
-                            >
-                                <flux:icon.git-compare-arrows class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                :variant="$mode === 'comparison' ? 'filled' : 'outline'"
-                                :aria-pressed="$mode === 'comparison' ? 'true' : 'false'"
-                                wire:click="$set('detailMode', 'comparison')"
-                            >
-                                {{ __('Compare with current file') }}
-                            </flux:button>
-                        </flux:button.group>
+<x-translation-workbench::ui.common.action-button
+                            icon="file-check"
+                            icon-class="size-5 mx-1.5"
+                            :variant="$mode === 'snapshot' ? 'filled' : 'outline'"
+                            :aria-pressed="$mode === 'snapshot' ? 'true' : 'false'"
+                            wire:click="$set('detailMode', 'snapshot')"
+                        >
+                            {{ __('Complete archived file') }}
+                        </x-translation-workbench::ui.common.action-button>
+<x-translation-workbench::ui.common.action-button
+                            icon="git-compare-arrows"
+                            icon-class="size-5 mx-1.5"
+                            :variant="$mode === 'comparison' ? 'filled' : 'outline'"
+                            :aria-pressed="$mode === 'comparison' ? 'true' : 'false'"
+                            wire:click="$set('detailMode', 'comparison')"
+                        >
+                            {{ __('Compare with current file') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 @endif
 

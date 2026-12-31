@@ -3070,4 +3070,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] Die Buttons für [Scan-Aufrufe und übernommene Findings](workbench-action-buttons.md#scan-aufrufe-und-übernommene-findings) umgestellt und geprüft.
 - [x] Die Buttons für [belegte Positionen und vorbereitete Vorgänge](workbench-action-buttons.md#belegte-positionen-und-vorbereitete-vorgänge) umgestellt und geprüft.
 - [x] Mit [Finding editor und Automatic workflow](workbench-action-buttons.md#finding-editor-und-automatic-workflow) alle 39 B1-Gruppen umgestellt.
-- [ ] B2 mit den drei Ansichten der Archivdetails beginnen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] B2 mit den drei Ansichten der [Archivdetails](workbench-action-buttons.md#archivdetails) begonnen.
+- [ ] Die restlichen 15 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

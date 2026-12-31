@@ -68,10 +68,24 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
         $editorOption = $dom->querySelector('ui-option[value="7"] img');
         expect($editorOption?->getAttribute('src'))->toBe('/storage/avatars/editor.jpg');
 
+        $assertModes = function (string $active) use ($panel) {
+            $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+            $buttons = $dom->querySelectorAll('button[wire\\:click^="$set(\'detailMode\'"]');
+            expect($buttons->length)->toBe(3);
+            foreach (['removed', 'snapshot', 'comparison'] as $index => $mode) {
+                $button = $buttons->item($index);
+                expect($button->getAttribute('wire:click'))->toBe("\$set('detailMode', '$mode')")
+                    ->and($button->getAttribute('aria-pressed'))->toBe($mode === $active ? 'true' : 'false');
+            }
+        };
+
         $panel
             ->call('openDetails', '../orphan.bak', 'snapshot')->assertSet('detailsOpen', false)
-            ->call('openDetails', $id, 'removed')->assertSee('ui.obsolete')->assertSee('<old>')->assertDontSee('Unchanged')
-            ->set('detailMode', 'snapshot');
+            ->call('openDetails', $id, 'removed')->assertSee('ui.obsolete')->assertSee('<old>')->assertDontSee('Unchanged');
+        $assertModes('removed');
+
+        $panel->set('detailMode', 'snapshot');
+        $assertModes('snapshot');
 
         $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
         $codeBox = $dom->querySelector('[role="region"][aria-label="Complete archived file"]');
@@ -88,6 +102,8 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
 
         $panel->set('detailMode', 'comparison')->assertSee('ui.changed')->assertSee('ui.added')
             ->assertSee('Intentionally empty translation')->assertDontSee('Unchanged');
+
+        $assertModes('comparison');
 
         $archive = $editor->languageFileArchive();
         $record = $archive->records()[$id];

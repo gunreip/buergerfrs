@@ -37,7 +37,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Die beiden Aktionen für [Scan-Aufrufe und übernommene Findings](#scan-aufrufe-und-übernommene-findings) umgestellt.
 - [x] Die Aktionen für [Belegte Positionen und vorbereitete Vorgänge](#belegte-positionen-und-vorbereitete-vorgänge) umgestellt.
 - [x] Die letzten zwei B1-Gruppen in [Finding editor und Automatic workflow](#finding-editor-und-automatic-workflow) umgestellt.
-- [ ] B2 mit den drei Ansichten in `tabs/translation-files/archive` beginnen. Den Wechsel von `aria-pressed` und `variant` sowie die Symbolgröße bei `snapshot` prüfen.
+- [x] B2 mit den drei Ansichten der [Archivdetails](#archivdetails) begonnen.
+- [ ] Die übrigen 15 B2-Gruppen prüfen. Als Nächstes bei `openFileKeyFindings` in `tabs/translation-files/migration` die formatierte Anzahl, das schlüsselspezifische `aria-label` und die Anzeige bei null Findings erhalten.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -131,6 +132,12 @@ Mit Workbench 0.29.18 sind alle 39 B1-Gruppen umgestellt. Im Paket verbleiben 88
 Jede verknüpfte Fundstelle hat einen Öffnen-Button mit einem Ordnersymbol. Der Test prüft auch die ID nach dem Seitenwechsel. Für `resumeAutomaticWorkflow` prüfen fünf Testfälle die Sichtbarkeit bei fehlendem Lauf, ausstehendem Scan sowie offenen, abgeschlossenen und blockierten Einträgen.
 
 Im isolierten Chromium-Vergleich in Hell und Dunkel wurden beide Buttons zwei Pixel breiter. Die Höhe von 32 Pixeln und die Symbolgrößen von 20 und 24 Pixeln blieben gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem bisherigen Ziel aus.
+
+## Archivdetails
+
+Mit Workbench 0.29.19 haben die Ansichten für entfernte Schlüssel, die archivierte Datei und den Vergleich jeweils einen Button. Nur die aktive Ansicht verwendet `filled` und `aria-pressed="true"`. Bei vollständig entfernten Dateien entfallen die entfernten Schlüssel als eigene Ansicht. Im Paket verbleiben 85 Gruppen, darunter 64 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel blieben die Farben der aktiven und inaktiven Buttons auch beim Überfahren mit der Maus erhalten. Die Buttons bleiben 32 Pixel hoch und sind je nach Zustand ein bis zwei Pixel breiter. Die Korrektur von `size=5` zu `size-5` verkleinert das Dateisymbol von 24 auf 20 Pixel. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils den bisherigen Aufruf aus.
 
 ## Fundstellen
 
