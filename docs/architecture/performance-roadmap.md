@@ -3094,4 +3094,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Workflow status in der Quellcodevorschau](workbench-action-buttons.md#workflow-status-in-der-quellcodevorschau) umgestellt.
 - [x] [Workflow status im Quellcodevergleich](workbench-action-buttons.md#workflow-status-im-quellcodevergleich) umgestellt.
 - [x] [Open scan position preview](workbench-action-buttons.md#open-scan-position-preview) im Quellcodevergleich umgestellt.
-- [ ] Die übrigen 36 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Source replacement preview](workbench-action-buttons.md#source-replacement-preview) im Quellcodevergleich umgestellt.
+- [ ] Die übrigen 35 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

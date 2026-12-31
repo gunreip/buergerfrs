@@ -61,8 +61,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Workflow status in der Quellcodevorschau](#workflow-status-in-der-quellcodevorschau) umgestellt.
 - [x] [Workflow status im Quellcodevergleich](#workflow-status-im-quellcodevergleich) umgestellt.
 - [x] [Open scan position preview](#open-scan-position-preview) im Quellcodevergleich umgestellt.
-- [ ] Als Nächstes „Source replacement preview“ in `modals/source-comparison` prüfen.
-- [ ] Die übrigen 36 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Source replacement preview](#source-replacement-preview) im Quellcodevergleich umgestellt.
+- [ ] Als Nächstes die Sperre von „Apply decision“ in `modals/source-comparison` prüfen.
+- [ ] Die übrigen 35 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -299,6 +300,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbo
 Seit Workbench 0.29.42 teilen sich Symbol und Text einen Fokuspunkt. Im Test öffnete `previewComparisonPositions` die Scan-Vorschau mit Finding #642 an erster Stelle. Beim Einstieg aus der Scan-Vorschau erscheint weiterhin nur die Rückkehraktion. Im Paket verbleiben 57 Gruppen, darunter 36 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben die rechte Ausrichtung, Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite stieg von 370 auf 372 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
+
+## Source replacement preview
+
+Seit Workbench 0.29.43 teilen sich Symbol und Text einen Fokuspunkt. Im Test mit bestätigter Position zielten Aktion und Ladesperre auf `previewSelectedSource(99)`. Beim Einstieg über Source issues und bei ungeklärter Position blieb der Button ausgeblendet. Im Paket verbleiben 56 Gruppen, darunter 35 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (40 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite stieg von 274 auf 276 px. Der Tooltip erschien bei Hover und Tab. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
 
 ## Fundstellen
 

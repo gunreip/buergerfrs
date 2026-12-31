@@ -195,25 +195,16 @@
                     @if ($check['state'] === 'position_confirmed' && empty($sourceComparison['from_issue']))
                         <div class="mt-3 flex justify-end">
                             <flux:tooltip>
-                                <flux:button.group>
-                                    <flux:button
-                                        variant="outline"
-                                        color="amber"
-                                        square
-                                        wire:click="previewSelectedSource({{ $finding['id'] }})"
-                                        wire:loading.attr="disabled"
-                                    >
-                                        <flux:icon.replace-all class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        variant="outline"
-                                        color="amber"
-                                        wire:click="previewSelectedSource({{ $finding['id'] }})"
-                                        wire:loading.attr="disabled"
-                                    >
-                                        {{ __('translation-workbench.literal.source_replacement_preview') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="replace-all"
+                                    icon-class="size-5 mx-2.5"
+                                    size="base"
+                                    color="amber"
+                                    wire:click="previewSelectedSource({{ $finding['id'] }})"
+                                    wire:loading.attr="disabled"
+                                >
+                                    {{ __('translation-workbench.literal.source_replacement_preview') }}
+                                </x-translation-workbench::ui.common.action-button>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('translation-workbench.literal.source_replacement_preview')"
                                     :text="__(

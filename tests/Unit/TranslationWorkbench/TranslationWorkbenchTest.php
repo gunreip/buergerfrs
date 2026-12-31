@@ -2980,6 +2980,7 @@ it('shows how to resolve occupied positions instead of offering a move with no a
     $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
     $dialog = $document->querySelector('dialog[data-modal="source-comparison"]');
     $buttons = $dialog->querySelectorAll('button[wire\\:click="previewComparisonPositions"]');
+    expect($dialog->querySelector('button[wire\\:click^="previewSelectedSource("]'))->toBeNull();
     expect($buttons)->toHaveCount(1);
     $button = $buttons->item(0);
     expect(trim($button->textContent))->toBe(__('Open scan position preview for finding #:id', ['id' => 642]))
@@ -3273,6 +3274,37 @@ it('requires an explicit confirmed source position decision and releases the gro
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'success'
             && $params['slots']['text'] === 'Finding #609 archived; successor #22000 created with the same suggested key and translation key assignment.');
 })->with(['one matching position' => [false], 'multiple matching positions' => [true]]);
+
+it('offers one source replacement preview for a confirmed group finding outside source issues', function () {
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('sourceIssues')->andReturn([['id' => 99]]);
+    $editor->shouldReceive('sourceReplacementGroup')->with(11)->andReturn([
+        'key_id' => 8, 'full_name' => 'ui.button.save', 'finding_ids' => [11, 99],
+    ]);
+    $comparison = [
+        'finding' => ['id' => 99, 'key_id' => 8, 'full_name' => 'ui.button.save', 'path' => 'example.php',
+            'source_line' => 2, 'source_column' => 3, 'raw_expression' => "__('Save')"],
+        'check' => ['state' => 'position_confirmed', 'detail' => 'Confirmed.', 'positions' => [['line' => 2, 'column' => 3]]],
+    ];
+    $editor->shouldReceive('sourceReplacementComparison')->once()->with(99, null)->andReturn($comparison);
+    $editor->shouldReceive('sourceReplacementComparison')->once()->with(99, 8)->andReturn($comparison);
+
+    $component = Livewire::test(TranslationWorkbench::class)
+        ->call('openSourceIssue', 99)->assertSet('sourceComparisonOpen', true)
+        ->assertDontSeeHtml('wire:click="previewSelectedSource(99)"')
+        ->call('selectSourceReplacementGroup', 11)->call('openSourceComparison', 99)->assertHasNoErrors();
+
+    $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dialog = $document->querySelector('dialog[data-modal="source-comparison"]');
+    $buttons = $dialog->querySelectorAll('button[wire\\:click^="previewSelectedSource("]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('translation-workbench.literal.source_replacement_preview'))
+        ->and($button->getAttribute('wire:click'))->toBe('previewSelectedSource(99)')
+        ->and($button->getAttribute('wire:target'))->toBe('previewSelectedSource(99)')
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->closest('ui-tooltip')->querySelector('[data-flux-tooltip-content]'))->not->toBeNull();
+});
 
 it('opens a source replacement preview directly for a selected group and clears it on release', function () {
     [$editor] = translationWorkbenchFixture();
