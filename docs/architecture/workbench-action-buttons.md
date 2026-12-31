@@ -25,7 +25,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Die übrigen sechs A-Gruppen prüfen. Bei `saveDraft` genau einen Aufruf in einer isolierten Testumgebung nachweisen.
 - [x] B1 begonnen mit „Edit translations“ in Published und Translations sowie „Publication result“ in Published.
 - [x] Drei Aktionen in `shared/source-batch-preview` zusammengeführt. Bei einer Blockade hat der Vergleich des blockierenden Findings Vorrang. Eine vorbereitete Operation bleibt unabhängig davon erreichbar.
-- [ ] Die übrigen 33 B1-Gruppen prüfen. Als Nächstes die drei kompakten Buttons der Übersicht in `publication-runs`, `scan-results` und `source-runs` vergleichen.
+- [x] Die drei kompakten Öffnen-Buttons in `publication-runs`, `scan-results` und `source-runs` umgestellt.
+- [ ] Die übrigen 30 B1-Gruppen prüfen. Als Nächstes die kompakten Aktionen in `shared/source-batch-run` und `scan/position-group` mit ihren bisherigen Icon-Größen vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -45,6 +46,12 @@ Im isolierten Chromium-Vergleich beider Tabellen mit dem App-Stylesheet waren di
 ## Sammelvorschau der Quellcode-Ersetzung
 
 Mit Workbench 0.29.6 verbleiben 121 Gruppen, davon 100 Paare mit identischem Livewire-Aufruf. Im isolierten Chromium-Vergleich wurden die drei Buttons in Hell und Dunkel jeweils 8 Pixel schmaler. Die Höhe blieb bei 32 Pixeln und die Icon-Größe bei 20 Pixeln. Klicks auf Symbol und Text, Enter und Leertaste erzeugten jeweils ein Klickereignis mit dem erwarteten Ziel. Der Blade-Test prüft die getrennten IDs für das ausgewählte Finding, das blockierende Finding und den vorbereiteten Lauf.
+
+## Kompakte Buttons der Übersicht
+
+Mit Workbench 0.29.7 verbleiben 118 Gruppen, davon 97 Paare mit identischem Livewire-Aufruf. Die Komponente gibt dem Icon explizit die Variante `outline`, damit es auch in einem `filled`-Button rendert. Bei `xs` ist der Trenner 24 Pixel hoch und hat rechts 8 Pixel Abstand. Die bisherigen Werte für `sm` bleiben erhalten.
+
+Im isolierten Chromium-Test mit englischer Beschriftung „Open“ waren die drei Buttons in Hell und Dunkel vor und nach der Umstellung 85 × 24 Pixel groß. Der unveränderte `sm`-Trenner hätte bei `xs` oben und unten je 2 Pixel übergestanden. Nach Öffnen der Akkordeons erreichte Tab jede Aktion einmal. Icon, Text, Enter und Leertaste lösten jeweils ein Klickereignis aus. Die Blade-Tests prüfen die Bindungen einschließlich der getrennten Scan-Detailaktionen.
 
 ## Fundstellen
 

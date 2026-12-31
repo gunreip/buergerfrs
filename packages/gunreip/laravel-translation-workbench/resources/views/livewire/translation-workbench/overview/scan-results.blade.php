@@ -263,24 +263,15 @@
                                                         </flux:table.cell>
                                                         {{-- Column Actions --}}
                                                         <flux:table.cell>
-                                                            <flux:button.group>
-                                                                <flux:button
-                                                                    size="xs"
-                                                                    variant="filled"
-                                                                    color="sky"
-                                                                    wire:click="openScan('{{ $scan['id'] }}')"
-                                                                >
-                                                                    <flux:icon.package-open class="size-5" />
-                                                                </flux:button>
-                                                                <flux:button
-                                                                    size="xs"
-                                                                    variant="filled"
-                                                                    color="sky"
-                                                                    wire:click="openScan('{{ $scan['id'] }}')"
-                                                                >
-                                                                    {{ __('translation-workbench.buttons.open') }}
-                                                                </flux:button>
-                                                            </flux:button.group>
+                                                            <x-translation-workbench::ui.common.action-button
+                                                                icon="package-open"
+                                                                size="xs"
+                                                                variant="filled"
+                                                                color="sky"
+                                                                wire:click="openScan('{{ $scan['id'] }}')"
+                                                            >
+                                                                {{ __('translation-workbench.buttons.open') }}
+                                                            </x-translation-workbench::ui.common.action-button>
                                                         </flux:table.cell>
                                                     </flux:table.row>
                                                 @empty

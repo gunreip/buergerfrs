@@ -58,3 +58,23 @@ it('renders a single translation editor action per active finding', function (st
             ->and(substr_count($html, 'wire:click="openPublication(\'run-2\')"'))->toBe(1);
     }
 })->with(['published', 'translations']);
+
+it('renders one compact open button for each overview run', function (string $view, string $items, string $action) {
+    $run = [
+        'id' => 'run-42', 'actor' => 7, 'state' => 'complete', 'reason' => 'Test', 'error' => null,
+        'kind' => 'source_replacement_batch_prepared', 'path' => 'example.php', 'completed_at' => now(),
+        'confirmed' => 1, 'created' => 0, 'moved' => 0, 'removed' => 0, 'review_files' => 1, 'usage_decisions' => 1,
+    ];
+    $html = view("translation-workbench::livewire.translation-workbench.overview.{$view}", [
+        $items => [$run],
+    ])->render();
+
+    expect(substr_count($html, "wire:click=\"{$action}('run-42')\""))->toBe(1);
+    if ($view === 'scan-results') {
+        expect($html)->toContain("openScan('run-42', 'review_files')", "openScan('run-42', 'usage_decisions')");
+    }
+})->with([
+    ['publication-runs', 'publications', 'openPublication'],
+    ['scan-results', 'scanRuns', 'openScan'],
+    ['source-runs', 'sourceRuns', 'openSourceRun'],
+]);

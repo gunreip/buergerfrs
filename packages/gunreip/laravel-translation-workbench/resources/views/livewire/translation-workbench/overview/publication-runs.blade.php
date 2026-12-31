@@ -77,25 +77,15 @@
                                         </flux:table.cell>
                                         {{-- Table Row Column Open --}}
                                         <flux:table.cell>
-                                            <flux:button.group>
-                                                <flux:button
-                                                    size="xs"
-                                                    {{-- icon="package-open" --}}
-                                                    variant="filled"
-                                                    color="sky"
-                                                    wire:click="openPublication('{{ $run['id'] }}')"
-                                                >
-                                                    <flux:icon.package-open class="size-5" />
-                                                </flux:button>
-                                                <flux:button
-                                                    size="xs"
-                                                    variant="filled"
-                                                    color="sky"
-                                                    wire:click="openPublication('{{ $run['id'] }}')"
-                                                >
-                                                    {{ __('translation-workbench.buttons.open') }}
-                                                </flux:button>
-                                            </flux:button.group>
+                                            <x-translation-workbench::ui.common.action-button
+                                                icon="package-open"
+                                                size="xs"
+                                                variant="filled"
+                                                color="sky"
+                                                wire:click="openPublication('{{ $run['id'] }}')"
+                                            >
+                                                {{ __('translation-workbench.buttons.open') }}
+                                            </x-translation-workbench::ui.common.action-button>
                                         </flux:table.cell>
                                     </flux:table.row>
                                 @endforeach
