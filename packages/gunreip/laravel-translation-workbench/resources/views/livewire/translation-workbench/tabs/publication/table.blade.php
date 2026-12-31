@@ -69,31 +69,19 @@
                         )"
                     />
                 </flux:tooltip>
-                <flux:button.group class="mx-2">
-                    <flux:button
-                        variant="filled"
-                        color="red"
-                        square
-                        size="sm"
-                        wire:click="openPublicationTask"
-                        :color="$selectedCount > 0 ? 'green' : null"
-                        :disabled="$selectedCount === 0"
-                        wire:loading.attr="disabled"
-                    >
-                        <flux:icon.eye class="size-5" />
-                    </flux:button>
-                    <flux:button
-                        variant="filled"
-                        color="red"
-                        size="sm"
-                        wire:click="openPublicationTask"
-                        :color="$selectedCount > 0 ? 'green' : null"
-                        :disabled="$selectedCount === 0"
-                        wire:loading.attr="disabled"
-                    >
-                        {{ __('Prepare selected revisions (:count)', ['count' => $selectedCount]) }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="eye"
+                    icon-class="size-5 mx-1.5"
+                    class="mx-2"
+                    variant="filled"
+                    :color="$selectedCount > 0 ? 'green' : null"
+                    wire:click="openPublicationTask"
+                    :disabled="$selectedCount === 0"
+                    :disabled-tooltip="false"
+                    wire:loading.attr="disabled"
+                >
+                    {{ __('Prepare selected revisions (:count)', ['count' => $selectedCount]) }}
+                </x-translation-workbench::ui.common.action-button>
             </flux:table.column>
         </flux:table.columns>
         {{-- Table Rows --}}

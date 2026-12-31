@@ -344,3 +344,24 @@ it('shows one automatic workflow selection button with the selected key count', 
     [['8'], ' · 1'],
     [['8', '15', '42'], ' · 3'],
 ]);
+
+it('renders one publication header action counting distinct selected revisions', function (array $selected, int $count) {
+    $html = view('translation-workbench::livewire.translation-workbench.tabs.publication.table', [
+        'selectedPublicationRevisions' => $selected,
+        'publicationSort' => 'key',
+        'publicationDirection' => 'asc',
+        'publicationTasks' => new LengthAwarePaginator([], 0, 25),
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('thead button[wire\\:click="openPublicationTask"]');
+
+    expect($buttons->length)->toBe(1)
+        ->and($buttons[0]->hasAttribute('disabled'))->toBe($count === 0)
+        ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and(trim($buttons[0]->textContent))->toBe(__('Prepare selected revisions (:count)', ['count' => $count]));
+})->with([
+    [[], 0],
+    [['11'], 1],
+    [['11', '12', '11'], 2],
+]);
