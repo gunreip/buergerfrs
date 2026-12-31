@@ -237,24 +237,15 @@
                                                         {{-- Column Archived --}}
                                                         <flux:table.cell>
                                                             @if ($scan['usage_decisions'] > 0)
-                                                                <flux:button.group>
-                                                                    <flux:button
-                                                                        size="sm"
-                                                                        variant="ghost"
-                                                                        wire:click="openScan('{{ $scan['id'] }}', 'usage_decisions')"
-                                                                        :aria-label="__('Open considered usage decisions')"
-                                                                    >
-                                                                        <flux:icon.list-ordered size="4" />
-                                                                    </flux:button>
-                                                                    <flux:button
-                                                                        size="sm"
-                                                                        variant="ghost"
-                                                                        wire:click="openScan('{{ $scan['id'] }}', 'usage_decisions')"
-                                                                        :aria-label="__('Open considered usage decisions')"
-                                                                    >
-                                                                        {{ number_format($scan['usage_decisions']) }}
-                                                                    </flux:button>
-                                                                </flux:button.group>
+                                                                <x-translation-workbench::ui.common.action-button
+                                                                    icon="list-ordered"
+                                                                    icon-class="size-6 mx-3"
+                                                                    variant="ghost"
+                                                                    wire:click="openScan('{{ $scan['id'] }}', 'usage_decisions')"
+                                                                    :aria-label="__('Open considered usage decisions')"
+                                                                >
+                                                                    {{ number_format($scan['usage_decisions']) }}
+                                                                </x-translation-workbench::ui.common.action-button>
                                                             @else
                                                                 <flux:callout.text>
                                                                     0

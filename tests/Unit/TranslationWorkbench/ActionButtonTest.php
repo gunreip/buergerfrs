@@ -66,15 +66,25 @@ it('renders one compact open button for each overview run', function (string $vi
     $run = [
         'id' => 'run-42', 'actor' => 7, 'state' => 'complete', 'reason' => 'Test', 'error' => null,
         'kind' => 'source_replacement_batch_prepared', 'path' => 'example.php', 'completed_at' => now(),
-        'confirmed' => 1, 'created' => 0, 'moved' => 0, 'removed' => 0, 'review_files' => 1, 'usage_decisions' => 1,
+        'confirmed' => 1, 'created' => 0, 'moved' => 0, 'removed' => 0, 'review_files' => 1, 'usage_decisions' => 12345,
     ];
     $html = view("translation-workbench::livewire.translation-workbench.overview.{$view}", [
-        $items => [$run],
+        $items => $view === 'scan-results' ? [$run, ['id' => 'run-43', 'usage_decisions' => 0] + $run] : [$run],
     ])->render();
 
     expect(substr_count($html, "wire:click=\"{$action}('run-42')\""))->toBe(1);
     if ($view === 'scan-results') {
-        expect($html)->toContain("openScan('run-42', 'review_files')", "openScan('run-42', 'usage_decisions')");
+        expect($html)->toContain("openScan('run-42', 'review_files')");
+        $dom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('button[wire\\:click*="usage_decisions"]');
+        expect($buttons->length)->toBe(1)
+            ->and($buttons->item(0)->getAttribute('wire:click'))->toBe("openScan('run-42', 'usage_decisions')")
+            ->and($buttons->item(0)->getAttribute('aria-label'))->toBe(__('Open considered usage decisions'))
+            ->and(trim($buttons->item(0)->textContent))->toBe('12,345');
+
+        $empty = $dom->querySelector('tbody tr:last-child td:nth-last-child(2)');
+        expect(trim($empty->textContent))->toBe('0')
+            ->and($empty->querySelector('button'))->toBeNull();
     }
 })->with([
     ['publication-runs', 'publications', 'openPublication'],

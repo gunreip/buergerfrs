@@ -40,7 +40,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] B2 mit den drei Ansichten der [Archivdetails](#archivdetails) begonnen.
 - [x] [Aktive Findings in der Dateimigration](#aktive-findings-in-der-dateimigration) umgestellt.
 - [x] [Vorschau im automatischen Workflow](#vorschau-im-automatischen-workflow) umgestellt.
-- [ ] Die übrigen 13 B2-Gruppen prüfen. Als Nächstes in `overview/scan-results` den Button für `usage_decisions` mit Anzahl, `aria-label` und Variante `ghost` prüfen.
+- [x] [Nutzungsentscheidungen in der Scan-Übersicht](#nutzungsentscheidungen-in-der-scan-übersicht) umgestellt.
+- [ ] Die übrigen 12 B2-Gruppen prüfen. Als Nächstes bei `inspectCompetingSourceFinding` in `scan/position-group` die kompakte Größe, die Abstände durch `inset` und die Sichtbarkeit prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -152,6 +153,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel blieben Zahlenformat und Beschr
 Seit Workbench 0.29.21 gibt es pro Ergebnis mit Vorschau einen Button für `openAutomaticSourcePreview`. Ohne Vorschau entfällt die Aktion. Im Paket verbleiben 83 Gruppen, darunter 62 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel blieben die linke Kante, die Hintergrundfarben der Variante `ghost` mit und ohne Mauszeiger sowie die Höhe von 32 Pixeln gleich. Der Button wurde einen Pixel breiter. Tab erreichte ihn einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils den bisherigen Aufruf mit der Schlüssel-ID aus.
+
+## Nutzungsentscheidungen in der Scan-Übersicht
+
+Seit Workbench 0.29.22 öffnet ein einzelner Button die Nutzungsentscheidungen des jeweiligen Scans. Bei null Entscheidungen bleibt die Zahl ohne Button stehen. Im Paket verbleiben 82 Gruppen, darunter 61 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel blieben Zahlenformat, zugängliche Beschriftung, Hover-Farbe und Symbolgröße von 24 Pixeln erhalten. Der Button wurde einen Pixel breiter. Tab erreichte ihn einmal. Enter, Leertaste sowie Klicks auf Symbol und Zahl lösten jeweils den bisherigen Aufruf mit Scan-ID und Kategorie aus.
 
 ## Fundstellen
 
