@@ -125,6 +125,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.43 · Im isolierten Cache einen gemeinsamen Ablauf der Nachweise simulieren. Prüfen, wann der bestehende Hintergrundjob die Nachweise erneut aufbaut und wie sich eine gezielte Vorbereitung vor dem Ablauf auf Listenzeit und Prüfaufwand auswirkt. Änderungen an Dateien und Zuordnungen berücksichtigen.
 - [x] P8as.44 · Die gezielte Erneuerung als eigenen geplanten Aufruf des Hintergrundjobs umsetzen. Scheduler-Verfügbarkeit prüfen. Nur aktuelle, fällige oder fehlende Gruppen prüfen, parallele Läufe verhindern und den regulären Prüfweg bei Ausfällen beibehalten.
 - [x] P8as.45 · Nach dem nächsten regulären Scan die Bestätigungen für #46906 und #46907 prüfen und den nächsten geplanten Erneuerungslauf kontrollieren.
+- [x] P8as.46 · Liste, Filter, Folgeseite, Editor und alle 13 Tab-Zähler nach dem Scan mit Workbench 0.27.0 erneut messen und mit P8as.33 vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2708,3 +2709,27 @@ Stand `cc0ec76c`, Workbench 0.27.0, Schema 11. Der reguläre Scan `0dee367e-ba26
 Für 05:30 Uhr belegte das Cron-Journal nur den Scheduler-Start. Beim nächsten regulären Termin wurde der Ablauf direkt beobachtet. `schedule:run` startete um 06:00:01 Uhr. Nach dem Backup und der Cache-Bereinigung lief `translation-workbench:renew-source-evidence` um 06:01:53 Uhr. Laravel übergab um 06:01:54 Uhr den Exitcode 0 an `schedule:finish` für die zugehörige Sperre.
 
 Vor und nach dem Lauf stimmten alle 627 Cache-Einträge mit den frisch geprüften Nachweisen für 2.933 Findings überein. Keine Gruppe lag innerhalb der letzten Stunde ihrer Gültigkeit. Alle Ablaufzeiten blieben unverändert. Damit sind der reguläre Start und der Fall ohne fällige Einträge belegt. Die Erneuerung fälliger Gruppen wurde in P8as.44 isoliert geprüft. Die Entwicklungsdatenbank wurde bei der Kontrolle nur gelesen.
+
+## P8as.46 · Vergleich mit Workbench 0.27.0
+
+Stand `b87574b3`, Schema 11, Scan aus P8as.45. Wie in P8as.33 wurde die Arbeitsgeneration schreibgeschützt abgefragt. Ein eigener temporärer PostgreSQL-Server hielt ausschließlich den Testcache. Gemessen wurden die Datenzugriffe für Deutsch mit 25 Findings pro Seite ohne Archiv oder Benutzerfilter. Anwendungsstart, HTTP, Livewire und Browser sind ausgeklammert. Datenbankpuffer und Dateisystem-Cache blieben erhalten.
+
+Pro Variante gab es einen Aufwärmlauf und sechs gewertete Durchgänge. Für die ersten beiden Varianten erhielt jeder Listenabruf und jede erste Zählerabfrage einen eigenen Cache-Bereich, leer oder nur mit vorbereiteten Dateinachweisen. Die Wiederholung nutzte zusätzlich die gespeicherten Zähler. Alle Zeiten sind Mediane in Millisekunden. Die Vergleichsspalte enthält die früheren Werte mit Nachweisen.
+
+| Vorgang | 0.26.47 mit Nachweisen | 0.27.0 ohne Nachweise | 0.27.0 mit Nachweisen | Ziel unter |
+| --- | ---: | ---: | ---: | ---: |
+| Offen, Seite 1 | 195,0 | 723,3 | 173,1 | 500 |
+| Suche „Save“ | 146,9 | 128,8 | 122,4 | 300 |
+| Nur nicht zugewiesen | 50,1 | 34,4 | 33,1 | 300 |
+| Offen, Seite 2 direkt | 183,7 | 697,8 | 169,5 | 300 |
+| 13 Tab-Zähler erstmals | 873,3 | 1.249,1 | 695,8 | 1.000 |
+| 13 Tab-Zähler erneut | 75,6 | 55,1 | 55,7 | 100 |
+| Editor ohne Zuordnung | 2,8 | 2,7 | 2,6 | 500 |
+| Editor mit einzeln genutztem Schlüssel | 17,6 | 17,8 | 18,0 | 500 |
+| Editor mit geteiltem Schlüssel | 15,7 | 15,6 | 15,5 | 500 |
+
+Die dritte Variante startete mit einem leeren gemeinsamen Cache je Durchgang. Auf Seite 1 (729,5 ms) folgten die Suche „Save“ (128,4 ms), Seite 2 (167,2 ms), der Filter für nicht zugewiesene Findings (32,4 ms) und die Zähler (696,4 und 56,1 ms). Nur der erste Abruf überschritt sein Ziel.
+
+Die Prüfsummen aller Listen, Zähler und neun Editorabrufe stimmten in allen 21 Durchgängen und mit dem Referenzlauf aus P8as.33 überein. Es gab 20.227 offene Findings, 333 Treffer für „Save“ und 19.205 ohne Zuordnung. Beide Seiten waren überschneidungsfrei. Pro Editorgruppe wurden drei Findings geprüft. Der langsamste gewertete Einzelabruf war #46588 mit 151,3 ms.
+
+Mit vorbereiteten Nachweisen blieben alle sechs Durchgänge innerhalb der Ziele. Ohne Nachweise verfehlten Seite 1, Seite 2 direkt und die erstmalige Zählerabfrage jeweils sechsmal das Ziel. P8 bleibt offen. Als Nächstes bei leerem Cache für diese drei Abrufe die Zeit für Dateiprüfung, Datenbankzugriffe und Speichern der Nachweise getrennt erfassen. Die Messung erlaubt keine Aussage zur gesamten Wartezeit im Browser.
