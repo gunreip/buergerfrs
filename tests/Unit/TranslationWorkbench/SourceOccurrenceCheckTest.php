@@ -123,6 +123,42 @@ it('reuses verified source evidence only while the matching file bytes remain cu
     }
 });
 
+it('rechecks expiring groups using the current assignment and preserves fresh entries', function () {
+    $root = sys_get_temp_dir().'/source-renewal-'.bin2hex(random_bytes(6));
+    $pdo = sourceEvidenceDatabase();
+    $pdo->exec('CREATE TABLE evidence (key TEXT PRIMARY KEY, value TEXT, expiration INTEGER)');
+    config(['cache.default' => 'renewal', 'cache.stores.renewal.table' => 'evidence']);
+    $original = app('cache');
+    $groups = new SourceReplacementGroups($pdo, $root);
+    $call = "__('ui.test.example')";
+    $file = ['key_id' => 2, 'link_id' => 3, 'status' => 'active', 'namespace' => '',
+        'source_line' => 1, 'source_column' => 7, 'raw_expression' => $call,
+        'raw_source_code_literal' => 'ui.test.example', 'full_name' => 'ui.test.example'];
+    mkdir($root);
+    try {
+        app()->instance('cache', new Repository(new DatabaseStore(new SQLiteConnection($pdo), 'evidence', 'test_%_')));
+        $rows = [];
+        foreach ([1, 2, 3] as $id) {
+            $path = "example-$id.php";
+            file_put_contents($root.'/'.$path, '<?php '.$call.';');
+            $rows[] = compact('id', 'path') + $file;
+        }
+        $expected = $groups->verifiedAssignedOccurrences($rows);
+        $due = time() + 1800;
+        $fresh = time() + 7200;
+        $pdo->exec("UPDATE evidence SET expiration=$fresh");
+        $pdo->exec("UPDATE evidence SET expiration=$due, value='a:0:{}' WHERE rowid IN (1, 2)");
+        $rows[1]['link_id']++;
+        expect($groups->verifiedAssignedOccurrences($rows, renew: true))->toBe($expected)
+            ->and($pdo->query("SELECT count(*) FROM evidence WHERE expiration=$fresh")->fetchColumn())->toBe(1)
+            ->and($pdo->query("SELECT count(*) FROM evidence WHERE expiration=$due")->fetchColumn())->toBe(1)
+            ->and($pdo->query("SELECT count(*) FROM evidence WHERE expiration>$fresh")->fetchColumn())->toBe(2);
+    } finally {
+        app()->instance('cache', $original);
+        (new Filesystem)->deleteDirectory($root);
+    }
+});
+
 it('checks grouped calls at byte positions and discards a file changed between calls', function (string $path) {
     $root = sys_get_temp_dir().'/source-group-'.bin2hex(random_bytes(6));
     mkdir($root);

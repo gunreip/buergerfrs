@@ -21,6 +21,7 @@ use Gunreip\TranslationWorkbench\Console\PlanTranslationWorkbenchCodeUpdates;
 use Gunreip\TranslationWorkbench\Console\ProfileTranslationWorkbenchFindings;
 use Gunreip\TranslationWorkbench\Console\PruneScanCache;
 use Gunreip\TranslationWorkbench\Console\ReconcileTranslationWorkbenchSources;
+use Gunreip\TranslationWorkbench\Console\RenewSourceEvidence;
 use Gunreip\TranslationWorkbench\Console\ResolveUnknownDynamicSources;
 // use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawData;
 use Gunreip\TranslationWorkbench\Console\RunTranslationWorkbench;
@@ -156,6 +157,7 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
             ScanWorkingGeneration::class,
             UpgradeScanSchema::class,
             PruneScanCache::class,
+            RenewSourceEvidence::class,
             ApplySuspiciousKeyRestores::class,
             ApplyTranslationWorkbenchCodeUpdates::class,
             ClassifyDynamicValues::class,

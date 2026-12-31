@@ -35,6 +35,10 @@ The scheduler in `routes/console.php` currently runs:
 |---|---|
 | Hourly | `project:db-health --fail-on-empty --quiet-ok` |
 | Every ten minutes | `project:db-backup` |
+| Hourly | `translation-workbench:prune-scan-cache` |
+| Every 30 minutes | `translation-workbench:renew-source-evidence` |
+
+Source evidence renewal runs in the background on the hour and half hour. With a database cache and a completed regular scan, it verifies missing file groups and those due to expire within one hour. It shares the scan preparation lock. Only fully verified groups receive a new 24-hour lifetime. If the task is missed, the next request still checks missing evidence. Use `php artisan schedule:list` to check registration and check the scheduler service or cron log for actual invocations.
 
 Production must call `php artisan schedule:run` every minute or run Laravel's scheduler worker.
 

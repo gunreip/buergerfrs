@@ -13,7 +13,7 @@ class WarmWorkbenchSourceEvidence implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public string $scan, public array $target) {}
+    public function __construct(public string $scan, public array $target, public bool $renew = false) {}
 
     public function handle(WorkingScanService $service): void
     {
@@ -22,7 +22,7 @@ class WarmWorkbenchSourceEvidence implements ShouldQueue
         }
 
         Cache::lock('tw-warm-source:'.$this->scan, 300)->get(function () {
-            app(GenerationEditor::class)->warmSourceEvidence($this->scan);
+            app(GenerationEditor::class)->warmSourceEvidence($this->scan, $this->renew);
         });
     }
 }

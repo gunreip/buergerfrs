@@ -14,6 +14,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
@@ -139,7 +140,7 @@ it('warms only the persisted scan after confirmation and preserves its result on
     (new RunWorkbenchScan($run, true))->handle($service, $coordinator);
 
     $job = Queue::pushed(WarmWorkbenchSourceEvidence::class)->sole();
-    $this->mock(GenerationEditor::class)->shouldReceive('warmSourceEvidence')->with($scan)->once()->andThrow(new RuntimeException('Cache unavailable'));
+    $this->mock(GenerationEditor::class)->shouldReceive('warmSourceEvidence')->with($scan, false)->once()->andThrow(new RuntimeException('Cache unavailable'));
     expect(fn () => $job->handle($service))->toThrow(RuntimeException::class, 'Cache unavailable');
     expect($coordinator->status($run, 7))->toMatchArray(['state' => 'complete', 'result' => ['scan' => $scan]]);
 });
@@ -151,12 +152,38 @@ it('skips test data, changed generations and concurrent preparation of the same 
     $service = Mockery::mock(WorkingScanService::class);
     $service->shouldReceive('target')->times(3)->andReturn($target);
     $job = new WarmWorkbenchSourceEvidence($scan, $target);
-    $this->mock(GenerationEditor::class)->shouldReceive('warmSourceEvidence')->once()->with($scan)
+    $this->mock(GenerationEditor::class)->shouldReceive('warmSourceEvidence')->once()->with($scan, false)
         ->andReturnUsing(fn () => $job->handle($service));
 
     (new WarmWorkbenchSourceEvidence($scan, ['schema' => 'testcase']))->handle($service);
     (new WarmWorkbenchSourceEvidence($scan, ['generation' => 'old'] + $target))->handle($service);
     $job->handle($service);
+});
+
+it('skips scheduled renewal without a database cache', function () {
+    config(['cache.default' => 'array']);
+    $this->mock(GenerationEditor::class)->shouldNotReceive('latestCompletedScanId');
+    $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
+});
+
+it('renews only the latest scan and shares its lock with scan preparation', function () {
+    config([
+        'cache.default' => 'renewal',
+        'cache.stores.renewal' => ['driver' => 'database', 'connection' => 'renewal', 'table' => 'cache', 'lock_table' => 'cache_locks'],
+        'database.connections.renewal' => ['driver' => 'sqlite', 'database' => ':memory:'],
+    ]);
+    DB::connection('renewal')->statement('CREATE TABLE cache_locks (key TEXT PRIMARY KEY, owner TEXT, expiration INTEGER)');
+    $scan = (string) Str::uuid();
+    $target = ['schema' => GenerationDatabase::SCHEMA, 'generation' => 'current'];
+    $service = $this->mock(WorkingScanService::class);
+    $service->shouldReceive('target')->times(3)->andReturn($target);
+    $editor = $this->mock(GenerationEditor::class);
+    $editor->shouldReceive('latestCompletedScanId')->twice()->andReturn(null, $scan);
+    $editor->shouldReceive('warmSourceEvidence')->once()->with($scan, true)
+        ->andReturnUsing(fn () => (new WarmWorkbenchSourceEvidence($scan, $target))->handle($service));
+
+    $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
+    $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
 });
 
 it('reports file-based scan progress without changing the reconciliation plan', function () {

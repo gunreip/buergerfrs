@@ -22,3 +22,8 @@ Schedule::command('project:db-backup')
 Schedule::command('translation-workbench:prune-scan-cache')
     ->hourly()
     ->withoutOverlapping();
+
+Schedule::command('translation-workbench:renew-source-evidence')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground();

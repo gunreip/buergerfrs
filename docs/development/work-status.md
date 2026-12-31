@@ -92,7 +92,8 @@
 - [P8as.40](../architecture/performance-roadmap.md#p8as40--lokale-aktivierung-von-schema-11) ist abgeschlossen. Schema 11 ist lokal aktiv. Katalog und alle 1.861 abgeleiteten Zeilen sind geprüft. Alle 13 Zähler blieben gleich. Mit vorbereiteten Dateinachweisen sank der Median von 872,5 auf 708,5 ms.
 - [P8as.41](../architecture/performance-roadmap.md#p8as41--gemeinsamer-start-mit-schema-11) ergab beim sequenziellen Einstieg mit leerem Cache 768 ms für die Liste und 730 ms für die Zähler. Die Wiederholung benötigte 195 bzw. 64 ms. Beim parallelen Start prüften beide Prozesse alle 627 Gruppen.
 - [P8as.42](../architecture/performance-roadmap.md#p8as42--teilweise-fehlende-dateinachweise) fand lokal 627 gültige Nachweise mit gleichem Ablaufzeitpunkt. Bei 32 fehlenden Gruppen lag der Median der offenen Liste je nach Prüfaufwand zwischen 193 und 470 ms.
-- [P8as.43](../architecture/performance-roadmap.md#p8as43--dateinachweise-vor-ablauf-erneuern) ergab nach simuliertem Ablauf 755 ms ohne Vorbereitung und 186 ms mit gezielter Erneuerung vor Ablauf. Der bestehende Job erneuert gültige Treffer nicht. P8as.44 erfordert die Freigabe für den geplanten Aufruf und die Prüfung des lokalen Schedulers.
+- [P8as.43](../architecture/performance-roadmap.md#p8as43--dateinachweise-vor-ablauf-erneuern) ergab nach simuliertem Ablauf 755 ms ohne Vorbereitung und 186 ms mit gezielter Erneuerung vor Ablauf. Der bestehende Job erneuert gültige Treffer nicht.
+- [P8as.44](../architecture/performance-roadmap.md#p8as44--geplante-erneuerung-der-dateinachweise) ist mit Workbench 0.27.0 umgesetzt. Der Scheduler startet die Erneuerung alle 30 Minuten mit einer Stunde Vorlauf. Cron ist aktiv, der Befehl wurde isoliert geprüft. P8as.45 kontrolliert den regulären Lauf und nach dem nächsten Scan die Bestätigungen für #46906 und #46907 in `GenerationEditor.php`.
 
 ## Scanprüfung vom 22. Dezember 2026
 

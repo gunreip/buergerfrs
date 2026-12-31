@@ -123,7 +123,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.41 · Die offene Liste und alle Tab-Zähler mit Schema 11 bei fehlenden Dateinachweisen erneut gemeinsam messen. Erste Berechnung und Wiederholung mit den P8-Zielen vergleichen.
 - [x] P8as.42 · Die aktuelle Abdeckung der Dateinachweise schreibgeschützt prüfen und mit einem separaten Cache messen, wie sich teilweise fehlende Nachweise auf die offene Liste auswirken. Anzahl und Prüfaufwand der fehlenden Gruppen getrennt betrachten.
 - [x] P8as.43 · Im isolierten Cache einen gemeinsamen Ablauf der Nachweise simulieren. Prüfen, wann der bestehende Hintergrundjob die Nachweise erneut aufbaut und wie sich eine gezielte Vorbereitung vor dem Ablauf auf Listenzeit und Prüfaufwand auswirkt. Änderungen an Dateien und Zuordnungen berücksichtigen.
-- [ ] P8as.44 · Nach Freigabe die gezielte Erneuerung als eigenen geplanten Aufruf des Hintergrundjobs umsetzen. Scheduler-Verfügbarkeit prüfen. Nur aktuelle, fällige oder fehlende Gruppen prüfen, parallele Läufe verhindern und den regulären Prüfweg bei Ausfällen beibehalten.
+- [x] P8as.44 · Die gezielte Erneuerung als eigenen geplanten Aufruf des Hintergrundjobs umsetzen. Scheduler-Verfügbarkeit prüfen. Nur aktuelle, fällige oder fehlende Gruppen prüfen, parallele Läufe verhindern und den regulären Prüfweg bei Ausfällen beibehalten.
+- [ ] P8as.45 · Nach dem nächsten regulären Scan die Bestätigungen für #46906 und #46907 prüfen und den nächsten geplanten Erneuerungslauf kontrollieren.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2679,3 +2680,23 @@ Alle 54 Listenabrufe einschließlich Aufwärmen ergaben 20.227 offene Findings u
 ### Empfehlung
 
 Die gezielte Erneuerung verlagerte die Prüfzeit aus dem ersten Listenabruf. Ein Start erst nach Ablauf lässt eine Lücke, in der ein Benutzer die Prüfung selbst auslösen kann. Für P8as.44 einen separaten Aufruf alle 30 Minuten mit einer Stunde Vorlauf für den Datenbank-Cache vorsehen. Der Scheduler muss dafür laufen. Keine pauschale Verlängerung der Gültigkeit. Schlägt die Vorbereitung fehl oder pausiert der Rechner länger, bleibt die vollständige Prüfung beim Abruf erhalten. Die Messung belegt keine tatsächliche Scheduler-Ausführung oder gleichzeitige Zugriffe während des Jobs.
+
+## P8as.44 · Geplante Erneuerung der Dateinachweise
+
+Workbench 0.27.0 ergänzt `translation-workbench:renew-source-evidence`. Laravel startet den Befehl zur vollen und halben Stunde im Hintergrund. Der Scheduler verhindert überlappende Aufrufe. Die Vorbereitung nach einem Scan und die Erneuerung teilen sich außerdem die Sperre pro Scan. Ohne Datenbank-Cache oder abgeschlossenen regulären Scan entfällt die Erneuerung.
+
+Der geplante Lauf berücksichtigt nur aktuelle Gruppen. Für Treffer mit höchstens einer Stunde Restlaufzeit erzwingt er dieselbe Prüfung wie für fehlende Nachweise. Erst nach vollständiger Prüfung ersetzt er den Eintrag für 24 Stunden. Die Liste und der bisherige Job nach einem Scan verlängern Treffer weiterhin nicht. Bei einem verpassten Termin bleibt die Prüfung beim Abruf erhalten.
+
+### Prüfung
+
+Der lokale Cron-Dienst war aktiv. Das Journal bestätigte minütliche Aufrufe von `schedule:run` für das Projekt. `schedule:list` zeigte den neuen Termin. Der erste reguläre Start des neuen Befehls wurde noch nicht beobachtet.
+
+35 gezielte Unit-Tests und 477 isolierte PostgreSQL-Prüfungen bestanden. Zusätzlich wurde der registrierte Artisan-Befehl direkt mit schreibgeschützter Arbeitsgeneration und temporärem PostgreSQL-Cache ausgeführt. Pro Szenario ein Aufwärmlauf und drei Messungen. Alle zwölf Listenabrufe ergaben dieselbe erste Seite wie der bisherige Paketcode auf demselben Dateistand. Nach dem simulierten Ablauf fehlte kein Nachweis.
+
+| Fällige Gruppen | Erneuerte Gruppen | Befehl im Median | Liste im Median |
+| --- | ---: | ---: | ---: |
+| 0 | 0 | 111,9 ms | 216,2 ms |
+| 157 | 157 | 356,4 ms | 218,6 ms |
+| 627 | 627 | 692,7 ms | 220,7 ms |
+
+Die Liste enthielt 20.229 offene Findings. Für #46906 und #46907 stimmt der zuletzt bestätigte Datei-Hash noch mit der vorherigen Fassung von `GenerationEditor.php` überein. Beide Aufrufe sind im aktuellen Quellcode verifizierbar. Die Erneuerung ersetzt keine Scan-Bestätigung.

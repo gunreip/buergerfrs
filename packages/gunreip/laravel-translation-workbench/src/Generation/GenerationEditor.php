@@ -2626,13 +2626,18 @@ class GenerationEditor
             ORDER BY o.completed_at DESC,o.id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function warmSourceEvidence(string $scan): void
+    public function latestCompletedScanId(): ?string
     {
-        if (($this->latestCompletedScan()['id'] ?? null) !== $scan) {
+        return $this->latestCompletedScan()['id'] ?? null;
+    }
+
+    public function warmSourceEvidence(string $scan, bool $renew = false): void
+    {
+        if ($this->latestCompletedScanId() !== $scan) {
             return;
         }
 
         $rows = $this->publishedSourceRows($this->currentPublicationsJson());
-        $this->sourceReplacementGroups()->verifiedAssignedOccurrences($rows);
+        $this->sourceReplacementGroups()->verifiedAssignedOccurrences($rows, renew: $renew);
     }
 }

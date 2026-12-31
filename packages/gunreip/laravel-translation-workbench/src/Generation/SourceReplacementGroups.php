@@ -82,7 +82,7 @@ final class SourceReplacementGroups
         return (int) $link;
     }
 
-    public function verifiedAssignedOccurrences(array $assigned, ?callable $onUnverified = null): array
+    public function verifiedAssignedOccurrences(array $assigned, ?callable $onUnverified = null, bool $renew = false): array
     {
         if ($assigned === [] || $onUnverified !== null || ! app()->bound('cache')) {
             return $this->inspectAssignedOccurrences($assigned, $onUnverified);
@@ -129,12 +129,24 @@ final class SourceReplacementGroups
         $cache = cache();
         $keys = array_keys($files);
         // DatabaseStore searches the returned rows once per key. Bound the size of each search.
-        $batches = $cache->getStore() instanceof DatabaseStore
+        $store = $cache->getStore();
+        $batches = $store instanceof DatabaseStore
             ? array_chunk($keys, self::DATABASE_CACHE_BATCH_SIZE)
             : [$keys];
         $cached = [];
         foreach ($batches as $batch) {
             $cached += $cache->many($batch);
+            if ($renew && $store instanceof DatabaseStore) {
+                // Leave valid entries available to readers until verification succeeds.
+                $prefix = $store->getPrefix();
+                $due = $store->getConnection()->table(config('cache.stores.'.config('cache.default').'.table', 'cache'))
+                    ->whereIn('key', array_map(static fn ($key) => $prefix.$key, $batch))
+                    ->where('expiration', '<=', time() + 3600)
+                    ->pluck('key');
+                foreach ($due as $key) {
+                    unset($cached[substr($key, strlen($prefix))]);
+                }
+            }
         }
 
         $verified = [];
