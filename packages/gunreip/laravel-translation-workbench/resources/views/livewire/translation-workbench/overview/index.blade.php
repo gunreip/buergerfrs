@@ -140,29 +140,16 @@
                     </flux:tooltip>
 
                     <flux:tooltip>
-                        <flux:button.group>
-                            <flux:button
-                                variant="outline"
-                                square
-                                color="red"
-                                size="sm"
-                                wire:click="refreshScanRequirement"
-                                wire:loading.attr="disabled"
-                                wire:target="refreshScanRequirement"
-                            >
-                                <flux:icon.arrow-path class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                variant="outline"
-                                color="red"
-                                size="sm"
-                                wire:click="refreshScanRequirement"
-                                wire:loading.attr="disabled"
-                                wire:target="refreshScanRequirement"
-                            >
-                                {{ __('translation-workbench.source.refresh_source_check') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="arrow-path"
+                            icon-class="size-5 mx-1.5"
+                            color="red"
+                            wire:click="refreshScanRequirement"
+                            wire:loading.attr="disabled"
+                            wire:target="refreshScanRequirement"
+                        >
+                            {{ __('translation-workbench.source.refresh_source_check') }}
+                        </x-translation-workbench::ui.common.action-button>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('translation-workbench.source.refresh_source_check')"
                             :text="__(

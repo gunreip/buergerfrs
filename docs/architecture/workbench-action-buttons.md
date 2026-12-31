@@ -65,8 +65,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Apply decision](#apply-decision) im Quellcodevergleich umgestellt.
 - [x] [Archive selected findings](#archive-selected-findings) umgestellt.
 - [x] [Copy last segment](#copy-last-segment) im Modal Translation key umgestellt.
-- [ ] Als Nächstes „Refresh source check“ in `overview/index` prüfen.
-- [ ] Die übrigen 32 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Refresh source check](#refresh-source-check) in der Übersicht umgestellt.
+- [ ] Als Nächstes „Refresh results“ in `shared/scan-refresh-button` an beiden Stellen in `overview/scan-results` prüfen.
+- [ ] Die übrigen 31 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -327,6 +328,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbo
 Seit Workbench 0.29.46 teilen sich Symbol und Text einen Fokuspunkt. Ohne vorgeschlagenen Schlüssel oder bei ungültigem Präfix bleibt der Button gesperrt. 14 Testfälle prüfen die Sperre und das übernommene Segment einschließlich automatisch erzeugter Suffixe. Im Paket verbleiben 53 Gruppen, darunter 32 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (24 px), Symbolgröße (16 px) und Hover-Farbe erhalten. Die Breite stieg von 152 auf 153 px. Tab übersprang den gesperrten Button. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus, ohne das Formular abzusenden. Die simulierte Ladesperre verhinderte weitere Eingaben.
+
+## Refresh source check
+
+Seit Workbench 0.29.47 teilen sich Symbol und Text einen Fokuspunkt. Der Livewire-Test prüft den einmaligen Aufruf von `scanRequirementSummary(true)`. Meldet die erneute Prüfung keinen Scanbedarf mehr, verschwinden Hinweis und Button. Im Paket verbleiben 52 Gruppen, darunter 31 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite stieg von 206 auf 208 px. Der Tooltip erschien bei Hover und Tab. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
 
 ## Fundstellen
 

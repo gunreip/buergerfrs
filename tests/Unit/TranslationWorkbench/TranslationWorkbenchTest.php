@@ -3541,14 +3541,29 @@ it('distinguishes a detected move from a confirmed position with a revision bloc
 it('shows scan requirements in the overview before opening a source preview', function () {
     app()->setLocale('en');
     [$editor] = translationWorkbenchFixture();
-    $editor->shouldReceive('scanRequirementSummary')->andReturn([
+    $cleared = ['required' => false, 'findings' => 0, 'files' => 0, 'examples' => []];
+    $editor->shouldReceive('scanRequirementSummary')->once()->with(true)->andReturn($cleared);
+    $editor->shouldReceive('scanRequirementSummary')->withNoArgs()->andReturn([
         'required' => true, 'findings' => 1, 'files' => 1,
         'examples' => [['finding' => 522, 'path' => 'example.php', 'line' => 58, 'column' => 24]],
-    ]);
-    Livewire::test(TranslationWorkbench::class)->assertSee('New scan required')
+    ], $cleared);
+    $component = Livewire::test(TranslationWorkbench::class)->assertSee('New scan required')
         ->assertSee('Stored positions for findings in source files')
-        ->assertSee('Refresh source check')->assertSet('sourcePreviewOpen', false)
-        ->call('refreshScanRequirement')->assertHasNoErrors();
+        ->assertSee('Refresh source check')->assertSet('sourcePreviewOpen', false);
+
+    $html = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $html->querySelectorAll('[data-workbench-scan-required] button[wire\\:click="refreshScanRequirement"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('translation-workbench.source.refresh_source_check'))
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('refreshScanRequirement')
+        ->and($button->closest('ui-tooltip')->querySelector('[data-flux-tooltip-content]')->textContent)
+        ->toContain('bypassing the cached result');
+
+    $component->call('refreshScanRequirement')->assertHasNoErrors()
+        ->assertDontSeeHtml('data-workbench-scan-required')
+        ->assertDontSeeHtml('wire:click="refreshScanRequirement"');
 });
 
 it('shows manual source review and the last saved scan in the collapsed overview', function () {
