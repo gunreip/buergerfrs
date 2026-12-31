@@ -772,6 +772,21 @@ it('requires a fresh closure preview before releasing a publication', function (
     $component->call('closePublication')->assertHasNoErrors();
 });
 
+function assertSourcePreviewWorkflowButton(string $html, string $action): void
+{
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $dialog = $document->querySelector('dialog[data-modal="generation-source-preview"]');
+    $buttons = $dialog->querySelectorAll('button[wire\\:click^="openWorkflowStatus("], button[wire\\:click^="openKeyWorkflowStatus("]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('translation-workbench.workflow.workflow_status'))
+        ->and($button->getAttribute('wire:click'))->toBe($action)
+        ->and($button->getAttribute('wire:target'))->toBe($action)
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->parentElement->localName)->toBe('ui-tooltip')
+        ->and($button->parentElement->querySelector('[data-flux-tooltip-content]'))->not->toBeNull();
+}
+
 it('shows a read-only exact source preview using the configured source locale', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('translationFiles')->once()->with(8, 'ui.button.save', ['en', 'de', 'de-AT'])->andReturn([
@@ -784,11 +799,12 @@ it('shows a read-only exact source preview using the configured source locale', 
         'before' => "__('Save')", 'after' => "__('ui.button.save')", 'already_set' => false, 'blocker' => null,
         'language_path' => 'en/ui.php', 'source_locale' => 'en', 'published_value' => 'Save', 'ready' => true,
     ]);
-    Livewire::test(TranslationWorkbench::class)->call('open', 11)->set('locale', 'de')->call('previewSource')
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->set('locale', 'de')->call('previewSource')
         ->assertHasNoErrors()->assertSet('sourcePreviewOpen', true)->assertSee('Source replacement preview')
         ->assertSee('Translation files')->assertSee('lang/de-at/ui.php')->assertSee('Expected')
-        ->assertDontSee('Published source-language value')->assertSee('Exact source preview')->assertSee('Preparation records a plan without writing the file.')
-        ->assertSeeHtml('wire:click="openWorkflowStatus(11)"');
+        ->assertDontSee('Published source-language value')->assertSee('Exact source preview')->assertSee('Preparation records a plan without writing the file.');
+
+    assertSourcePreviewWorkflowButton($component->html(), 'openWorkflowStatus(11)');
 });
 
 it('shows a stale source error without leaving an earlier preview visible', function () {
@@ -3324,10 +3340,13 @@ it('previews and prepares the complete selected source group without applying fi
         'state' => 'pending', 'files' => [['run' => 'file-run', 'path' => 'a.php', 'state' => 'pending', 'file_state' => 'original', 'impacts' => []]],
     ]);
     $writer->shouldNotReceive('apply');
-    Livewire::test(TranslationWorkbench::class)->call('previewSelectedSourceGroup')->assertHasErrors('sourcePreview')
+    $component = Livewire::test(TranslationWorkbench::class)->call('previewSelectedSourceGroup')->assertHasErrors('sourcePreview')
         ->call('selectSourceReplacementGroup', 11)->call('previewSelectedSourceGroup')
-        ->assertHasNoErrors()->assertSet('sourcePreviewOpen', true)->assertSeeInOrder(['Key #8', '2 findings', 'a.php:3:9'])->assertSee('b.php')
-        ->set('sourceReason', 'Shared reason')->call('prepareSource')
+        ->assertHasNoErrors()->assertSet('sourcePreviewOpen', true)->assertSeeInOrder(['Key #8', '2 findings', 'a.php:3:9'])->assertSee('b.php');
+
+    assertSourcePreviewWorkflowButton($component->html(), 'openKeyWorkflowStatus(8)');
+
+    $component->set('sourceReason', 'Shared reason')->call('prepareSource')
         ->assertHasNoErrors()->assertSet('sourcePreviewOpen', false)->assertSet('sourceRunOpen', true)
         ->assertSee('Confirm selected replacements / resume')
         ->assertDispatched('toast-show', fn ($event, $params) => $params['slots']['heading'] === 'Selected source replacements prepared');
