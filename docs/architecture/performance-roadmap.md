@@ -118,7 +118,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.36 · Die gesamte Zählerberechnung nach Teilschritten messen. Bei vorbereiteten Dateinachweisen die größten verbleibenden Kosten für die erste Berechnung und die direkte Wiederholung bestimmen.
 - [x] P8as.37 · Im Leseversuch die fünf benötigten Felder aus vorbereiteten Quellcode-Ersetzungen separat bereitstellen. Laufzeit der Workflow-Abfrage und aller Zähler vergleichen. Benutzerfilter, offene Vorgänge, fehlende Felder und Rückfall auf Originaldaten prüfen.
 - [x] P8as.38 · Auf einem isolierten PostgreSQL-Server die abgeleiteten Felder in einer echten Tabelle testen. Übernahme, neue Einträge, Rollback, Speicher, Schreibkosten und Leseplan mit Rückfall auf Originaldaten prüfen. Vor einer Schemaänderung gesondert abstimmen.
-- [ ] P8as.39 · Nach ausdrücklicher Freigabe Schema 11 für vorbereitete Ersetzungen im Paket implementieren. Neuinstallation, Upgrade, Rollback und Zähler mit und ohne Tabelle isoliert prüfen. Die Umstellung der Entwicklungsdatenbank separat abstimmen.
+- [x] P8as.39 · Schema 11 für vorbereitete Ersetzungen im Paket implementieren. Neuinstallation, Upgrade, Rollback und Zähler mit und ohne Tabelle isoliert prüfen. Die Umstellung der Entwicklungsdatenbank separat abstimmen.
+- [ ] P8as.40 · Erst nach gesonderter Freigabe die Entwicklungsdatenbank in einer Schreibpause auf Schema 11 aktualisieren. Katalog, abgeleitete Zeilen und alle 13 Zähler samt Laufzeiten vor und nach dem Upgrade prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2572,3 +2573,22 @@ Einrichtung einschließlich Übernahme dauerte 150,51 bzw. 148,72 ms. Die Tabell
 Die sortierten Ergebnisse blieben auch nach Entfernen einer abgeleiteten Zeile und Ändern eines Benutzerwerts ohne Anpassung der Prüfsumme identisch. Eine zweite Verbindung sah vor dem Commit keinen der beiden neuen Einträge, nach dem Commit beide. Ein Rollback entfernte beide. Die temporär angepasste Zählerabfrage bestand im isolierten Test der Arbeitsliste alle 472 Prüfungen einschließlich Benutzerfiltern und offener Läufe.
 
 Der Lesevorteil bei rund 0,22 ms zusätzlicher medianer Dauer pro Einzeltransaktion spricht für die Umsetzung in P8as.39. Danach alle 13 Zähler mit dem bisherigen Pfad vergleichen. Produktcode und Entwicklungsdatenbank bleiben bis zur jeweiligen Freigabe unverändert.
+
+## P8as.39 · Schema 11 für vorbereitete Ersetzungen
+
+Workbench 0.26.48 übernimmt beim expliziten Upgrade die vorbereiteten Quellcode-Ersetzungen in `translation_workbench_prepared_replacements`. Ein Trigger erfasst neue Vorgänge in derselben Transaktion. Die Tab-Zähler nutzen die abgeleiteten Felder nur ab Version 11 mit vorhandener Tabelle. Bei einer fehlenden Zeile oder ungültigen Prüfsumme lesen sie den Originalbeleg. Der Abschlussabgleich bleibt aktuell und unabhängig vom Benutzerfilter. Für die übrigen Abfragen bleibt der bisherige Lesepfad erhalten.
+
+### Vergleich aller 13 Tab-Zähler
+
+Isolierte PostgreSQL-18-Kopie der Arbeitsgeneration aus Schema 10, danach explizites Upgrade und Katalogprüfung. Die Übernahme von 1.861 vorbereiteten Vorgängen einschließlich Upgrade dauerte rund 257 ms. Eine temporäre Sicht meldete für den Vergleich innerhalb einer zurückgerollten Transaktion Version 10. Die Messung prüfte vor jedem Abruf, welcher Lesepfad aktiv war.
+
+Für Deutsch ohne Benutzerfilter je ein Aufwärmlauf und acht Messpaare mit wechselnder Reihenfolge. Der Zählercache war jeweils leer, 627 Einträge für geprüfte Quellcode-Zuordnungen waren vorgewärmt.
+
+| Lesepfad | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Originalbelege | 1.367 ms | 1.406 ms | 1.433 ms |
+| Schema 11 | 662 ms | 675 ms | 687 ms |
+
+Alle 13 Ergebnisse waren in jedem Durchlauf identisch. Auf der Kopie sank die mediane Laufzeit um rund 52 %. Der bisherige Lesepfad war auf der wiederhergestellten Kopie langsamer als in P8as.37 auf der Entwicklungsdatenbank. Die Differenz blieb auch mit der ursprünglichen SQL-Struktur bestehen. Der lokale Zeitgewinn ist noch offen.
+
+Die isolierten Integrationstests bestanden 763 Prüfungen für Quellcode-Ersetzungen und 472 für die Arbeitsliste. Darunter sind Neuinstallation, Upgrades ab Version 2, konkurrierende Schreibvorgänge, Rollback, fehlende Tabelle, fehlende Zeile, fehlerhafte Prüfsumme und benutzerübergreifende offene Vorgänge. Für P8as.40 eine Schreibpause einplanen, da das Upgrade Schreibzugriffe auf die Operationstabelle bis zum Commit blockiert.

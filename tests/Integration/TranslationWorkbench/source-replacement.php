@@ -82,8 +82,14 @@ try {
         $legacyGeneration = (string) Str::uuid();
         $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP INDEX workbench_complete_rescan_time');
-        $manifest = "manifest-'v10/scan-completion-index.sql'";
+        $db->exec('DROP TRIGGER record_prepared_replacement ON translation_workbench_operations;
+            DROP FUNCTION tw_record_prepared_replacement(), tw_prepared_replacement(uuid,jsonb);
+            DROP TABLE translation_workbench_prepared_replacements');
+        $manifest = "manifest-'v11/prepared-replacements.sql'";
+        if ($version < 10) {
+            $db->exec('DROP INDEX workbench_complete_rescan_time');
+            $manifest .= "-'v10/scan-completion-index.sql'";
+        }
         if ($version < 9) {
             $db->exec('DROP TRIGGER record_publication_contexts ON translation_workbench_publication_runs;
                 DROP FUNCTION tw_record_publication_contexts(), tw_publication_contexts(text,text);
@@ -170,25 +176,35 @@ try {
         $insertPlan = "INSERT INTO translation_workbench_publication_runs
             SELECT gen_random_uuid(),plan,encode(sha256(convert_to(plan,'UTF8')),'hex'),'closed',NULL
             FROM translation_workbench_publication_runs WHERE state='prepared'";
-        if ($version === 8) {
-            // A concurrent publication must either precede the backfill or enter through the new trigger.
+        $insertPrepared = <<<'SQL'
+            INSERT INTO translation_workbench_operations VALUES
+                (gen_random_uuid(),'source_replacement_prepared',repeat('0',64),
+                '{"actor":88,"preview":{"key_id":1},"finish":"00000000-0000-0000-0000-000000000099"}',now())
+            SQL;
+        $check(! WorkingGenerationSchema::hasPreparedReplacements($db), 'Legacy generation must use receipts');
+        if ($version === 8 || $version === 10) {
+            // A concurrent write must either precede the backfill or enter through the new trigger.
             $writer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
             $writer->beginTransaction();
             $writer->exec("SET LOCAL search_path TO $schema,pg_catalog");
-            $writer->exec($insertPlan);
+            $writer->exec($version === 8 ? $insertPlan : $insertPrepared);
             $db->exec("SET lock_timeout='200ms'");
             try {
                 $schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration);
-                throw new RuntimeException('Upgrade skipped a pending publication');
+                throw new RuntimeException('Upgrade skipped a pending write');
             } catch (PDOException $error) {
                 $check($error->getCode() === '55P03', 'Expected a lock timeout during the concurrent upgrade');
             } finally {
                 $db->exec('RESET lock_timeout');
             }
             $writer->commit();
-            $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === 8,
+            $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration)['version'] === $version,
                 'An interrupted upgrade must leave the previous catalog intact');
-        } else {
+        }
+        if ($version !== 10) {
+            $db->exec($insertPrepared);
+        }
+        if ($version !== 8) {
             $db->exec($insertPlan);
         }
         $check(WorkingGenerationSchema::hasPublicationContexts($db) === ($version >= 9), 'Unexpected publication context support');
@@ -217,6 +233,31 @@ try {
                 AND indrelid='translation_workbench_operations'::regclass")->fetchColumn(),
             'Expected a non-unique partial index on complete scan timestamps');
         $check((new WorkInProgress($db))->tabCounts('de', null) === $counts, 'Upgrade changed workflow counts');
+        $check(WorkingGenerationSchema::hasPreparedReplacements($db)
+            && $db->query("SELECT count(*) FROM translation_workbench_prepared_replacements
+                WHERE actor='88' AND key_id='1' AND run=id::text AND finish='00000000-0000-0000-0000-000000000099'")->fetchColumn() === 1,
+            'Upgrade must derive the prepared operation including the default run');
+        if ($version === 10) {
+            $work = new WorkInProgress($db);
+            $personal = $work->tabCounts('de', 88);
+            $check($personal['in-progress'] === 1, 'Prepared operation creates personal work');
+            $db->beginTransaction();
+            $db->exec($insertPrepared);
+            $check($db->query('SELECT count(*) FROM translation_workbench_prepared_replacements')->fetchColumn() === 2,
+                'New prepared operation must be projected immediately');
+            $db->rollBack();
+            $check($db->query('SELECT count(*) FROM translation_workbench_prepared_replacements')->fetchColumn() === 1,
+                'Rollback must undo the projection');
+            $db->beginTransaction();
+            $db->exec("UPDATE translation_workbench_prepared_replacements SET actor='89'");
+            $check($work->tabCounts('de', 88) === $personal, 'Corrupt projection must use the receipt');
+            $db->exec('DELETE FROM translation_workbench_prepared_replacements');
+            $check($work->tabCounts('de', 88) === $personal, 'Missing projection must use the receipt');
+            $db->exec('ALTER TABLE translation_workbench_prepared_replacements RENAME TO unavailable');
+            $check(! WorkingGenerationSchema::hasPreparedReplacements($db) && $work->tabCounts('de', 88) === $personal,
+                'Missing table must use receipts');
+            $db->rollBack();
+        }
         $check(WorkingGenerationSchema::hasPublicationContexts($db)
             && $db->query('SELECT expected FROM translation_workbench_publication_contexts')->fetchAll(PDO::FETCH_COLUMN) === [2],
             'Only plans with matching hashes should be backfilled');

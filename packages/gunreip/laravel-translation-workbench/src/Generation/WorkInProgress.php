@@ -284,6 +284,7 @@ final class WorkInProgress
                         AND op.kind IN ('complete_rescan','automatic_source_confirmation')
                     WHERE sf.finding_id=f.id)
                 SQL;
+        $preparedSource = $this->preparedSource($forTabCounts && WorkingGenerationSchema::hasPreparedReplacements($this->db));
         $sql = <<<'SQL'
             WITH input AS (SELECT ?::text AS target, ?::bigint AS actor
             SQL.$keyInput.<<<'SQL'
@@ -303,17 +304,8 @@ final class WorkInProgress
                 UNION
                 SELECT id FROM translation_workbench_operations WHERE kind='publication_prepare'
             ),
-            SQL.$publicationKeys.<<<'SQL'
-            , prepared_source AS MATERIALIZED (
-                -- Only event_keys filters by actor. An open run applies to every user of the key.
-                SELECT o.completed_at,r.doc->>'actor' AS actor,r.doc->'preview'->>'key_id' AS key_id,
-                    COALESCE(r.doc->>'batch',o.id::text) AS run,r.doc->>'finish' AS finish
-                FROM translation_workbench_operations o
-                -- The empty path reads the whole JSON value. OFFSET 0 keeps PostgreSQL
-                -- from inlining the expression and decompressing it for each field.
-                CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r
-                WHERE o.kind='source_replacement_prepared'
-            ), event_keys AS (
+            SQL.$publicationKeys.$preparedSource.<<<'SQL'
+            , event_keys AS (
                 SELECT e.id,e.occurred_at,e.actor_id,(e.details->>'key')::bigint AS key_id FROM manual e
                     WHERE e.details->>'key' ~ '^[0-9]+$'
                 UNION
@@ -417,6 +409,37 @@ final class WorkInProgress
             SQL;
 
         return [$sql, $params];
+    }
+
+    /** Only event_keys filters by actor. An open run applies to every user of the key. */
+    private function preparedSource(bool $projected): string
+    {
+        $verified = $projected ? <<<'SQL'
+            , verified_replacements AS MATERIALIZED (
+                SELECT id,actor,key_id,run,finish FROM translation_workbench_prepared_replacements
+                WHERE checksum=sha256(convert_to(jsonb_build_array(id,actor,key_id,run,finish)::text,'UTF8'))
+            )
+            SQL : '';
+        $known = $projected ? <<<'SQL'
+                SELECT o.completed_at,v.actor,v.key_id,v.run,v.finish
+                FROM translation_workbench_operations o
+                JOIN verified_replacements v ON v.id=o.id
+                WHERE o.kind='source_replacement_prepared'
+                UNION ALL
+            SQL : '';
+        $missing = $projected ? ' AND NOT EXISTS (SELECT 1 FROM verified_replacements v WHERE v.id=o.id)' : '';
+
+        return $verified.<<<SQL
+            , prepared_source AS MATERIALIZED (
+                $known
+                SELECT o.completed_at,r.doc->>'actor' AS actor,r.doc->'preview'->>'key_id' AS key_id,
+                    COALESCE(r.doc->>'batch',o.id::text) AS run,r.doc->>'finish' AS finish
+                FROM translation_workbench_operations o
+                -- OFFSET 0 prevents repeated decompression of the same receipt.
+                CROSS JOIN LATERAL (SELECT o.result #> '{}' AS doc OFFSET 0) r
+                WHERE o.kind='source_replacement_prepared'$missing
+            )
+            SQL;
     }
 
     private function query(string $sql, array $params): \PDOStatement
