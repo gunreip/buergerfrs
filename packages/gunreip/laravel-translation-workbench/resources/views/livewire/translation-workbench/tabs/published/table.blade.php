@@ -212,25 +212,13 @@
                         </flux:tooltip>
                         {{-- Button Publication Result --}}
                         <flux:tooltip>
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    square
-                                    wire:click="openPublication('{{ $task['run'] }}')"
-                                >
-                                    <flux:icon.eye size="5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    wire:click="openPublication('{{ $task['run'] }}')"
-                                >
-                                    {{ __('Publication result') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="eye"
+                                color="sky"
+                                wire:click="openPublication('{{ $task['run'] }}')"
+                            >
+                                {{ __('Publication result') }}
+                            </x-translation-workbench::ui.common.action-button>
                             <x-translation-workbench::ui.common.tooltip-content
                                 :heading="__('Publication result')"
                                 :text="__('View the result of the publication for this translation key.')"
@@ -240,25 +228,13 @@
                         @if ($task['finding_id'])
                             {{-- Button Edit Translations --}}
                             <flux:tooltip>
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="sky"
-                                        square
-                                        wire:click="open({{ $task['finding_id'] }})"
-                                    >
-                                        <flux:icon.pencil-square size="5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="sky"
-                                        wire:click="open({{ $task['finding_id'] }})"
-                                    >
-                                        {{ __('translation-workbench.edits.edit_translations') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="pencil-square"
+                                    color="sky"
+                                    wire:click="open({{ $task['finding_id'] }})"
+                                >
+                                    {{ __('translation-workbench.edits.edit_translations') }}
+                                </x-translation-workbench::ui.common.action-button>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('translation-workbench.edits.edit_translations')"
                                     :text="__(

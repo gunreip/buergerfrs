@@ -23,7 +23,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 
 - [x] Zuerst `tabs/findings/actions` mit `openLinkedCandidates` und `tabs/completed/table` mit `$parent.open` testen. Statusfilter „Shared candidates“, richtige Finding-ID und Rückkehr des Fokus prüfen.
 - [x] Die übrigen sechs A-Gruppen prüfen. Bei `saveDraft` genau einen Aufruf in einer isolierten Testumgebung nachweisen.
-- [ ] B1, B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] B1 begonnen mit „Edit translations“ in Published und Translations sowie „Publication result“ in Published.
+- [ ] Die übrigen 36 B1-Gruppen prüfen. In `shared/source-batch-preview` haben drei Aktionen bereits `sm`, `outline`, eine feste Farbe und `size-5`. Der bisherige Icon-Button hat dort kein `square`. Seine Breite vor der Umstellung vergleichen.
+- [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -32,6 +34,12 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 Workbench 0.29.4 ersetzt alle acht A-Gruppen in sieben Views. Von den ursprünglich 135 Gruppen verbleiben 127, darunter 106 Paare mit identischem Livewire-Aufruf.
 
 Die Livewire-Tests prüfen den Statuswechsel in Findings, die Übergabe der ID 101 in Completed und einen einzelnen Speicheraufruf für den Entwurf. Im isolierten Chromium-Test stimmten die Beschriftungen und Aktionsargumente aller acht gerenderten Beispiele überein. Klicks auf Symbol und Text sowie Enter und Leertaste lösten jeweils ein Ereignis aus. Escape gab den Fokus aus einem Testdialog zurück. Die Fokusrückgabe nach einem vollständigen Livewire-Update ist damit noch nicht geprüft.
+
+## Erste Tabellen aus B1
+
+In Workbench 0.29.5 bleiben 124 Gruppen, darunter 103 Paare mit identischem Livewire-Aufruf. Die ursprünglichen Zeilennummern unten beziehen sich weiterhin auf den Bestand vor Klasse A.
+
+Im isolierten Chromium-Vergleich beider Tabellen mit dem App-Stylesheet waren die Icons mit dem bisherigen Attribut `size="5"` 24 Pixel breit. Die gemeinsame Klasse `size-5` ergibt 20 Pixel. Die drei Buttons waren jeweils 6 Pixel breiter und weiterhin 32 Pixel hoch. Tooltip-Texte, Beschriftungen und Aktionsargumente blieben gleich. Die Tests decken auch eine Veröffentlichung ohne aktives Finding ab. Dort bleibt das Veröffentlichungsergebnis erreichbar.
 
 ## Fundstellen
 

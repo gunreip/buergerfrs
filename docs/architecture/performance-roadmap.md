@@ -3056,4 +3056,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [ ] Den bereits in P8as.60 beobachteten Fokuswechsel separat untersuchen. Bei Escape unmittelbar nach Erscheinen des Tooltips und sofortigem Tab blieb der Fokus sporadisch am Auslöser. Mit stabil eingeblendetem Tooltip vergleichen.
 - [x] Weitere Gruppen nach Aktion prüfen. Die [Bestandsaufnahme](workbench-action-buttons.md) erfasst 135 Gruppen in 63 Dateien, davon 114 Paare mit identischem Livewire-Aufruf.
 - [x] Alle acht Aktionen der Klasse A ab Workbench 0.29.4 umgestellt. Die 14 gezielten Tests mit 215 Assertions bestanden. Im isolierten Browservergleich waren die acht HTML-Fragmente zusammen 46.659 Bytes kleiner. Der Vergleich umfasst jeweils ein Exemplar pro Aktion und keine vollständige Listenantwort.
-- [ ] Klasse B1 mit den Bearbeiten-Aktionen in Published und Translations beginnen. Icon-Größe und Abstände vergleichen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] B1 mit drei Aktionen in Published und Translations begonnen. Der [Vergleich der ersten Tabellen](workbench-action-buttons.md#erste-tabellen-aus-b1) dokumentiert die Änderungen bei Icon-Größe und Breite.
+- [ ] Die restlichen B1-Gruppen nach Gestaltung prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

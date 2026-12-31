@@ -233,25 +233,13 @@
                         </flux:tooltip>
                         {{-- Button Edit Translations --}}
                         <flux:tooltip>
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    square
-                                    wire:click="open({{ $task['finding_id'] }})"
-                                >
-                                    <flux:icon.package-open size="5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    wire:click="open({{ $task['finding_id'] }})"
-                                >
-                                    {{ __('translation-workbench.edits.edit_translations') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="package-open"
+                                color="sky"
+                                wire:click="open({{ $task['finding_id'] }})"
+                            >
+                                {{ __('translation-workbench.edits.edit_translations') }}
+                            </x-translation-workbench::ui.common.action-button>
                             <x-translation-workbench::ui.common.tooltip-content
                                 :heading="__('Edit translation')"
                                 :text="__(
