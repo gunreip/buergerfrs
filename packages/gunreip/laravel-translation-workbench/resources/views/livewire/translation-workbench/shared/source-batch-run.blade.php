@@ -245,29 +245,17 @@
         >
             <x-slot:actions>
                 @if ((int) $sourceRun['actor'] === (int) auth()->id())
-                    <flux:button.group>
-                        <flux:button
-                            size="sm"
-                            variant="filled"
-                            color="green"
-                            square
-                            wire:click="acknowledgeSourceBatch"
-                            wire:loading.attr="disabled"
-                            wire:target="acknowledgeSourceBatch"
-                        >
-                            <flux:icon.check class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            variant="filled"
-                            color="green"
-                            wire:click="acknowledgeSourceBatch"
-                            wire:loading.attr="disabled"
-                            wire:target="acknowledgeSourceBatch"
-                        >
-                            {{ __('ui.button.confirm.confirm') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="check"
+                        icon-class="size-5 mx-1.5"
+                        variant="filled"
+                        color="green"
+                        wire:click="acknowledgeSourceBatch"
+                        wire:loading.attr="disabled"
+                        wire:target="acknowledgeSourceBatch"
+                    >
+                        {{ __('ui.button.confirm.confirm') }}
+                    </x-translation-workbench::ui.common.action-button>
                 @endif
             </x-slot:actions>
         </flux:callout>

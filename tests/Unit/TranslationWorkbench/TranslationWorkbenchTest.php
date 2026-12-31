@@ -3493,13 +3493,39 @@ it('confirms a completed source replacement batch with a scan reminder', functio
     $writer->shouldReceive('apply')->once()->with('batch-run', 7)->andReturn(['key' => 8, 'successors' => [['successor' => 12]]]);
 
     $writer->shouldReceive('acknowledgeBatch')->once()->with('batch-run', 7);
-    Livewire::test(TranslationWorkbench::class)->call('openSourceRun', 'batch-run')->assertSee('Applying selected source replacements…')->call('applySource')
+    $component = Livewire::test(TranslationWorkbench::class)->call('openSourceRun', 'batch-run')
+        ->assertSee('Applying selected source replacements…')->assertDontSeeHtml('wire:click="acknowledgeSourceBatch"')
+        ->call('applySource')
         ->assertSet('sourceRunOpen', true)->assertSet('sourceRun.state', 'complete')
         ->assertDontSeeHtml('wire:click="closeSource"')
         ->assertDispatched('toast-show', fn ($event, $params) => $params['duration'] === 5000 && $params['dataset']['variant'] === 'success' && $params['slots']['heading'] === 'Selected source replacements completed'
-            && str_contains($params['slots']['text'], 'Run a new scan'))
-        ->assertSee('wire:click="acknowledgeSourceBatch"', false)->call('acknowledgeSourceBatch')
+            && str_contains($params['slots']['text'], 'Run a new scan'));
+
+    $html = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $html->querySelectorAll('dialog[data-modal="generation-source-run"] button[wire\\:click="acknowledgeSourceBatch"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('ui.button.confirm.confirm'))
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('acknowledgeSourceBatch');
+
+    $component->call('acknowledgeSourceBatch')
         ->assertSet('sourceRunOpen', false)->assertSet('sourceRun', []);
+});
+
+it('hides confirmation for a completed source replacement batch owned by another user', function () {
+    translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 9;
+    $this->actingAs($user);
+    app(SourceReplacementWriter::class)->shouldReceive('inspect')->once()->with('batch-run')->andReturn([
+        'batch' => true, 'actor' => 7, 'run' => 'batch-run', 'reason' => 'Shared reason', 'state' => 'complete',
+        'preview' => ['key_id' => 8, 'items' => []], 'files' => [],
+    ]);
+
+    Livewire::test(TranslationWorkbench::class)->call('openSourceRun', 'batch-run')
+        ->assertSee('All selected source replacements completed')
+        ->assertDontSeeHtml('wire:click="acknowledgeSourceBatch"');
 });
 
 it('keeps a blocked source replacement batch open and reports the reason', function () {

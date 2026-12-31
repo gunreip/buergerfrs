@@ -3101,4 +3101,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Refresh source check](workbench-action-buttons.md#refresh-source-check) in der Übersicht umgestellt.
 - [x] [Refresh results](workbench-action-buttons.md#refresh-results) in beiden Ansichten der Scan-Ergebnisse umgestellt.
 - [x] [Confirm closure](workbench-action-buttons.md#confirm-closure) für offene Dateivorgänge umgestellt.
-- [ ] Die übrigen 29 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Confirm für abgeschlossene Vorgänge](workbench-action-buttons.md#confirm-für-abgeschlossene-vorgänge) umgestellt.
+- [ ] Die übrigen 28 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
