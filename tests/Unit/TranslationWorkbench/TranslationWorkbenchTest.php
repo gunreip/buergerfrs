@@ -2681,15 +2681,17 @@ it('opens the unresolved finding from source issues without selecting the affect
     $finding = ['id' => 24227, 'key_id' => null, 'full_name' => null, 'path' => 'example.php',
         'source_line' => 308, 'source_column' => 43, 'raw_expression' => "__('Compare source')"];
     $editor->shouldReceive('sourceIssues')->andReturn([
-        $finding + ['reason' => 'ambiguous', 'affected' => [24729 => 1555]],
+        $finding + ['reason' => 'ambiguous', 'affected' => [24729 => 1555], 'pending_run' => 'run-7'],
     ]);
     $editor->shouldReceive('describeSourceIssueRows')->andReturnUsing(static fn ($rows) => array_map(static fn ($row) => $row + ['observations' => ['ambiguous' => 2]], $rows));
     $editor->shouldReceive('sourceReplacementComparison')->once()->with(24227, null)->andReturn([
         'finding' => $finding, 'decision' => [],
         'check' => ['state' => 'ambiguous_matches', 'detail' => 'Several matches.', 'positions' => [], 'contexts' => []],
     ]);
-    Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')
-        ->assertSee('Manual review required')
+    $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues');
+    expect(substr_count($component->html(), 'wire:click="openSourceRun(\'run-7\')"'))->toBe(1);
+
+    $component->assertSee('Manual review required')
         ->assertSee('All observations (1)')->assertSee('Multiple candidates (1)')->assertSee('Duplicate finding (0)')
         ->assertSeeInOrder([__('Finding ID'), '#24729', __('Key ID'), '#1555'])
         ->set('sourceIssueFilters.finding', '24729')->set('sourceIssueFilters.key', '1555')

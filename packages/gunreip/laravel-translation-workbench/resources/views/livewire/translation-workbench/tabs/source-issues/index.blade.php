@@ -419,20 +419,13 @@
                         {{-- Table Body Row Column Actions --}}
                         <flux:table.cell>
                             @if (isset($issue['pending_run']))
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        wire:click="openSourceRun('{{ $issue['pending_run'] }}')"
-                                    >
-                                        <flux:icon.package-open class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        wire:click="openSourceRun('{{ $issue['pending_run'] }}')"
-                                    >
-                                        {{ __('Open prepared operation') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="package-open"
+                                    icon-class="size-5 mx-3"
+                                    wire:click="openSourceRun('{{ $issue['pending_run'] }}')"
+                                >
+                                    {{ __('Open prepared operation') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                             <x-translation-workbench::ui.common.action-button
                                 icon="scale"

@@ -94,6 +94,20 @@ it('opens each file in a source batch by its own run ID', function () {
     }
 });
 
+it('links each occupant to its own finding at the displayed source coordinate', function () {
+    $html = view('translation-workbench::livewire.translation-workbench.shared.source-position-inspect', [
+        'coordinate' => '8:15', 'occupants' => [['id' => 21], ['id' => 22]],
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('button');
+    expect($buttons->length)->toBe(2);
+    foreach ([21, 22] as $index => $id) {
+        $button = $buttons->item($index);
+        expect($button->getAttribute('wire:click'))->toBe("inspectSourcePositionOccupant($id)")
+            ->and(trim($button->textContent))->toBe("Inspect finding #$id at 8:15");
+    }
+});
+
 it('offers one inspection per occupant and selection only for the free position', function () {
     $html = view('translation-workbench::livewire.translation-workbench.scan.position-group', [
         'finding' => ['id' => 11, 'path' => 'example.php'],

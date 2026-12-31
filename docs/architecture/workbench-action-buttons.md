@@ -35,7 +35,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Die beiden Aktionen für [Archiv- und Paketdetails](#archiv--und-paketdetails) umgestellt.
 - [x] Drei Aktionen in der [Sprachdateitabelle](#sprachdateitabelle) umgestellt.
 - [x] Die beiden Aktionen für [Scan-Aufrufe und übernommene Findings](#scan-aufrufe-und-übernommene-findings) umgestellt.
-- [ ] Die übrigen 4 B1-Gruppen prüfen. Als Nächstes `inspectSourcePositionOccupant` in `shared/source-position-inspect` und `openSourceRun` in `tabs/source-issues/index` vergleichen.
+- [x] Die Aktionen für [Belegte Positionen und vorbereitete Vorgänge](#belegte-positionen-und-vorbereitete-vorgänge) umgestellt.
+- [ ] Die letzten 2 B1-Gruppen prüfen. In `modals/finding-editor` das doppelte Ordnersymbol bei `open` prüfen und in `tabs/in-progress/automatic-workflow` die Aktion `resumeAutomaticWorkflow` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -115,6 +116,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel wurden alle drei Buttons zwei P
 In Workbench 0.29.16 erhält `openScanUsage` weiterhin den Index des erfassten Aufrufs, auch bei Index 0. Nur klassifizierbare Aufrufe zeigen den Button. Bei gespeicherter Entscheidung wechselt die Beschriftung zur Überprüfung. Übernommene Findings öffnen sich über ihre ID. Im Paket verbleiben 92 Gruppen, darunter 71 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel blieben Breiten, Höhe (32 Pixel) und Symbolgrößen (20 und 24 Pixel) gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem bisherigen Ziel aus.
+
+## Belegte Positionen und vorbereitete Vorgänge
+
+Seit Workbench 0.29.17 hat jedes Finding an derselben Position einen eigenen Button mit ID und Koordinate. Bei einem vorbereiteten Vorgang öffnet `openSourceRun` weiterhin den Lauf der jeweiligen Zeile. Der Quellcodevergleich bleibt separat erreichbar. Im Paket verbleiben 90 Gruppen, darunter 69 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel wurde „Inspect finding“ zwei Pixel breiter. „Open prepared operation“ behielt seine Breite. Höhe und Symbolgrößen blieben gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem bisherigen Ziel aus.
 
 ## Fundstellen
 
