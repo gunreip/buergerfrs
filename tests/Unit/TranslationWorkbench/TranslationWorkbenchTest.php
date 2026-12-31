@@ -16,6 +16,7 @@ use Gunreip\TranslationWorkbench\Generation\LanguageFileArchive;
 use Gunreip\TranslationWorkbench\Generation\PublicationFileReserved;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Gunreip\TranslationWorkbench\Generation\ScanRunCoordinator;
+use Gunreip\TranslationWorkbench\Generation\SourceReplacementPage;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementPreview;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Generation\TranslationFileInventory;
@@ -2701,8 +2702,10 @@ it('shows source replacement inspection with disabled actions and separate findi
             'planned_position' => $state === 'scan_move' ? '12:16' : null];
     }
     $editor->shouldReceive('latestWorkingEventId')->andReturn(42);
+    $page = new SourceReplacementPage($rows, 4, 25, 1, ['pageName' => 'sourceReplacementPage']);
+    $page->awaitingScan = 1;
     $editor->shouldReceive('sourceReplacementPage')->once()->with('', 1, 25, 'finding', 'asc', false, false, '', '', false, 'de', false)
-        ->andReturn(new LengthAwarePaginator($rows, 4, 25, 1, ['pageName' => 'sourceReplacementPage']));
+        ->andReturn($page);
     $service = Mockery::mock(WorkingScanService::class);
     $service->shouldReceive('target')->once()->andReturn(['database' => 'fixture', 'schema' => 'fixture', 'paths' => []]);
     app()->instance(WorkingScanService::class, $service);
@@ -2714,6 +2717,20 @@ it('shows source replacement inspection with disabled actions and separate findi
     // The browser bundles reactive children with the parent, unlike a simple test call().
     $dom = HTMLDocument::createFromString($panel->effects['html'], LIBXML_NOERROR);
     $table = $dom->querySelector('[wire\\:name="translation-workbench.source-replacement-table"]');
+    $scan = $table->querySelectorAll('button[wire\\:click="$parent.openNewSourceScan"]');
+    expect($scan)->toHaveCount(1)
+        ->and($scan[0]->getAttribute('x-bind:disabled'))->toBe('followUpScanRunning');
+    foreach ($rows as $row) {
+        foreach (['openSourceComparison', 'previewSelectedSource'] as $method) {
+            $action = '$parent.'.$method.'('.$row['id'].')';
+            $buttons = $table->querySelectorAll('button[wire\\:click="'.$action.'"]');
+            $locked = $method === 'previewSelectedSource' && $row['check_state'] === 'scan_move';
+            expect($buttons)->toHaveCount(1)
+                ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled')
+                ->and($buttons[0]->getAttribute('x-bind:disabled'))->toBe($locked ? 'true' : '!selected')
+                ->and($buttons[0]->parentElement->hasAttribute('x-bind:tabindex'))->toBeTrue();
+        }
+    }
     $editor->shouldReceive('sourceReplacementGroup')->once()->with(101)->andReturn([
         'key_id' => 8, 'full_name' => 'ui.button.save', 'finding_ids' => [101, 102, 103],
     ]);
@@ -2722,7 +2739,14 @@ it('shows source replacement inspection with disabled actions and separate findi
         ['snapshot' => $table->getAttribute('wire:snapshot'), 'updates' => [], 'calls' => []],
     ]], ['X-Livewire' => 'true']);
     $response->assertOk()->assertJsonPath('components.1.skip', true);
-    expect($response->json('components.0.effects.html'))->toContain('Preview selected findings (3)');
+    $html = $response->json('components.0.effects.html');
+    $group = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    foreach (['previewSelectedSourceGroup', 'checkSelectedSourceFindings', 'releaseSourceReplacementGroup'] as $action) {
+        $buttons = $group->querySelectorAll('button[wire\\:click="'.$action.'"]');
+        expect($buttons)->toHaveCount(1)
+            ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled');
+    }
+    expect($html)->toContain('Preview selected findings (3)');
     $response = $this->withoutMiddleware()->postJson(Livewire::getUpdateUri(), ['components' => [
         ['snapshot' => json_encode($panel->snapshot), 'updates' => [], 'calls' => [['method' => 'openScanWorkflow', 'params' => []]]],
         ['snapshot' => $table->getAttribute('wire:snapshot'), 'updates' => [], 'calls' => []],
@@ -3224,6 +3248,10 @@ it('checks the complete source replacement selection and clears stale results', 
         ->call('releaseSourceReplacementGroup')->assertSet('sourceGroupCheck', []);
     $html = view('translation-workbench::livewire.translation-workbench.tabs.source-replacement.group-check',
         ['sourceGroupCheck' => $report])->render();
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="openSourceComparison(99)"]');
+    expect($buttons)->toHaveCount(1)
+        ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled');
     expect($html)->toContain('3 findings checked', 'openSourceComparison(99)');
 });
 

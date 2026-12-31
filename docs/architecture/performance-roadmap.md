@@ -3108,4 +3108,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Check selection](workbench-action-buttons.md#check-selection) mit Auswahlzähler und Sperre umgestellt.
 - [x] [Prepare selected revisions](workbench-action-buttons.md#prepare-selected-revisions) mit Auswahlzähler und dynamischer Farbe umgestellt.
 - [x] [Review und Publication](workbench-action-buttons.md#review-und-publication) mit den gemeinsamen Auswahlregeln geprüft und drei Aktionen umgestellt.
-- [ ] Die übrigen 20 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Sieben Aktionen für Quellcode-Ersetzungen](workbench-action-buttons.md#sieben-aktionen-für-quellcode-ersetzungen) samt Scan-Sperre geprüft.
+- [ ] Die übrigen 13 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

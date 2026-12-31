@@ -32,29 +32,17 @@
                             class="group-data-checked:hidden size-5 text-zinc-500/85 dark:text-zinc-300/80" />
                     </x-slot:icon>
                 </flux:toggle>
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        variant="outline"
-                        color="red"
-                        square
-                        wire:click="$parent.openNewSourceScan"
-                        :disabled="$testToken !== ''"
-                        x-bind:disabled="followUpScanRunning || @js($testToken !== '')"
-                    >
-                        <flux:icon.arrow-path class="size-5" />
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        variant="outline"
-                        color="red"
-                        wire:click="$parent.openNewSourceScan"
-                        :disabled="$testToken !== ''"
-                        x-bind:disabled="followUpScanRunning || @js($testToken !== '')"
-                    >
-                        {{ __('translation-workbench.buttons.run_new_scan') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="arrow-path"
+                    icon-class="size-5 mx-1.5"
+                    color="red"
+                    wire:click="$parent.openNewSourceScan"
+                    :disabled="$testToken !== ''"
+                    :disabled-when="$testToken !== '' ? 'true' : 'followUpScanRunning'"
+                    :disabled-tooltip="false"
+                >
+                    {{ __('translation-workbench.buttons.run_new_scan') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         @endif
     </div>
@@ -457,29 +445,16 @@
                                 />
                             </flux:tooltip>
                             <flux:tooltip>
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="sky"
-                                        square
-                                        wire:click="$parent.openSourceComparison({{ $task['id'] }})"
-                                        wire:loading.attr="disabled"
-                                        x-bind:disabled="!selected"
-                                    >
-                                        <flux:icon.eye class="size-6" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="sky"
-                                        wire:click="$parent.openSourceComparison({{ $task['id'] }})"
-                                        wire:loading.attr="disabled"
-                                        x-bind:disabled="!selected"
-                                    >
-                                        {{ __('translation-workbench.source.compare_source') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="eye"
+                                    icon-class="size-6 mx-1"
+                                    color="sky"
+                                    wire:click="$parent.openSourceComparison({{ $task['id'] }})"
+                                    wire:loading.attr="disabled"
+                                    disabled-when="!selected"
+                                >
+                                    {{ __('translation-workbench.source.compare_source') }}
+                                </x-translation-workbench::ui.common.action-button>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('translation-workbench.source.compare_source')"
                                     :text="__(
@@ -488,32 +463,16 @@
                                 />
                             </flux:tooltip>
                             <flux:tooltip>
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="teal"
-                                        square
-                                        wire:click="$parent.previewSelectedSource({{ $task['id'] }})"
-                                        wire:loading.attr="disabled"
-                                        x-bind:disabled="!selected ||
-                                            {{ in_array($task['check_state'], ['ready', 'blocked', 'already_set'], true) ? 'false' : 'true' }}"
-                                    >
-
-                                        <flux:icon.code-xml class="size-6" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="teal"
-                                        wire:click="$parent.previewSelectedSource({{ $task['id'] }})"
-                                        wire:loading.attr="disabled"
-                                        x-bind:disabled="!selected ||
-                                            {{ in_array($task['check_state'], ['ready', 'blocked', 'already_set'], true) ? 'false' : 'true' }}"
-                                    >
-                                        {{ __('translation-workbench.literal.source_replacement_preview') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="code-xml"
+                                    icon-class="size-6 mx-1"
+                                    color="teal"
+                                    wire:click="$parent.previewSelectedSource({{ $task['id'] }})"
+                                    wire:loading.attr="disabled"
+                                    :disabled-when="in_array($task['check_state'], ['ready', 'blocked', 'already_set'], true) ? '!selected' : 'true'"
+                                >
+                                    {{ __('translation-workbench.literal.source_replacement_preview') }}
+                                </x-translation-workbench::ui.common.action-button>
                                 <x-translation-workbench::ui.common.tooltip-content
                                     :heading="__('translation-workbench.literal.source_replacement_preview')"
                                     :text="__(

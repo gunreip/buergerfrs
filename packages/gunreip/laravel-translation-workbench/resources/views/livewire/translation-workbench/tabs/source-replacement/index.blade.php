@@ -88,69 +88,33 @@
                 </flux:callout.text>
                 @if ($sourceReplacementGroup !== [])
                     <div class="mt-2 flex flex-wrap justify-end gap-2">
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="sky"
-                                square
-                                wire:click="previewSelectedSourceGroup"
-                                wire:loading.attr="disabled"
-                            >
-                                <flux:icon.replace-all class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="sky"
-                                wire:click="previewSelectedSourceGroup"
-                                wire:loading.attr="disabled"
-                            >
-                                {{ __('Preview selected findings (:count)', ['count' => count($sourceReplacementGroup['finding_ids'])]) }}
-                            </flux:button>
-                        </flux:button.group>
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                square
-                                wire:click="checkSelectedSourceFindings"
-                                wire:loading.attr="disabled"
-                            >
-                                <flux:icon.eye class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                wire:click="checkSelectedSourceFindings"
-                                wire:loading.attr="disabled"
-                            >
-                                {{ __('Check selected findings') }}
-                            </flux:button>
-                        </flux:button.group>
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="red"
-                                square
-                                wire:click="releaseSourceReplacementGroup"
-                                wire:loading.attr="disabled"
-                            >
-                                <flux:icon.eye class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="red"
-                                wire:click="releaseSourceReplacementGroup"
-                                wire:loading.attr="disabled"
-                            >
-                                {{ __('Release selection') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="replace-all"
+                            icon-class="size-5 mx-1.5"
+                            color="sky"
+                            wire:click="previewSelectedSourceGroup"
+                            wire:loading.attr="disabled"
+                        >
+                            {{ __('Preview selected findings (:count)', ['count' => count($sourceReplacementGroup['finding_ids'])]) }}
+                        </x-translation-workbench::ui.common.action-button>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="eye"
+                            icon-class="size-5 mx-1.5"
+                            color="green"
+                            wire:click="checkSelectedSourceFindings"
+                            wire:loading.attr="disabled"
+                        >
+                            {{ __('Check selected findings') }}
+                        </x-translation-workbench::ui.common.action-button>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="eye"
+                            icon-class="size-5 mx-1.5"
+                            color="red"
+                            wire:click="releaseSourceReplacementGroup"
+                            wire:loading.attr="disabled"
+                        >
+                            {{ __('Release selection') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 @endif
             </div>

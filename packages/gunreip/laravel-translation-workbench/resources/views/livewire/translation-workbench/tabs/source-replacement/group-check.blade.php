@@ -66,27 +66,15 @@
                             </flux:table.cell>
                             {{-- Table Body Row Column Actions --}}
                             <flux:table.cell class="flex items-center gap-1 pr-3">
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="sky"
-                                        square
-                                        wire:click="openSourceComparison({{ $result['id'] }})"
-                                        wire:loading.attr="disabled"
-                                    >
-                                        <flux:icon.git-compare class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="sky"
-                                        wire:click="openSourceComparison({{ $result['id'] }})"
-                                        wire:loading.attr="disabled"
-                                    >
-                                        {{ __('translation-workbench.source.compare_source') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="git-compare"
+                                    icon-class="size-5 mx-1.5"
+                                    color="sky"
+                                    wire:click="openSourceComparison({{ $result['id'] }})"
+                                    wire:loading.attr="disabled"
+                                >
+                                    {{ __('translation-workbench.source.compare_source') }}
+                                </x-translation-workbench::ui.common.action-button>
                             </flux:table.cell>
                         </flux:table.row>
                     @endforeach
