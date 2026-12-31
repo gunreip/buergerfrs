@@ -89,7 +89,8 @@
 - [P8as.37](../architecture/performance-roadmap.md#p8as37--vorbereitete-quellcode-ersetzungen-in-der-zählerabfrage) ergab im Leseversuch 755,9 statt 877,6 ms für alle 13 Zähler bei vorab extrahierten Feldern. Ein Neuaufbau pro Abruf wäre zu teuer.
 - [P8as.38](../architecture/performance-roadmap.md#p8as38--abgeleitete-tabelle-für-vorbereitete-ersetzungen) bestätigte isoliert 7,26 statt 133,58 ms für die Teilabfrage bei 416 KiB und rund 0,22 ms Mehrkosten je Einzeltransaktion im Median. 472 Prüfungen bestanden.
 - [P8as.39](../architecture/performance-roadmap.md#p8as39--schema-11-für-vorbereitete-ersetzungen) ist mit Workbench 0.26.48 umgesetzt. Auf der isolierten Kopie benötigten alle 13 Zähler bei identischen Ergebnissen im Median 675 statt 1.406 ms.
-- [P8as.40](../architecture/performance-roadmap.md#p8as40--lokale-aktivierung-von-schema-11) ist abgeschlossen. Schema 11 ist lokal aktiv. Katalog und alle 1.861 abgeleiteten Zeilen sind geprüft. Alle 13 Zähler blieben gleich. Mit vorbereiteten Dateinachweisen sank der Median von 872,5 auf 708,5 ms. Für P8as.41 die offene Liste und die Zähler ohne vorbereitete Nachweise gemeinsam messen.
+- [P8as.40](../architecture/performance-roadmap.md#p8as40--lokale-aktivierung-von-schema-11) ist abgeschlossen. Schema 11 ist lokal aktiv. Katalog und alle 1.861 abgeleiteten Zeilen sind geprüft. Alle 13 Zähler blieben gleich. Mit vorbereiteten Dateinachweisen sank der Median von 872,5 auf 708,5 ms.
+- [P8as.41](../architecture/performance-roadmap.md#p8as41--gemeinsamer-start-mit-schema-11) ergab beim sequenziellen Einstieg mit leerem Cache 768 ms für die Liste und 730 ms für die Zähler. Die Wiederholung benötigte 195 bzw. 64 ms. Beim parallelen Start prüften beide Prozesse alle 627 Gruppen. P8as.42 soll die tatsächliche Abdeckung und die Kosten teilweise fehlender Nachweise prüfen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

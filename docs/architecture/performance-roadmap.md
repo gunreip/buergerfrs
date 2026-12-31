@@ -120,7 +120,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.38 · Auf einem isolierten PostgreSQL-Server die abgeleiteten Felder in einer echten Tabelle testen. Übernahme, neue Einträge, Rollback, Speicher, Schreibkosten und Leseplan mit Rückfall auf Originaldaten prüfen. Vor einer Schemaänderung gesondert abstimmen.
 - [x] P8as.39 · Schema 11 für vorbereitete Ersetzungen im Paket implementieren. Neuinstallation, Upgrade, Rollback und Zähler mit und ohne Tabelle isoliert prüfen. Die Umstellung der Entwicklungsdatenbank separat abstimmen.
 - [x] P8as.40 · Die Entwicklungsdatenbank in einer Schreibpause auf Schema 11 aktualisieren. Katalog, abgeleitete Zeilen und alle 13 Zähler samt Laufzeiten vor und nach dem Upgrade prüfen.
-- [ ] P8as.41 · Die offene Liste und alle Tab-Zähler mit Schema 11 bei fehlenden Dateinachweisen erneut gemeinsam messen. Erste Berechnung und Wiederholung mit den P8-Zielen vergleichen.
+- [x] P8as.41 · Die offene Liste und alle Tab-Zähler mit Schema 11 bei fehlenden Dateinachweisen erneut gemeinsam messen. Erste Berechnung und Wiederholung mit den P8-Zielen vergleichen.
+- [ ] P8as.42 · Die aktuelle Abdeckung der Dateinachweise schreibgeschützt prüfen und mit einem separaten Cache messen, wie sich teilweise fehlende Nachweise auf die offene Liste auswirken. Anzahl und Prüfaufwand der fehlenden Gruppen getrennt betrachten.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2606,3 +2607,22 @@ Für Deutsch ohne Benutzerfilter je ein Aufwärmlauf und acht Messungen vor und 
 | Direkte Wiederholung | 73,5 ms | 65,6 ms | 57,9–74,2 ms |
 
 Der erste Abruf dauerte lokal rund 19 % kürzer. Beide Mediane liegen unter den P8-Zielen. Die direkte Wiederholung nutzt den Zählercache und erlaubt keine Aussage zum Effekt der neuen SQL-Abfrage. Die 52 % aus P8as.39 gelten nur für die isolierte Kopie. Offen bleibt die gemeinsame Messung mit der Liste ohne vorbereitete Dateinachweise.
+
+## P8as.41 · Gemeinsamer Start mit Schema 11
+
+Stand `f773a92f`, Workbench 0.26.48. Wie in P8as.34 liefen Liste und Zähler in getrennten PHP-Prozessen mit schreibgeschützten Workbench-Transaktionen. Jedes Paar begann mit einem leeren Bereich in einem temporären PostgreSQL-Cache. Die direkte Wiederholung verwendete denselben Bereich aus zwei neuen Prozessen. Je Startart ein Aufwärmpaar und acht Messpaare mit wechselnder Reihenfolge. Die Zeiten umfassen die serverseitige Berechnung ohne HTTP, Livewire-Rendering und Browser. Der Datenbank- und Betriebssystemcache blieb unangetastet.
+
+| Median in ms | Liste | 13 Zähler | Bis beide fertig | PHP-CPU zusammen |
+| --- | ---: | ---: | ---: | ---: |
+| Nacheinander, leer | 768,2 | 730,0 | 1.497,2 | 750,9 |
+| Nacheinander, Wiederholung | 195,2 | 63,5 | 257,5 | 79,1 |
+| Parallel, leer | 796,2 | 1.338,9 | 1.339,0 | 1.369,4 |
+| Parallel, Wiederholung | 195,6 | 64,0 | 195,9 | 80,4 |
+
+Beim regulären Einstieg lädt die Liste zuerst. Die isolierte Komponente startet die Zähler über `wire:init` nach dem Rendern. Die gemeinsame Messzeit reicht vom Start der Liste bis zum Ende der Zähler ohne die dazwischenliegende Browserphase. Bei leerem Cache schrieb nur die Liste die 627 Dateinachweise. Die Zähler fanden bei beiden Durchläufen je 627 Treffer. In allen acht Messungen überschritt die Liste das Ziel von 500 ms, während die Zähler unter einer Sekunde blieben. Die Wiederholungen erfüllten beide Ziele von 500 bzw. 100 ms.
+
+Beim parallelen Versuch lagen die Starts höchstens 0,7 ms auseinander. Beide Prozesse prüften und schrieben bei leerem Cache jedes Mal dieselben 627 Gruppen mit 2.933 Findings. Die gemeinsame Dauer sank gegenüber der sequenziellen Berechnung um 158 ms, die PHP-CPU-Zeit stieg um 82 %. Die Liste wurde dabei im Median 28 ms später fertig. Ein paralleler Start empfiehlt sich für den regulären Einstieg daher nicht.
+
+Alle 36 Paare einschließlich Aufwärmen und Wiederholungen stimmten mit den Prüfsummen aus P8as.33 überein. Verglichen wurden der Scan, die erste offene Seite für Deutsch mit Workflow-Zuständen und Shared-Zusammenfassungen sowie alle 13 Zähler. Liste und Findings-Zähler ergaben jeweils 20.227.
+
+Nach einem erfolgreichen gespeicherten Scan stößt `RunWorkbenchScan` die Vorbereitung der Dateinachweise im Hintergrund an. Wie viele davon beim nächsten Einstieg tatsächlich fehlen, zeigt der Versuch mit leerem Cache nicht. P8as.42 soll die lokale Abdeckung und die Kosten eines teilweisen Neuaufbaus klären.
