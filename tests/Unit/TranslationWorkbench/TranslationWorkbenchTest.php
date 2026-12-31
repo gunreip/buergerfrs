@@ -1958,10 +1958,17 @@ it('loads only the requested page of linked findings when expanded', function ()
         [['id' => 502, 'path' => 'next-linked.php', 'source_line' => 8]], 26, 25, 2, ['pageName' => 'linkedFindingsPage']
     ));
 
-    Livewire::test(TranslationWorkbench::class)->call('open', 11)->assertSet('linkedFindingsOpen', false)
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->assertSet('linkedFindingsOpen', false)
         ->assertDontSee('first-linked.php')
-        ->set('linkedFindingsOpen', true)->assertSee('first-linked.php')->assertDontSee('next-linked.php')
-        ->call('setPage', 2, 'linkedFindingsPage')->assertSee('next-linked.php')->assertDontSee('first-linked.php')
+        ->set('linkedFindingsOpen', true)->assertSee('first-linked.php')->assertDontSee('next-linked.php');
+
+    $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $dom->querySelectorAll('button[wire\\:click="open(501)"]');
+    expect($buttons->length)->toBe(1)
+        ->and($buttons->item(0)->querySelectorAll('svg[data-flux-icon]:not(.animate-spin)')->length)->toBe(1);
+
+    $component->call('setPage', 2, 'linkedFindingsPage')->assertSee('next-linked.php')->assertDontSee('first-linked.php')
+        ->assertSeeHtml('wire:click="open(502)"')->assertDontSeeHtml('wire:click="open(501)"')
         ->set('linkedFindingsOpen', false)->assertDontSee('next-linked.php');
 });
 

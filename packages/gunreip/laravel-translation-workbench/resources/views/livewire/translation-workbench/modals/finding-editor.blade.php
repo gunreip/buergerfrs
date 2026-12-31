@@ -1546,24 +1546,13 @@
                                                     </flux:table.cell>
                                                     {{-- Actions --}}
                                                     <flux:table.cell>
-                                                        <flux:button.group>
-                                                            <flux:button
-                                                                size="sm"
-                                                                icon="folder-open"
-                                                                variant="outline"
-                                                                square
-                                                                wire:click="open({{ $usage['id'] }})"
-                                                            >
-                                                                <flux:icon.folder-open class="size-5" />
-                                                            </flux:button>
-                                                            <flux:button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                wire:click="open({{ $usage['id'] }})"
-                                                            >
-                                                                {{ __('translation-workbench.buttons.open') }}
-                                                            </flux:button>
-                                                        </flux:button.group>
+                                                        <x-translation-workbench::ui.common.action-button
+                                                            icon="folder-open"
+                                                            icon-class="size-5 mx-1.5"
+                                                            wire:click="open({{ $usage['id'] }})"
+                                                        >
+                                                            {{ __('translation-workbench.buttons.open') }}
+                                                        </x-translation-workbench::ui.common.action-button>
                                                     </flux:table.cell>
                                                 </flux:table.row>
                                             @endforeach

@@ -154,3 +154,21 @@ it('renders each scan result action once for its category and target', function 
         'moved' => ['open(51)', 'open(87)'],
     });
 })->with(['usage_decisions', 'review_files', 'moved']);
+
+it('offers one resume action only when the automatic run can continue', function (string $run, bool $pending, array $results, int $count) {
+    $html = view('translation-workbench::livewire.translation-workbench.tabs.in-progress.automatic-workflow', [
+        'automaticWorkflowRun' => $run,
+        'automaticWorkflowSourceScan' => ['pending' => $pending],
+        'automaticWorkflowResults' => $results,
+        'automaticWorkflowSourceStatuses' => [],
+        'automaticWorkflowKeys' => [],
+    ])->render();
+
+    expect(substr_count($html, 'wire:click="resumeAutomaticWorkflow"'))->toBe($count);
+})->with([
+    'no run' => ['', true, [], 0],
+    'pending scan' => ['run-1', true, [], 1],
+    'unfinished item' => ['run-1', false, [['error' => null, 'state' => 'pending']], 1],
+    'completed item' => ['run-1', false, [['error' => null, 'state' => 'complete']], 0],
+    'blocked item' => ['run-1', false, [['error' => 'blocked']], 0],
+]);

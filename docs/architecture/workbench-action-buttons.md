@@ -36,7 +36,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Drei Aktionen in der [Sprachdateitabelle](#sprachdateitabelle) umgestellt.
 - [x] Die beiden Aktionen für [Scan-Aufrufe und übernommene Findings](#scan-aufrufe-und-übernommene-findings) umgestellt.
 - [x] Die Aktionen für [Belegte Positionen und vorbereitete Vorgänge](#belegte-positionen-und-vorbereitete-vorgänge) umgestellt.
-- [ ] Die letzten 2 B1-Gruppen prüfen. In `modals/finding-editor` das doppelte Ordnersymbol bei `open` prüfen und in `tabs/in-progress/automatic-workflow` die Aktion `resumeAutomaticWorkflow` vergleichen.
+- [x] Die letzten zwei B1-Gruppen in [Finding editor und Automatic workflow](#finding-editor-und-automatic-workflow) umgestellt.
+- [ ] B2 mit den drei Ansichten in `tabs/translation-files/archive` beginnen. Den Wechsel von `aria-pressed` und `variant` sowie die Symbolgröße bei `snapshot` prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -122,6 +123,14 @@ In isolierten Chromium-Seiten in Hell und Dunkel blieben Breiten, Höhe (32 Pixe
 Seit Workbench 0.29.17 hat jedes Finding an derselben Position einen eigenen Button mit ID und Koordinate. Bei einem vorbereiteten Vorgang öffnet `openSourceRun` weiterhin den Lauf der jeweiligen Zeile. Der Quellcodevergleich bleibt separat erreichbar. Im Paket verbleiben 90 Gruppen, darunter 69 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel wurde „Inspect finding“ zwei Pixel breiter. „Open prepared operation“ behielt seine Breite. Höhe und Symbolgrößen blieben gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem bisherigen Ziel aus.
+
+## Finding editor und Automatic workflow
+
+Mit Workbench 0.29.18 sind alle 39 B1-Gruppen umgestellt. Im Paket verbleiben 88 Gruppen, darunter 67 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+Jede verknüpfte Fundstelle hat einen Öffnen-Button mit einem Ordnersymbol. Der Test prüft auch die ID nach dem Seitenwechsel. Für `resumeAutomaticWorkflow` prüfen fünf Testfälle die Sichtbarkeit bei fehlendem Lauf, ausstehendem Scan sowie offenen, abgeschlossenen und blockierten Einträgen.
+
+Im isolierten Chromium-Vergleich in Hell und Dunkel wurden beide Buttons zwei Pixel breiter. Die Höhe von 32 Pixeln und die Symbolgrößen von 20 und 24 Pixeln blieben gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem bisherigen Ziel aus.
 
 ## Fundstellen
 

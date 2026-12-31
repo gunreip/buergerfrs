@@ -52,25 +52,14 @@
             (($automaticWorkflowSourceScan['pending'] ?? false) ||
                 collect($automaticWorkflowResults)->contains(fn($item) => !$item['error'] &&
                         ($item['linked_only'] ?? false ? !isset($item['state']) : ($item['state'] ?? null) !== 'complete'))))
-        <flux:button.group>
-            <flux:button
-                size="sm"
-                variant="outline"
-                color="sky"
-                square
-                wire:click="resumeAutomaticWorkflow"
-            >
-                <flux:icon.circle-fading-play class="size-6" />
-            </flux:button>
-            <flux:button
-                size="sm"
-                variant="outline"
-                color="sky"
-                wire:click="resumeAutomaticWorkflow"
-            >
-                {{ __('translation-workbench.workflow.resume_automatic_workflow') }}
-            </flux:button>
-        </flux:button.group>
+        <x-translation-workbench::ui.common.action-button
+            icon="circle-fading-play"
+            icon-class="size-6 mx-1"
+            color="sky"
+            wire:click="resumeAutomaticWorkflow"
+        >
+            {{ __('translation-workbench.workflow.resume_automatic_workflow') }}
+        </x-translation-workbench::ui.common.action-button>
     @endif
     <flux:button.group>
         <flux:button
