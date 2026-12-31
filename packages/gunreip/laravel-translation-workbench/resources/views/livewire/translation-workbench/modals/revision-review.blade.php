@@ -69,30 +69,20 @@
                 'reasonSearchId' => 'revision-review-reason-search-' . $this->getId(),
             ])
 
-
             <div class="flex justify-end gap-3">
-                <flux:button.group>
-                    <flux:button
-                        variant="filled"
-                        color="green"
-                        size="sm"
-                        :disabled="$reviewLocales === []"
-                        wire:click="review"
-                        wire:loading.attr="disabled"
-                    >
-                        <flux:icon.check-check size="5" />
-                    </flux:button>
-                    <flux:button
-                        variant="filled"
-                        color="green"
-                        size="sm"
-                        :disabled="$reviewLocales === []"
-                        wire:click="review"
-                        wire:loading.attr="disabled"
-                    >
-                        {{ __('Confirm decision') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="check-check"
+                    icon-class="size-6 mx-3"
+                    variant="filled"
+                    color="green"
+                    :disabled="$reviewLocales === []"
+                    :disabled-tooltip="false"
+                    wire:click="review"
+                    wire:loading.attr="disabled"
+                    wire:target="review"
+                >
+                    {{ __('Confirm decision') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif

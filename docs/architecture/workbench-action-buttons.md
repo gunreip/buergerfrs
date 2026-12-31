@@ -54,8 +54,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Bestätigung der ausgewählten Findings](#bestätigung-der-ausgewählten-findings) umgestellt.
 - [x] [Prepare publication preview](#prepare-publication-preview) umgestellt.
 - [x] [Rückgabe und Freigabe im Review batch](#rückgabe-und-freigabe-im-review-batch) umgestellt.
-- [ ] Als Nächstes bei `review` in `modals/revision-review` die leere Sprachauswahl und die Sperre während des Speicherns prüfen.
-- [ ] Die übrigen 43 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Confirm decision](#confirm-decision) im Modal Revision review umgestellt.
+- [ ] Als Nächstes bei `refreshScanStorage` in `modals/run-scan` die Sperre im Testcase-Modus und während der Aktualisierung prüfen.
+- [ ] Die übrigen 42 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -250,6 +251,12 @@ Der Livewire-Test prüft die Auswahl, das Abwählen der letzten Sprache und die 
 Seit Workbench 0.29.35 haben Rückgabe und Freigabe jeweils einen Fokuspunkt. Beide Buttons verwenden `wire:target="decideReviewBatch"`, damit während einer laufenden Anfrage auch die andere Entscheidung gesperrt ist. Die Rückgabe übergibt `false`, die Freigabe `true`. Im Paket verbleiben 64 Gruppen, darunter 43 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel blieben die Höhe von 32 px, die 24 px großen Symbole und die Hover-Farben erhalten. Beide Buttons wurden einen Pixel breiter. Bei einer und zwei Revisionen lösten Enter, Leertaste sowie Klicks auf Symbol und Text jeweils eine Anfrage aus. Während der simulierten Wartezeit blieben beide Aktionen gesperrt.
+
+## Confirm decision
+
+Seit Workbench 0.29.36 teilen sich Symbol und Beschriftung der Review-Entscheidung einen Fokuspunkt. Bei Freigabe und Widerruf bleibt der Button ohne ausgewählte Sprache gesperrt. Livewire bindet die Ladesperre an `review`. Im Paket verbleiben 63 Gruppen, darunter 42 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel blieben Breite, Höhe (32 px), Symbolgröße (24 px) und Hover-Farbe erhalten. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils eine Anfrage aus. Während der simulierten Wartezeit blieben weitere Eingaben wirkungslos.
 
 ## Fundstellen
 

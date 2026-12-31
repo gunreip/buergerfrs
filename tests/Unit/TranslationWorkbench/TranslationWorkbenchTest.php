@@ -519,6 +519,27 @@ function generationReviewFixture(): array
     return [$editor, $context];
 }
 
+it('enables one review decision button only with selected languages', function (bool $approve) {
+    [$editor, $context] = generationReviewFixture();
+    $context['review']['approved'] = ! $approve;
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->call('confirmReview', $approve)->assertSet('reviewOpen', true);
+
+    foreach ([[], ['de']] as $locales) {
+        $component->set('reviewLocales', $locales);
+        $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('dialog[data-modal="generation-revision-confirmation"] button[wire\\:click="review"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect(trim($button->textContent))->toBe(__('Confirm decision'))
+            ->and($button->hasAttribute('disabled'))->toBe($locales === [])
+            ->and($button->parentElement->hasAttribute('tabindex'))->toBeFalse()
+            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+            ->and($button->getAttribute('wire:target'))->toBe('review');
+    }
+})->with(['approval' => true, 'revocation' => false]);
+
 it('confirms the saved revision through its own modal and records an approval', function () {
     [$editor, $context] = generationReviewFixture();
     $editor->shouldReceive('inspectForEditor')->andReturn($context);
