@@ -1191,8 +1191,21 @@ it('refreshes saved scans and opens considered decisions directly from their cou
         ->andReturn(new LengthAwarePaginator([], 0, 25));
     $editor->shouldReceive('scanPage')->with('saved-scan', 'usage_decisions', 1)
         ->andReturn(new LengthAwarePaginator([], 0, 25));
-    $test = Livewire::test(TranslationWorkbench::class)->set('overviewOpen', true)->assertSee('No saved scans yet.')
+    $test = Livewire::test(TranslationWorkbench::class)->assertDontSeeHtml('id="workbench-scan-results"')
+        ->set('overviewOpen', true)->assertSee('No saved scans yet.')
         ->assertSee('php artisan translation-workbench:generation-scan --apply');
+
+    $html = HTMLDocument::createFromString($test->html(), LIBXML_NOERROR);
+    $results = $html->querySelector('#workbench-scan-results');
+    foreach (['md:hidden', 'md:block'] as $layout) {
+        $buttons = $results->querySelectorAll('[class~="'.$layout.'"] button[wire\\:click="$refresh"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect(trim($button->textContent))->toBe(__('Refresh results'))
+            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+            ->and($button->getAttribute('wire:target'))->toBe('$refresh');
+    }
+
     $scans = [['id' => 'saved-scan', 'completed_at' => '2026-10-21 12:00:00',
         'confirmed' => 2, 'created' => 0, 'moved' => 0, 'removed' => 0, 'review_files' => 0, 'usage_decisions' => 1]];
     $test->call('$refresh')->assertDontSee('No saved scans yet.')

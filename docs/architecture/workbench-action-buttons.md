@@ -66,8 +66,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Archive selected findings](#archive-selected-findings) umgestellt.
 - [x] [Copy last segment](#copy-last-segment) im Modal Translation key umgestellt.
 - [x] [Refresh source check](#refresh-source-check) in der Übersicht umgestellt.
-- [ ] Als Nächstes „Refresh results“ in `shared/scan-refresh-button` an beiden Stellen in `overview/scan-results` prüfen.
-- [ ] Die übrigen 31 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Refresh results](#refresh-results) in beiden Ansichten der Scan-Ergebnisse umgestellt.
+- [ ] Als Nächstes „Confirm closure“ in `shared/source-batch-run` prüfen.
+- [ ] Die übrigen 30 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -334,6 +335,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (24 px), Symbo
 Seit Workbench 0.29.47 teilen sich Symbol und Text einen Fokuspunkt. Der Livewire-Test prüft den einmaligen Aufruf von `scanRequirementSummary(true)`. Meldet die erneute Prüfung keinen Scanbedarf mehr, verschwinden Hinweis und Button. Im Paket verbleiben 52 Gruppen, darunter 31 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite stieg von 206 auf 208 px. Der Tooltip erschien bei Hover und Tab. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
+
+## Refresh results
+
+Seit Workbench 0.29.48 nutzen beide Ansichten der Scan-Ergebnisse den gemeinsamen Aktionsbutton für `$refresh`. Der Livewire-Test prüft beide Einbindungen und das Nachladen eines gespeicherten Scans. Im Paket verbleiben 51 Gruppen, darunter 30 Paare mit identischem Livewire-Aufruf.
+
+In Chromium war bei 390, 767, 768 und 1280 px in Hell und Dunkel jeweils genau ein Button sichtbar. Position, Größe (177 × 32 px), Symbolgröße (24 px) und Hover-Farbe blieben erhalten. Bei 390 und 1280 px lösten Klicks auf Symbol und Text, Enter und Leertaste jeweils eine Anfrage aus. Livewire sperrte den Button bis zur simulierten Antwort.
 
 ## Fundstellen
 

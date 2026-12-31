@@ -3099,4 +3099,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Archive selected findings](workbench-action-buttons.md#archive-selected-findings) umgestellt.
 - [x] [Copy last segment](workbench-action-buttons.md#copy-last-segment) im Modal Translation key umgestellt.
 - [x] [Refresh source check](workbench-action-buttons.md#refresh-source-check) in der Übersicht umgestellt.
-- [ ] Die übrigen 31 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Refresh results](workbench-action-buttons.md#refresh-results) in beiden Ansichten der Scan-Ergebnisse umgestellt.
+- [ ] Die übrigen 30 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
