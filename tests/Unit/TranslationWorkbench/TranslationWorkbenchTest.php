@@ -3450,6 +3450,36 @@ it('previews and prepares the complete selected source group without applying fi
         ->assertDispatched('toast-show', fn ($event, $params) => $params['slots']['heading'] === 'Selected source replacements prepared');
 });
 
+it('closes a pending source batch only after a reason is provided', function () {
+    translationWorkbenchFixture();
+    $user = new User;
+    $user->id = 7;
+    $this->actingAs($user);
+    $writer = app(SourceReplacementWriter::class);
+    $plan = ['batch' => true, 'actor' => 7, 'run' => 'batch-run', 'reason' => 'Shared reason', 'state' => 'pending',
+        'preview' => ['key_id' => 8, 'items' => [['finding' => 11]]],
+        'files' => [['run' => 'file-run', 'path' => 'a.php', 'state' => 'pending', 'file_state' => 'original', 'impacts' => []]]];
+    $closed = $plan;
+    $closed['state'] = 'closed';
+    $closed['files'][0]['state'] = 'closed';
+    $writer->shouldReceive('inspect')->twice()->with('batch-run')->andReturn($plan, $closed);
+    $writer->shouldReceive('close')->once()->with('batch-run', 7, 'No longer needed')->andReturn($closed);
+    $writer->shouldNotReceive('apply');
+
+    $component = Livewire::test(TranslationWorkbench::class)->call('openSourceRun', 'batch-run');
+    $html = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $html->querySelectorAll('dialog[data-modal="generation-source-run"] button[wire\\:click="closeSource"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('translation-workbench.closure.confirm_closure'))
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('closeSource');
+
+    $component->call('closeSource')->assertHasErrors('sourceCloseReason')->assertSet('sourceRun.state', 'pending')
+        ->set('sourceCloseReason', 'No longer needed')->call('closeSource')->assertHasNoErrors()
+        ->assertSet('sourceRun.state', 'closed')->assertDontSeeHtml('wire:click="closeSource"');
+});
+
 it('confirms a completed source replacement batch with a scan reminder', function () {
     translationWorkbenchFixture();
     $user = new User;
@@ -3465,6 +3495,7 @@ it('confirms a completed source replacement batch with a scan reminder', functio
     $writer->shouldReceive('acknowledgeBatch')->once()->with('batch-run', 7);
     Livewire::test(TranslationWorkbench::class)->call('openSourceRun', 'batch-run')->assertSee('Applying selected source replacements…')->call('applySource')
         ->assertSet('sourceRunOpen', true)->assertSet('sourceRun.state', 'complete')
+        ->assertDontSeeHtml('wire:click="closeSource"')
         ->assertDispatched('toast-show', fn ($event, $params) => $params['duration'] === 5000 && $params['dataset']['variant'] === 'success' && $params['slots']['heading'] === 'Selected source replacements completed'
             && str_contains($params['slots']['text'], 'Run a new scan'))
         ->assertSee('wire:click="acknowledgeSourceBatch"', false)->call('acknowledgeSourceBatch')

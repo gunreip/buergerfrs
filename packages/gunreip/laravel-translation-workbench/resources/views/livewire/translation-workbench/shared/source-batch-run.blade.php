@@ -220,27 +220,16 @@
                             ]
                         )
                         <div class="mt-4 flex items-center justify-end">
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    square
-                                    variant="filled"
-                                    color="green"
-                                    wire:click="closeSource"
-                                    wire:loading.attr="disabled"
-                                >
-                                    <flux:icon.circle-check-big class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    variant="filled"
-                                    color="green"
-                                    wire:click="closeSource"
-                                    wire:loading.attr="disabled"
-                                >
-                                    {{ __('translation-workbench.closure.confirm_closure') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="circle-check-big"
+                                icon-class="size-5 mx-1.5"
+                                variant="filled"
+                                color="green"
+                                wire:click="closeSource"
+                                wire:loading.attr="disabled"
+                            >
+                                {{ __('translation-workbench.closure.confirm_closure') }}
+                            </x-translation-workbench::ui.common.action-button>
                         </div>
                     </flux:accordion.content>
                 </flux:accordion.item>
