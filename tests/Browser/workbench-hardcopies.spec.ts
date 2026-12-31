@@ -202,7 +202,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await page.goto(route + '?tab=findings');
         await findings.locator('input[wire\\:model\\.live\\.debounce\\.500ms="search"]').fill('fixtures/shared-1.php');
         await row.locator('button[wire\\:click^="open("]').last().click();
-        await editor.locator('button[wire\\:click="openPublicationSelection"]').last().click();
+        await editor.locator('button[wire\\:click="openPublicationSelection"]').click();
         await captureDialog('select-publication-languages', dialog('workbench-publication-languages'));
 
         await page.goto(route + '?tab=publication');

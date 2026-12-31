@@ -1350,40 +1350,23 @@
                                             />
                                         </flux:tooltip>
                                     @endif
-                                @endif
-                                @if ($finding['status'] === 'active')
-                                    <div>
-                                        <flux:tooltip class="w-full">
-                                            <div class="flex w-full">
-                                                <flux:button.group class="w-full">
-                                                    <flux:button
-                                                        size="sm"
-                                                        color="fuchsia"
-                                                        variant="outline"
-                                                        square
-                                                        wire:click="openPublicationSelection"
-                                                    >
-                                                        <flux:icon.language size="5" />
-                                                    </flux:button>
-                                                    <flux:button
-                                                        class="flex-1"
-                                                        size="sm"
-                                                        color="fuchsia"
-                                                        variant="outline"
-                                                        wire:click="openPublicationSelection"
-                                                    >
-                                                        {{ __('Select languages for publication') }}
-                                                    </flux:button>
-                                                </flux:button.group>
-                                            </div>
-                                            <x-translation-workbench::ui.common.tooltip-content
-                                                :heading="__('Select languages for publication')"
-                                                :text="__(
-                                                    'Choose approved language revisions and prepare a publication preview. Language files are written only after confirmation.',
-                                                )"
-                                            />
-                                        </flux:tooltip>
-                                    </div>
+                                    <flux:tooltip class="w-full">
+                                        <x-translation-workbench::ui.common.action-button
+                                            class="w-full [&>span]:w-full"
+                                            icon="language"
+                                            icon-class="size-6 mx-1"
+                                            color="fuchsia"
+                                            wire:click="openPublicationSelection"
+                                        >
+                                            <span class="flex-1">{{ __('Select languages for publication') }}</span>
+                                        </x-translation-workbench::ui.common.action-button>
+                                        <x-translation-workbench::ui.common.tooltip-content
+                                            :heading="__('Select languages for publication')"
+                                            :text="__(
+                                                'Choose approved language revisions and prepare a publication preview. Language files are written only after confirmation.',
+                                            )"
+                                        />
+                                    </flux:tooltip>
                                 @endif
                             </div>
                         </div>

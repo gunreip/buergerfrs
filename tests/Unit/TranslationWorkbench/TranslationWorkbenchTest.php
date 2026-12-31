@@ -573,6 +573,15 @@ function generationPublicationFixture(): array
     return [$publisher, $plan];
 }
 
+it('offers one publication language picker for an active finding with an approved revision', function () {
+    generationPublicationFixture();
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
+
+    expect(substr_count($component->html(), 'wire:click="openPublicationSelection"'))->toBe(1);
+    $component->call('openPublicationSelection')->assertHasNoErrors()
+        ->assertSet('publicationSelectionOpen', true)->assertSet('publicationLocales', ['de']);
+});
+
 it('offers confirmation when approved values already exist in language files', function () {
     [$publisher, $plan] = generationPublicationFixture();
     $plan['changes'][0]['before'] = $plan['changes'][0]['after'];

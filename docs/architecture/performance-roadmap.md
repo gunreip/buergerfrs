@@ -3079,4 +3079,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Workflow status und Short track](workbench-action-buttons.md#workflow-status-und-short-track) im Finding-Editor umgestellt.
 - [x] [View matching findings](workbench-action-buttons.md#view-matching-findings) im Finding-Editor umgestellt.
 - [x] [Freigabe und Widerruf](workbench-action-buttons.md#freigabe-und-widerruf) im Finding-Editor umgestellt.
-- [ ] Die restlichen 5 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Sprachauswahl zur Veröffentlichung](workbench-action-buttons.md#sprachauswahl-zur-veröffentlichung) im Finding-Editor umgestellt.
+- [ ] Die restlichen 4 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
