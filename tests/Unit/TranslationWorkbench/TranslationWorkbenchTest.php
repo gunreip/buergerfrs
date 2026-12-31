@@ -774,8 +774,15 @@ it('prepares a durable source plan without applying it and opens a separate conf
     $user = new User;
     $user->id = 7;
     $this->actingAs($user);
-    Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('previewSource')->set('sourceReason', 'Use approved key')->call('prepareSource')
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('previewSource');
+    expect(substr_count($component->html(), 'wire:click="prepareSource"'))->toBe(1)
+        ->and(substr_count($component->html(), 'This records a plan without writing source files.'))->toBe(1);
+
+    $component->set('sourceReason', 'Use approved key')->call('prepareSource')
         ->assertHasNoErrors()->assertSet('sourcePreviewOpen', false)->assertSet('sourceRunOpen', true)->assertSee('Confirm source replacement / resume')->assertSee('Affected findings')->assertSee('ui.independent.label')->assertSee('4:12')->assertSee('4:23');
+
+    expect(substr_count($component->html(), 'wire:click="applySource"'))->toBe(1)
+        ->and(substr_count($component->html(), 'wire:click="closeSource"'))->toBe(1);
 });
 
 it('opens the successor after source confirmation without losing the recorded plan', function () {

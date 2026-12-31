@@ -9,6 +9,12 @@
 ])
 
 @php
+    $separatorClass = match ($size) {
+        'xs' => 'mr-2 h-6',
+        'base' => 'mr-4 h-9',
+        default => 'mr-3 -my-1',
+    };
+
     if ($disabledWhen !== null) {
         $attributes = $attributes->merge(['x-bind:disabled' => $disabledWhen]);
     }
@@ -34,7 +40,7 @@
     <span class="flex items-center">
         <flux:icon :name="$icon" variant="outline" :class="$iconClass" />
         <flux:separator
-            class="{{ $size === 'xs' ? 'mr-2 h-6' : 'mr-3 -my-1' }} bg-current! opacity-25"
+            class="{{ $separatorClass }} bg-current! opacity-25"
             vertical
         />
         {{ $slot }}

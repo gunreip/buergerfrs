@@ -31,7 +31,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Drei B1-Aktionen in den [Scan-Modals](#scan-modals) umgestellt.
 - [x] Drei B1-Aktionen in den [Veröffentlichungsmodals](#veröffentlichungsmodals) umgestellt.
 - [x] Abbrechen und Zurück in [Short track](#short-track) umgestellt.
-- [ ] Die übrigen 14 B1-Gruppen prüfen. Als Nächstes `prepareSource`, `applySource` und `closeSource` in `modals/source-preview` und `modals/source-run` vergleichen.
+- [x] Drei Aktionen für [Quellcode-Ersetzungen](#quellcode-ersetzungen) umgestellt.
+- [ ] Die übrigen 11 B1-Gruppen prüfen. Als Nächstes die beiden `openDetails`-Aktionen in `tabs/translation-files/archive` und `tabs/translation-files/packages` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -87,6 +88,12 @@ In Chromium waren die drei Buttons in Hell und Dunkel jeweils einen Pixel breite
 Seit Workbench 0.29.12 haben Abbrechen im Eingabeformular und Zurück in der Bestätigung jeweils einen Tabstopp. Beide behalten `type="button"`. Die separaten Submit-Aktionen für Prüfung und Speichern bleiben unverändert. Im Paket verbleiben 102 Gruppen, darunter 81 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 Im isolierten Chromium-Vergleich in Hell und Dunkel lösten Enter, Leertaste sowie Klicks auf Symbol und Text jeweils die erwartete Aktion aus, ohne das Formular abzusenden. Abbrechen wurde zwei Pixel breiter, Zurück behielt seine Breite. Die Buttons bleiben 32 Pixel hoch, die Icons 20 Pixel groß.
+
+## Quellcode-Ersetzungen
+
+Mit Workbench 0.29.13 haben `prepareSource`, `applySource` und `closeSource` jeweils einen Tabstopp. Symbol und Text der Vorbereitung teilen sich einen formatierten Tooltip. Für die Flux-Größe `base` erhält die Trennlinie 36 Pixel Höhe und rechts 16 Pixel Abstand. Es verbleiben 99 Gruppen, darunter 78 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel öffnete sich der Tooltip per Tab und Maus. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem erwarteten Ziel aus. Die Vorbereitung wurde einen Pixel breiter. Die beiden Aktionen im Ausführungsdialog behielten ihre Maße einschließlich der unterschiedlichen Höhen von 32 und 40 Pixeln.
 
 ## Fundstellen
 

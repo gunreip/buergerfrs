@@ -278,43 +278,24 @@
             <div class="flex items-center justify-end gap-3">
 
                 @if ($sourcePreview['ready'])
-                    <flux:button.group>
-                        <flux:tooltip>
-                            <flux:button
-                                size="sm"
-                                color="green"
-                                variant="filled"
-                                square
-                                wire:click="prepareSource"
-                            >
-                                <flux:icon.tool-case class="size-5" />
-                            </flux:button>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Prepare source replacement')"
-                                :text="__(
-                                    'Prepare the listed source replacements. This records a plan without writing source files.',
-                                    ['finding' => $sourcePreview['finding']],
-                                )"
-                            />
-                        </flux:tooltip>
-                        <flux:tooltip>
-                            <flux:button
-                                size="sm"
-                                color="green"
-                                variant="filled"
-                                wire:click="prepareSource"
-                            >
-                                {{ __('Prepare source replacement') }}
-                            </flux:button>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('Prepare source replacement')"
-                                :text="__(
-                                    'Prepare the listed source replacements. This records a plan without writing source files.',
-                                    ['finding' => $sourcePreview['finding']],
-                                )"
-                            />
-                        </flux:tooltip>
-                    </flux:button.group>
+                    <flux:tooltip>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="tool-case"
+                            icon-class="size-5 mx-1.5"
+                            variant="filled"
+                            color="green"
+                            wire:click="prepareSource"
+                        >
+                            {{ __('Prepare source replacement') }}
+                        </x-translation-workbench::ui.common.action-button>
+                        <x-translation-workbench::ui.common.tooltip-content
+                            :heading="__('Prepare source replacement')"
+                            :text="__(
+                                'Prepare the listed source replacements. This records a plan without writing source files.',
+                                ['finding' => $sourcePreview['finding']],
+                            )"
+                        />
+                    </flux:tooltip>
                 @endif
             </div>
         </div>

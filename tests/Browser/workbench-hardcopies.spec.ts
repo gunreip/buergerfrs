@@ -250,7 +250,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await openCreateOption(sourceReason);
         await captureDialog('create-source-replacement-reason', reasonDialog);
         await chooseReason(sourceReason);
-        await preview.locator('button[wire\\:click="prepareSource"]').last().click();
+        await preview.locator('button[wire\\:click="prepareSource"]').click();
         const sourceRun = dialog('generation-source-run');
         await expect(sourceRun).toBeVisible();
         await capture('confirm-selected-source-replacements');

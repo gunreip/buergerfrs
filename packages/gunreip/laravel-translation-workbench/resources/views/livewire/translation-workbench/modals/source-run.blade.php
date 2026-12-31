@@ -210,24 +210,15 @@
                 </flux:text>
                 @if ((int) $sourceRun['actor'] === (int) auth()->id())
                     <div class="mb-4 flex items-end justify-end">
-                        <flux:button.group>
-                            <flux:button
-                                variant="filled"
-                                color="green"
-                                size="sm"
-                                wire:click="applySource"
-                            >
-                                <flux:icon.check-check class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                variant="filled"
-                                color="green"
-                                size="sm"
-                                wire:click="applySource"
-                            >
-                                {{ __('Confirm source replacement / resume') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="check-check"
+                            icon-class="size-5 mx-3"
+                            variant="filled"
+                            color="green"
+                            wire:click="applySource"
+                        >
+                            {{ __('Confirm source replacement / resume') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 @endif
 
@@ -250,20 +241,14 @@
                                     ]
                                 )
                                 <div class="mb-4 flex items-end justify-end">
-                                    <flux:button.group>
-                                        <flux:button
-                                            variant="outline"
-                                            wire:click="closeSource"
-                                        >
-                                            <flux:icon.x-mark class="size-5" />
-                                        </flux:button>
-                                        <flux:button
-                                            variant="outline"
-                                            wire:click="closeSource"
-                                        >
-                                            {{ __('translation-workbench.closure.confirm_closure') }}
-                                        </flux:button>
-                                    </flux:button.group>
+                                    <x-translation-workbench::ui.common.action-button
+                                        icon="x-mark"
+                                        icon-class="size-5 mx-4"
+                                        size="base"
+                                        wire:click="closeSource"
+                                    >
+                                        {{ __('translation-workbench.closure.confirm_closure') }}
+                                    </x-translation-workbench::ui.common.action-button>
                                 </div>
                             </flux:accordion.content>
                         </flux:accordion.item>
