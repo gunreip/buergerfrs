@@ -3096,4 +3096,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Open scan position preview](workbench-action-buttons.md#open-scan-position-preview) im Quellcodevergleich umgestellt.
 - [x] [Source replacement preview](workbench-action-buttons.md#source-replacement-preview) im Quellcodevergleich umgestellt.
 - [x] [Apply decision](workbench-action-buttons.md#apply-decision) im Quellcodevergleich umgestellt.
-- [ ] Die übrigen 34 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Archive selected findings](workbench-action-buttons.md#archive-selected-findings) umgestellt.
+- [ ] Die übrigen 33 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

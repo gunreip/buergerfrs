@@ -2898,15 +2898,26 @@ it('selects eligible source issues across pages and archives only still valid fi
     $editor->shouldReceive('applySourcePositionDecision')->once()
         ->with(Mockery::type('string'), 11, null, 'capture-11', 'removed', 7, 'Confirmed removal')->andThrow(new RuntimeException('Source changed'));
 
-    Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')->set('sourceIssueFilters.perPage', 10)
+    $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')->set('sourceIssueFilters.perPage', 10)
         ->call('gotoPage', 2, 'sourceIssuesPage')
         ->assertViewHas('sourceIssues', fn (LengthAwarePaginator $rows) => $rows->currentPage() === 2 && $rows->count() === 2)
         ->assertViewHas('archivableSourceIssueIds', array_map('strval', range(1, 11)))
         ->call('toggleAllSourceIssues')->assertSet('selectedSourceIssues', array_map('strval', range(1, 11)))
         ->call('toggleAllSourceIssues')->assertSet('selectedSourceIssues', [])
         ->call('toggleSourceIssue', 1)->call('toggleSourceIssue', 11)
-        ->call('prepareSourceIssueArchive')->assertSet('sourceIssueArchiveOpen', true)->assertSee('Archive selected findings (2)')
-        ->set('sourceIssueArchiveReason', 'Confirmed removal')
+        ->call('prepareSourceIssueArchive')->assertSet('sourceIssueArchiveOpen', true)->assertSee('Archive selected findings (2)');
+
+    $html = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dialog = $html->querySelector('dialog[data-modal="source-issue-archive"]');
+    $buttons = $dialog->querySelectorAll('button[wire\\:click="applySourceIssueArchive"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('translation-workbench.findings.archive_selected_findings'))
+        ->and($button->getAttribute('x-bind:disabled'))->toBe('!hasArchiveReason || !$wire.sourceIssueArchiveConfirmed')
+        ->and($button->getAttribute('wire:target'))->toBe('applySourceIssueArchive')
+        ->and($button->parentElement->hasAttribute('x-bind:tabindex'))->toBeFalse();
+
+    $component->set('sourceIssueArchiveReason', 'Confirmed removal')
         ->call('applySourceIssueArchive')->assertHasErrors('sourceIssueArchiveConfirmed')
         ->set('sourceIssueArchiveConfirmed', true)->call('applySourceIssueArchive')->assertHasNoErrors()
         ->assertSet('sourceIssueArchiveOpen', false)->assertSet('selectedSourceIssues', ['11'])

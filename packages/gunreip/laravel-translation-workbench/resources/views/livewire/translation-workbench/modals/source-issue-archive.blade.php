@@ -89,22 +89,15 @@
             </flux:callout>
 
             <div class="flex justify-end">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        variant="danger"
-                        wire:click="applySourceIssueArchive"
-                        x-bind:disabled="!hasArchiveReason || !$wire.sourceIssueArchiveConfirmed"
-                    >
-                        <flux:icon.archive class=size-5 />
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        variant="danger"
-                        wire:click="applySourceIssueArchive"
-                        x-bind:disabled="!hasArchiveReason || !$wire.sourceIssueArchiveConfirmed"
-                    >{{ __('translation-workbench.findings.archive_selected_findings') }}</flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="archive"
+                    variant="danger"
+                    disabled-when="!hasArchiveReason || !$wire.sourceIssueArchiveConfirmed"
+                    :disabled-tooltip="false"
+                    wire:click="applySourceIssueArchive"
+                >
+                    {{ __('translation-workbench.findings.archive_selected_findings') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif
