@@ -853,10 +853,19 @@ it('shows navigable predecessor and successor findings in source history', funct
         'successors' => [['predecessor' => 91, 'successor' => 92]]]];
     $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
     $editor->shouldReceive('recentHistory')->once()->with(11)->andReturn($events);
-    Livewire::test(TranslationWorkbench::class)->call('open', 11)
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSet('context.history', null)
         ->set('findingHistoryOpen', true)
-        ->assertSee('Source replacement recorded')->assertSee('wire:click="open(91)"', false)->assertSee('wire:click="open(92)"', false);
+        ->assertSee('Source replacement recorded');
+
+    $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    foreach ([91 => true, 92 => false] as $id => $trailing) {
+        $buttons = $dom->querySelectorAll('button[wire\\:click="open('.$id.')"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect(trim($button->textContent))->toBe('#'.$id)
+            ->and($button->querySelector('.flex-row-reverse') !== null)->toBe($trailing);
+    }
 });
 
 it('identifies scanner receipts without inventing an actor', function () {

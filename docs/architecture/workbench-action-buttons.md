@@ -47,7 +47,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [View matching findings](#view-matching-findings) im Finding-Editor umgestellt.
 - [x] [Freigabe und Widerruf](#freigabe-und-widerruf) im Finding-Editor umgestellt.
 - [x] [Sprachauswahl zur Veröffentlichung](#sprachauswahl-zur-veröffentlichung) im Finding-Editor umgestellt.
-- [ ] Die übrigen 4 B2-Gruppen prüfen. Als Nächstes die Vorgänger- und Nachfolger-Buttons in `modals/finding-editor` auf Reihenfolge, Finding-ID und Tooltip prüfen.
+- [x] [Vorgänger und Nachfolger](#vorgänger-und-nachfolger) in der Finding-Historie umgestellt.
+- [ ] Als Nächstes die beiden B2-Gruppen in `livewire/entries/findings/scalar-review` und `livewire/entries/findings/table-work-findings/header` prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -201,6 +202,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbo
 Seit Workbench 0.29.28 hat `openPublicationSelection` im Finding-Editor einen Fokuspunkt. Die Sprachauswahl und die Review-Buttons teilen sich die Bedingung für aktive Findings. Der Playwright-Test erwartet einen eindeutigen Button. Im Paket verbleiben 74 Gruppen, darunter 53 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel füllte der Button weiterhin die 320 px breite Testspalte aus. Die Höhe von 32 px, das 24 px große Symbol und die Hover-Farbe blieben erhalten. Der Tooltip öffnete sich mit Maus und Tab. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils den Aufruf zur Sprachauswahl aus.
+
+## Vorgänger und Nachfolger
+
+Seit Workbench 0.29.29 hat jede Finding-ID in der Historie einen Button mit einem Tooltip. Bei `icon-trailing` steht das Symbol hinter der Beschriftung. Die Komponente spiegelt auch den Abstand zum Trenner und den Innenabstand. Mehrere Paare stehen weiterhin zeilenweise untereinander. Im Paket verbleiben 72 Gruppen, darunter 51 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben die Höhe von 24 px, die 16 px großen Pfeile und die Hover-Farben erhalten. Bei fünfstelligen IDs blieb der Vorgänger gleich breit und der Nachfolger wurde einen Pixel breiter. Die Tooltips öffneten sich per Maus und Tab. Enter, Leertaste und Klicks auf Pfeil und ID lösten jeweils den Aufruf für die angezeigte Finding-ID aus.
 
 ## Fundstellen
 

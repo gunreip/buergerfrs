@@ -3080,4 +3080,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [View matching findings](workbench-action-buttons.md#view-matching-findings) im Finding-Editor umgestellt.
 - [x] [Freigabe und Widerruf](workbench-action-buttons.md#freigabe-und-widerruf) im Finding-Editor umgestellt.
 - [x] [Sprachauswahl zur Veröffentlichung](workbench-action-buttons.md#sprachauswahl-zur-veröffentlichung) im Finding-Editor umgestellt.
-- [ ] Die restlichen 4 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Vorgänger und Nachfolger](workbench-action-buttons.md#vorgänger-und-nachfolger) in der Finding-Historie umgestellt.
+- [ ] Die restlichen 2 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

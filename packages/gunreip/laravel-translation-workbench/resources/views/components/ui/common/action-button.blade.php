@@ -1,5 +1,6 @@
 @props([
     'icon',
+    'iconTrailing' => false,
     'iconColor' => null,
     'iconClass' => 'size-5 mx-2',
     'color' => 'zinc',
@@ -11,9 +12,9 @@
 
 @php
     $separatorClass = match ($size) {
-        'xs' => 'mr-2 h-6',
-        'base' => 'mr-4 h-9',
-        default => 'mr-3 -my-1',
+        'xs' => $iconTrailing ? 'ms-2 h-6' : 'me-2 h-6',
+        'base' => $iconTrailing ? 'ms-4 h-9' : 'me-4 h-9',
+        default => $iconTrailing ? 'ms-3 -my-1' : 'me-3 -my-1',
     };
 
     if ($disabledWhen !== null) {
@@ -36,9 +37,9 @@
     :variant="$variant"
     :color="$color"
     :disabled="$disabled"
-    {{ $attributes->style(['padding-inline-start: 0']) }}
+    {{ $attributes->style([$iconTrailing ? 'padding-inline-end: 0' : 'padding-inline-start: 0']) }}
 >
-    <span class="flex items-center">
+    <span @class(['flex items-center', 'flex-row-reverse' => $iconTrailing])>
         <flux:icon :name="$icon" variant="outline" :color="$iconColor" :class="$iconClass" />
         <flux:separator
             class="{{ $separatorClass }} bg-current! opacity-25"
