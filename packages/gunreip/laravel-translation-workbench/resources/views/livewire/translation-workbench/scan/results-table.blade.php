@@ -320,97 +320,52 @@
                                         {{ __('ui.table.headers.decision') }} #{{ $scanRow['decision_event_id'] }}
                                     </flux:badge>
                                 </div>
-                                <flux:button.group>
-                                    <flux:button
-                                        color="fuchsia"
-                                        size="sm"
-                                        variant="filled"
-                                        wire:click="openConsideredScanUsage({{ $scanRow['decision_event_id'] }})"
-                                    >
-                                        <flux:icon.gavel size="4" />
-                                    </flux:button>
-                                    <flux:button
-                                        color="fuchsia"
-                                        size="sm"
-                                        variant="filled"
-                                        wire:click="openConsideredScanUsage({{ $scanRow['decision_event_id'] }})"
-                                    >
-                                        {{ __('Review source and current decision') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="gavel"
+                                    icon-class="size-6 mx-3"
+                                    variant="filled"
+                                    color="fuchsia"
+                                    wire:click="openConsideredScanUsage({{ $scanRow['decision_event_id'] }})"
+                                >
+                                    {{ __('Review source and current decision') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                             @if ($scanCategory === 'review_files')
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="openScanCaptures({{ \Illuminate\Support\Js::from($scanRow['path']) }})"
-                                    >
-                                        <flux:icon.file-code-corner size="4" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="openScanCaptures({{ \Illuminate\Support\Js::from($scanRow['path']) }})"
-                                    >
-                                        {{ __('Inspect captured source') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="file-code-corner"
+                                    icon-class="size-6 mx-3"
+                                    wire:click="openScanCaptures({{ \Illuminate\Support\Js::from($scanRow['path']) }})"
+                                >
+                                    {{ __('Inspect captured source') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                             @if ($scanCategory === 'review_files' && ($scanRow['preserved_count'] ?? 0) > 0)
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="openPreservedFindings({{ \Illuminate\Support\Js::from($scanRow['path']) }})"
-                                    >
-                                        <flux:icon.search-code size="4" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="openPreservedFindings({{ \Illuminate\Support\Js::from($scanRow['path']) }})"
-                                    >
-                                        {{ __('Open preserved findings') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="search-code"
+                                    icon-class="size-6 mx-3"
+                                    wire:click="openPreservedFindings({{ \Illuminate\Support\Js::from($scanRow['path']) }})"
+                                >
+                                    {{ __('Open preserved findings') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                             @if ($scanRow['predecessor'])
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="open({{ $scanRow['predecessor'] }})"
-                                    >
-                                        <flux:icon.arrow-left-to-line size="4" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="open({{ $scanRow['predecessor'] }})"
-                                    >
-                                        #{{ $scanRow['predecessor'] }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="arrow-left-to-line"
+                                    icon-class="size-6 mx-3"
+                                    wire:click="open({{ $scanRow['predecessor'] }})"
+                                >
+                                    #{{ $scanRow['predecessor'] }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                             @if ($scanRow['id'])
                                 <div class="flex items-center gap-2">
-                                    <flux:button.group>
-                                        <flux:button
-                                            size="sm"
-                                            variant="outline"
-                                            wire:click="open({{ $scanRow['id'] }})"
-                                        >
-                                            <flux:icon.scan-search size="4" />
-                                        </flux:button>
-                                        <flux:button
-                                            size="sm"
-                                            variant="outline"
-                                            wire:click="open({{ $scanRow['id'] }})"
-                                        >
-                                            #{{ $scanRow['id'] }}
-                                        </flux:button>
-                                    </flux:button.group>
+                                    <x-translation-workbench::ui.common.action-button
+                                        icon="scan-search"
+                                        icon-class="size-6 mx-3"
+                                        wire:click="open({{ $scanRow['id'] }})"
+                                    >
+                                        #{{ $scanRow['id'] }}
+                                    </x-translation-workbench::ui.common.action-button>
                                     @if (isset($scanFindingsInProgress[$scanRow['id']]))
                                         <flux:badge
                                             size="sm"

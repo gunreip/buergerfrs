@@ -27,7 +27,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Drei Aktionen in `shared/source-batch-preview` zusammengeführt. Bei einer Blockade hat der Vergleich des blockierenden Findings Vorrang. Eine vorbereitete Operation bleibt unabhängig davon erreichbar.
 - [x] Die drei kompakten Öffnen-Buttons in `publication-runs`, `scan-results` und `source-runs` umgestellt.
 - [x] Die drei kompakten Aktionen in `shared/source-batch-run` und `scan/position-group` mit den bisherigen Icon-Größen umgestellt.
-- [ ] Die übrigen 27 B1-Gruppen prüfen. Als Nächstes die fünf Aktionen in `scan/results-table` vergleichen.
+- [x] Alle fünf Aktionen in `scan/results-table` umgestellt. Die Ziele für Nutzungsentscheidungen, Quelldateien, übernommene Findings, Vorgänger und aktuelle Findings bleiben getrennt.
+- [ ] Die übrigen 22 B1-Gruppen prüfen. Als Nächstes die einzelnen B1-Aktionen in `modals/run-scan`, `modals/scan-results` und `modals/scan-usage` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -59,6 +60,12 @@ Im isolierten Chromium-Test mit englischer Beschriftung „Open“ waren die dre
 Mit 0.29.8 verbleiben 115 Gruppen, darunter 94 Paare mit identischem Livewire-Aufruf. Über `icon-class` können Aufrufer Größe und Abstand des Symbols anpassen. Ohne Angabe bleibt `size-5 mx-2` aktiv.
 
 Im isolierten Chromium-Vergleich in Hell und Dunkel blieb die Höhe bei 24 Pixeln. Die Dateioperation behielt ihr 20-Pixel-Icon und die Positionsaktionen ihre 16-Pixel-Icons. Die gefüllten Buttons wurden einen Pixel breiter, die Positionsauswahl zwei Pixel. Tab, Enter, Leertaste sowie Klicks auf Symbol und Text wurden für zwei Dateiläufe, zwei belegende Findings und eine freie Position geprüft. Die Blade-Tests prüfen die Ziel-IDs und schließen eine Auswahl der belegten Position aus.
+
+## Scan-Ergebnistabelle
+
+Mit Workbench 0.29.9 verbleiben 110 Gruppen, darunter 89 Paare mit identischem Livewire-Aufruf. Im isolierten Chromium-Vergleich in Hell und Dunkel blieben die Breiten, die Höhe von 32 Pixeln und die Icon-Größe von 24 Pixeln unverändert. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Beschriftung lösten jeweils ein Ereignis mit dem erwarteten Ziel aus.
+
+Die Blade-Tests vergleichen die gerenderten Aktionen pro Kategorie. Sie prüfen auch einen Pfad mit Apostroph, Anführungszeichen und kaufmännischem Und sowie das Ausblenden der Aktion für übernommene Findings bei Anzahl null.
 
 ## Fundstellen
 

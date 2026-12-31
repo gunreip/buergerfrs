@@ -1,7 +1,10 @@
 <?php
 
+use Dom\HTMLDocument;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Js;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -107,3 +110,33 @@ it('offers one inspection per occupant and selection only for the free position'
         ->and(substr_count($html, 'wire:click="selectSourcePosition(12, 19)"'))->toBe(1)
         ->and($html)->not->toContain('selectSourcePosition(8, 15)');
 });
+
+it('renders each scan result action once for its category and target', function (string $category) {
+    view()->share('errors', new ViewErrorBag);
+    $path = "views/O'Brien & \"test\".blade.php";
+    $row = ['path' => $path, 'source_line' => 12, 'id' => null, 'predecessor' => null];
+    $rows = match ($category) {
+        'usage_decisions' => [['decision_event_id' => 42, 'usage_decision' => 'database_value'] + $row],
+        'review_files' => [
+            ['preserved_count' => 1, 'issues' => []] + $row,
+            ['preserved_count' => 0, 'issues' => [], 'path' => 'other.php'] + $row,
+        ],
+        'moved' => [['id' => 87, 'predecessor' => 51] + $row],
+    };
+    $html = view('translation-workbench::livewire.translation-workbench.scan.results-table', [
+        'scanCategory' => $category, 'scanCategoryTotal' => count($rows),
+        'scanRows' => new LengthAwarePaginator($rows, count($rows), 25),
+    ])->render();
+
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $actions = [];
+    foreach ($document->querySelectorAll('tbody button[wire\\:click]') as $button) {
+        $actions[] = $button->getAttribute('wire:click');
+    }
+    $argument = Js::from($path);
+    expect($actions)->toBe(match ($category) {
+        'usage_decisions' => ['openConsideredScanUsage(42)'],
+        'review_files' => ["openScanCaptures({$argument})", "openPreservedFindings({$argument})", "openScanCaptures('other.php')"],
+        'moved' => ['open(51)', 'open(87)'],
+    });
+})->with(['usage_decisions', 'review_files', 'moved']);
