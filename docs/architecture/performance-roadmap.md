@@ -2928,4 +2928,21 @@ Alle 28 Läufe ergaben identische Listen einschließlich Workflow-Status und Sha
 
 Mit vorbereiteten Nachweisen erreicht Schema 12 auch nach Verlust des Anwendungscaches die Zeitziele. Der warme Cache von Schema 11 war im Median beim Öffnen um 35,3 ms schneller. Ohne Vorbereitung verfehlen beide Varianten die Ziele für Öffnen, Blättern und den ersten Zählerabruf. Bei Schema 12 bleibt dieser Aufwand bis zur erfolgreichen Vorbereitung bestehen. Die Integration prüft zusätzlich Teilgruppen, verschobene Aufrufe, geänderte Dateien, leeren Bestand und fehlende Tabelle.
 
-- [ ] P8as.55 · Nach Freigabe die lokale Arbeitsgeneration aktualisieren, Vorbereitung kontrollieren und Liste sowie Zähler mit leerem Anwendungscache erneut messen.
+- [x] P8as.55 · Nach Freigabe die lokale Arbeitsgeneration aktualisieren, Vorbereitung kontrollieren und Liste sowie Zähler mit leerem Anwendungscache erneut messen.
+
+## P8as.55 · Lokale Aktivierung
+
+Nach Freigabe am 31.12.2026 mit Workbench 0.29.1 den lokalen Horizon-Worker erneuert, die Arbeitsgeneration privat gesichert und das Archiv vollständig ausgelesen. `translation-workbench:upgrade-scan-schema --apply` hat `current_generation_v2` von 11 auf 12 aktualisiert. Die anschließende Schemaprüfung war erfolgreich. Anzahl und Gesamtprüfsumme aller 46.913 Findings blieben gleich. Für den Scan aus P8as.54 hat `translation-workbench:renew-source-evidence` 627 Dateigruppen unter Auftrag 1 aktiviert. Ein zweiter Aufruf beließ es bei Auftrag 1. Der Halb-Stunden-Termin ist registriert.
+
+Je Schema ein Aufwärmlauf und sechs Messungen auf der lokalen Arbeitsgeneration mit lesender Verbindung. Der Anwendungscache lag je Aufruf in separaten temporären PostgreSQL-Tabellen mit eigenem Präfix je Operation. Nur die Zählerwiederholung verwendete dasselbe Präfix. Der reguläre Cache blieb erhalten. Alle 14 Läufe stimmten bei Listen, Workflow-Status, Shared-Zusammenfassungen, 13 Zählern und neun Editoransichten überein.
+
+| Serverzeit im Median | Schema 11 | Schema 12 vorbereitet |
+| --- | ---: | ---: |
+| Offen | 759,0 ms | 199,9 ms |
+| Seite 2 | 711,7 ms | 164,5 ms |
+| Suche `Save` | 132,9 ms | 136,1 ms |
+| Ohne Zuordnung | 32,7 ms | 32,7 ms |
+| 13 Zähler | 1.224,0 ms | 622,0 ms |
+| Zähler wiederholt | 57,0 ms | 55,2 ms |
+
+Die Messung erfasst den Einstieg mit leerem Anwendungscache. Für den Vergleich mit warmem Cache siehe P8as.54. Browser und Rendering sind ausgeklammert. Beim nächsten regulären Scan lässt sich die automatische Übergabe an Horizon am neuen aktiven Auftrag prüfen.
