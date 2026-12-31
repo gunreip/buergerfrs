@@ -93,7 +93,8 @@
 - [P8as.41](../architecture/performance-roadmap.md#p8as41--gemeinsamer-start-mit-schema-11) ergab beim sequenziellen Einstieg mit leerem Cache 768 ms für die Liste und 730 ms für die Zähler. Die Wiederholung benötigte 195 bzw. 64 ms. Beim parallelen Start prüften beide Prozesse alle 627 Gruppen.
 - [P8as.42](../architecture/performance-roadmap.md#p8as42--teilweise-fehlende-dateinachweise) fand lokal 627 gültige Nachweise mit gleichem Ablaufzeitpunkt. Bei 32 fehlenden Gruppen lag der Median der offenen Liste je nach Prüfaufwand zwischen 193 und 470 ms.
 - [P8as.43](../architecture/performance-roadmap.md#p8as43--dateinachweise-vor-ablauf-erneuern) ergab nach simuliertem Ablauf 755 ms ohne Vorbereitung und 186 ms mit gezielter Erneuerung vor Ablauf. Der bestehende Job erneuert gültige Treffer nicht.
-- [P8as.44](../architecture/performance-roadmap.md#p8as44--geplante-erneuerung-der-dateinachweise) ist mit Workbench 0.27.0 umgesetzt. Der Scheduler startet die Erneuerung alle 30 Minuten mit einer Stunde Vorlauf. Cron ist aktiv, der Befehl wurde isoliert geprüft. P8as.45 kontrolliert den regulären Lauf und nach dem nächsten Scan die Bestätigungen für #46906 und #46907 in `GenerationEditor.php`.
+- [P8as.44](../architecture/performance-roadmap.md#p8as44--geplante-erneuerung-der-dateinachweise) ist mit Workbench 0.27.0 umgesetzt. Der Scheduler startet die Erneuerung alle 30 Minuten mit einer Stunde Vorlauf. Cron ist aktiv, der Befehl wurde isoliert geprüft.
+- [P8as.45](../architecture/performance-roadmap.md#p8as45--scanbestätigung-und-regulärer-erneuerungslauf) bestätigt #46906 und #46907 als abgeschlossen. Der reguläre 06:00-Uhr-Lauf endete nach dem Backup mit Exitcode 0. Alle 627 Nachweise waren gültig und blieben unverändert. Als Nächstes steht der P8-Vergleich für Liste, Filter, Folgeseite, Editor und Tab-Zähler mit der aktuellen Version an.
 
 ## Scanprüfung vom 22. Dezember 2026
 

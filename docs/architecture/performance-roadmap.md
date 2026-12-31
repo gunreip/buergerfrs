@@ -124,7 +124,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.42 · Die aktuelle Abdeckung der Dateinachweise schreibgeschützt prüfen und mit einem separaten Cache messen, wie sich teilweise fehlende Nachweise auf die offene Liste auswirken. Anzahl und Prüfaufwand der fehlenden Gruppen getrennt betrachten.
 - [x] P8as.43 · Im isolierten Cache einen gemeinsamen Ablauf der Nachweise simulieren. Prüfen, wann der bestehende Hintergrundjob die Nachweise erneut aufbaut und wie sich eine gezielte Vorbereitung vor dem Ablauf auf Listenzeit und Prüfaufwand auswirkt. Änderungen an Dateien und Zuordnungen berücksichtigen.
 - [x] P8as.44 · Die gezielte Erneuerung als eigenen geplanten Aufruf des Hintergrundjobs umsetzen. Scheduler-Verfügbarkeit prüfen. Nur aktuelle, fällige oder fehlende Gruppen prüfen, parallele Läufe verhindern und den regulären Prüfweg bei Ausfällen beibehalten.
-- [ ] P8as.45 · Nach dem nächsten regulären Scan die Bestätigungen für #46906 und #46907 prüfen und den nächsten geplanten Erneuerungslauf kontrollieren.
+- [x] P8as.45 · Nach dem nächsten regulären Scan die Bestätigungen für #46906 und #46907 prüfen und den nächsten geplanten Erneuerungslauf kontrollieren.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2700,3 +2700,11 @@ Der lokale Cron-Dienst war aktiv. Das Journal bestätigte minütliche Aufrufe vo
 | 627 | 627 | 692,7 ms | 220,7 ms |
 
 Die Liste enthielt 20.229 offene Findings. Für #46906 und #46907 stimmt der zuletzt bestätigte Datei-Hash noch mit der vorherigen Fassung von `GenerationEditor.php` überein. Beide Aufrufe sind im aktuellen Quellcode verifizierbar. Die Erneuerung ersetzt keine Scan-Bestätigung.
+
+## P8as.45 · Scanbestätigung und regulärer Erneuerungslauf
+
+Stand `cc0ec76c`, Workbench 0.27.0, Schema 11. Der reguläre Scan `0dee367e-ba26-422b-b6bc-95f1c9c708ce` vom 31. Dezember 2026 um 05:38:08 Uhr MEZ bestätigte #46906 und #46907. Beide Datei-Hashes stimmen mit der aktuellen `GenerationEditor.php` überein. Beide Findings sind für Deutsch abgeschlossen. Die offene Liste und der Findings-Zähler ergaben 20.227. Von 2.933 verifizierten Findings wartete keines mehr auf die Scan-Bestätigung.
+
+Für 05:30 Uhr belegte das Cron-Journal nur den Scheduler-Start. Beim nächsten regulären Termin wurde der Ablauf direkt beobachtet. `schedule:run` startete um 06:00:01 Uhr. Nach dem Backup und der Cache-Bereinigung lief `translation-workbench:renew-source-evidence` um 06:01:53 Uhr. Laravel übergab um 06:01:54 Uhr den Exitcode 0 an `schedule:finish` für die zugehörige Sperre.
+
+Vor und nach dem Lauf stimmten alle 627 Cache-Einträge mit den frisch geprüften Nachweisen für 2.933 Findings überein. Keine Gruppe lag innerhalb der letzten Stunde ihrer Gültigkeit. Alle Ablaufzeiten blieben unverändert. Damit sind der reguläre Start und der Fall ohne fällige Einträge belegt. Die Erneuerung fälliger Gruppen wurde in P8as.44 isoliert geprüft. Die Entwicklungsdatenbank wurde bei der Kontrolle nur gelesen.
