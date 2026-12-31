@@ -2075,22 +2075,28 @@ it('shows Shared key instead of Shared candidate once the finding shares its ass
         ->not->toContain(__('Shared candidate'), __('Shared key in use'));
 });
 
-it('shows the shared assignment count on the matching findings button when the key is shared', function (int $shared, string $color, string $suffix) {
+it('shows the shared assignment count on the matching findings button when the key is shared', function (int $shared, int $candidates, ?string $color, string $suffix) {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('inspectForEditor')->andReturn($context);
-    $editor->shouldReceive('sharedSummaries')->andReturn([11 => ['candidates' => 6, 'shared' => $shared]]);
+    $editor->shouldReceive('sharedSummaries')->andReturn([11 => ['candidates' => $candidates, 'shared' => $shared]]);
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
     $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
     $buttons = $dom->querySelectorAll('#workbench-key-assignment button[wire\\:click="openShared(11)"]');
-    expect($buttons)->toHaveCount(2);
-    foreach ($buttons as $button) {
-        expect($button->getAttribute('class'))->toContain('var(--color-'.$color.'-50)');
+    if ($color === null) {
+        expect($buttons)->toHaveCount(0);
+
+        return;
     }
-    expect(trim(preg_replace('/\s+/', ' ', $buttons->item(1)->textContent)))
-        ->toBe(__('View matching findings').$suffix);
+
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect($button->getAttribute('class'))->toContain('var(--color-'.$color.'-50)')
+        ->and(trim(preg_replace('/\s+/', ' ', $button->textContent)))->toBe(__('View matching findings').$suffix);
 })->with([
-    'matching candidates only' => [1, 'sky', ''],
-    'shared assignment' => [3, 'green', ' · 3'],
+    'no other finding' => [1, 1, null, ''],
+    'matching candidates only' => [1, 2, 'sky', ''],
+    'shared assignment' => [2, 1, 'green', ' · 2'],
+    'shared assignment with candidates' => [3, 6, 'green', ' · 3'],
 ]);
 
 it('keeps the assignment filter independent from status and resets the findings page', function () {

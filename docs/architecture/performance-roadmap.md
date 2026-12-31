@@ -3077,4 +3077,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Konkurrierende Findings](workbench-action-buttons.md#konkurrierende-findings) im Positionsvergleich umgestellt und geprüft.
 - [x] [Zurück zur Scan-Vorschau](workbench-action-buttons.md#zurück-zur-scan-vorschau) auf einen Aktionsbutton umgestellt.
 - [x] [Workflow status und Short track](workbench-action-buttons.md#workflow-status-und-short-track) im Finding-Editor umgestellt.
-- [ ] Die restlichen 8 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [View matching findings](workbench-action-buttons.md#view-matching-findings) im Finding-Editor umgestellt.
+- [ ] Die restlichen 7 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

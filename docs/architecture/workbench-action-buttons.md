@@ -44,7 +44,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Konkurrierende Findings](#konkurrierende-findings) im Positionsvergleich umgestellt.
 - [x] [Zurück zur Scan-Vorschau](#zurück-zur-scan-vorschau) umgestellt.
 - [x] [Workflow status und Short track](#workflow-status-und-short-track) im Finding-Editor umgestellt.
-- [ ] Die übrigen 8 B2-Gruppen prüfen. Als Nächstes bei `openShared` in `modals/finding-editor` Farbe und Zähler prüfen.
+- [x] [View matching findings](#view-matching-findings) im Finding-Editor umgestellt.
+- [ ] Die übrigen 7 B2-Gruppen prüfen. Als Nächstes beide Varianten von `confirmReview` in `modals/finding-editor` prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -180,6 +181,12 @@ In isolierten Chromium-Ansichten mit hellem und dunklem Farbschema blieben Höhe
 Seit Workbench 0.29.25 haben `openWorkflowStatus` und `openShortTrack` im Finding-Editor je einen Fokuspunkt. Der Statusaufruf erhält weiterhin die ausgewählte Finding-ID. `canOpenShortTrack()` steuert die Sichtbarkeit des Kurzverfahrens. Im Paket verbleiben 78 Gruppen, darunter 57 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben die rechten Kanten, die Höhe (32 px), die Symbolgröße (20 px) und die Hover-Farben erhalten. Beide Buttons wurden zwei Pixel breiter. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils den bisherigen Aufruf aus.
+
+## View matching findings
+
+Seit Workbench 0.29.26 hat `openShared` im Finding-Editor einen Fokuspunkt. Ab zwei Fundstellen mit demselben Schlüssel zeigt der grüne Button deren Anzahl. Andernfalls erscheint er ab zwei Kandidaten in Blau ohne Zähler. Im Paket verbleiben 77 Gruppen, darunter 56 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Beschriftung, Hover-Farbe, Höhe (32 px) und Symbolgröße (20 px) in beiden Varianten erhalten. Der Button wurde zwei Pixel breiter. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils den Aufruf mit der ausgewählten Finding-ID aus.
 
 ## Fundstellen
 

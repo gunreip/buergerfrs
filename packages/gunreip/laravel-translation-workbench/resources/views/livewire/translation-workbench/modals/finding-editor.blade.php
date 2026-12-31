@@ -532,26 +532,17 @@
                                         $hasSharedKey = $sharedFindingCount >= 2;
                                     @endphp
                                     @if ($hasSharedKey || ($sharedSummaries[$selected]['candidates'] ?? 0) >= 2)
-                                        <flux:button.group>
-                                            <flux:button
-                                                size="sm"
-                                                variant="outline"
-                                                :color="$hasSharedKey ? 'green' : 'sky'"
-                                                icon="square-text"
-                                                wire:click="openShared({{ $selected }})"
-                                            />
-                                            <flux:button
-                                                size="sm"
-                                                variant="outline"
-                                                :color="$hasSharedKey ? 'green' : 'sky'"
-                                                wire:click="openShared({{ $selected }})"
-                                            >
-                                                {{ __('View matching findings') }}
-                                                @if ($hasSharedKey)
-                                                    · {{ $sharedFindingCount }}
-                                                @endif
-                                            </flux:button>
-                                        </flux:button.group>
+                                        <x-translation-workbench::ui.common.action-button
+                                            icon="square-text"
+                                            icon-class="size-5 mx-1.5"
+                                            :color="$hasSharedKey ? 'green' : 'sky'"
+                                            wire:click="openShared({{ $selected }})"
+                                        >
+                                            {{ __('View matching findings') }}
+                                            @if ($hasSharedKey)
+                                                · {{ $sharedFindingCount }}
+                                            @endif
+                                        </x-translation-workbench::ui.common.action-button>
                                     @endif
                                 </div>
                             </div>
