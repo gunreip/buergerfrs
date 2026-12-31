@@ -3492,7 +3492,7 @@ it('renders one scan storage refresh action and locks it for test fixtures', fun
     }
 });
 
-it('opens the scan workflow and confirms only a completed server preview', function () {
+it('opens the scan workflow and confirms only a completed server preview', function (string $previewState) {
     [$editor] = translationWorkbenchFixture();
     $editor->shouldReceive('scanPage')->with('saved-run', 'created', 1)->andReturn(new LengthAwarePaginator([], 0, 25));
     $freshness = Mockery::mock(ScanResultFreshness::class);
@@ -3515,7 +3515,7 @@ it('opens the scan workflow and confirms only a completed server preview', funct
     $coordinator->shouldReceive('confirm')->once()->with($id, 7);
     $counts = array_fill_keys(['confirmed', 'created', 'moved', 'removed', 'review_files', 'outside_scope_files', 'suggested_keys_initialized', 'usage_decisions'], 0);
     $coordinator->shouldReceive('status')->with($id, 7)->andReturn(
-        ['state' => 'preview_ready', 'target' => $target, 'preview' => ['counts' => $counts]],
+        ['state' => $previewState, 'target' => $target, 'preview' => ['counts' => $counts]],
         ['state' => 'queued_apply', 'target' => $target, 'preview' => ['counts' => $counts]],
         ['state' => 'complete', 'target' => $target, 'result' => ['scan' => 'saved-run']],
     );
@@ -3532,13 +3532,29 @@ it('opens the scan workflow and confirms only a completed server preview', funct
         ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
         ->and($button->getAttribute('wire:target'))->toBe('startScanPreview');
 
+    $assertSaveAction = function (string $action) use ($component) {
+        $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+        $buttons = $document->querySelectorAll('button[wire\\:click="startScanAndSave"], button[wire\\:click="confirmScan"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect(trim($button->textContent))->toBe(__('Save scan results to database'))
+            ->and($button->getAttribute('wire:click'))->toBe($action)
+            ->and($button->getAttribute('wire:target'))->toBe($action)
+            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled');
+    };
+
+    $assertSaveAction('startScanAndSave');
     $component->set('scanPositionPath', 'previous.php')->call('gotoPage', 2, 'scanPositionPage')
         ->call('startScanPreview')->assertHasNoErrors()->assertSee('Save scan results to database')
         ->assertSet('scanPositionPath', '')->assertSet('paginators.scanPositionPage', 1)
         ->assertSet('sourceReplacementCheckVersion', 1)
         ->assertSeeHtml('wire:click="startScanPreview"')
-        ->call('confirmScan')->assertHasNoErrors()->assertSee('Checking and saving scan results')
+        ->assertSet('scanWorkflow.state', $previewState);
+    $assertSaveAction('confirmScan');
+
+    $component->call('confirmScan')->assertHasNoErrors()->assertSee('Checking and saving scan results')
         ->assertDontSeeHtml('wire:click="startScanPreview"')
+        ->assertDontSeeHtml('wire:click="confirmScan"')
         ->call('pollScanWorkflow')->assertSet('scanWorkflow.state', 'complete')
         ->assertDontSee('No completed scan is available.')
         ->assertSet('sourceReplacementCheckVersion', 2)->assertDispatched('workbench-tab-counts-invalidated');
@@ -3547,7 +3563,7 @@ it('opens the scan workflow and confirms only a completed server preview', funct
 
     $component->call('showWorkflowScanResult')->assertHasNoErrors()->assertSet('sourceReplacementCheckVersion', 2)
         ->assertSet('scanWorkflowOpen', false)->assertSet('scanOpen', true)->assertSet('selectedScan', 'saved-run');
-});
+})->with(['preview_ready', 'changed']);
 
 it('starts a saved scan directly from the idle scan modal', function () {
     translationWorkbenchFixture();

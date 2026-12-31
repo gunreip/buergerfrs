@@ -370,27 +370,15 @@
                     >
                         {{ __('Preview scan') }}
                     </x-translation-workbench::ui.common.action-button>
-                    <flux:button.group>
-                        <flux:button
-                            variant="outline"
-                            square
-                            color="green"
-                            size="sm"
-                            wire:click="{{ $saveAction }}"
-                            wire:loading.attr="disabled"
-                        >
-                            <flux:icon.database-plus size="4" />
-                        </flux:button>
-                        <flux:button
-                            variant="outline"
-                            color="green"
-                            size="sm"
-                            wire:click="{{ $saveAction }}"
-                            wire:loading.attr="disabled"
-                        >
-                            {{ __('Save scan results to database') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="database-plus"
+                        icon-class="size-6 mx-1"
+                        color="green"
+                        wire:click="{{ $saveAction }}"
+                        wire:loading.attr="disabled"
+                    >
+                        {{ __('Save scan results to database') }}
+                    </x-translation-workbench::ui.common.action-button>
                 </div>
             @endif
         </div>

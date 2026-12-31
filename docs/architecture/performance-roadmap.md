@@ -3090,4 +3090,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Confirm decision](workbench-action-buttons.md#confirm-decision) im Modal Revision review umgestellt.
 - [x] [Refresh storage summary](workbench-action-buttons.md#refresh-storage-summary) im Modal Run scan umgestellt.
 - [x] [Preview scan](workbench-action-buttons.md#preview-scan) im Modal Run scan umgestellt.
-- [ ] Die übrigen 40 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Save scan results to database](workbench-action-buttons.md#save-scan-results-to-database) im Modal Run scan umgestellt.
+- [ ] Die übrigen 39 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

@@ -57,8 +57,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Confirm decision](#confirm-decision) im Modal Revision review umgestellt.
 - [x] [Refresh storage summary](#refresh-storage-summary) im Modal Run scan umgestellt.
 - [x] [Preview scan](#preview-scan) im Modal Run scan umgestellt.
-- [ ] Als Nächstes bei „Save scan results to database“ in `modals/run-scan` den Wechsel zwischen `startScanAndSave` und `confirmScan` prüfen.
-- [ ] Die übrigen 40 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Save scan results to database](#save-scan-results-to-database) im Modal Run scan umgestellt.
+- [ ] Als Nächstes bei „Workflow status“ in `modals/source-preview` den Aufruf für einzelne Findings und für Schlüssel prüfen.
+- [ ] Die übrigen 39 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -271,6 +272,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbo
 Seit Workbench 0.29.38 haben Symbol und Text der Vorschau einen gemeinsamen Fokuspunkt. Flux bindet die Ladesperre an `startScanPreview`. Nach einer fertigen Vorschau lässt sich eine weitere Vorschau starten. Während des Speicherns verschwindet der Button. Im Paket verbleiben 61 Gruppen, darunter 40 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (24 px) und Hover-Farbe erhalten. Die Breite stieg von 148 auf 150 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
+
+## Save scan results to database
+
+Seit Workbench 0.29.39 teilen sich Symbol und Text einen Fokuspunkt. Ohne Vorschau startet der Button `startScanAndSave`. Bei `preview_ready` und `changed` bestätigt er die vorliegende Vorschau mit `confirmScan`. Flux setzt das Ladeziel jeweils auf die aktive Aktion. Im Paket verbleiben 60 Gruppen, darunter 39 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (24 px) und Hover-Farbe erhalten. Die Breite stieg von 267 auf 269 px. In beiden Zuständen lösten Klicks auf Symbol und Text, Enter und Leertaste jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
 
 ## Fundstellen
 
