@@ -614,7 +614,7 @@ it('prepares a preview before explicitly writing and shows the completed receipt
             'closePublication' => __('Closing publication …'),
             'openWorkflowReason' => __('Loading workflow reasons …'),
         ])
-        ->and($xpath->query('./div[@*[name()="x-bind:inert"]="publishing"]//button[@*[name()="wire:click"]="previewClosure"]', $dialog)->length)->toBe(2);
+        ->and($xpath->query('./div[@*[name()="x-bind:inert"]="publishing"]//button[@*[name()="wire:click"]="previewClosure"]', $dialog)->length)->toBe(1);
     $taskOverlay = $xpath->query('//dialog[@data-modal="workbench-publication-task"]/div[@data-workbench-modal-loading]')->item(0);
     expect(json_decode($taskOverlay->getAttribute('data-loading-labels'), true))->toBe([
         'preparePublicationTask' => __('Preparing publication preview …'),
@@ -699,9 +699,13 @@ it('requires a fresh closure preview before releasing a publication', function (
     $publisher->shouldReceive('inspect')->andReturn($plan);
     $publisher->shouldReceive('closurePreview')->once()->with($plan['run'])->andReturn(['fingerprint' => 'closure-hash', 'snapshot' => []]);
     $publisher->shouldReceive('close')->once()->with($plan['run'], 'closure-hash', 7, 'Cancel this plan')->andReturn(['kind' => 'closed_without_writing']);
-    Livewire::test(TranslationWorkbench::class)->call('openPublication', $plan['run'])
+    $component = Livewire::test(TranslationWorkbench::class)->call('openPublication', $plan['run'])
         ->set('closureReason', 'Cancel this plan')->call('closePublication')->assertHasErrors('publication')
-        ->call('previewClosure')->call('closePublication')->assertHasNoErrors();
+        ->assertDontSeeHtml('wire:click="closePublication"')->call('previewClosure');
+
+    expect(substr_count($component->html(), 'wire:click="closePublication"'))->toBe(1);
+
+    $component->call('closePublication')->assertHasNoErrors();
 });
 
 it('shows a read-only exact source preview using the configured source locale', function () {

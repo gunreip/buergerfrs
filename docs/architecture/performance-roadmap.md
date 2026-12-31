@@ -3062,4 +3062,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] Drei weitere kompakte Aktionen für [Dateioperationen und Scanpositionen](workbench-action-buttons.md#dateioperationen-und-scanpositionen) umgestellt und geprüft.
 - [x] Die fünf Aktionen der [Scan-Ergebnistabelle](workbench-action-buttons.md#scan-ergebnistabelle) umgestellt und die Ziele je Kategorie geprüft.
 - [x] Drei Aktionen in den [Scan-Modals](workbench-action-buttons.md#scan-modals) umgestellt und geprüft.
-- [ ] Die restlichen 19 B1-Gruppen nach Gestaltung prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] Drei Aktionen in den [Veröffentlichungsmodals](workbench-action-buttons.md#veröffentlichungsmodals) umgestellt und geprüft.
+- [ ] Die restlichen 16 B1-Gruppen nach Gestaltung prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

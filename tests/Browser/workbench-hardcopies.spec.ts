@@ -217,7 +217,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await openCreateOption(publicationReason);
         await captureDialog('create-publication-reason', reasonDialog);
         await chooseReason(publicationReason);
-        await prepare.locator('button[wire\\:click="preparePublicationTask"]').last().click();
+        await prepare.locator('button[wire\\:click="preparePublicationTask"]').click();
         const publication = dialog('generation-publication-confirmation');
         await expect(publication).toBeVisible();
         await capture('publication-preview');

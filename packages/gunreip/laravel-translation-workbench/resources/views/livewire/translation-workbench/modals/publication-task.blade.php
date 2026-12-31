@@ -156,25 +156,15 @@
             ])
 
             <div class="flex justify-end gap-3">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        color="sky"
-                        variant="filled"
-                        square
-                        wire:click="preparePublicationTask"
-                    >
-                        <flux:icon.bell-check class="size-5" />
-                    </flux:button>
-                    <flux:button
-                        variant="filled"
-                        color="sky"
-                        size="sm"
-                        wire:click="preparePublicationTask"
-                    >
-                        {{ __('Prepare file preview') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="bell-check"
+                    icon-class="size-5 mx-1.5"
+                    variant="filled"
+                    color="sky"
+                    wire:click="preparePublicationTask"
+                >
+                    {{ __('Prepare file preview') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif

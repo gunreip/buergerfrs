@@ -29,7 +29,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Die drei kompakten Aktionen in `shared/source-batch-run` und `scan/position-group` mit den bisherigen Icon-Größen umgestellt.
 - [x] Alle fünf Aktionen in `scan/results-table` umgestellt. Die Ziele für Nutzungsentscheidungen, Quelldateien, übernommene Findings, Vorgänger und aktuelle Findings bleiben getrennt.
 - [x] Drei B1-Aktionen in den [Scan-Modals](#scan-modals) umgestellt.
-- [ ] Die übrigen 19 B1-Gruppen prüfen. Als Nächstes die drei Aktionen in `modals/publication-task` und `modals/publication` vergleichen.
+- [x] Drei B1-Aktionen in den [Veröffentlichungsmodals](#veröffentlichungsmodals) umgestellt.
+- [ ] Die übrigen 16 B1-Gruppen prüfen. Als Nächstes `closeShortTrack` und `backShortTrack` in `modals/short-track` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -73,6 +74,12 @@ Die Blade-Tests vergleichen die gerenderten Aktionen pro Kategorie. Sie prüfen 
 Seit Workbench 0.29.10 haben `showWorkflowScanResult`, `closePreservedFindings` und `saveScanUsage` jeweils ein Klickziel und einen Tabstopp. Die Bedingungen für die Anzeige bleiben erhalten. Im Paket verbleiben 107 Gruppen, darunter 86 Paare mit identischem Livewire-Aufruf.
 
 Im isolierten Chromium-Vergleich in Hell und Dunkel blieben die Buttons 32 Pixel hoch und die Icons 24 Pixel groß. Der Button mit dem Auge ist durch den Abstand zum Rand und zur Trennlinie zwei Pixel breiter. Die anderen Breiten blieben gleich. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem erwarteten Ziel aus.
+
+## Veröffentlichungsmodals
+
+Mit Workbench 0.29.11 haben `preparePublicationTask`, `previewClosure` und `closePublication` jeweils einen Tabstopp. Die Abschlussbestätigung erscheint weiterhin erst nach der Vorschau. Die separate Aktion `confirmPublication()` bleibt unverändert. Es verbleiben 104 Gruppen, darunter 83 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In Chromium waren die drei Buttons in Hell und Dunkel jeweils einen Pixel breiter. Höhe (32 Pixel) und Icon-Größe (20 Pixel) blieben gleich. Enter, Leertaste sowie Klicks auf Symbol und Text lösten im isolierten Vergleich jeweils ein Ereignis mit dem erwarteten Ziel aus.
 
 ## Fundstellen
 

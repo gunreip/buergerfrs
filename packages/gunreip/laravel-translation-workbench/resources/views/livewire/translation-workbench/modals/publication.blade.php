@@ -460,25 +460,15 @@
                     </flux:callout.text>
                 @endif
                 <div class="flex flex-wrap justify-end gap-3">
-                    <flux:button.group>
-                        <flux:button
-                            size="sm"
-                            color="sky"
-                            variant="filled"
-                            square
-                            wire:click="previewClosure"
-                        >
-                            <flux:icon.pen-off class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            color="sky"
-                            variant="filled"
-                            wire:click="previewClosure"
-                        >
-                            {{ __('Review closure without further writes') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="pen-off"
+                        icon-class="size-5 mx-1.5"
+                        variant="filled"
+                        color="sky"
+                        wire:click="previewClosure"
+                    >
+                        {{ __('Review closure without further writes') }}
+                    </x-translation-workbench::ui.common.action-button>
                     @if (empty($publication['blocker']) && (int) $publication['actor'] === (int) auth()->id())
                         <flux:button.group>
                             <flux:button
@@ -519,25 +509,15 @@
                             'translation-workbench::livewire.translation-workbench.shared.reason-select',
                             ['reasonField' => 'closureReason', 'reasonLabel' => __('translation-workbench.closure.reason_for_closure')]
                         )
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                color="green"
-                                variant="filled"
-                                square
-                                wire:click="closePublication"
-                            >
-                                <flux:icon.check-check class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                color="green"
-                                variant="filled"
-                                wire:click="closePublication"
-                            >
-                                {{ __('translation-workbench.closure.confirm_closure') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="check-check"
+                            icon-class="size-5 mx-1.5"
+                            variant="filled"
+                            color="green"
+                            wire:click="closePublication"
+                        >
+                            {{ __('translation-workbench.closure.confirm_closure') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </flux:callout>
                 @endif
             @elseif ($publication['state'] === 'complete')
