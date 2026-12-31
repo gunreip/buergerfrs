@@ -2711,6 +2711,7 @@ it('opens the unresolved finding from source issues without selecting the affect
         ->assertSee('Multiple candidates (1)')
         ->set('sourceIssueFilters.observation', '')
         ->call('openSourceIssue', 24227)->assertSet('sourceComparisonOpen', true)
+        ->assertDontSeeHtml('wire:click="returnToScanPositions"')
         ->assertSet('sourceComparison.finding.id', 24227)->assertSet('sourceReplacementGroup', []);
 });
 
@@ -2970,7 +2971,8 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
     $modal = HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR);
     $dialog = $modal->querySelector('dialog[data-modal="source-comparison"]');
     $inspectButtons = $dialog->querySelectorAll('button[wire\\:click^="inspectCompetingSourceFinding("]');
-    expect($inspectButtons->length)->toBe(1)
+    expect($dialog->querySelectorAll('button[wire\\:click="returnToScanPositions"]')->length)->toBe(1)
+        ->and($inspectButtons->length)->toBe(1)
         ->and($inspectButtons->item(0)->getAttribute('wire:click'))->toBe('inspectCompetingSourceFinding(711)')
         ->and($dialog->querySelectorAll('mark')->length)->toBe(4)
         ->and($dialog->textContent)->toContain('Only the captured expression is available.')

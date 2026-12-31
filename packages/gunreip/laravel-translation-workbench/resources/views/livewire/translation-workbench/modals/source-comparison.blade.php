@@ -183,25 +183,15 @@
                         {{ __('This is a read-only observation made when this window opened. It is not a saved decision and does not lock the source file.') }}
                     </flux:callout.text>
                     @if (!empty($sourceComparison['from_scan_preview']))
-                        <flux:button.group>
-                            <flux:button
-                                class="mt-3"
-                                size="sm"
-                                variant="ghost"
-                                square
-                                wire:click="returnToScanPositions"
-                            >
-                                <flux:icon.arrow-big-left class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                class="mt-3"
-                                size="sm"
-                                variant="ghost"
-                                wire:click="returnToScanPositions"
-                            >
-                                {{ __('Back to scan preview') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            class="mt-3 self-start"
+                            icon="arrow-big-left"
+                            icon-class="size-5 mx-1.5"
+                            variant="ghost"
+                            wire:click="returnToScanPositions"
+                        >
+                            {{ __('Back to scan preview') }}
+                        </x-translation-workbench::ui.common.action-button>
                     @elseif ($check['state'] !== 'position_confirmed' && $testToken === '')
                         <flux:button.group class="mt-auto flex justify-end pt-3">
                             <flux:button

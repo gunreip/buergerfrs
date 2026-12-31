@@ -42,7 +42,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Vorschau im automatischen Workflow](#vorschau-im-automatischen-workflow) umgestellt.
 - [x] [Nutzungsentscheidungen in der Scan-Übersicht](#nutzungsentscheidungen-in-der-scan-übersicht) umgestellt.
 - [x] [Konkurrierende Findings](#konkurrierende-findings) im Positionsvergleich umgestellt.
-- [ ] Die übrigen 11 B2-Gruppen prüfen. Als Nächstes bei `returnToScanPositions` in `modals/source-comparison` die Rückkehr zur Scan-Vorschau, die Variante `ghost` und den oberen Abstand prüfen.
+- [x] [Zurück zur Scan-Vorschau](#zurück-zur-scan-vorschau) umgestellt.
+- [ ] Die übrigen 10 B2-Gruppen prüfen. Als Nächstes `openWorkflowStatus` und `openShortTrack` in `modals/finding-editor` prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -166,6 +167,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel blieben Zahlenformat, zugängli
 Seit Workbench 0.29.23 öffnet `inspectCompetingSourceFinding` ein anderes, noch unbestätigtes Finding über einen einzelnen Button der Größe `xs`. Die bisherige Gruppe wertete `inset` nicht aus. Beim einzelnen Flux-Button würde es negative Außenabstände setzen und entfällt daher. Im Paket verbleiben 81 Gruppen, darunter 60 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel blieben der Abstand zum Nachbarelement (8 Pixel), die Höhe (24 Pixel), die Symbolgröße (16 Pixel) und die Hover-Farbe erhalten. Der Button wurde zwei Pixel breiter. Tab erreichte ihn einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils den bisherigen Aufruf mit der Finding-ID aus.
+
+## Zurück zur Scan-Vorschau
+
+Seit Workbench 0.29.24 hat `returnToScanPositions` im Quellcodevergleich nur einen Fokuspunkt. Der Button erscheint nur beim Einstieg über die Scan-Vorschau. In der Flex-Spalte des Callouts hält `self-start` den Button links auf seiner Inhaltsbreite. Im Paket verbleiben 80 Gruppen, darunter 59 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten mit hellem und dunklem Farbschema blieben Höhe (32 px), oberer Abstand (12 px), Icon (20 px) und Hover-Farbe der Variante `ghost` erhalten. Mit der Trennlinie wuchs die Breite von 205 auf 206 px.
 
 ## Fundstellen
 
