@@ -222,63 +222,30 @@
                                     :line="$item['blocking_finding']['line']"
                                     :column="$item['blocking_finding']['column']"
                                 />
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="red"
-                                        wire:click="openSourceIssue({{ $item['blocking_finding']['finding'] }})"
-                                    >
-                                        <flux:icon.scale class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="red"
-                                        wire:click="openSourceIssue({{ $item['blocking_finding']['finding'] }})"
-                                    >
-                                        {{ __('Compare blocking finding #:id', ['id' => $item['blocking_finding']['finding']]) }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="scale"
+                                    color="red"
+                                    wire:click="openSourceIssue({{ $item['blocking_finding']['finding'] }})"
+                                >
+                                    {{ __('Compare blocking finding #:id', ['id' => $item['blocking_finding']['finding']]) }}
+                                </x-translation-workbench::ui.common.action-button>
                             @elseif (isset($item['scan_position']) && !$item['ready'] && !$item['already_set'])
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="green"
-                                        wire:click="openSourceComparison({{ $item['finding'] }})"
-                                    >
-                                        <flux:icon.package-open class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="green"
-                                        wire:click="openSourceComparison({{ $item['finding'] }})"
-                                    >
-                                        {{ __('translation-workbench.source.compare_source') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="package-open"
+                                    color="green"
+                                    wire:click="openSourceComparison({{ $item['finding'] }})"
+                                >
+                                    {{ __('translation-workbench.source.compare_source') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                             @if (!empty($item['pending_run']))
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="amber"
-                                        wire:click="openSourceRun('{{ $item['pending_run'] }}')"
-                                    >
-                                        <flux:icon.package-open class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        color="amber"
-                                        wire:click="openSourceRun('{{ $item['pending_run'] }}')"
-                                    >
-                                        {{ __('Open prepared operation') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="package-open"
+                                    color="amber"
+                                    wire:click="openSourceRun('{{ $item['pending_run'] }}')"
+                                >
+                                    {{ __('Open prepared operation') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                         </flux:table.cell>
                     </flux:table.row>

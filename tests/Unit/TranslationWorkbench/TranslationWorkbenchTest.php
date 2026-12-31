@@ -3269,6 +3269,24 @@ it('shows the regular scan workflow for a stale finding elsewhere in the source 
     expect(substr_count($html, 'Finding to check'))->toBe(1);
 });
 
+it('renders each source batch action once with the correct target', function () {
+    $item = ['finding' => 42, 'path' => 'example.php', 'line' => 12, 'column' => 5,
+        'before' => "__('Save')", 'after' => '', 'ready' => false, 'already_set' => false,
+        'scan_position' => ['from' => '12:5', 'to' => '13:5', 'state' => 'unique_move']];
+    $blocked = ['finding' => 43, 'pending_run' => 'run-7', 'blocking_finding' => [
+        'finding' => 91, 'path' => 'example.php', 'line' => 18, 'column' => 5,
+        'expression' => "__('Cancel')", 'to' => null,
+    ]] + $item;
+
+    $html = view('translation-workbench::livewire.translation-workbench.shared.source-batch-preview', ['sourcePreview' => [
+        'key_id' => 8, 'key' => 'ui.button.save', 'items' => [$item, $blocked], 'ready' => false, 'blocked' => 2,
+    ]])->render();
+    expect(substr_count($html, 'wire:click="openSourceComparison(42)"'))->toBe(1)
+        ->and(substr_count($html, 'wire:click="openSourceIssue(91)"'))->toBe(1)
+        ->and(substr_count($html, 'wire:click="openSourceRun(\'run-7\')"'))->toBe(1)
+        ->and($html)->not->toContain('openSourceComparison(43)');
+});
+
 it('distinguishes a detected move from a confirmed position with a revision blocker', function () {
     $item = ['finding' => 642, 'path' => 'example.php', 'line' => 116, 'column' => 51, 'before' => "__('Reason')",
         'after' => '', 'ready' => false, 'already_set' => false, 'blocker' => 'Review the stored position.',
