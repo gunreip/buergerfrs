@@ -944,10 +944,13 @@ it('opens preserved findings from a scan review and returns to its result catego
     $editor->shouldReceive('preservedFindingsPage')->with('scan-id', 'pending.blade.php', 1)->andReturn(new LengthAwarePaginator([
         ['id' => 31, 'status' => 'active', 'source_line' => 9, 'source_column' => 4, 'raw_source_code_literal' => 'Save', 'full_name' => 'ui.button.save'],
     ], 1, 25, 1, ['pageName' => 'preservedFindingsPage']));
-    Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')->set('scanCategory', 'review_files')
+    $component = Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')->set('scanCategory', 'review_files')
         ->call('openPreservedFindings', 'pending.blade.php')->assertSet('scanReviewPath', 'pending.blade.php')
-        ->assertSee('ui.button.save')->assertSee('wire:click="open(31)"', false)
-        ->call('closePreservedFindings')->assertSet('scanReviewPath', '')->assertSet('scanCategory', 'review_files');
+        ->assertSee('ui.button.save')->assertSee('wire:click="open(31)"', false);
+
+    expect(substr_count($component->html(), 'wire:click="closePreservedFindings"'))->toBe(1);
+
+    $component->call('closePreservedFindings')->assertSet('scanReviewPath', '')->assertSet('scanCategory', 'review_files');
 });
 
 it('shows escaped scan captures separately from finding records', function () {
@@ -975,13 +978,16 @@ it('saves an explicit usage decision for the selected scan capture', function ()
     $user = new User;
     $user->id = 7;
     $this->actingAs($user);
-    Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')->call('openScanCaptures', 'pending.php')
+    $component = Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')->call('openScanCaptures', 'pending.php')
         ->call('openScanUsage', 2)->assertSet('scanUsageOpen', true)->assertSet('scanOpen', false)
         ->assertSee('Line 87, column 38')
         ->set('scanUsageOpen', false)->assertSet('scanUsageContext', [])->assertSet('scanOpen', true)
         ->assertSet('scanReviewPath', 'pending.php')
-        ->call('openScanUsage', 2)->assertSee('Classify source usage')->assertSee('__($databaseValue)')
-        ->set('scanUsageChoice', 'database_value')->set('scanUsageReason', 'Database output')->call('saveScanUsage')
+        ->call('openScanUsage', 2)->assertSee('Classify source usage')->assertSee('__($databaseValue)');
+
+    expect(substr_count($component->html(), 'wire:click="saveScanUsage"'))->toBe(1);
+
+    $component->set('scanUsageChoice', 'database_value')->set('scanUsageReason', 'Database output')->call('saveScanUsage')
         ->assertHasNoErrors()->assertSet('scanUsageOpen', false)->assertSet('scanOpen', true)->assertSee('Usage decision saved. The next scan checks the unchanged source before applying it. No translation or source file was changed.');
 });
 
@@ -3361,7 +3367,7 @@ it('opens the scan workflow and confirms only a completed server preview', funct
         ['state' => 'complete', 'target' => $target, 'result' => ['scan' => 'saved-run']],
     );
     app()->instance(ScanRunCoordinator::class, $coordinator);
-    Livewire::test('translation-workbench.entries')->call('openScanWorkflow')->assertHasNoErrors()
+    $component = Livewire::test('translation-workbench.entries')->call('openScanWorkflow')->assertHasNoErrors()
         ->assertSee('No completed scan is available.')
         ->assertSee('Scan scope')->assertDontSeeHtml('wire:click="confirmScan"')
         ->set('scanPositionPath', 'previous.php')->call('gotoPage', 2, 'scanPositionPage')
@@ -3371,8 +3377,11 @@ it('opens the scan workflow and confirms only a completed server preview', funct
         ->call('confirmScan')->assertHasNoErrors()->assertSee('Checking and saving scan results')
         ->call('pollScanWorkflow')->assertSet('scanWorkflow.state', 'complete')
         ->assertDontSee('No completed scan is available.')
-        ->assertSet('sourceReplacementCheckVersion', 2)->assertDispatched('workbench-tab-counts-invalidated')
-        ->call('showWorkflowScanResult')->assertHasNoErrors()->assertSet('sourceReplacementCheckVersion', 2)
+        ->assertSet('sourceReplacementCheckVersion', 2)->assertDispatched('workbench-tab-counts-invalidated');
+
+    expect(substr_count($component->html(), 'wire:click="showWorkflowScanResult"'))->toBe(1);
+
+    $component->call('showWorkflowScanResult')->assertHasNoErrors()->assertSet('sourceReplacementCheckVersion', 2)
         ->assertSet('scanWorkflowOpen', false)->assertSet('scanOpen', true)->assertSet('selectedScan', 'saved-run');
 });
 

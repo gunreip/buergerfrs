@@ -114,24 +114,15 @@
 
 
             <div class="mt-3 flex justify-end gap-2">
-                <flux:button.group>
-                    <flux:button
-                        variant="primary"
-                        color="green"
-                        size="sm"
-                        wire:click="saveScanUsage"
-                    >
-                        <flux:icon.save class="size-6" />
-                    </flux:button>
-                    <flux:button
-                        variant="primary"
-                        color="green"
-                        size="sm"
-                        wire:click="saveScanUsage"
-                    >
-                        {{ __('Confirm usage decision') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="save"
+                    icon-class="size-6 mx-3"
+                    variant="primary"
+                    color="green"
+                    wire:click="saveScanUsage"
+                >
+                    {{ __('Confirm usage decision') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif

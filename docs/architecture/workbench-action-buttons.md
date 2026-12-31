@@ -28,7 +28,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Die drei kompakten Öffnen-Buttons in `publication-runs`, `scan-results` und `source-runs` umgestellt.
 - [x] Die drei kompakten Aktionen in `shared/source-batch-run` und `scan/position-group` mit den bisherigen Icon-Größen umgestellt.
 - [x] Alle fünf Aktionen in `scan/results-table` umgestellt. Die Ziele für Nutzungsentscheidungen, Quelldateien, übernommene Findings, Vorgänger und aktuelle Findings bleiben getrennt.
-- [ ] Die übrigen 22 B1-Gruppen prüfen. Als Nächstes die einzelnen B1-Aktionen in `modals/run-scan`, `modals/scan-results` und `modals/scan-usage` vergleichen.
+- [x] Drei B1-Aktionen in den [Scan-Modals](#scan-modals) umgestellt.
+- [ ] Die übrigen 19 B1-Gruppen prüfen. Als Nächstes die drei Aktionen in `modals/publication-task` und `modals/publication` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -66,6 +67,12 @@ Im isolierten Chromium-Vergleich in Hell und Dunkel blieb die Höhe bei 24 Pixel
 Mit Workbench 0.29.9 verbleiben 110 Gruppen, darunter 89 Paare mit identischem Livewire-Aufruf. Im isolierten Chromium-Vergleich in Hell und Dunkel blieben die Breiten, die Höhe von 32 Pixeln und die Icon-Größe von 24 Pixeln unverändert. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Beschriftung lösten jeweils ein Ereignis mit dem erwarteten Ziel aus.
 
 Die Blade-Tests vergleichen die gerenderten Aktionen pro Kategorie. Sie prüfen auch einen Pfad mit Apostroph, Anführungszeichen und kaufmännischem Und sowie das Ausblenden der Aktion für übernommene Findings bei Anzahl null.
+
+## Scan-Modals
+
+Seit Workbench 0.29.10 haben `showWorkflowScanResult`, `closePreservedFindings` und `saveScanUsage` jeweils ein Klickziel und einen Tabstopp. Die Bedingungen für die Anzeige bleiben erhalten. Im Paket verbleiben 107 Gruppen, darunter 86 Paare mit identischem Livewire-Aufruf.
+
+Im isolierten Chromium-Vergleich in Hell und Dunkel blieben die Buttons 32 Pixel hoch und die Icons 24 Pixel groß. Der Button mit dem Auge ist durch den Abstand zum Rand und zur Trennlinie zwei Pixel breiter. Die anderen Breiten blieben gleich. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem erwarteten Ziel aus.
 
 ## Fundstellen
 

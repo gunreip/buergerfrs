@@ -37,22 +37,13 @@
 
                 @if ($preservedRows || $captureRows)
                     <div class="ms-auto shrink-0">
-                        <flux:button.group>
-                            <flux:button
-                                variant="outline"
-                                size="sm"
-                                wire:click="closePreservedFindings"
-                            >
-                                <flux:icon.arrow-left-from-line class="size-6" />
-                            </flux:button>
-                            <flux:button
-                                variant="outline"
-                                size="sm"
-                                wire:click="closePreservedFindings"
-                            >
-                                {{ __('Back to scan results') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="arrow-left-from-line"
+                            icon-class="size-6 mx-3"
+                            wire:click="closePreservedFindings"
+                        >
+                            {{ __('Back to scan results') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 @endif
             </div>

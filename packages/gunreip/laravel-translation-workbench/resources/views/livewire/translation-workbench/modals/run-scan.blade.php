@@ -351,25 +351,14 @@
                     <x-slot:actions
                         class="@md:self-center"
                     >
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                square
-                                color="emerald"
-                                wire:click="showWorkflowScanResult"
-                            >
-                                <flux:icon.eye size="5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="emerald"
-                                wire:click="showWorkflowScanResult"
-                            >
-                                {{ __('translation-workbench.results.show_scan_results') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="eye"
+                            icon-class="size-6 mx-1"
+                            color="emerald"
+                            wire:click="showWorkflowScanResult"
+                        >
+                            {{ __('translation-workbench.results.show_scan_results') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </x-slot:actions>
                 </flux:callout>
             @elseif ($scanState === 'failed')
