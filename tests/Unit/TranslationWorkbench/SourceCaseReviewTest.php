@@ -187,3 +187,23 @@ it('shows source usage workflow states without inventing translation progress', 
             __('Reason'),
         ]);
 });
+
+it('keeps the source usage decision locked only for a changed source', function (bool $changed) {
+    $case = ['capture_id' => 'case-a', 'source_path' => 'composer.json', 'source_line' => 1,
+        'source_sha256' => $changed ? 'outdated' : hash_file('sha256', base_path('composer.json')), 'raw_expression' => '$record->name'];
+    $service = Mockery::mock(GenerationCaseDecisions::class);
+    $service->shouldReceive('snapshot')->andReturn(['cases' => ['case-a' => $case]]);
+    $service->shouldReceive('connection')->andReturn(new PDO('sqlite::memory:'));
+    $service->shouldReceive('decisions')->andReturn([]);
+    app()->instance(GenerationCaseDecisions::class, $service);
+    $access = Mockery::mock(TranslationWorkbenchEditorAccess::class);
+    $access->shouldReceive('authorize');
+    app()->instance(TranslationWorkbenchEditorAccess::class, $access);
+
+    $component = Livewire::test(SourceCaseReview::class)->call('open', 'case-a');
+    $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $dom->querySelectorAll('dialog[data-modal="source-usage-decision"] button[wire\\:click="save"]');
+    expect($buttons)->toHaveCount(1)
+        ->and($buttons[0]->hasAttribute('disabled'))->toBe($changed)
+        ->and($buttons[0]->closest('[data-source-changed]')->getAttribute('data-source-changed'))->toBe($changed ? 'true' : 'false');
+})->with([false, true]);

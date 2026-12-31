@@ -17,6 +17,7 @@ it('groups only shared key translation steps while preserving statuses and navig
         '<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :navigable="true" :shared-key="[\'id\' => 8, \'name\' => \'ui.button.save\']" />',
         compact('steps'),
     );
+    $single = Blade::render('<x-translation-workbench::ui.common.workflow-timeline :steps="$steps" :navigable="true" />', compact('steps'));
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
@@ -33,7 +34,13 @@ it('groups only shared key translation steps while preserving statuses and navig
     foreach ($indicators as $i => $indicator) {
         expect($indicator->getAttribute('class'))->toContain('bg-'.$expected[$i]['color'].'-'.($expected[$i]['color'] === 'zinc' ? '100' : '500'));
     }
-    expect($html)->toContain('wire:click="continueWorkflow"');
+    foreach ([$html, $single] as $timeline) {
+        $buttons = HTMLDocument::createFromString($timeline, LIBXML_NOERROR)
+            ->querySelectorAll('button[wire\\:click="continueWorkflow"]');
+        expect($buttons)->toHaveCount(1)
+            ->and($buttons[0]->getAttribute('wire:target'))->toBe('continueWorkflow')
+            ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled');
+    }
     $browserDom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
     $outer = $browserDom->querySelector('[data-flux-timeline]');
     $outerItems = 0;

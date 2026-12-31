@@ -78,10 +78,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Sieben Aktionen für Quellcode-Ersetzungen](#sieben-aktionen-für-quellcode-ersetzungen) umgestellt.
 - [x] [Vier Aktionen für Übersetzungsdateien](#vier-aktionen-für-übersetzungsdateien) umgestellt.
 - [x] [Fünf Aktionen in den Finding-Modals](#fünf-aktionen-in-den-finding-modals) umgestellt.
-- [ ] Als Nächstes die vier übrigen Aktionen in Source issues, Source usage und der Workflow-Timeline gemeinsam prüfen.
-- [ ] Die übrigen 4 B3-Gruppen prüfen. Zusammengehörige Aktionen gemeinsam umstellen und je Aktion Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Letzte vier B3-Gruppen](#letzte-vier-b3-gruppen) gemeinsam umgestellt und geprüft.
 - [ ] C und D einzeln entscheiden. E beibehalten.
-- [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
+- [x] [Abschlussmessung](#abschlussmessung) mit gleichen Testdaten, Filtern und Seitengrößen durchgeführt.
 
 ## Stand nach Klasse A
 
@@ -422,6 +421,24 @@ Workbench 0.29.59 bündelt die Quellcode-Vorschau und die Prüfung der Schlüsse
 In isoliertem Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhen, Farben und Sperren erhalten. Die Breiten nahmen um 1 bis 2 px zu. Tab übersprang gesperrte Aktionen. Bei aktiven Buttons erzeugten Klicks auf Symbol und Text, Enter und Leertaste jeweils ein Klickereignis.
 
 - [ ] Das mobile Layout von Shared findings abstimmen. Bei 390 px waren im vollständigen, isoliert gerenderten Dialog vor und nach der Umstellung 819 px Inhalt auf 351 px sichtbar. Der Zuweisungsbutton endet bei 469 px (vorher 468 px). Tabellenbreite und Umbruch der Beschriftung zusammen prüfen. Bei 1280 px passt der Inhalt ohne horizontales Scrollen.
+
+## Letzte vier B3-Gruppen
+
+Workbench 0.29.60 bündelt die Archivauswahl, die Entscheidung zur Quellverwendung und den nächsten Schritt der normalen und der geteilten Timeline. Die Pfeile bleiben rechts bzw. links. Unter den 21 übrigen Gruppen gibt es keine mit genau zwei identischen `wire:click`-Aufrufen. Alle 114 Paare einschließlich der 49 B3-Gruppen sind umgestellt.
+
+Im isolierten Chromium-Test bei 390 px in Dunkel und 1280 px in Hell blieben Höhen, Hover-Farben und Sperren erhalten. Die Breite änderte sich um maximal 2 px. Tab, Enter, Leertaste, Klicks auf Symbol und Text und beide Timeline-Tooltips wurden geprüft. Bei simulierter Entscheidung markiert Alpine die Aktion nur bei unveränderter Quelle, gültiger Auswahl und nicht leerer Begründung als bereit.
+
+## Abschlussmessung
+
+Verglichen wurden die Paketansichten aus `1c17f65a` und 0.29.60 mit demselben PHP-Code ohne lokale Layoutänderungen. Ein isolierter Pest-Lauf mit Livewire verwendete 50 feste Test-Findings, 25 pro Seite. Nach einem Aufwärmpaar folgten zehn Paare in wechselnder Reihenfolge. Gemessen wurden die dekodierten HTML-Fragmente, die Elemente im geparsten HTML und die Dauer des Livewire-Testaufrufs.
+
+| Vorgang | Bytes vorher → nachher | Elemente vorher → nachher | Median vorher → nachher | schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 2 | 1.388.063 → 1.224.046 | 3.607 → 3.463 | 330,9 → 316,5 ms | 9/10 |
+| Suche nach `Save` | 1.389.514 → 1.225.515 | 3.657 → 3.513 | 335,1 → 311,9 ms | 9/10 |
+| Editor #11 | 284.003 → 255.563 | 843 → 821 | 71,3 → 68,9 ms | 8/10 |
+
+Die Listen enthielten dieselben 25 IDs in derselben Reihenfolge. Die 13 vorgegebenen Zählerwerte wurden unverändert übertragen. Die HTML-Größe sank bei den Listen um rund 11,8 % und beim Editor um 10,0 %. Die Zeitbereiche überlappten. Datenzugriffe und Zähler waren simuliert. Die Messung erfasst weder PostgreSQL-Laufzeiten noch Netzwerk und Browser-Rendering und ist mit P8as.60 nur eingeschränkt vergleichbar.
 
 ## Fundstellen
 

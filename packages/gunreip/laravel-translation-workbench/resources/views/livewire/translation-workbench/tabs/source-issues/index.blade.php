@@ -37,26 +37,18 @@
     @include('translation-workbench::livewire.translation-workbench.tabs.source-issues.filters')
     @unless ($resolvedSourceIssues)
         <div class="mb-2 flex justify-end">
-            <flux:button.group>
-                <flux:button
-                    size="sm"
-                    square
-                    wire:click="prepareSourceIssueArchive"
-                    :disabled="$selected === []"
-                >
-                    <flux:icon.play class="size-5" />
-                </flux:button>
-                <flux:button
-                    size="sm"
-                    wire:click="prepareSourceIssueArchive"
-                    :disabled="$selected === []"
-                >
-                    {{ __('translation-workbench.selection.check_selection') }}
-                    @if ($selected)
-                        · {{ count($selected) }}
-                    @endif
-                </flux:button>
-            </flux:button.group>
+            <x-translation-workbench::ui.common.action-button
+                icon="play"
+                icon-class="size-5 mx-1.5"
+                wire:click="prepareSourceIssueArchive"
+                :disabled="$selected === []"
+                :disabled-tooltip="false"
+            >
+                {{ __('translation-workbench.selection.check_selection') }}
+                @if ($selected)
+                    · {{ count($selected) }}
+                @endif
+            </x-translation-workbench::ui.common.action-button>
         </div>
     @endunless
     {{-- Table --}}

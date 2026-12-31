@@ -89,27 +89,22 @@
             </div>
 
             <div class="flex w-full justify-end">
-                <flux:button.group
+                <x-translation-workbench::ui.common.action-button
+                    icon="save"
+                    icon-class="size-6 mx-2"
+                    size="base"
+                    variant="primary"
+                    color=""
                     class="data-[ready=true]:[--color-accent-foreground:var(--color-white)] data-[ready=true]:[--color-accent:var(--color-green-600)]"
                     :data-source-changed="$sourceChanged ? 'true' : 'false'"
                     x-data
-                    x-bind:data-ready="$el.dataset.sourceChanged !== 'true' && ['translate', 'database_value'].includes($wire
-                        .decision) && $wire.reason.trim() !== ''"
+                    x-bind:data-ready="$el.dataset.sourceChanged !== 'true' && ['translate', 'database_value'].includes($wire.decision) && $wire.reason.trim() !== ''"
+                    wire:click="save"
+                    :disabled="$sourceChanged"
+                    :disabled-tooltip="false"
                 >
-                    <flux:button
-                        variant="primary"
-                        square
-                        wire:click="save"
-                        :disabled="$sourceChanged"
-                    >
-                        <flux:icon.save class="size-6" />
-                    </flux:button>
-                    <flux:button
-                        variant="primary"
-                        wire:click="save"
-                        :disabled="$sourceChanged"
-                    >{{ __('ui.button.save.save_decision') }}</flux:button>
-                </flux:button.group>
+                    {{ __('ui.button.save.save_decision') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         @endif
     </div>

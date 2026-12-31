@@ -2960,7 +2960,12 @@ it('selects eligible source issues across pages and archives only still valid fi
     $editor->shouldReceive('applySourcePositionDecision')->once()
         ->with(Mockery::type('string'), 11, null, 'capture-11', 'removed', 7, 'Confirmed removal')->andThrow(new RuntimeException('Source changed'));
 
-    $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')->set('sourceIssueFilters.perPage', 10)
+    $component = Livewire::test(TranslationWorkbench::class)->set('tab', 'source-issues')->set('sourceIssueFilters.perPage', 10);
+    $empty = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="prepareSourceIssueArchive"]');
+    expect($empty)->toHaveCount(1)
+        ->and($empty[0]->hasAttribute('disabled'))->toBeTrue();
+    $component
         ->call('gotoPage', 2, 'sourceIssuesPage')
         ->assertViewHas('sourceIssues', fn (LengthAwarePaginator $rows) => $rows->currentPage() === 2 && $rows->count() === 2)
         ->assertViewHas('archivableSourceIssueIds', array_map('strval', range(1, 11)))
@@ -2970,6 +2975,10 @@ it('selects eligible source issues across pages and archives only still valid fi
         ->call('prepareSourceIssueArchive')->assertSet('sourceIssueArchiveOpen', true)->assertSee('Archive selected findings (2)');
 
     $html = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $archive = $html->querySelectorAll('button[wire\\:click="prepareSourceIssueArchive"]');
+    expect($archive)->toHaveCount(1)
+        ->and($archive[0]->hasAttribute('disabled'))->toBeFalse()
+        ->and(trim($archive[0]->textContent))->toEndWith('· 2');
     $dialog = $html->querySelector('dialog[data-modal="source-issue-archive"]');
     $buttons = $dialog->querySelectorAll('button[wire\\:click="applySourceIssueArchive"]');
     expect($buttons)->toHaveCount(1);

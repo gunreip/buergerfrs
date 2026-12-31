@@ -68,33 +68,18 @@
                                                     <flux:tooltip
                                                         :content="__('Continue the translation workflow for this shared key.')"
                                                     >
-                                                        <flux:button.group>
-                                                            <flux:button
-                                                                size="xs"
-                                                                variant="filled"
-                                                                color="sky"
-                                                                {{-- icon:trailing="arrow-right" --}}
-                                                                wire:click="continueWorkflow"
-                                                                wire:loading.attr="disabled"
-                                                                wire:target="continueWorkflow"
-                                                            >
-                                                                <flux:icon.arrow-right-from-line
-                                                                    class="size-5"
-                                                                    square
-                                                                />
-                                                            </flux:button>
-                                                            <flux:button
-                                                                size="xs"
-                                                                variant="filled"
-                                                                color="sky"
-                                                                {{-- icon:trailing="arrow-right" --}}
-                                                                wire:click="continueWorkflow"
-                                                                wire:loading.attr="disabled"
-                                                                wire:target="continueWorkflow"
-                                                            >
-                                                                {{ __('translation-workbench.step.next_step') }}
-                                                            </flux:button>
-                                                        </flux:button.group>
+                                                        <x-translation-workbench::ui.common.action-button
+                                                            icon="arrow-right-from-line"
+                                                            icon-class="size-5 mx-2"
+                                                            size="xs"
+                                                            variant="filled"
+                                                            color="sky"
+                                                            wire:click="continueWorkflow"
+                                                            wire:loading.attr="disabled"
+                                                            wire:target="continueWorkflow"
+                                                        >
+                                                            {{ __('translation-workbench.step.next_step') }}
+                                                        </x-translation-workbench::ui.common.action-button>
                                                     </flux:tooltip>
                                                 @elseif ($translationStep['status'] !== 'disabled')
                                                     <flux:text>
@@ -279,28 +264,19 @@
                             </flux:callout.heading>
                             @if ($navigable && $step['status'] === 'current')
                                 <flux:tooltip>
-                                    <flux:button.group>
-                                        <flux:button
-                                            size="xs"
-                                            variant="filled"
-                                            color="sky"
-                                            wire:click="continueWorkflow"
-                                            wire:loading.attr="disabled"
-                                            wire:target="continueWorkflow"
-                                        >
-                                            {{ __('translation-workbench.step.next_step') }}
-                                        </flux:button>
-                                        <flux:button
-                                            size="xs"
-                                            variant="filled"
-                                            color="sky"
-                                            wire:click="continueWorkflow"
-                                            wire:loading.attr="disabled"
-                                            wire:target="continueWorkflow"
-                                        >
-                                            <flux:icon.arrow-right class="size-4" />
-                                        </flux:button>
-                                    </flux:button.group>
+                                    <x-translation-workbench::ui.common.action-button
+                                        icon="arrow-right"
+                                        icon-class="size-4 mx-2"
+                                        icon-trailing
+                                        size="xs"
+                                        variant="filled"
+                                        color="sky"
+                                        wire:click="continueWorkflow"
+                                        wire:loading.attr="disabled"
+                                        wire:target="continueWorkflow"
+                                    >
+                                        {{ __('translation-workbench.step.next_step') }}
+                                    </x-translation-workbench::ui.common.action-button>
                                     <x-translation-workbench::ui.common.tooltip-content
                                         :heading="__('Continue this workflow')"
                                         :text="match ($step['id']) {
