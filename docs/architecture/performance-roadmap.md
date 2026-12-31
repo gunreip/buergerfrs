@@ -3072,4 +3072,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] Mit [Finding editor und Automatic workflow](workbench-action-buttons.md#finding-editor-und-automatic-workflow) alle 39 B1-Gruppen umgestellt.
 - [x] B2 mit den drei Ansichten der [Archivdetails](workbench-action-buttons.md#archivdetails) begonnen.
 - [x] [Aktive Findings in der Dateimigration](workbench-action-buttons.md#aktive-findings-in-der-dateimigration) umgestellt und geprüft.
-- [ ] Die restlichen 14 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Vorschau im automatischen Workflow](workbench-action-buttons.md#vorschau-im-automatischen-workflow) umgestellt und geprüft.
+- [ ] Die restlichen 13 B2-Gruppen prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

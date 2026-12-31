@@ -3902,8 +3902,9 @@ it('confirms selected work before starting an automatic run and restores its res
     $automatic->shouldReceive('status')->with($id, 7)->twice()->andReturn($result);
     $component->call('startAutomaticWorkflow')
         ->assertHasNoErrors()->assertSet('automaticWorkflowOpen', false)
-        ->assertSet('automaticWorkflowKeys', [])->assertSee('Preview ready')
-        ->assertSeeHtml('wire:click="openAutomaticSourcePreview(8)"');
+        ->assertSet('automaticWorkflowKeys', [])->assertSee('Preview ready');
+
+    expect(substr_count($component->html(), 'wire:click="openAutomaticSourcePreview(8)"'))->toBe(1);
 
     Livewire::withQueryParams(['tab' => 'in-progress'])->test(TranslationWorkbench::class)
         ->assertSet('automaticWorkflowRun', $id)->assertSee('Preview ready');
@@ -4020,7 +4021,8 @@ it('links the automatic workflow warning to the blocked publication results', fu
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'warning'
             && str_contains($params['slots']['text'], 'Blocked entries: 1')
             && $params['action']['event'] === 'workbench-open-automatic-workflow-results')
-        ->assertSeeInOrder(['Last workflow results', 'Blocked', 'Publication', 'Publication fixture error']);
+        ->assertSeeInOrder(['Last workflow results', 'Blocked', 'Publication', 'Publication fixture error'])
+        ->assertDontSeeHtml('wire:click="openAutomaticSourcePreview(');
 });
 
 it('shows the last automatic run and current scan confirmation even when there is no work left', function () {

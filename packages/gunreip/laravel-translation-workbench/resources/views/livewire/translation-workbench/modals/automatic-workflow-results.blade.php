@@ -86,25 +86,15 @@
                             } }}
                         </flux:callout.text>
                         @if ($item['preview'] ?? false)
-                            <flux:button.group>
-                                <flux:button
-                                    class="justify-self-start"
-                                    size="sm"
-                                    variant="ghost"
-                                    square
-                                    wire:click="openAutomaticSourcePreview({{ $item['key'] }})"
-                                >
-                                    <flux:icon.play class="size-6" />
-                                </flux:button>
-                                <flux:button
-                                    class="justify-self-start"
-                                    size="sm"
-                                    variant="ghost"
-                                    wire:click="openAutomaticSourcePreview({{ $item['key'] }})"
-                                >
-                                    {{ __('translation-workbench.source.open_source_replacement_preview') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                class="justify-self-start"
+                                icon="play"
+                                icon-class="size-6 mx-1"
+                                variant="ghost"
+                                wire:click="openAutomaticSourcePreview({{ $item['key'] }})"
+                            >
+                                {{ __('translation-workbench.source.open_source_replacement_preview') }}
+                            </x-translation-workbench::ui.common.action-button>
                         @endif
                     </x-translation-workbench::ui.common.details.item>
                 @endforeach
