@@ -31,12 +31,15 @@ echo json_encode([$markup, $details]);
         const page = await browser.newPage();
         const errors = [];
         const loaded = [];
+        const confirmations = [];
+        let releaseConfirmation;
+        const pendingConfirmation = new Promise(resolve => { releaseConfirmation = resolve; });
         page.on('pageerror', error => errors.push(error.message));
         page.setDefaultTimeout(3000);
         const snapshot = JSON.stringify({ data: { linkedCandidatesOpen: true, linkedCandidateIds: [],
             linkedCandidateRows: [{ id: 11, key_id: 8 }, { id: 12, key_id: 8 }, { id: 13, key_id: 9 }] },
             memo: { id: 'fixture', name: 'fixture', children: [] } });
-        await page.route('https://fixture.test/**', route => {
+        await page.route('https://fixture.test/**', async route => {
             const path = new URL(route.request().url()).pathname;
             if (path === '/app.css') return route.fulfill({ path: build + '/' + manifest['resources/css/app.css'].file });
             if (path === '/flux.js') return route.fulfill({ path: 'vendor/livewire/flux-pro/dist/flux.js' });
@@ -47,11 +50,18 @@ echo json_encode([$markup, $details]);
             if (path === '/update') {
                 // Opening the live modal can send an empty model commit.
                 const { components } = route.request().postDataJSON();
+                if (components.some(c => c.calls.some(call => call.method === 'confirmLinkedCandidates'))) {
+                    await pendingConfirmation;
+                }
                 return route.fulfill({ json: { components: components.map(c => {
                     const returns = c.calls.map(call => {
                         if (call.method === 'loadLinkedCandidateDetails') {
                             loaded.push(call.params[0]);
                             return details;
+                        }
+                        if (call.method === 'confirmLinkedCandidates') {
+                            confirmations.push(c.updates.linkedCandidateIds);
+                            return null;
                         }
                         if (call.method !== '$commit') errors.push(call);
                         return null;
@@ -84,7 +94,10 @@ echo json_encode([$markup, $details]);
         }
         const first = items.first();
         const check = first.locator('.tw-candidate-selection ui-checkbox');
+        const confirm = page.locator('button[wire\\:click="confirmLinkedCandidates"]');
+        assert.equal(await confirm.count(), 1);
         const assertSummary = async (keys, findings, overall) => {
+            assert.equal(await confirm.isDisabled(), findings === 0);
             assert.equal(await page.locator('[x-text="selectedKeys.size"]').innerText(), String(keys));
             assert.equal(await page.locator('[x-text="$wire.linkedCandidateIds.length"]').innerText(), String(findings));
             assert.equal(await page.locator('[x-text="findingsOverall"]').innerText(), String(overall));
@@ -139,6 +152,16 @@ echo json_encode([$markup, $details]);
         await headings.first().click();
         await headings.first().click();
         assert.deepEqual(loaded, [8, 9]);
+        await confirm.click();
+        await confirm.and(page.locator('[inert]')).waitFor();
+        await page.keyboard.press('Enter');
+        await header.locator('ui-checkbox').click();
+        await header.locator('ui-checkbox').click();
+        await assertSummary(0, 0, 0);
+        releaseConfirmation();
+        await confirm.and(page.locator('[inert]')).waitFor({ state: 'detached' });
+        await assertSummary(0, 0, 0);
+        assert.deepEqual(confirmations, [['13']]);
         assert.deepEqual(errors, []);
     } finally {
         await browser.close();

@@ -3084,4 +3084,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] B2 mit den [Auswahlaktionen in den Tabellenköpfen](workbench-action-buttons.md#auswahlaktionen-in-den-tabellenköpfen) abgeschlossen.
 - [x] B3 mit [Confirm assignment](workbench-action-buttons.md#confirm-assignment) begonnen.
 - [x] [Start automatic workflow](workbench-action-buttons.md#start-automatic-workflow) umgestellt.
-- [ ] Die übrigen 47 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Bestätigung der ausgewählten Findings](workbench-action-buttons.md#bestätigung-der-ausgewählten-findings) umgestellt.
+- [ ] Die übrigen 46 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

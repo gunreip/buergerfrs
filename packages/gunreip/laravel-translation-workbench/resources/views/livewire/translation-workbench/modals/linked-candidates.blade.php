@@ -159,27 +159,19 @@
                         >{{ __('translation-workbench.cancel.cancel') }}</flux:button>
                     </flux:button.group>
                 </flux:modal.close>
-                <flux:button.group>
-                    <flux:button
-                        variant="outline"
-                        color="green"
-                        size="sm"
-                        square
-                        x-bind:disabled="$wire.linkedCandidateIds.length === 0"
-                        wire:click="confirmLinkedCandidates"
-                    >
-                        <flux:icon.check-check class="inline size-5" />
-                    </flux:button>
-                    <flux:button
-                        variant="outline"
-                        color="green"
-                        size="sm"
-                        x-bind:disabled="$wire.linkedCandidateIds.length === 0"
-                        wire:click="confirmLinkedCandidates"
-                    >
-                        {{ __('Confirm assignment and replace source code') }}
-                    </flux:button>
-                </flux:button.group>
+                {{-- Alpine owns disabled so a selection change survives the end of the Livewire request. --}}
+                <x-translation-workbench::ui.common.action-button
+                    icon="check-check"
+                    icon-class="size-5 mx-1.5"
+                    color="green"
+                    disabled-when="$wire.linkedCandidateIds.length === 0"
+                    :disabled-tooltip="false"
+                    wire:loading.attr="inert"
+                    wire:target="confirmLinkedCandidates"
+                    wire:click="confirmLinkedCandidates"
+                >
+                    {{ __('Confirm assignment and replace source code') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif

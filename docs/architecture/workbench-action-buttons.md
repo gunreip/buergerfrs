@@ -51,8 +51,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] B2 mit den beiden [Auswahlaktionen in den Tabellenköpfen](#auswahlaktionen-in-den-tabellenköpfen) abgeschlossen.
 - [x] B3 mit [Confirm assignment](#confirm-assignment) begonnen.
 - [x] [Start automatic workflow](#start-automatic-workflow) umgestellt.
-- [ ] Als Nächstes bei `confirmLinkedCandidates` in `modals/linked-candidates` die dynamische Sperre beim Auswählen und Abwählen prüfen.
-- [ ] Die übrigen 47 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Bestätigung der ausgewählten Findings](#bestätigung-der-ausgewählten-findings) umgestellt.
+- [ ] Als Nächstes bei `preparePublication` in `modals/publication-languages` die leere Sprachauswahl und die Sperre während der Vorbereitung prüfen.
+- [ ] Die übrigen 46 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -229,6 +230,12 @@ In isolierten Chromium-Seiten mit Livewire und verzögerten simulierten Antworte
 Seit Workbench 0.29.32 haben Symbol und Beschriftung einen gemeinsamen Fokuspunkt. Ohne Auswahl oder bei ausschließlich blockierten Schlüsseln bleibt der Button gesperrt. Ein ausführbarer Schlüssel genügt zum Start. Während der Startanfrage sperrt Livewire den Button über `wire:loading.attr` mit dem Ziel `startAutomaticWorkflow`. Im Paket verbleiben 68 Gruppen, darunter 47 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten mit verzögerten simulierten Livewire-Antworten lösten Enter, Leertaste und Klicks auf Symbol und Text jeweils genau eine Startanfrage aus. Weitere Eingaben während der Anfrage blieben wirkungslos. In Hell und Dunkel blieb der Button 40 px hoch und wurde zwei Pixel breiter.
+
+## Bestätigung der ausgewählten Findings
+
+Seit Workbench 0.29.33 hat `confirmLinkedCandidates` einen gemeinsamen Button für Symbol und Text. Alpine setzt `disabled` bei leerer Auswahl. Livewire setzt während der Bestätigung zusätzlich `inert`. So hebt das Ende der Anfrage die Sperre bei inzwischen leerer Auswahl nicht auf. Im Paket verbleiben 67 Gruppen, darunter 46 Paare mit identischem Livewire-Aufruf.
+
+Der isolierte Chromium-Test für das Modal prüft die Einzel-, Gruppen- und Gesamtauswahl sowie eine Änderung während einer verzögerten Antwort. Die simulierte Anfrage enthielt nur die bestätigte ID. In Hell und Dunkel blieb die Höhe bei 32 px und die Breite nahm um zwei Pixel zu. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils eine Anfrage aus.
 
 ## Fundstellen
 
