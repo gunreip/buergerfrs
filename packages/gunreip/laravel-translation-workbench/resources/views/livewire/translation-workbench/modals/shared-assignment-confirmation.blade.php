@@ -161,27 +161,17 @@
                 </flux:callout.heading>
             </flux:callout>
             <div class="flex justify-end gap-2">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        icon="check"
-                        variant="filled"
-                        color="green"
-                        wire:click="assignSharedFindings"
-                        wire:loading.attr="disabled"
-                        wire:target="assignSharedFindings"
-                    />
-                    <flux:button
-                        size="sm"
-                        variant="filled"
-                        color="green"
-                        wire:click="assignSharedFindings"
-                        wire:loading.attr="disabled"
-                        wire:target="assignSharedFindings"
-                    >
-                        {{ __('translation-workbench.assignment.confirm_assignment') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="check"
+                    icon-class="size-5 mx-1.5"
+                    variant="filled"
+                    color="green"
+                    wire:click="assignSharedFindings"
+                    wire:loading.attr="disabled"
+                    wire:target="assignSharedFindings"
+                >
+                    {{ __('translation-workbench.assignment.confirm_assignment') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif

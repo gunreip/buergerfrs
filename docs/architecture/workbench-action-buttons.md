@@ -77,8 +77,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Review und Publication](#review-und-publication) gemeinsam umgestellt (drei Aktionen).
 - [x] [Sieben Aktionen für Quellcode-Ersetzungen](#sieben-aktionen-für-quellcode-ersetzungen) umgestellt.
 - [x] [Vier Aktionen für Übersetzungsdateien](#vier-aktionen-für-übersetzungsdateien) umgestellt.
-- [ ] Als Nächstes die fünf Aktionen in Finding edit, Shared findings und Short track gemeinsam prüfen.
-- [ ] Die übrigen 9 B3-Gruppen prüfen. Zusammengehörige Aktionen gemeinsam umstellen und je Aktion Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Fünf Aktionen in den Finding-Modals](#fünf-aktionen-in-den-finding-modals) umgestellt.
+- [ ] Als Nächstes die vier übrigen Aktionen in Source issues, Source usage und der Workflow-Timeline gemeinsam prüfen.
+- [ ] Die übrigen 4 B3-Gruppen prüfen. Zusammengehörige Aktionen gemeinsam umstellen und je Aktion Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -413,6 +414,14 @@ In Chromium mit simulierten Zuständen bei 390 px in Dunkel und 1280 px in Hell 
 Workbench 0.29.58 bündelt das Öffnen und Bestätigen der Sortierung, die Prüfung der Eintragsentfernung und die Anzeige aktiver oder archivierter Fundstellen. Die Sortierbestätigung übernimmt mit `color=""` die Akzentfarbe der App. Ohne aktive oder archivierte Fundstellen bleibt die Anzeige gesperrt. Im Paket verbleiben 30 Gruppen, darunter neun Paare mit identischem Livewire-Aufruf.
 
 In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe, Hover- und Symbolfarben erhalten. Die Breite änderte sich um höchstens 2 px. Tab, Klicks auf Symbol und Text, Enter und Leertaste wurden im isolierten Markup geprüft. Bei simulierter Auswahl wurde die Prüfung der Entfernung erst mit aktivem Filter für ungenutzte Einträge und mindestens einem ausgewählten Schlüssel freigeschaltet.
+
+## Fünf Aktionen in den Finding-Modals
+
+Workbench 0.29.59 bündelt die Quellcode-Vorschau und die Prüfung der Schlüsselzuordnung im Editor, Prüfung und Bestätigung der gemeinsamen Zuordnung sowie das Kopieren des letzten Segments in Short track. Die Vorschau im Editor bleibt deaktiviert und behält ihr Fehlerziel. Für die gemeinsame Zuordnung gelten weiter eine nicht leere Auswahl und 3 bis 2000 Zeichen nach dem Trimmen. Im Paket verbleiben 25 Gruppen, darunter vier Paare mit identischem Livewire-Aufruf.
+
+In isoliertem Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhen, Farben und Sperren erhalten. Die Breiten nahmen um 1 bis 2 px zu. Tab übersprang gesperrte Aktionen. Bei aktiven Buttons erzeugten Klicks auf Symbol und Text, Enter und Leertaste jeweils ein Klickereignis.
+
+- [ ] Das mobile Layout von Shared findings abstimmen. Bei 390 px waren im vollständigen, isoliert gerenderten Dialog vor und nach der Umstellung 819 px Inhalt auf 351 px sichtbar. Der Zuweisungsbutton endet bei 469 px (vorher 468 px). Tabellenbreite und Umbruch der Beschriftung zusammen prüfen. Bei 1280 px passt der Inhalt ohne horizontales Scrollen.
 
 ## Fundstellen
 

@@ -104,33 +104,21 @@
                                     {{ __('translation-workbench.translation.translation_key') }}
                                 </flux:callout.heading>
                             </flux:label>
-                            <flux:button.group>
-                                <flux:button
-                                    type="button"
-                                    size="xs"
-                                    variant="filled"
-                                    color="sky"
-                                    square
-                                    :disabled="$suggestedLeaf === ''"
-                                    wire:click="appendShortTrackSuggestedSegment"
-                                    wire:loading.attr="disabled"
-                                    wire:target="appendShortTrackSuggestedSegment"
-                                >
-                                    <flux:icon.copy class="size-4" />
-                                </flux:button>
-                                <flux:button
-                                    type="button"
-                                    size="xs"
-                                    variant="filled"
-                                    color="sky"
-                                    :disabled="$suggestedLeaf === ''"
-                                    wire:click="appendShortTrackSuggestedSegment"
-                                    wire:loading.attr="disabled"
-                                    wire:target="appendShortTrackSuggestedSegment"
-                                >
-                                    {{ __('translation-workbench.segment.copy_last_segment') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                type="button"
+                                icon="copy"
+                                icon-class="size-4 mx-1"
+                                size="xs"
+                                variant="filled"
+                                color="sky"
+                                :disabled="$suggestedLeaf === ''"
+                                :disabled-tooltip="false"
+                                wire:click="appendShortTrackSuggestedSegment"
+                                wire:loading.attr="disabled"
+                                wire:target="appendShortTrackSuggestedSegment"
+                            >
+                                {{ __('translation-workbench.segment.copy_last_segment') }}
+                            </x-translation-workbench::ui.common.action-button>
                         </div>
                         @include(
                             'translation-workbench::livewire.translation-workbench.shared.key-segment-selector',

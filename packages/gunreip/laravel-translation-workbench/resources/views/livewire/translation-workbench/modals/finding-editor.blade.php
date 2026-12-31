@@ -248,28 +248,17 @@
                                 @endif
                                 {{-- Inspect source replacement --}}
                                 @if ($finding['status'] === 'active' && $finding['key_id'])
-                                    <flux:button.group>
-                                        <flux:button
-                                            data-editor-error-target="sourcePreview"
-                                            size="sm"
-                                            color="orange"
-                                            variant="outline"
-                                            square
-                                            wire:click="previewSource"
-                                            disabled
-                                        >
-                                            <flux:icon.code-xml />
-                                        </flux:button>
-                                        <flux:button
-                                            size="sm"
-                                            color="orange"
-                                            variant="outline"
-                                            wire:click="previewSource"
-                                            disabled
-                                        >
-                                            {{ __('Inspect source replacement') }}
-                                        </flux:button>
-                                    </flux:button.group>
+                                    <x-translation-workbench::ui.common.action-button
+                                        data-editor-error-target="sourcePreview"
+                                        icon="code-xml"
+                                        icon-class="size-6 mx-1"
+                                        color="orange"
+                                        disabled
+                                        :disabled-tooltip="false"
+                                        wire:click="previewSource"
+                                    >
+                                        {{ __('Inspect source replacement') }}
+                                    </x-translation-workbench::ui.common.action-button>
                                 @endif
                             </div>
 
@@ -507,25 +496,16 @@
                                 </flux:field>
 
                                 <div class="flex justify-end gap-3">
-                                    <flux:button.group>
-                                        <flux:button
-                                            size="sm"
-                                            variant="outline"
-                                            color="emerald"
-                                            icon="check"
-                                            wire:click="confirmAssignment"
-                                            :disabled="$assignmentUnchanged"
-                                        />
-                                        <flux:button
-                                            size="sm"
-                                            variant="outline"
-                                            color="emerald"
-                                            wire:click="confirmAssignment"
-                                            :disabled="$assignmentUnchanged"
-                                        >
-                                            {{ __('Review key assignment') }}
-                                        </flux:button>
-                                    </flux:button.group>
+                                    <x-translation-workbench::ui.common.action-button
+                                        icon="check"
+                                        icon-class="size-5 mx-1.5"
+                                        color="emerald"
+                                        :disabled="$assignmentUnchanged"
+                                        :disabled-tooltip="false"
+                                        wire:click="confirmAssignment"
+                                    >
+                                        {{ __('Review key assignment') }}
+                                    </x-translation-workbench::ui.common.action-button>
 
                                     @php
                                         $sharedFindingCount = $sharedSummaries[$selected]['shared'] ?? 0;

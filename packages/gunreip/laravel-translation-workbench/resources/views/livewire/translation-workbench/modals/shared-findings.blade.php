@@ -28,6 +28,7 @@
                 {{ __('Shared / UI candidate') }} · #{{ $sharedFinding }}
             </flux:heading>
             @php
+                $reasonLength = mb_strlen(trim($sharedReason));
                 $candidateCount = (int) ($sharedReference['candidates'] ?? 0);
                 $sharedCount = (int) ($sharedReference['shared'] ?? 0);
                 $countsMatch = $candidateCount === $sharedCount;
@@ -466,31 +467,21 @@
                                 @endforeach
                             </flux:select>
                         </flux:field>
-                        <flux:button.group class="justify-self-end">
-                            <flux:button
-                                icon="check"
-                                variant="filled"
-                                color="green"
-                                wire:click="reviewSharedAssignment"
-                                :disabled="$sharedSelection === [] || mb_strlen(trim(
-                                        $sharedReason)) <
-                                    3 || mb_strlen(trim($sharedReason)) > 2000"
-                                wire:loading.attr="disabled"
-                                wire:target="sharedReason, sharedSelection, reviewSharedAssignment"
-                            />
-                            <flux:button
-                                variant="filled"
-                                color="green"
-                                wire:click="reviewSharedAssignment"
-                                :disabled="$sharedSelection === [] || mb_strlen(trim(
-                                        $sharedReason)) <
-                                    3 || mb_strlen(trim($sharedReason)) > 2000"
-                                wire:loading.attr="disabled"
-                                wire:target="sharedReason, sharedSelection, reviewSharedAssignment"
-                            >
-                                {{ __('Assign selected findings to this translation key') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            class="justify-self-end"
+                            icon="check"
+                            icon-class="size-5 mx-2.5"
+                            size="base"
+                            variant="filled"
+                            color="green"
+                            :disabled="$sharedSelection === [] || $reasonLength < 3 || $reasonLength > 2000"
+                            :disabled-tooltip="false"
+                            wire:click="reviewSharedAssignment"
+                            wire:loading.attr="disabled"
+                            wire:target="sharedReason, sharedSelection, reviewSharedAssignment"
+                        >
+                            {{ __('Assign selected findings to this translation key') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                     <flux:callout.text>
                         {{ __('This is the reason for the assignment.') }}

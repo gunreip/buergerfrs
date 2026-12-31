@@ -173,8 +173,13 @@ it('appends the suggested segment to the selected short track prefix', function 
         ->and($dialog->querySelector('ui-select[data-direct-assignment-pattern]'))->not->toBeNull()
         ->and(trim($dialog->querySelector('ui-option-create')->textContent))->toBe('Create a translation key');
 
+    $copy = $dialog->querySelectorAll('button[wire\\:click="appendShortTrackSuggestedSegment"]');
+    expect($copy)->toHaveCount(1)
+        ->and($copy[0]->getAttribute('type'))->toBe('button')
+        ->and($copy[0]->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($copy[0]->getAttribute('wire:target'))->toBe('appendShortTrackSuggestedSegment');
+
     $component
-        ->assertSeeHtml('wire:click="appendShortTrackSuggestedSegment"')
         ->assertSee('Select or create a translation key to see the assignment reason.')
         ->call('appendShortTrackSuggestedSegment')
         ->assertSet('assignmentKey', '')
@@ -1884,6 +1889,10 @@ it('returns to the finding editor after confirming shared assignment and preserv
         ->assertSee('Preparing shared key assignment preview')
         ->call('reviewSharedAssignment')->assertSet('sharedConfirmOpen', true);
     $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $dom->querySelectorAll('button[wire\\:click="assignSharedFindings"]');
+    expect($buttons)->toHaveCount(1)
+        ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($buttons[0]->getAttribute('wire:target'))->toBe('assignSharedFindings');
     $overlay = $dom->querySelector('dialog[data-modal="workbench-shared-assignment-confirmation"] > [data-workbench-modal-loading]');
     expect($overlay->getAttribute('wire:target'))->toBe('assignSharedFindings')
         ->and(json_decode($overlay->getAttribute('data-loading-labels'), true))->toBe(['assignSharedFindings' => __('Saving shared key assignment …')])
@@ -1952,24 +1961,21 @@ it('groups shared checkboxes without replacing selections from other pages or ch
         ->call('sortSharedFindings', 'source')->assertSet('sharedDirection', 'desc')
         ->assertSet('sharedSelection', ['99']);
 
-    $buttons = function () use ($component): array {
-        preg_match_all('/<button\b[^>]*wire:click="reviewSharedAssignment"[^>]*>/s', $component->html(), $matches);
-        expect($matches[0])->toHaveCount(2);
+    $isDisabled = function () use ($component): bool {
+        $buttons = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)
+            ->querySelectorAll('button[wire\\:click="reviewSharedAssignment"]');
+        expect($buttons)->toHaveCount(1)
+            ->and($buttons[0]->getAttribute('wire:target'))->toBe('sharedReason, sharedSelection, reviewSharedAssignment')
+            ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled');
 
-        return $matches[0];
+        return $buttons[0]->hasAttribute('disabled');
     };
-    foreach ($buttons() as $button) {
-        expect($button)->toMatch('/\sdisabled(?:\s|=|>)/');
-    }
+    expect($isDisabled())->toBeTrue();
     $component->set('sharedReason', '   ')->call('reviewSharedAssignment')->assertHasErrors('sharedReason')
         ->set('sharedReason', 'Same meaning')->assertHasNoErrors('sharedReason');
-    foreach ($buttons() as $button) {
-        expect($button)->not->toMatch('/\sdisabled(?:\s|=|>)/');
-    }
+    expect($isDisabled())->toBeFalse();
     $component->set('sharedReason', '');
-    foreach ($buttons() as $button) {
-        expect($button)->toMatch('/\sdisabled(?:\s|=|>)/');
-    }
+    expect($isDisabled())->toBeTrue();
 });
 
 it('returns to shared candidates with selection and review enabled after assigning the reference key', function () {
@@ -2615,20 +2621,25 @@ it('shows a persisted assignment and only enables assignment actions for a chang
     $editor->shouldNotReceive('assign');
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)
         ->assertSee('Assigned key')->assertDontSee('New translation key');
-    $disabledActions = function () use ($component) {
-        $document = new DOMDocument;
-        @$document->loadHTML($component->html());
-        $xpath = new DOMXPath($document);
+    $isDisabled = function () use ($component): bool {
+        $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('button[wire\\:click="confirmAssignment"]');
+        expect($buttons)->toHaveCount(1);
 
-        return $xpath->query('//button[@*[name()="wire:click"]="confirmAssignment" and @disabled]')->length;
+        return $buttons[0]->hasAttribute('disabled');
     };
-    expect($disabledActions())->toBe(2);
+    $preview = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="previewSource"]');
+    expect($preview)->toHaveCount(1)
+        ->and($preview[0]->getAttribute('data-editor-error-target'))->toBe('sourcePreview')
+        ->and($preview[0]->hasAttribute('disabled'))->toBeTrue();
+    expect($isDisabled())->toBeTrue();
     $component->set('assignmentKey', 'ui.button.changed')->assertSee('New translation key');
-    expect($disabledActions())->toBe(0);
+    expect($isDisabled())->toBeFalse();
     $component->set('assignmentKey', 'ui.button.save')->assertSee('Assigned key');
-    expect($disabledActions())->toBe(2);
+    expect($isDisabled())->toBeTrue();
     $component->call('open', 11)->assertSee('Assigned key');
-    expect($disabledActions())->toBe(2);
+    expect($isDisabled())->toBeTrue();
 });
 
 it('keeps source-only drafts saveable but blocks empty target text from review', function () {
