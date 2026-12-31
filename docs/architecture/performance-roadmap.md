@@ -3041,4 +3041,15 @@ Im separaten Bedienungstest für #46913 waren beide Varianten in Hell und Dunkel
 
 Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des kleineren HTML-Umfangs. Der Zeitgewinn allein ist gering. Die Produktansicht ist unverändert.
 
-- [ ] P8as.61 · Nach Freigabe den gemeinsamen Button in der Findings-Tabelle umsetzen, die getrennte Optik und den formatierten Tooltip bewahren und die Bedienung absichern.
+## P8as.61 · Sichtprüfung in der Findings-Tabelle
+
+- [x] Nur in der Findings-Tabelle Symbol und Beschriftung zu einem Button zusammenfassen. Die bisherige Gruppe war für den Vergleich auskommentiert.
+- [x] Die Livewire-Prüfung zählt genau eine Bearbeiten-Aktion für das Test-Finding. Im isolierten Chromium-Vergleich blieben beide Varianten in Hell und Dunkel 206 × 32 CSS-Pixel groß. In Ruhe änderten sich jeweils 33 Pixel am Trenner. Der formatierte Tooltip zeigte über beiden Flächen die richtige ID.
+- [x] Gemeinsame Hover-Fläche abgenommen, Trenner auf `flux:separator` mit Textfarbe und 25 % Deckkraft umgestellt und Original entfernt.
+
+## P8as.62 · Gemeinsamer Aktionsbutton
+
+- [x] `ui.common.action-button` aus der abgenommenen Fassung extrahieren und in der Findings-Tabelle einsetzen. Der formatierte Tooltip bleibt beim Aufrufer.
+- [x] Isolierter Playwright-Vergleich der gerenderten Blade-Ausgaben vor und nach der Extraktion mit dem App-Stylesheet. Alle vier Ausschnitte waren pixelgleich (Hell und Dunkel, jeweils in Ruhe und bei Hover).
+- [ ] Für „Open last scan“ und „Run new scan“ den Tooltip bei statischer und zeitgesteuerter Deaktivierung per Tastatur und Maus prüfen. Die bisherige Gruppe übernimmt dafür den Fokus. Nach gesicherter Bedienung beide Aufrufer migrieren und `action-button-group` entfernen.
+- [ ] Weitere Gruppen nach Aktion prüfen. Nur identische Aktionen zusammenführen und anschließend Antwortgröße und Laufzeit erneut messen.

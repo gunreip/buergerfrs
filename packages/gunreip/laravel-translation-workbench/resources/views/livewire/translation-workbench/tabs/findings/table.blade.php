@@ -465,25 +465,13 @@
                         @endif
                         {{-- Button Edit Finding --}}
                         <flux:tooltip>
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    square
-                                    wire:click="open({{ $row['id'] }}, true)"
-                                >
-                                    <flux:icon.package-open class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    wire:click="open({{ $row['id'] }}, true)"
-                                >
-                                    {{ __('translation-workbench.finding.edit_finding') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="package-open"
+                                color="sky"
+                                wire:click="open({{ $row['id'] }}, true)"
+                            >
+                                {{ __('translation-workbench.finding.edit_finding') }}
+                            </x-translation-workbench::ui.common.action-button>
                             <x-translation-workbench::ui.common.tooltip-content
                                 heading="{{ __('translation-workbench.buttons.open') }}"
                                 :text="[

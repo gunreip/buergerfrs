@@ -96,9 +96,10 @@ it('renders only the editor for a direct findings table click', function () {
     $editor->shouldReceive('workflowStates')->once()->with([11])->andReturn([]);
     $editor->shouldReceive('inspectForEditor')->twice()->with(11, 'de')->andReturn($context);
 
-    $component = Livewire::test(TranslationWorkbench::class)
-        ->assertSeeHtml('wire:click="open(11, true)"')
-        ->call('open', 11, true)->assertSet('editorOpen', true);
+    $component = Livewire::test(TranslationWorkbench::class);
+    expect(substr_count($component->html(), 'wire:click="open(11, true)"'))->toBe(1);
+
+    $component->call('open', 11, true)->assertSet('editorOpen', true);
 
     expect($component->effects)->not->toHaveKey('html')
         ->and($component->effects['islandFragments'])->toHaveCount(1)

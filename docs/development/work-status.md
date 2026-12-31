@@ -103,7 +103,8 @@
 - [P8as.51](../architecture/performance-roadmap.md#p8as51--integrationsplan-für-schema-12) beschreibt den Entwurf für Scanabschluss, Queue und Scheduler.
 - [P8as.52](../architecture/performance-roadmap.md#p8as52--speicher-und-upgrade-für-schema-12) ergänzt den Nachweisspeicher und das explizite Upgrade in Workbench 0.28.0. Die lokale Generation bleibt auf Schema 11.
 - [P8as.56](../architecture/performance-roadmap.md#p8as56--automatische-vorbereitung-nach-dem-scan) bestätigt die automatische Vorbereitung nach dem regulären CLI-Scan unter Schema 12. Der Laravel-Hintergrundprozess hat Auftrag 2 mit 627 Gruppen aktiviert.
-- [P8as.60](../architecture/performance-roadmap.md#p8as60--gemeinsamer-bearbeiten-button) bestätigt im isolierten Vergleich einen beschrifteten Bearbeiten-Button mit 142.325 Bytes weniger je Listenantwort. Übernahme in die Findings-Tabelle noch abzustimmen. Verzögerten Fokuswechsel bei offenem Tooltip und ResizeObserver-Meldung separat untersuchen.
+- [P8as.60](../architecture/performance-roadmap.md#p8as60--gemeinsamer-bearbeiten-button) bestätigt im isolierten Vergleich einen beschrifteten Bearbeiten-Button mit 142.325 Bytes weniger je Listenantwort. Verzögerten Fokuswechsel bei offenem Tooltip und ResizeObserver-Meldung separat untersuchen.
+- [P8as.61](../architecture/performance-roadmap.md#p8as61--sichtprüfung-in-der-findings-tabelle) ist abgenommen. In Workbench 0.29.2 nutzt „Fundstelle bearbeiten“ die gemeinsame Komponente aus [P8as.62](../architecture/performance-roadmap.md#p8as62--gemeinsamer-aktionsbutton). Als Nächstes die Tastaturbedienung deaktivierter Scan-Aktionen prüfen.
 
 ## Scanprüfung vom 22. Dezember 2026
 
