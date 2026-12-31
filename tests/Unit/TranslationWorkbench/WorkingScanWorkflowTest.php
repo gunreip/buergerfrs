@@ -162,6 +162,7 @@ it('skips test data, changed generations and concurrent preparation of the same 
 
 it('skips scheduled renewal without a database cache', function () {
     config(['cache.default' => 'array']);
+    $this->mock(WorkingScanService::class)->shouldReceive('target')->once()->andReturn(['schema_version' => 11]);
     $this->mock(GenerationEditor::class)->shouldNotReceive('latestCompletedScanId');
     $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
 });
@@ -176,7 +177,7 @@ it('renews only the latest scan and shares its lock with scan preparation', func
     $scan = (string) Str::uuid();
     $target = ['schema' => GenerationDatabase::SCHEMA, 'generation' => 'current'];
     $service = $this->mock(WorkingScanService::class);
-    $service->shouldReceive('target')->times(3)->andReturn($target);
+    $service->shouldReceive('target')->times(4)->andReturn($target);
     $editor = $this->mock(GenerationEditor::class);
     $editor->shouldReceive('latestCompletedScanId')->twice()->andReturn(null, $scan);
     $editor->shouldReceive('warmSourceEvidence')->once()->with($scan, true)
@@ -184,6 +185,70 @@ it('renews only the latest scan and shares its lock with scan preparation', func
 
     $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
     $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
+});
+
+it('passes the reserved ticket through the background queue for both scan paths', function (bool $direct) {
+    Queue::fake();
+    config(['cache.default' => 'array']);
+    $coordinator = new ScanRunCoordinator;
+    $run = (string) Str::uuid();
+    $scan = $direct ? $run : (string) Str::uuid();
+    $target = ['schema' => GenerationDatabase::SCHEMA, 'generation' => 'current', 'schema_version' => 12];
+    Cache::put($coordinator->key($run), [
+        'actor' => 7, 'target' => $target, 'state' => 'queued_apply', 'direct_save' => $direct,
+        'preview' => ['fingerprint' => 'original'],
+    ], 60);
+    Auth::shouldReceive('onceUsingId')->with(7)->once()->andReturn(true);
+    $this->mock(TranslationWorkbenchEditorAccess::class)->shouldReceive('authorize')->once();
+    $service = $this->mock(WorkingScanService::class);
+    $service->shouldReceive('target')->twice()->andReturn($target);
+    $service->shouldReceive($direct ? 'scanAndSave' : 'apply')->once()
+        ->andReturn(['state' => 'complete', 'result' => ['scan' => $scan], 'counts' => [], 'evidence_ticket' => 17]);
+    (new RunWorkbenchScan($run, true))->handle($service, $coordinator);
+    $job = unserialize(serialize(Queue::pushed(WarmWorkbenchSourceEvidence::class)->sole()));
+    expect($job->connection)->toBe('background')
+        ->and($coordinator->status($run, 7)['result'])->toBe(['scan' => $scan]);
+    $this->mock(GenerationEditor::class)->shouldReceive('prepareSourceEvidence')->once()->with($scan, 'current', 17);
+    $job->handle($service);
+})->with([true, false]);
+
+it('ignores schema 12 jobs without a reservation or with an outdated target', function () {
+    Queue::fake();
+    $scan = (string) Str::uuid();
+    $target = ['schema' => GenerationDatabase::SCHEMA, 'generation' => 'current', 'schema_version' => 12];
+    $service = $this->mock(WorkingScanService::class);
+    $service->shouldReceive('target')->twice()->andReturn($target);
+    $this->mock(GenerationEditor::class)->shouldNotReceive('prepareSourceEvidence');
+    WarmWorkbenchSourceEvidence::afterScan(['result' => ['scan' => $scan]], $target);
+    Queue::assertNothingPushed();
+    (new WarmWorkbenchSourceEvidence($scan, $target))->handle($service);
+    (new WarmWorkbenchSourceEvidence($scan, ['generation' => 'old'] + $target, ticket: 1))->handle($service);
+});
+
+it('renews durable evidence without a database cache and skips unchanged batches', function () {
+    config(['cache.default' => 'array']);
+    $scan = (string) Str::uuid();
+    $target = ['schema' => GenerationDatabase::SCHEMA, 'generation' => 'current', 'schema_version' => 12];
+    $this->mock(WorkingScanService::class)->shouldReceive('target')->andReturn($target);
+    $editor = $this->mock(GenerationEditor::class);
+    $editor->shouldReceive('latestCompletedScanId')->twice()->andReturn($scan);
+    $editor->shouldReceive('reserveEvidenceRenewal')->twice()->with($scan, 'current')->andReturn(3, null);
+    $editor->shouldReceive('prepareSourceEvidence')->once()->with($scan, 'current', 3);
+    $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
+    $this->artisan('translation-workbench:renew-source-evidence')->assertSuccessful();
+});
+
+it('dispatches the ticket of an applied terminal scan only', function () {
+    Queue::fake();
+    $target = ['database' => 'isolated', 'schema' => GenerationDatabase::SCHEMA, 'generation' => 'current', 'schema_version' => 12];
+    $scan = (string) Str::uuid();
+    $service = $this->mock(WorkingScanService::class);
+    $service->shouldReceive('preview')->twice()->andReturn(['target' => $target, 'counts' => ['confirmed' => 1]]);
+    $service->shouldReceive('apply')->once()->andReturn(['state' => 'complete', 'result' => ['scan' => $scan], 'evidence_ticket' => 4]);
+    $this->artisan('translation-workbench:generation-scan')->assertSuccessful();
+    Queue::assertNothingPushed();
+    $this->artisan('translation-workbench:generation-scan', ['--apply' => true, '--actor' => 7])->assertSuccessful();
+    Queue::assertPushed(WarmWorkbenchSourceEvidence::class, fn ($job) => $job->ticket === 4 && $job->scan === $scan);
 });
 
 it('reports file-based scan progress without changing the reconciliation plan', function () {

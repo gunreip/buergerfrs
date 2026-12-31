@@ -2874,7 +2874,7 @@ Bei optionalen Lesezugriffen innerhalb einer Transaktion einen Savepoint verwend
 ### Vorgeschlagene Umsetzung und Abnahme
 
 - [x] P8as.52 · Speicher und SQL-Datei mit isolierter Neuanlage und Upgrade von 11 auf 12 prüfen. Manifest, Katalog, parallele Leser, Sperrkonflikte, Rollback und überholte Aufträge als wiederholbare Integrationstests absichern.
-- [ ] P8as.53 · Beide Speicherwege des Scans, Queue und Scheduler anbinden. Ausgebliebenen Versand, verwaiste Jobs, konkurrierende Erneuerung und Zielwechsel prüfen.
+- [x] P8as.53 · Beide Speicherwege des Scans, Queue und Scheduler anbinden. Ausgebliebenen Versand, verwaiste Jobs, konkurrierende Erneuerung und Zielwechsel prüfen.
 - [ ] P8as.54 · Lesen aktivieren und Ergebnisse unter Schema 11 und 12 vergleichen. P8as.49 einschließlich Suche, leerem Anwendungscache und allen 13 Zählern wiederholen. Erst nach Abnahme über die lokale Aktivierung entscheiden.
 
 ## P8as.52 · Speicher und Upgrade für Schema 12
@@ -2892,3 +2892,19 @@ Reservierung und Austausch verlangen eine eigene Transaktion. Bei einem konkurri
 Die zusätzlichen Fälle in `source-evidence.php` verwenden getrennte Verbindungen im von Schema 11 aktualisierten Testbestand. Geprüft sind unter anderem parallele Leser, ein laufender Scan, gesperrte Steuerzeile, verspätete Aufträge, Rücknahme bei doppeltem Fingerabdruck, fehlende Tabelle, schreibgeschützte Transaktion und leerer Bestand. Zwölf weitere Wechsel mit je 627 synthetischen Fingerabdrücken dauerten für den vollständigen Aufruf von `publish()` im Median 10,99 ms und maximal 12,8 ms. Darin ist der Commit enthalten. Die Messung liefert eine obere Grenze für die Sperrdauer in diesen Durchgängen.
 
 Als Nächstes in P8as.53 Reservierung und Veröffentlichung an die Hintergrundverarbeitung anbinden. Vor dem lokalen Upgrade auch P8as.54 abschließen und die Aktivierung abstimmen.
+
+## P8as.53 · Auftragsvergabe und Erneuerung
+
+Workbench 0.29.0. Ab Schema 12 reserviert `WorkingScanService::save()` nach dem Commit eines regulären Scans die Auftragsnummer unter der bestehenden Scansperre. Direktspeicherung, bestätigte Vorschau und der Terminalbefehl mit `--apply` verwenden dieselbe Reservierung. Die Nummer wird separat vom Scanbeleg übergeben. Vorschauen und geänderte Pläne lösen keinen Auftrag aus. Fehler bei der Reservierung oder beim Versand ändern den gespeicherten Scanstatus nicht.
+
+`WarmWorkbenchSourceEvidence` überprüft das Scan-Ziel und sperrt pro Scan und Nummer. Der Editor prüft vor der Vorbereitung den offenen Auftrag und den letzten abgeschlossenen Scan. Der Speicher prüft die Berechtigung zum Austausch erneut in der Schreibtransaktion. Die Vorbereitung nutzt dieselben Fingerabdrücke und Prüfregeln wie der bisherige Cache. Bei nicht lesbarer Quelldatei bricht die Ermittlung des Bestands ab. Geänderte Aufrufe werden neu geprüft und nur vollständig verifizierte Dateigruppen übernommen.
+
+Der bestehende Halb-Stunden-Termin holt fehlende Reservierungen nach und ersetzt offene Aufträge ohne aktive Sperre. Ein unveränderter vollständiger Bestand benötigt keine neue Nummer. Die zweite Abfrage nach Erwerb der Sperre berücksichtigt einen zwischenzeitlichen Abschluss. Für Schema 11 bleiben Cache und Erneuerungsfrist erhalten. Die lokale Arbeitsgeneration wurde nicht aktualisiert. Die Listen und Zähler lesen weiterhin aus dem bisherigen Cache.
+
+### Prüfung
+
+- `work-in-progress.php` bestand 490 Prüfungen auf dem isolierten PostgreSQL-Server. Eine zusätzliche leere Testgeneration prüfte die tatsächliche Reservierung bei Vorschau, Bestätigung und direkter Speicherung. Weitere Fälle decken verlorenen Versand, laufende und verspätete Jobs, geänderte und fehlende Quelldateien sowie Wiederherstellung ab.
+- `source-replacement.php` bestand 825 Prüfungen einschließlich Upgrade, Sperren und Austausch.
+- 95 gezielte Pest-Tests mit 608 Assertions prüften unter anderem die serialisierte Jobübergabe und beide Scheduler-Pfade. Der Versand wurde mit einer Test-Queue geprüft. Ein realer Schema-12-Schedulerlauf auf der lokalen Arbeitsgeneration steht bis zur Aktivierung aus.
+
+P8as.54 soll die Lesewege an den Bestand anbinden und die Ergebnisse einschließlich Teilgruppen und fehlender Nachweise mit Schema 11 vergleichen. Erst danach die lokale Aktivierung abstimmen.

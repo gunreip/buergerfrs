@@ -12,7 +12,10 @@ use Gunreip\TranslationWorkbench\Generation\PublishedWorklist;
 use Gunreip\TranslationWorkbench\Generation\ReviewUsageContinuity;
 use Gunreip\TranslationWorkbench\Generation\RevisionReviewContext;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
+use Gunreip\TranslationWorkbench\Generation\SourceEvidenceStore;
+use Gunreip\TranslationWorkbench\Generation\SourceLocationUnavailable;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
+use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
 use Gunreip\TranslationWorkbench\Generation\WorkInProgress;
 use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Gunreip\TranslationWorkbench\Support\GenerationCaseDecisions;
@@ -21,6 +24,7 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\DatabaseStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Config\Repository;
+use Illuminate\Database\DatabaseServiceProvider;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
@@ -614,6 +618,41 @@ try {
     $db->exec('CREATE TEMP TABLE cache (key text PRIMARY KEY, value text, expiration integer)');
     $db->exec('CREATE TEMP TABLE cache_locks (key text PRIMARY KEY, owner text, expiration integer)');
     $app->instance('cache', new CacheRepository(new DatabaseStore(new PostgresConnection($db), 'cache')));
+    (static function () use ($db, $lists, $scan, $sourceFile, $sourceBytes, $check) {
+        $generation = $db->query('SELECT generation FROM workbench_generation')->fetchColumn();
+        $store = new SourceEvidenceStore($db, $generation);
+        $renew = static fn () => $lists->reserveEvidenceRenewal($scan, $generation);
+        $first = $renew();
+        $check($first === 1, 'Scheduler must recover a missing reservation');
+        $lock = cache()->lock(SourceEvidenceStore::lockKey($scan, $first), 300);
+        $check($lock->get() && $renew() === null, 'Do not supersede a running job');
+        $lock->release();
+        $second = $renew();
+        $check($second === 2, 'Recover a lost dispatch under a new ticket');
+        $lists->prepareSourceEvidence($scan, $generation, $first);
+        $check($store->state($scan)['pending'], 'Late worker must not publish');
+        $lists->prepareSourceEvidence($scan, $generation, $second);
+        $state = $store->state($scan);
+        $check(! $state['pending'] && count($state['known']) === 1, 'Publish only the complete group');
+        $check($renew() === null && $store->state($scan) === $state, 'Skip unchanged evidence');
+        file_put_contents($sourceFile, str_replace('2fa_done', 'different', $sourceBytes));
+        $third = $renew();
+        $check($third === 3 && $store->state($scan)['known'] === $state['known'], 'Keep the old batch during renewal');
+        rename($sourceFile, $sourceFile.'.hidden');
+        try {
+            $lists->prepareSourceEvidence($scan, $generation, $third);
+            throw new RuntimeException('An unreadable batch must abort');
+        } catch (SourceLocationUnavailable) {
+            $check($store->state($scan)['known'] === $state['known'], 'Keep the previous batch on a read failure');
+        } finally {
+            rename($sourceFile.'.hidden', $sourceFile);
+        }
+        $lists->prepareSourceEvidence($scan, $generation, $third);
+        $check($store->state($scan)['known'] === [], 'Changed calls must not inherit evidence');
+        file_put_contents($sourceFile, $sourceBytes);
+        $lists->prepareSourceEvidence($scan, $generation, $renew());
+        $check($store->state($scan)['known'] === $state['known'], 'Recheck restored source');
+    })();
     $evidenceCount = static fn () => (int) $db->query("SELECT count(*) FROM cache WHERE key LIKE 'tw-verified-assigned-v2:%'")->fetchColumn();
     $lists->warmSourceEvidence((string) Str::uuid());
     $check($evidenceCount() === 0, 'Skip evidence for a scan other than the latest completed scan');
@@ -1558,6 +1597,27 @@ __(\$dynamic);
     $checkOverview(confirmed: true, readInventories: true);
     file_put_contents($sourceFile, $changedBytes."\n");
     $checkOverview(confirmed: false, readInventories: true);
+
+    // Exercise the real service transaction boundary in a separate, empty working generation.
+    $run([$bin.'/createdb', '-h', $dir.'/socket', '-U', 'tester', 'scan_jobs']);
+    $app['config']->set('database.default', 'scan_jobs');
+    $app['config']->set('database.connections.scan_jobs', [
+        'driver' => 'pgsql', 'host' => $dir.'/socket', 'database' => 'scan_jobs', 'username' => 'tester', 'password' => '',
+    ]);
+    $app['config']->set('translation-workbench.paths', ['fixture.php']);
+    $app->register(DatabaseServiceProvider::class);
+    $database = new GenerationDatabase;
+    $connection = $database->connection();
+    $generation = (string) Str::uuid();
+    (new WorkingGenerationSchema)->install($connection, 'scan_jobs', GenerationDatabase::SCHEMA, $generation);
+    $service = new WorkingScanService($database, $scanner);
+    $preview = $service->preview();
+    $store = new SourceEvidenceStore($connection, $generation);
+    $check($connection->query('SELECT count(*) FROM translation_workbench_evidence_state')->fetchColumn() === 0, 'Preview cannot reserve');
+    $saved = $service->apply($preview, 7);
+    $check($saved['evidence_ticket'] === 1 && $store->state($saved['result']['scan'])['pending'], 'Confirmed scan reserves after commit');
+    $direct = $service->scanAndSave($preview['target'], 7);
+    $check($direct['evidence_ticket'] === 2 && $store->state($direct['result']['scan'])['pending'], 'Direct scan supersedes prior reservation');
 
     echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false]).PHP_EOL;
 } finally {

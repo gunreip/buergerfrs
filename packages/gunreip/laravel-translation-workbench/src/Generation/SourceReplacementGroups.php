@@ -88,40 +88,10 @@ final class SourceReplacementGroups
             return $this->inspectAssignedOccurrences($assigned, $onUnverified);
         }
 
-        $root = $this->sourceRoot ?? base_path();
-        $preview = new SourceReplacementPreview;
-        $groups = [];
-        foreach ($assigned as $row) {
-            if ($row['raw_source_code_literal'] === $row['full_name'] && $row['namespace'] === '') {
-                $groups[$row['path']][] = $row;
-            }
-        }
-
-        if (! $groups) {
-            return [];
-        }
-
-        $target = $this->query('SELECT current_database(), current_schema(), generation, version FROM workbench_generation')->fetch(PDO::FETCH_NUM);
-        if (! $target || in_array(null, $target, true) || in_array('', $target, true)) {
+        $files = $this->evidenceFiles($assigned);
+        if ($files === null) {
             return $this->inspectAssignedOccurrences($assigned);
         }
-
-        $files = [];
-        foreach ($groups as $path => $rows) {
-            try {
-                $file = $preview->path($root, $path);
-                $hash = @hash_file('sha256', $file);
-            } catch (RuntimeException) {
-                continue;
-            }
-            if ($hash !== false) {
-                $rows = array_column($rows, null, 'id');
-                ksort($rows, SORT_NUMERIC);
-                $key = self::EVIDENCE_PREFIX.hash('sha256', json_encode([$target, $file, $hash, $rows], JSON_THROW_ON_ERROR));
-                $files[$key] = ['rows' => array_values($rows), 'hash' => $hash];
-            }
-        }
-
         if ($files === []) {
             return [];
         }
@@ -149,6 +119,7 @@ final class SourceReplacementGroups
             }
         }
 
+        $preview = new SourceReplacementPreview;
         $verified = [];
         $new = [];
         foreach ($files as $key => $file) {
@@ -158,12 +129,10 @@ final class SourceReplacementGroups
                 continue;
             }
 
-            $matches = count($file['rows']) > 1
-                ? $preview->verifiedFileOccurrences($root, $file['rows'][0]['path'], $file['hash'], $file['rows'])
-                : $this->inspectAssignedOccurrences($file['rows']);
+            $matches = $this->verifyFile($preview, $file);
             array_push($verified, ...$matches);
             // Only reuse evidence when every occurrence was verified against these exact bytes.
-            if (count($matches) === count($file['rows']) && array_unique(array_column($matches, 'hash')) === [$file['hash']]) {
+            if ($this->complete($file, $matches)) {
                 $new[$key] = $matches;
             }
         }
@@ -172,6 +141,79 @@ final class SourceReplacementGroups
         }
 
         return $verified;
+    }
+
+    /** Build the same groups for scheduled preparation and interactive checks. */
+    public function evidenceFiles(array $assigned, bool $requireReadable = false): ?array
+    {
+        $root = $this->sourceRoot ?? base_path();
+        $preview = new SourceReplacementPreview;
+        $groups = [];
+        foreach ($assigned as $row) {
+            if ($row['raw_source_code_literal'] === $row['full_name'] && $row['namespace'] === '') {
+                $groups[$row['path']][] = $row;
+            }
+        }
+
+        if (! $groups) {
+            return [];
+        }
+
+        $target = $this->query('SELECT current_database(), current_schema(), generation, version FROM workbench_generation')->fetch(PDO::FETCH_NUM);
+        if (! $target || in_array(null, $target, true) || in_array('', $target, true)) {
+            return null;
+        }
+
+        $files = [];
+        foreach ($groups as $path => $rows) {
+            try {
+                $file = $preview->path($root, $path);
+                $hash = @hash_file('sha256', $file);
+            } catch (RuntimeException $error) {
+                if ($requireReadable) {
+                    throw $error;
+                }
+
+                continue;
+            }
+            if ($hash === false && $requireReadable) {
+                throw new SourceLocationUnavailable('Cannot read the complete source evidence batch.');
+            }
+            if ($hash !== false) {
+                $rows = array_column($rows, null, 'id');
+                ksort($rows, SORT_NUMERIC);
+                $key = self::EVIDENCE_PREFIX.hash('sha256', json_encode([$target, $file, $hash, $rows], JSON_THROW_ON_ERROR));
+                $files[$key] = ['rows' => array_values($rows), 'hash' => $hash];
+            }
+        }
+
+        return $files;
+    }
+
+    /** @return list<string> */
+    public function verifiedFingerprints(array $files, array $known): array
+    {
+        $preview = new SourceReplacementPreview;
+        $keys = [];
+        foreach ($files as $key => $file) {
+            if (isset($known[$key]) || $this->complete($file, $this->verifyFile($preview, $file))) {
+                $keys[] = $key;
+            }
+        }
+
+        return $keys;
+    }
+
+    private function verifyFile(SourceReplacementPreview $preview, array $file): array
+    {
+        return count($file['rows']) > 1
+            ? $preview->verifiedFileOccurrences($this->sourceRoot ?? base_path(), $file['rows'][0]['path'], $file['hash'], $file['rows'])
+            : $this->inspectAssignedOccurrences($file['rows']);
+    }
+
+    private function complete(array $file, array $matches): bool
+    {
+        return count($matches) === count($file['rows']) && array_unique(array_column($matches, 'hash')) === [$file['hash']];
     }
 
     private function inspectAssignedOccurrences(array $assigned, ?callable $onUnverified = null): array

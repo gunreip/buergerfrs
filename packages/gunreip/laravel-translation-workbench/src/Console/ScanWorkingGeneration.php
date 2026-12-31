@@ -3,6 +3,7 @@
 namespace Gunreip\TranslationWorkbench\Console;
 
 use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
+use Gunreip\TranslationWorkbench\Jobs\WarmWorkbenchSourceEvidence;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -30,6 +31,9 @@ class ScanWorkingGeneration extends Command
             $result = $service->apply($preview, $actor);
             if ($result['state'] !== 'complete') {
                 throw new \RuntimeException('Source or database changed during scanning. Review a fresh preview before applying.');
+            }
+            if (isset($result['evidence_ticket'])) {
+                WarmWorkbenchSourceEvidence::afterScan($result, $preview['target']);
             }
             $this->info('Saved scan: '.$result['result']['scan']);
             $this->info('Open Translation Workbench → Scan results to inspect this scan. Unresolved findings remain available for review.');

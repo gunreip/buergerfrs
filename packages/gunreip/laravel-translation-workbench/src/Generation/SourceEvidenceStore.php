@@ -14,6 +14,28 @@ final class SourceEvidenceStore
 
     public function __construct(private PDO $db, private string $generation) {}
 
+    /** Read the ticket and its active fingerprints in one snapshot. */
+    public function state(string $scan): ?array
+    {
+        $row = $this->query(<<<'SQL'
+            SELECT s.requested_ticket, s.active_ticket,
+                (SELECT json_agg(e.fingerprint) FROM translation_workbench_source_evidence e
+                 WHERE e.generation=s.generation AND e.ticket=s.active_ticket) AS fingerprints
+            FROM translation_workbench_evidence_state s WHERE s.generation=? AND s.requested_scan=?
+            SQL, [$this->generation, $scan])->fetch(PDO::FETCH_ASSOC);
+        if (! $row) {
+            return null;
+        }
+
+        return ['ticket' => $row['requested_ticket'], 'pending' => $row['requested_ticket'] !== $row['active_ticket'],
+            'known' => array_fill_keys(json_decode($row['fingerprints'] ?? '[]', true, flags: JSON_THROW_ON_ERROR), true)];
+    }
+
+    public static function lockKey(string $scan, int $ticket): string
+    {
+        return 'tw-warm-source:'.$scan.':'.$ticket;
+    }
+
     /** A replay of a scan cannot reserve again. Renewal requires the observed ticket. */
     public function reserve(string $scan, ?int $observedTicket = null): ?int
     {

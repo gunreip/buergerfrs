@@ -38,7 +38,11 @@ The scheduler in `routes/console.php` currently runs:
 | Hourly | `translation-workbench:prune-scan-cache` |
 | Every 30 minutes | `translation-workbench:renew-source-evidence` |
 
-Source evidence renewal runs in the background on the hour and half hour. With a database cache and a completed regular scan, it verifies missing file groups and those due to expire within one hour. It shares the scan preparation lock. Only fully verified groups receive a new 24-hour lifetime. If the task is missed, the next request still checks missing evidence. Use `php artisan schedule:list` to check registration and check the scheduler service or cron log for actual invocations.
+Source evidence renewal runs in the background on the hour and half hour. Use `php artisan schedule:list` to check registration and the scheduler service or cron log to confirm actual invocations.
+
+- Through schema 11, renewal requires a database cache and a completed regular scan. It shares the scan preparation lock and verifies missing groups and those due to expire within one hour. Only fully verified groups receive a new 24-hour lifetime.
+- On schema 12, saving a regular scan reserves a ticket for background preparation. The scheduler checks for changed groups and recovers missed jobs. The cache lock is scoped to the scan and ticket. Only the latest ticket can publish. If a source file cannot be read, restore access before the next scheduled attempt. The previous batch remains available.
+- Keep existing installations on schema 11 pending validation of the list and counter reads. Version 0.29.0 prepares the persistent data but these reads still use the existing cache.
 
 Production must call `php artisan schedule:run` every minute or run Laravel's scheduler worker.
 

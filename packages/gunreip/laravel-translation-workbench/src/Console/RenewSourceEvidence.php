@@ -13,20 +13,26 @@ class RenewSourceEvidence extends Command
 {
     protected $signature = 'translation-workbench:renew-source-evidence';
 
-    protected $description = 'Verify missing source evidence and renew entries expiring within one hour';
+    protected $description = 'Refresh changed source evidence and renew expiring cache entries';
 
     public function handle(WorkingScanService $service): int
     {
-        if (! Cache::getStore() instanceof DatabaseStore) {
+        $target = $service->target();
+        $durable = ($target['schema_version'] ?? 0) >= 12;
+        if (! $durable && ! Cache::getStore() instanceof DatabaseStore) {
             $this->info('Source evidence renewal requires a database cache.');
 
             return self::SUCCESS;
         }
 
-        $scan = app(GenerationEditor::class)->latestCompletedScanId();
+        $editor = app(GenerationEditor::class);
+        $scan = $editor->latestCompletedScanId();
         if ($scan !== null) {
             // The scheduler already runs this command in the background.
-            (new WarmWorkbenchSourceEvidence($scan, $service->target(), renew: true))->handle($service);
+            $ticket = $durable ? $editor->reserveEvidenceRenewal($scan, $target['generation']) : null;
+            if (! $durable || $ticket !== null) {
+                (new WarmWorkbenchSourceEvidence($scan, $target, renew: true, ticket: $ticket))->handle($service);
+            }
         }
 
         return self::SUCCESS;

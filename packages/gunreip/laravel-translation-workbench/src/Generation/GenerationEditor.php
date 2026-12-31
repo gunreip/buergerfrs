@@ -2631,6 +2631,55 @@ class GenerationEditor
         return $this->latestCompletedScan()['id'] ?? null;
     }
 
+    /** Recover a missed dispatch, or refresh a changed set without disturbing a running job. */
+    public function reserveEvidenceRenewal(string $scan, string $generation): ?int
+    {
+        $store = new SourceEvidenceStore($this->db, $generation);
+        $state = $store->state($scan);
+        if ($state === null) {
+            return $store->reserve($scan);
+        }
+
+        $ticket = $state['ticket'];
+        $reservation = cache()->lock(SourceEvidenceStore::lockKey($scan, $ticket), 300)->get(function () use ($store, $scan, $ticket) {
+            // The previous worker may have committed between the first read and the lock.
+            $state = $store->state($scan);
+            if (! $state || $state['ticket'] !== $ticket) {
+                return null;
+            }
+            if (! $state['pending']) {
+                $files = $this->publishedEvidenceFiles();
+                if (count($files) === count($state['known']) && ! array_diff_key($files, $state['known'])) {
+                    return null;
+                }
+            }
+
+            return $store->reserve($scan, $ticket);
+        });
+
+        return is_int($reservation) ? $reservation : null;
+    }
+
+    public function prepareSourceEvidence(string $scan, string $generation, int $ticket): void
+    {
+        $store = new SourceEvidenceStore($this->db, $generation);
+        $state = $store->state($scan);
+        if (! $state || ! $state['pending'] || $state['ticket'] !== $ticket || $this->latestCompletedScanId() !== $scan) {
+            return;
+        }
+
+        $keys = $this->sourceReplacementGroups()->verifiedFingerprints($this->publishedEvidenceFiles(), $state['known']);
+        $store->publish($scan, $ticket, $keys);
+    }
+
+    private function publishedEvidenceFiles(): array
+    {
+        $rows = $this->publishedSourceRows($this->currentPublicationsJson());
+
+        return $this->sourceReplacementGroups()->evidenceFiles($rows, requireReadable: true)
+            ?? throw new RuntimeException('Cannot identify the source evidence generation.');
+    }
+
     public function warmSourceEvidence(string $scan, bool $renew = false): void
     {
         if ($this->latestCompletedScanId() !== $scan) {

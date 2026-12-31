@@ -6,6 +6,7 @@ use Gunreip\TranslationWorkbench\Scanner\TranslationWorkbenchScanner;
 use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
+use Throwable;
 
 /** One scan workflow shared by the terminal and the UI. */
 class WorkingScanService
@@ -56,7 +57,17 @@ class WorkingScanService
             }
             $result = (new CompleteRescanWriter($db, $this->scanner, $progress))->apply($scanId ?? (string) Str::uuid(), $fresh['request'], actor: $actor);
 
-            return ['state' => 'complete', 'result' => $result, 'counts' => $fresh['counts']];
+            $saved = ['state' => 'complete', 'result' => $result, 'counts' => $fresh['counts']];
+            if ($target['schema_version'] >= 12) {
+                try {
+                    $saved['evidence_ticket'] = (new SourceEvidenceStore($db, $target['generation']))->reserve($result['scan']);
+                } catch (Throwable $error) {
+                    // The scan is committed. The scheduler can recover the missing reservation.
+                    report($error);
+                }
+            }
+
+            return $saved;
         });
     }
 
