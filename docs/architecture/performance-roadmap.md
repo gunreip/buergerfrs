@@ -3023,4 +3023,22 @@ In einem separaten Durchgang zählte `tbody [data-flux-tooltip]` auch die als Dr
 
 Die formatierten Tooltips beibehalten. In der Aktionsspalte rufen Symbol und Text von „Finding edit“ aktuell dieselbe Methode über zwei Buttons auf. Ein gemeinsamer Button könnte Markup und einen doppelten Tabstopp einsparen. Vor einer Umsetzung sind Darstellung und Tastaturbedienung abzustimmen.
 
-- [ ] P8as.60 · Nach Abstimmung einen gemeinsamen Bearbeiten-Button isoliert vergleichen. Geteilte Optik, Tooltip, Fokus, Öffnen und Schließen sowie Zeiten und Antwortgröße prüfen.
+- [x] P8as.60 · Nach Abstimmung einen gemeinsamen Bearbeiten-Button isoliert vergleichen. Geteilte Optik, Tooltip, Fokus, Öffnen und Schließen sowie Zeiten und Antwortgröße prüfen.
+
+## P8as.60 · Gemeinsamer Bearbeiten-Button
+
+Stand `9065f3b1`, isolierte Chromium-Umgebung aus P8as.57, 25 Findings, warmer Anwendungscache. A verwendet die bisherige Gruppe. Nur in der temporären Ansicht B enthielt ein einzelner Flux-Button das dekorative Symbol, eine Trennlinie in Rahmenfarbe und den Text. Der formatierte Tooltip und der Aufruf `open(id, true)` blieben erhalten. Zehn Paare in wechselnder Reihenfolge. Nach einem Prozessabbruch nach drei vollständigen Paaren wurden die sieben übrigen Paare mit der nächsten Reihenfolge fortgesetzt.
+
+| Vorgang | Median A | Median B | B schneller | Antwort A → B in Bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 2 | 558,2 ms | 542,5 ms | 6/10 | 1.511.773 → 1.369.448 |
+| Suche nach `Save` | 982,4 ms | 967,7 ms | 8/10 | 1.529.897 → 1.387.572 |
+| Editor #46842 | 200,5 ms | 190,9 ms | 7/10 | 189.567 → 189.567 |
+
+Die dekodierten Listenantworten schrumpften um je 142.325 Bytes. Der Tabellenkörper enthielt 125 Elemente weniger. Die Zeitbereiche überlappten bei allen Aktionen. Alle 20 Durchgänge ergaben identische Zeilen und 13 Zähler. Escape gab den Fokus an den Auslöser zurück.
+
+Im separaten Bedienungstest für #46913 waren beide Varianten in Hell und Dunkel 206 × 32 CSS-Pixel groß. Die Ruheansichten unterschieden sich jeweils in 33 Pixeln am Trenner. Bei B reagiert die gesamte Fläche gemeinsam auf Hover. Symbol, Text, Enter und Leertaste öffneten das richtige Finding. Escape und X schlossen es wieder. Ein beschrifteter Button ersetzte die beiden Tabstopps. In beiden Varianten erschien der richtige Tooltip über beiden Teilflächen und verzögert bei Tastaturfokus. Nach 700 ms war er noch verborgen, nach 1,6 s sichtbar. Bei bereits sichtbarem Tooltip blieb der Fokus beim ersten weiteren Tab in beiden Varianten zunächst am Auslöser. Die bekannte ResizeObserver-Meldung trat bei beiden auf.
+
+Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des kleineren HTML-Umfangs. Der Zeitgewinn allein ist gering. Die Produktansicht ist unverändert.
+
+- [ ] P8as.61 · Nach Freigabe den gemeinsamen Button in der Findings-Tabelle umsetzen, die getrennte Optik und den formatierten Tooltip bewahren und die Bedienung absichern.
