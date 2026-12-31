@@ -580,6 +580,18 @@ it('offers one publication language picker for an active finding with an approve
     expect(substr_count($component->html(), 'wire:click="openPublicationSelection"'))->toBe(1);
     $component->call('openPublicationSelection')->assertHasNoErrors()
         ->assertSet('publicationSelectionOpen', true)->assertSet('publicationLocales', ['de']);
+
+    foreach ([['de'], [], ['de']] as $locales) {
+        $component->set('publicationLocales', $locales);
+        $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('dialog[data-modal="workbench-publication-languages"] button[wire\\:click="preparePublication"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect($button->hasAttribute('disabled'))->toBe($locales === [])
+            ->and($button->parentElement->hasAttribute('tabindex'))->toBeFalse()
+            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+            ->and($button->getAttribute('wire:target'))->toBe('preparePublication');
+    }
 });
 
 it('offers confirmation when approved values already exist in language files', function () {

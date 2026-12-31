@@ -43,33 +43,20 @@
                 'reasonSearchId' => 'publication-reason-search-' . $this->getId(),
             ])
 
-
             <div class="flex justify-end gap-3">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        variant="filled"
-                        color="sky"
-                        wire:click="preparePublication"
-                        :disabled="$publicationLocales === []"
-                        wire:loading.attr="disabled"
-                    >
-                        <flux:icon.book-plus
-                            class="shrink-0"
-                            size="sm"
-                        />
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        variant="filled"
-                        color="sky"
-                        wire:click="preparePublication"
-                        :disabled="$publicationLocales === []"
-                        wire:loading.attr="disabled"
-                    >
-                        {{ __('translation-workbench.publication.prepare_publication_preview') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="book-plus"
+                    icon-class="size-6 mx-3"
+                    variant="filled"
+                    color="sky"
+                    :disabled="$publicationLocales === []"
+                    :disabled-tooltip="false"
+                    wire:loading.attr="disabled"
+                    wire:target="preparePublication"
+                    wire:click="preparePublication"
+                >
+                    {{ __('translation-workbench.publication.prepare_publication_preview') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif
