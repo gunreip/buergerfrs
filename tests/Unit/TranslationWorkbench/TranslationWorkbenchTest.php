@@ -772,10 +772,10 @@ it('requires a fresh closure preview before releasing a publication', function (
     $component->call('closePublication')->assertHasNoErrors();
 });
 
-function assertSourcePreviewWorkflowButton(string $html, string $action): void
+function assertSourceWorkflowButton(string $html, string $modal, string $action): void
 {
     $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
-    $dialog = $document->querySelector('dialog[data-modal="generation-source-preview"]');
+    $dialog = $document->querySelector('dialog[data-modal="'.$modal.'"]');
     $buttons = $dialog->querySelectorAll('button[wire\\:click^="openWorkflowStatus("], button[wire\\:click^="openKeyWorkflowStatus("]');
     expect($buttons)->toHaveCount(1);
     $button = $buttons->item(0);
@@ -804,7 +804,7 @@ it('shows a read-only exact source preview using the configured source locale', 
         ->assertSee('Translation files')->assertSee('lang/de-at/ui.php')->assertSee('Expected')
         ->assertDontSee('Published source-language value')->assertSee('Exact source preview')->assertSee('Preparation records a plan without writing the file.');
 
-    assertSourcePreviewWorkflowButton($component->html(), 'openWorkflowStatus(11)');
+    assertSourceWorkflowButton($component->html(), 'generation-source-preview', 'openWorkflowStatus(11)');
 });
 
 it('shows a stale source error without leaving an earlier preview visible', function () {
@@ -3073,6 +3073,7 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
         ->assertSeeHtml('bg-green-500/15')
         ->assertSeeHtml('text-green-950">'.e($expression).'</mark>')
         ->assertDontSeeHtml('<h2>{{')->assertSeeHtml('selectSourcePosition(8, 15)');
+    assertSourceWorkflowButton($comparison->html(), 'source-comparison', 'openWorkflowStatus(609)');
     $modal = HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR);
     $dialog = $modal->querySelector('dialog[data-modal="source-comparison"]');
     $inspectButtons = $dialog->querySelectorAll('button[wire\\:click^="inspectCompetingSourceFinding("]');
@@ -3124,6 +3125,7 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
         ->assertSet('sourceComparisonOpen', true)->assertSet('sourceComparison.finding.id', 711)
         ->assertSee('Surplus finding')->assertSee('archive when saving the scan')
         ->assertDontSee('Ambiguous matches')->assertDontSee('Choose a decision');
+    assertSourceWorkflowButton($comparison->html(), 'source-comparison', 'openWorkflowStatus(711)');
 });
 
 it('shows planned moves instead of manual choices in the source comparison', function () {
@@ -3344,7 +3346,7 @@ it('previews and prepares the complete selected source group without applying fi
         ->call('selectSourceReplacementGroup', 11)->call('previewSelectedSourceGroup')
         ->assertHasNoErrors()->assertSet('sourcePreviewOpen', true)->assertSeeInOrder(['Key #8', '2 findings', 'a.php:3:9'])->assertSee('b.php');
 
-    assertSourcePreviewWorkflowButton($component->html(), 'openKeyWorkflowStatus(8)');
+    assertSourceWorkflowButton($component->html(), 'generation-source-preview', 'openKeyWorkflowStatus(8)');
 
     $component->set('sourceReason', 'Shared reason')->call('prepareSource')
         ->assertHasNoErrors()->assertSet('sourcePreviewOpen', false)->assertSet('sourceRunOpen', true)

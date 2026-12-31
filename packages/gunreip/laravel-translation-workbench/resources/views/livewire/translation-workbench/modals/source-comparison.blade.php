@@ -53,28 +53,15 @@
                     #{{ $finding['id'] }}
                 </flux:heading>
                 <flux:tooltip>
-                    <flux:button.group class="mr-8 shrink-0">
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            color="indigo"
-                            square
-                            wire:click="openWorkflowStatus({{ $finding['id'] }})"
-                            wire:loading.attr="disabled"
-                            :aria-label="__('translation-workbench.workflow.workflow_status')"
-                        >
-                            <flux:icon.workflow class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            color="indigo"
-                            wire:click="openWorkflowStatus({{ $finding['id'] }})"
-                            wire:loading.attr="disabled"
-                        >
-                            {{ __('translation-workbench.workflow.workflow_status') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        class="mr-8 shrink-0"
+                        icon="workflow"
+                        color="indigo"
+                        wire:click="openWorkflowStatus({{ $finding['id'] }})"
+                        wire:loading.attr="disabled"
+                    >
+                        {{ __('translation-workbench.workflow.workflow_status') }}
+                    </x-translation-workbench::ui.common.action-button>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.workflow.workflow_status')"
                         :text="__(
