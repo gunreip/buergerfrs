@@ -3218,6 +3218,16 @@ it('requires an explicit confirmed source position decision and releases the gro
     $comparison = Livewire::test(TranslationWorkbench::class)
         ->call('selectSourceReplacementGroup', 609)->call('openSourceComparison', 609)
         ->assertSee('Reason for source finding decision')->assertSee('Confirmed move');
+    $assertApplyButton = static function (bool $disabled) use ($comparison): void {
+        $html = HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR);
+        $buttons = $html->querySelectorAll('dialog[data-modal="source-comparison"] button[wire\\:click="applySourcePositionDecision"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect(trim($button->textContent))->toBe(__('Apply decision'))
+            ->and($button->hasAttribute('disabled'))->toBe($disabled)
+            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+            ->and($button->getAttribute('wire:target'))->toBe('applySourcePositionDecision');
+    };
     $isConfirmationDisabled = static function () use ($comparison): bool {
         $html = HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR);
 
@@ -3260,16 +3270,21 @@ it('requires an explicit confirmed source position decision and releases the gro
         ->set('sourcePositionChoice', 'moved')->assertSee('Confirmed the moved call.')
         ->set('sourcePositionReason', 'Confirmed the moved call.');
     expect($isConfirmationDisabled())->toBeFalse();
-    $comparison->set('sourcePositionConfirmed', true)->assertSet('sourcePositionConfirmed', true)
-        ->set('sourcePositionReason', '')->assertSet('sourcePositionConfirmed', false);
+    $assertApplyButton(true);
+    $comparison->set('sourcePositionConfirmed', true)->assertSet('sourcePositionConfirmed', true);
+    $assertApplyButton(false);
+    $comparison->set('sourcePositionReason', '')->assertSet('sourcePositionConfirmed', false);
+    $assertApplyButton(true);
     expect($isConfirmationDisabled())->toBeTrue();
     $comparison->set('sourcePositionReason', 'Confirmed the moved call.');
     if ($multipleMatches) {
         $comparison->set('sourcePositionConfirmed', true)->set('sourcePositionTarget', '710:12')
             ->assertSet('sourcePositionConfirmed', false)->set('sourcePositionTarget', '705:130');
     }
-    $comparison
-        ->set('sourcePositionConfirmed', true)->call('applySourcePositionDecision')
+    $assertApplyButton(true);
+    $comparison->set('sourcePositionConfirmed', true);
+    $assertApplyButton(false);
+    $comparison->call('applySourcePositionDecision')
         ->assertHasNoErrors()->assertSet('sourceComparisonOpen', false)->assertSet('sourceReplacementGroup', [])
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'success'
             && $params['slots']['text'] === 'Finding #609 archived; successor #22000 created with the same suggested key and translation key assignment.');

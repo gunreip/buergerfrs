@@ -659,29 +659,17 @@
                         >
                             {{ __('Refresh comparison') }}
                         </x-translation-workbench::ui.common.action-button>
-                        <flux:button.group>
-                            <flux:button
-                                variant="outline"
-                                color="amber"
-                                size="sm"
-                                square
-                                wire:click="applySourcePositionDecision"
-                                wire:loading.attr="disabled"
-                                :disabled="$applyDisabled"
-                            >
-                                <flux:icon.clapperboard class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                variant="outline"
-                                color="amber"
-                                size="sm"
-                                wire:click="applySourcePositionDecision"
-                                wire:loading.attr="disabled"
-                                :disabled="$applyDisabled"
-                            >
-                                {{ __('Apply decision') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="clapperboard"
+                            icon-class="size-5 mx-1.5"
+                            color="amber"
+                            :disabled="$applyDisabled"
+                            :disabled-tooltip="false"
+                            wire:click="applySourcePositionDecision"
+                            wire:loading.attr="disabled"
+                        >
+                            {{ __('Apply decision') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 </flux:callout>
             @endif
