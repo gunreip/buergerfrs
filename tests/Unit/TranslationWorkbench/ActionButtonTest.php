@@ -295,3 +295,30 @@ it('renders one resume action per work item with the appropriate label and findi
     ['complete', 11, 'open_publication', 'Continue working'],
     ['archived', 11, 'open_source', 'Continue working'],
 ]);
+
+it('offers one new scan action for changed or unconfirmed workflow sources', function (array $statuses, bool $running, bool $visible) {
+    $html = view('translation-workbench::livewire.translation-workbench.tabs.in-progress.automatic-workflow', [
+        'automaticWorkflowRun' => '',
+        'automaticWorkflowResults' => [],
+        'automaticWorkflowSourceStatuses' => $statuses,
+        'automaticWorkflowFollowUpRunning' => $running,
+        'automaticWorkflowKeys' => [],
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="openNewSourceScan"]');
+
+    expect($buttons->length)->toBe((int) $visible);
+
+    if ($visible) {
+        expect($buttons[0]->getAttribute('wire:key'))->toBe('automatic-workflow-new-scan')
+            ->and($buttons[0]->hasAttribute('disabled'))->toBe($running)
+            ->and(trim($buttons[0]->textContent))->toBe(__('translation-workbench.buttons.run_new_scan'));
+    }
+})->with([
+    [[], false, false],
+    [['complete'], false, false],
+    [['source_changed'], false, true],
+    [['awaiting_scan'], true, true],
+    [['source_changed', 'awaiting_scan'], false, true],
+]);

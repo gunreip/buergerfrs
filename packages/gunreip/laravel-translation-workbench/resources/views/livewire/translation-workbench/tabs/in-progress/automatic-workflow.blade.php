@@ -23,29 +23,17 @@
         </flux:modal.trigger>
     @endif
     @if (array_intersect($automaticWorkflowSourceStatuses, ['source_changed', 'awaiting_scan']) !== [])
-        <flux:button.group>
-            <flux:button
-                size="sm"
-                variant="outline"
-                color="sky"
-                square
-                wire:key="automatic-workflow-new-scan"
-                wire:click="openNewSourceScan"
-                :disabled="$automaticWorkflowFollowUpRunning"
-            >
-                <flux:icon.arrow-path class="size-6" />
-            </flux:button>
-            <flux:button
-                size="sm"
-                variant="outline"
-                color="sky"
-                wire:key="automatic-workflow-new-scan"
-                wire:click="openNewSourceScan"
-                :disabled="$automaticWorkflowFollowUpRunning"
-            >
-                {{ __('translation-workbench.buttons.run_new_scan') }}
-            </flux:button>
-        </flux:button.group>
+        <x-translation-workbench::ui.common.action-button
+            icon="arrow-path"
+            icon-class="size-6 mx-1"
+            color="sky"
+            wire:key="automatic-workflow-new-scan"
+            wire:click="openNewSourceScan"
+            :disabled="$automaticWorkflowFollowUpRunning"
+            :disabled-tooltip="false"
+        >
+            {{ __('translation-workbench.buttons.run_new_scan') }}
+        </x-translation-workbench::ui.common.action-button>
     @endif
     @if (
         $automaticWorkflowRun !== '' &&

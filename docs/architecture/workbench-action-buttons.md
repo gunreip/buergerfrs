@@ -71,8 +71,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Confirm für abgeschlossene Vorgänge](#confirm-für-abgeschlossene-vorgänge) umgestellt.
 - [x] [Submit saved drafts for review](#submit-saved-drafts-for-review) umgestellt.
 - [x] [Continue working](#continue-working) für die Übersicht und den Tab In progress umgestellt.
-- [ ] Als Nächstes `openNewSourceScan` in `tabs/in-progress/automatic-workflow` prüfen.
-- [ ] Die übrigen 26 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Run new scan im automatischen Workflow](#run-new-scan-im-automatischen-workflow) umgestellt.
+- [ ] Als Nächstes `prepareAutomaticWorkflow` in `tabs/in-progress/automatic-workflow` prüfen.
+- [ ] Die übrigen 25 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -369,6 +370,12 @@ In Chromium bei 390 px in Dunkel und 1280 px in Hell blieb die Höhe bei 32 px. 
 Seit Workbench 0.29.52 hat `resumeWork` in der Übersicht und im Tab In progress einen gemeinsamen Button. Ohne Finding bleibt er ohne zusätzlichen Tabstopp gesperrt. Abgeschlossene und archivierte Einträge zeigen den Workflow-Status, sofern keine Veröffentlichung oder Quellcode-Ersetzung offen ist. Im Paket verbleiben 47 Gruppen, darunter 26 Paare mit identischem Livewire-Aufruf.
 
 In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px) und Hover-Farbe gleich. Die Breite stieg von 180 auf 182 px. Tab erreichte die Aktion vom benachbarten Statusbutton aus. Klicks auf Pfeil und Text, Enter und Leertaste lösten bei simulierter Ladesperre jeweils eine Aktion aus.
+
+## Run new scan im automatischen Workflow
+
+Seit Workbench 0.29.53 rendert der Tab In progress bei `source_changed` oder `awaiting_scan` genau einen Button mit dem Livewire-Schlüssel `automatic-workflow-new-scan`. Während der Nachbearbeitung bleibt er gesperrt und erhält keinen Tabstopp. Im Paket verbleiben 46 Gruppen, darunter 25 Paare mit identischem Livewire-Aufruf.
+
+In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px) und Hover-Farbe gleich. Die Breite stieg von 154 auf 156 px. Klicks auf Symbol und Text, Enter und Leertaste lösten im isolierten Markup jeweils ein Klickereignis aus.
 
 ## Fundstellen
 
