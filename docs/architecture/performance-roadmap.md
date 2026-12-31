@@ -129,6 +129,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.47 · Zeitanteile bei leerem Cache für die beiden direkten Seitenabrufe und die erste Zählerabfrage messen.
 - [x] P8as.48 · Gespeicherte Scankontexte mit der aktuellen Prüfung vergleichen und Grenzen der Wiederverwendung bestimmen.
 - [x] P8as.49 · Dauerhafte Nachweise bei leerem Anwendungscache isoliert mit beiden bisherigen Varianten vergleichen und Grenzfälle prüfen.
+- [x] P8as.50 · Atomaren Austausch, überholte Aufträge, Bereinigung und Rückfall auf die strenge Prüfung isoliert testen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2814,3 +2815,28 @@ Zwei Aufrufe in einer temporären PHP-Datei ergaben nach der Vorbereitung einen 
 Der Vorteil liegt im Erhalt der Nachweise bei leerem Anwendungscache. Eine generelle Beschleunigung gegenüber dem vorbereiteten Cache ist aus den Messungen nicht ableitbar. Ohne vorherige erfolgreiche Vorbereitung bleiben die Kosten der vollständigen Prüfung. Gemessen wurden Datenzugriffe ohne Browser und ohne gleichzeitigen Austausch der Nachweise.
 
 Vor einer Umsetzung den Lebenszyklus für einen einzigen aktiven Nachweisbestand je Arbeitsgeneration festlegen. Vollständige Vorbereitung, atomarer Austausch, Schutz vor verspäteten Jobs, Bereinigung und Rückfall auf die strenge Prüfung bei fehlender Tabelle oder ungültigen Nachweisen sind noch zu testen. Die Schemaentscheidung steht aus.
+
+## P8as.50 · Austausch und Ausfall der Dateinachweise
+
+Stand `8489cfd6`, Workbench 0.27.0. Der Versuch verwendete einen temporären PostgreSQL-18-Server mit getrennten PDO-Verbindungen, zwei synthetischen Generationen und je 627 Testeinträgen. Für die inhaltlichen Gegenproben dienten zwei Aufrufe in einer temporären PHP-Datei und die bestehende Methode `SourceReplacementPreview::verifiedFileOccurrences()`. Die Entwicklungsdatenbank blieb unberührt.
+
+### Verfahren im Versuch
+
+Eine Steuerzeile je Generation hält die aktuelle Scan-ID, die zuletzt vergebene Auftragsnummer und die aktive Auftragsnummer. Die Nummer wird bei Beauftragung vergeben, damit ein spät gestarteter Job seine ursprüngliche Reihenfolge behält. Die Vorbereitung läuft außerhalb des Austauschs. Zur Veröffentlichung aktualisiert der Schreiber die Steuerzeile nur bei passender Generation, Scan-ID und letzter Auftragsnummer. Ein bereits veröffentlichter Auftrag scheidet aus. In derselben Transaktion löscht er nur die Einträge dieser Generation und fügt den vorbereiteten Bestand ein. Leser prüfen aktive Auftragsnummer und Fingerabdruck in einer Abfrage.
+
+| Gegenprobe | Beobachtung |
+| --- | --- |
+| Nach dem Löschen und nach 300 von 627 neuen Einträgen | Andere Leser sahen jeweils alle alten Einträge. |
+| Nach Commit | Eine neue Abfrage sah den neuen Bestand. Eine laufende Repeatable-Read-Transaktion behielt den alten bis zum Transaktionsende. |
+| Konkurrierende Schreiber | Die Steuerzeile sperrte die konkurrierende Vergabe bis zum gesetzten Testlimit von 250 ms. |
+| Alter Scan, überholter Auftrag desselben Scans und doppelte Ausführung | Der Austausch wurde abgewiesen, auch wenn der neuere Auftrag noch nicht veröffentlicht war. |
+| Doppelter Primärschlüssel oder Verbindungsabbruch während des Schreibens | Der vorherige vollständige Bestand blieb sichtbar. |
+| Erfolgreicher leerer Bestand und zwölf weitere Wechsel | Die leere Übergabe entfernte alle Einträge der Zielgeneration. Nach jedem vollen Wechsel waren exakt 627 Einträge sichtbar. Die zweite Generation blieb unverändert. |
+| Fehlender oder falscher Fingerabdruck, neue Link-ID, veränderte Datei | Die strenge Prüfung lieferte dieselben IDs wie der direkte Prüfweg. Nach Änderung eines Aufrufs blieb nur das zweite Finding gültig. |
+| Fehlende Tabelle oder Sperrzeitüberschreitung beim Lesen | Ein Rollback zum Savepoint erlaubte die strenge Prüfung und weitere Abfragen in derselben Transaktion. |
+
+### Folgerungen für die Schemaentscheidung
+
+Ein aktiver Bestand pro Generation genügt im Versuch. Der Zähler für Aufträge muss mit dem Abschluss des maßgeblichen Scans koordiniert werden. Die Veröffentlichung darf nur nach erfolgreicher vollständiger Vorbereitung beginnen. Ein Abbruch darf keinen leeren Bestand veröffentlichen. Bei einer erneuten Ausführung nach Fehler ist die zuletzt vergebene Nummer maßgeblich. Eine überholte Aufgabe darf auch nach einem Fehler ihres Nachfolgers nicht nachrücken.
+
+Der Rückfall wurde für fehlende Treffer und gezielt für die PostgreSQL-Fehler `42P01` und `55P03` beim optionalen Lesen geprüft. Ein Ausfall der gesamten Workbench-Verbindung ist damit nicht abgedeckt. Die Bereinigung betrifft sichtbare Zeilen, die physische Speicherfreigabe wurde nicht gemessen. Der Versuch simulierte Scanwechsel und Auftragsvergabe. Die Einbindung in Scanabschluss, Scheduler und Queue sowie die Kompatibilität mit Schema 11 sind vor der Produktivübernahme noch zu prüfen.

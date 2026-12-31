@@ -98,7 +98,8 @@
 - [P8as.46](../architecture/performance-roadmap.md#p8as46--vergleich-mit-workbench-0270) bestätigt alle Zeitziele mit vorbereiteten Dateinachweisen. Bei leerem Cache überschreiten beide direkten Seitenabrufe und die erste Zählerabfrage ihre Ziele.
 - [P8as.47](../architecture/performance-roadmap.md#p8as47--zeitanteile-bei-leerem-cache) ordnet der Kontextprüfung bei leerem Cache 445 bis 458 ms pro Abruf zu. Das Speichern dauert 12 bis 14 ms.
 - [P8as.48](../architecture/performance-roadmap.md#p8as48--aussagekraft-der-scandaten) zeigt, warum eine Scanbestätigung die strenge Quellcodeprüfung nicht ersetzt.
-- [P8as.49](../architecture/performance-roadmap.md#p8as49--isolierter-vergleich-dauerhafter-dateinachweise) erreicht im isolierten Versuch bei leerem Anwendungscache mit 627 vorbereiteten Fingerabdrücken alle gemessenen Ziele. Vor einer Schemaentscheidung den atomaren Austausch, verspätete Jobs, Bereinigung und Ausfallverhalten für einen aktiven Bestand je Generation klären.
+- [P8as.49](../architecture/performance-roadmap.md#p8as49--isolierter-vergleich-dauerhafter-dateinachweise) erreicht im isolierten Versuch bei leerem Anwendungscache mit 627 vorbereiteten Fingerabdrücken alle gemessenen Ziele.
+- [P8as.50](../architecture/performance-roadmap.md#p8as50--austausch-und-ausfall-der-dateinachweise) bestätigt den atomaren Austausch in PostgreSQL mit einem aktiven Bestand je Generation. Vor Umsetzung von Schema 12 die Vergabe der Auftragsnummer beim Scanabschluss und bei Erneuerung, die Queue-Anbindung und den Betrieb mit Schema 11 abstimmen.
 
 ## Scanprüfung vom 22. Dezember 2026
 
