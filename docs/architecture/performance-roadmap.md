@@ -122,7 +122,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.40 · Die Entwicklungsdatenbank in einer Schreibpause auf Schema 11 aktualisieren. Katalog, abgeleitete Zeilen und alle 13 Zähler samt Laufzeiten vor und nach dem Upgrade prüfen.
 - [x] P8as.41 · Die offene Liste und alle Tab-Zähler mit Schema 11 bei fehlenden Dateinachweisen erneut gemeinsam messen. Erste Berechnung und Wiederholung mit den P8-Zielen vergleichen.
 - [x] P8as.42 · Die aktuelle Abdeckung der Dateinachweise schreibgeschützt prüfen und mit einem separaten Cache messen, wie sich teilweise fehlende Nachweise auf die offene Liste auswirken. Anzahl und Prüfaufwand der fehlenden Gruppen getrennt betrachten.
-- [ ] P8as.43 · Im isolierten Cache einen gemeinsamen Ablauf der Nachweise simulieren. Prüfen, wann der bestehende Hintergrundjob die Nachweise erneut aufbaut und wie sich eine gezielte Vorbereitung vor dem Ablauf auf Listenzeit und Prüfaufwand auswirkt. Änderungen an Dateien und Zuordnungen berücksichtigen.
+- [x] P8as.43 · Im isolierten Cache einen gemeinsamen Ablauf der Nachweise simulieren. Prüfen, wann der bestehende Hintergrundjob die Nachweise erneut aufbaut und wie sich eine gezielte Vorbereitung vor dem Ablauf auf Listenzeit und Prüfaufwand auswirkt. Änderungen an Dateien und Zuordnungen berücksichtigen.
+- [ ] P8as.44 · Nach Freigabe die gezielte Erneuerung als eigenen geplanten Aufruf des Hintergrundjobs umsetzen. Scheduler-Verfügbarkeit prüfen. Nur aktuelle, fällige oder fehlende Gruppen prüfen, parallele Läufe verhindern und den regulären Prüfweg bei Ausfällen beibehalten.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2653,3 +2654,28 @@ Je Szenario ein Aufwärmlauf und acht Messungen in wechselnder Reihenfolge. Die 
 Alle 81 Abrufe lieferten 20.227 offene Findings und dieselbe Prüfsumme wie P8as.41. Jeder Abruf ergänzte genau die ausgelassenen Gruppen. Die fünf aufwendigsten Dateien waren `TranslationWorkbenchEntries.php`, `TranslationWorkbenchRawData.php`, `GenerationEditor.php`, `TranslationList.php` und `TranslationWorkbench.php`. Auf sie entfielen nur 55 Findings, aber ihr alleiniger Ausfall verlängerte den Median um 184,4 ms.
 
 Der Anteil fehlender Gruppen allein reicht zur Vorhersage der Listenzeit nicht aus. Besonders relevant ist ein gemeinsamer Ablauf der teuren Gruppen. P8as.43 soll den bestehenden Hintergrundjob vor und nach diesem Zeitpunkt im isolierten Cache untersuchen, bevor über Änderungen an der Laufzeit oder Vorbereitung entschieden wird.
+
+## P8as.43 · Dateinachweise vor Ablauf erneuern
+
+Stand `bc579df5`, Workbench 0.26.48, Schema 11. Nach einem erfolgreichen gespeicherten Scan startet `RunWorkbenchScan` den Job `WarmWorkbenchSourceEvidence`. Er ergänzt fehlende Nachweise und übernimmt gültige Treffer ohne neue Prüfung oder Verlängerung. Der stündliche Aufräumbefehl entfernt abgelaufene Einträge. Eine regelmäßige Erneuerung ist bisher nicht eingerichtet.
+
+### Versuch
+
+Die Arbeitsgeneration blieb schreibgeschützt. Ein separater PostgreSQL-Cache enthielt 627 vollständig geprüfte Gruppen mit 2.933 Findings. Für fällige Gruppen waren 30 Minuten Restlaufzeit gesetzt, für frische Gruppen zwölf Stunden. Zum Simulieren von 31 Minuten wurden ausschließlich die Ablaufzeiten im Testcache verschoben. Der Versuch behandelte beim Job gültige Treffer mit höchstens einer Stunde Restlaufzeit wie fehlende Nachweise. Der normale Prüfweg schrieb nur vollständig bestätigte Gruppen neu. Die bisherigen Werte blieben während der Prüfung verfügbar.
+
+Je Szenario ein Aufwärmlauf und acht Messungen in wechselnder Reihenfolge. Job und Liste liefen in getrennten PHP-Prozessen. Der Job lief direkt über `handle()` einschließlich Zielprüfung und Sperre. Die Liste startete nach dem simulierten Ablauf und nach Abschluss eines etwaigen Jobs. Zeiten ohne Wartezeit in der Queue, Browser oder Rendering.
+
+| Szenario | Job Median in ms | Liste Median in ms | Neu geprüfte Gruppen im Job / in der Liste |
+| --- | ---: | ---: | ---: |
+| Kein Job | – | 755,0 | 0 / 627 |
+| Bestehender Job vor Ablauf | 66,4 | 754,3 | 0 / 627 |
+| Bestehender Job nach Ablauf | 639,6 | 183,7 | 627 / 0 |
+| Gezielte Erneuerung vor Ablauf | 621,9 | 186,2 | 627 / 0 |
+| Nur 157 Gruppen fällig | 297,2 | 186,1 | 157 / 0 |
+| Alle Gruppen frisch | 70,8 | 187,7 | 0 / 0 |
+
+Alle 54 Listenabrufe einschließlich Aufwärmen ergaben 20.227 offene Findings und dieselbe Prüfsumme wie P8as.41. Nach jedem Abruf stimmten alle 627 gültigen Cache-Werte mit den Ausgangsnachweisen überein. Im gemischten Fall prüfte der Job 741 Findings in 157 Gruppen neu. Sieben Kontrollen an einer temporären PHP-Datei ergaben dasselbe Resultat wie die direkte Prüfung bei unverändertem Inhalt, Änderung vor oder nach der Erneuerung, entfernter Datei, neuer Link-ID, verschobener Position und anderem Schlüssel.
+
+### Empfehlung
+
+Die gezielte Erneuerung verlagerte die Prüfzeit aus dem ersten Listenabruf. Ein Start erst nach Ablauf lässt eine Lücke, in der ein Benutzer die Prüfung selbst auslösen kann. Für P8as.44 einen separaten Aufruf alle 30 Minuten mit einer Stunde Vorlauf für den Datenbank-Cache vorsehen. Der Scheduler muss dafür laufen. Keine pauschale Verlängerung der Gültigkeit. Schlägt die Vorbereitung fehl oder pausiert der Rechner länger, bleibt die vollständige Prüfung beim Abruf erhalten. Die Messung belegt keine tatsächliche Scheduler-Ausführung oder gleichzeitige Zugriffe während des Jobs.

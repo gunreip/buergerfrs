@@ -91,7 +91,8 @@
 - [P8as.39](../architecture/performance-roadmap.md#p8as39--schema-11-für-vorbereitete-ersetzungen) ist mit Workbench 0.26.48 umgesetzt. Auf der isolierten Kopie benötigten alle 13 Zähler bei identischen Ergebnissen im Median 675 statt 1.406 ms.
 - [P8as.40](../architecture/performance-roadmap.md#p8as40--lokale-aktivierung-von-schema-11) ist abgeschlossen. Schema 11 ist lokal aktiv. Katalog und alle 1.861 abgeleiteten Zeilen sind geprüft. Alle 13 Zähler blieben gleich. Mit vorbereiteten Dateinachweisen sank der Median von 872,5 auf 708,5 ms.
 - [P8as.41](../architecture/performance-roadmap.md#p8as41--gemeinsamer-start-mit-schema-11) ergab beim sequenziellen Einstieg mit leerem Cache 768 ms für die Liste und 730 ms für die Zähler. Die Wiederholung benötigte 195 bzw. 64 ms. Beim parallelen Start prüften beide Prozesse alle 627 Gruppen.
-- [P8as.42](../architecture/performance-roadmap.md#p8as42--teilweise-fehlende-dateinachweise) fand lokal 627 gültige Nachweise mit gleichem Ablaufzeitpunkt. Bei 32 fehlenden Gruppen lag der Median der offenen Liste je nach Prüfaufwand zwischen 193 und 470 ms. P8as.43 soll den gemeinsamen Ablauf und die Vorbereitung im Hintergrund isoliert untersuchen.
+- [P8as.42](../architecture/performance-roadmap.md#p8as42--teilweise-fehlende-dateinachweise) fand lokal 627 gültige Nachweise mit gleichem Ablaufzeitpunkt. Bei 32 fehlenden Gruppen lag der Median der offenen Liste je nach Prüfaufwand zwischen 193 und 470 ms.
+- [P8as.43](../architecture/performance-roadmap.md#p8as43--dateinachweise-vor-ablauf-erneuern) ergab nach simuliertem Ablauf 755 ms ohne Vorbereitung und 186 ms mit gezielter Erneuerung vor Ablauf. Der bestehende Job erneuert gültige Treffer nicht. P8as.44 erfordert die Freigabe für den geplanten Aufruf und die Prüfung des lokalen Schedulers.
 
 ## Scanprüfung vom 22. Dezember 2026
 
