@@ -264,3 +264,34 @@ it('keeps draft submission disabled until Alpine checks the saved revisions', fu
         ->and($button->parentElement->getAttribute('x-bind:tabindex'))->toBe('(!canSubmit()) ? 0 : null')
         ->and($html)->toContain("submit-drafts-7-4-$revision", 'hasSavedBase: '.($revision ? 'true' : 'false'), 'data-flux-tooltip-content');
 })->with([0, 9]);
+
+it('renders one resume action per work item with the appropriate label and finding lock', function (string $step, ?int $finding, ?string $pending, string $label) {
+    $row = [
+        'key_id' => 8, 'namespace' => '', 'full_name' => 'ui.save', 'finding_id' => $finding,
+        'finding_count' => $finding ? 1 : 0, 'step' => $step, 'source_pending' => 0,
+        'occurred_at' => now(), 'actor_id' => 7,
+    ];
+    if ($pending) {
+        $row[$pending] = true;
+    }
+
+    $html = view('translation-workbench::livewire.translation-workbench.shared.work-table', [
+        'tab' => 'in-progress', 'workSearch' => '', 'workRows' => [$row],
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="resumeWork(8)"]');
+
+    expect($buttons->length)->toBe(1)
+        ->and(trim($buttons[0]->textContent))->toBe(__($label))
+        ->and($buttons[0]->hasAttribute('disabled'))->toBe($finding === null)
+        ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($buttons[0]->getAttribute('wire:target'))->toBe('resumeWork')
+        ->and($buttons[0]->parentElement->hasAttribute('tabindex'))->toBeFalse();
+})->with([
+    ['translations', 11, null, 'Continue working'],
+    ['complete', 11, null, 'translation-workbench.workflow.workflow_status'],
+    ['archived', null, null, 'translation-workbench.workflow.workflow_status'],
+    ['complete', 11, 'open_publication', 'Continue working'],
+    ['archived', 11, 'open_source', 'Continue working'],
+]);

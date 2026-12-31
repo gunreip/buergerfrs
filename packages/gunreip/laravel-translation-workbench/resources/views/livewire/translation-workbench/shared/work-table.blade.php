@@ -288,31 +288,18 @@
                                 )"
                             />
                         </flux:tooltip>
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                square
-                                wire:click="resumeWork({{ $work['key_id'] }})"
-                                wire:loading.attr="disabled"
-                                wire:target="resumeWork"
-                                :disabled="!$work['finding_id']"
-                            >
-                                <flux:icon.arrow-right class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                wire:click="resumeWork({{ $work['key_id'] }})"
-                                wire:loading.attr="disabled"
-                                wire:target="resumeWork"
-                                :disabled="!$work['finding_id']"
-                            >
-                                {{ empty($work['open_publication']) && empty($work['open_source']) && in_array($work['step'], ['complete', 'archived'], true) ? __('translation-workbench.workflow.workflow_status') : __('Continue working') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="arrow-right"
+                            icon-class="size-5 mx-1.5"
+                            color="green"
+                            wire:click="resumeWork({{ $work['key_id'] }})"
+                            wire:loading.attr="disabled"
+                            wire:target="resumeWork"
+                            :disabled="!$work['finding_id']"
+                            :disabled-tooltip="false"
+                        >
+                            {{ empty($work['open_publication']) && empty($work['open_source']) && in_array($work['step'], ['complete', 'archived'], true) ? __('translation-workbench.workflow.workflow_status') : __('Continue working') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 </flux:table.cell>
             </flux:table.row>
