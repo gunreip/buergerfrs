@@ -9,7 +9,7 @@ use Throwable;
 /** Explicit installation into a new schema; never registered as an automatic migration. */
 final class WorkingGenerationSchema
 {
-    public const VERSION = 11;
+    public const VERSION = 12;
 
     private const BASE_FILES = [
         'v1/baseline.sql', 'v1/capture-ledger.sql', 'v1/source-roles.sql', 'v1/source-arguments.sql',
@@ -27,6 +27,7 @@ final class WorkingGenerationSchema
         9 => 'v9/publication-contexts.sql',
         10 => 'v10/scan-completion-index.sql',
         11 => 'v11/prepared-replacements.sql',
+        12 => 'v12/source-evidence.sql',
     ];
 
     public static function hasPreparedReplacements(PDO $db): bool

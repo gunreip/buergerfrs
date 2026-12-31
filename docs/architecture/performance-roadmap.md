@@ -2873,6 +2873,22 @@ Bei optionalen Lesezugriffen innerhalb einer Transaktion einen Savepoint verwend
 
 ### Vorgeschlagene Umsetzung und Abnahme
 
-- [ ] P8as.52 · Speicher und SQL-Datei mit isolierter Neuanlage und Upgrade von 11 auf 12 prüfen. Manifest, Katalog, parallele Leser, Sperrkonflikte, Rollback und überholte Aufträge als wiederholbare Integrationstests absichern.
+- [x] P8as.52 · Speicher und SQL-Datei mit isolierter Neuanlage und Upgrade von 11 auf 12 prüfen. Manifest, Katalog, parallele Leser, Sperrkonflikte, Rollback und überholte Aufträge als wiederholbare Integrationstests absichern.
 - [ ] P8as.53 · Beide Speicherwege des Scans, Queue und Scheduler anbinden. Ausgebliebenen Versand, verwaiste Jobs, konkurrierende Erneuerung und Zielwechsel prüfen.
 - [ ] P8as.54 · Lesen aktivieren und Ergebnisse unter Schema 11 und 12 vergleichen. P8as.49 einschließlich Suche, leerem Anwendungscache und allen 13 Zählern wiederholen. Erst nach Abnahme über die lokale Aktivierung entscheiden.
+
+## P8as.52 · Speicher und Upgrade für Schema 12
+
+Workbench 0.28.0. `WorkingGenerationSchema` kennt die zusätzliche SQL-Datei `v12/source-evidence.sql`. Neue Generationen beginnen mit leeren Nachweistabellen. Das Upgrade bestehender Generationen bleibt explizit. Die lokale Arbeitsgeneration wurde nicht aktualisiert. Die neuen Tabellen werden im laufenden Workflow noch nicht befüllt oder abgefragt.
+
+`SourceEvidenceStore` reserviert Auftragsnummern nur für die angegebene Generation und den letzten abgeschlossenen regulären Scan. Eine Erneuerung muss die zuletzt beobachtete Nummer angeben. Der atomare Austausch prüft diese Nummer und die Scan-ID erneut. Ein auf den Commit verschobener Fremdschlüssel bindet jeden Fingerabdruck an den aktiven Auftrag. Eine fehlgeschlagene Veröffentlichung erhält den vorherigen Bestand. Der Aufrufer darf eine leere Liste nur nach erfolgreicher vollständiger Vorbereitung veröffentlichen.
+
+Reservierung und Austausch verlangen eine eigene Transaktion. Bei einem konkurrierenden regulären Scan weicht der Schreiber über `SHARE MODE NOWAIT` aus. Für weitere Sperren gilt innerhalb der Schreibtransaktion ein Limit von 250 ms. Die optionale Sammelabfrage fordert `ACCESS SHARE` auf beiden Nachweistabellen ohne Wartezeit an. Fehlende Tabellen und Sperrkonflikte liefern keine Treffer. Ein Savepoint schützt dabei die äußere Transaktion. Andere Fehler werden weitergegeben.
+
+### Isolierte Prüfung
+
+`php tests/Integration/TranslationWorkbench/source-replacement.php` startete einen eigenen PostgreSQL-18-Server. 825 Prüfungen bestanden. Für die Ausgangsversionen 2 bis 11 stimmten Manifest und Katalog nach dem Upgrade mit einer Neuanlage überein. Das wiederholte Upgrade blieb wirkungslos. Der Test vergleicht auch die bestehenden Zähler, Listeneinträge und Editordaten.
+
+Die zusätzlichen Fälle in `source-evidence.php` verwenden getrennte Verbindungen im von Schema 11 aktualisierten Testbestand. Geprüft sind unter anderem parallele Leser, ein laufender Scan, gesperrte Steuerzeile, verspätete Aufträge, Rücknahme bei doppeltem Fingerabdruck, fehlende Tabelle, schreibgeschützte Transaktion und leerer Bestand. Zwölf weitere Wechsel mit je 627 synthetischen Fingerabdrücken dauerten für den vollständigen Aufruf von `publish()` im Median 10,99 ms und maximal 12,8 ms. Darin ist der Commit enthalten. Die Messung liefert eine obere Grenze für die Sperrdauer in diesen Durchgängen.
+
+Als Nächstes in P8as.53 Reservierung und Veröffentlichung an die Hintergrundverarbeitung anbinden. Vor dem lokalen Upgrade auch P8as.54 abschließen und die Aktivierung abstimmen.

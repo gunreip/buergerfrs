@@ -100,7 +100,8 @@
 - [P8as.48](../architecture/performance-roadmap.md#p8as48--aussagekraft-der-scandaten) zeigt, warum eine Scanbestätigung die strenge Quellcodeprüfung nicht ersetzt.
 - [P8as.49](../architecture/performance-roadmap.md#p8as49--isolierter-vergleich-dauerhafter-dateinachweise) erreicht im isolierten Versuch bei leerem Anwendungscache mit 627 vorbereiteten Fingerabdrücken alle gemessenen Ziele.
 - [P8as.50](../architecture/performance-roadmap.md#p8as50--austausch-und-ausfall-der-dateinachweise) bestätigt den atomaren Austausch in PostgreSQL mit einem aktiven Bestand je Generation.
-- [P8as.51](../architecture/performance-roadmap.md#p8as51--integrationsplan-für-schema-12) beschreibt den Entwurf für Scanabschluss, Queue und Scheduler. Schema 11 bleibt aktiv. Nach Abstimmung zuerst Speicher, Upgrade und Sperrverhalten in einer isolierten PostgreSQL-Instanz umsetzen und prüfen (P8as.52).
+- [P8as.51](../architecture/performance-roadmap.md#p8as51--integrationsplan-für-schema-12) beschreibt den Entwurf für Scanabschluss, Queue und Scheduler.
+- [P8as.52](../architecture/performance-roadmap.md#p8as52--speicher-und-upgrade-für-schema-12) ergänzt den Nachweisspeicher und das explizite Upgrade in Workbench 0.28.0. Die lokale Generation bleibt auf Schema 11. Als Nächstes in P8as.53 Scanabschluss, Queue und Scheduler anbinden. Die Aktivierung folgt erst nach Prüfung der Lesewege und Abnahme.
 
 ## Scanprüfung vom 22. Dezember 2026
 

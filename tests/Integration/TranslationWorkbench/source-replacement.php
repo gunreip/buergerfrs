@@ -82,10 +82,14 @@ try {
         $legacyGeneration = (string) Str::uuid();
         $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP TRIGGER record_prepared_replacement ON translation_workbench_operations;
-            DROP FUNCTION tw_record_prepared_replacement(), tw_prepared_replacement(uuid,jsonb);
-            DROP TABLE translation_workbench_prepared_replacements');
-        $manifest = "manifest-'v11/prepared-replacements.sql'";
+        $db->exec('DROP TABLE translation_workbench_source_evidence, translation_workbench_evidence_state');
+        $manifest = "manifest-'v12/source-evidence.sql'";
+        if ($version < 11) {
+            $db->exec('DROP TRIGGER record_prepared_replacement ON translation_workbench_operations;
+                DROP FUNCTION tw_record_prepared_replacement(), tw_prepared_replacement(uuid,jsonb);
+                DROP TABLE translation_workbench_prepared_replacements');
+            $manifest .= "-'v11/prepared-replacements.sql'";
+        }
         if ($version < 10) {
             $db->exec('DROP INDEX workbench_complete_rescan_time');
             $manifest .= "-'v10/scan-completion-index.sql'";
@@ -181,7 +185,7 @@ try {
                 (gen_random_uuid(),'source_replacement_prepared',repeat('0',64),
                 '{"actor":88,"preview":{"key_id":1},"finish":"00000000-0000-0000-0000-000000000099"}',now())
             SQL;
-        $check(! WorkingGenerationSchema::hasPreparedReplacements($db), 'Legacy generation must use receipts');
+        $check(WorkingGenerationSchema::hasPreparedReplacements($db) === ($version >= 11), 'Unexpected prepared replacement support');
         if ($version === 8 || $version === 10) {
             // A concurrent write must either precede the backfill or enter through the new trigger.
             $writer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
@@ -295,6 +299,7 @@ try {
         ], 'Upgrade must count actual scans across predecessor chains and retain the latest observed hash');
         $check(! $schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Repeated upgrade changed schema');
     }
+    $evidenceProfile = require __DIR__.'/source-evidence.php';
     $db->exec('CREATE TABLE public.translation_workbench_findings(id int PRIMARY KEY); INSERT INTO public.translation_workbench_findings VALUES(777)');
     $db->exec('SET search_path TO current_generation_v2,pg_catalog');
     $q = static function ($sql, $params = []) use ($db) {
@@ -1464,7 +1469,7 @@ try {
     $check($editor->recentHistory($fresh) === $history, 'Deferred and full history must match');
     $check(array_column($history, 'id') === [$eventId, ...array_slice($scanIds, 0, 49)],
         'Finding history must keep the latest 50 entries across both sources in descending order');
-    echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'group_profile' => $groupProfile, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;
+    echo json_encode(['checks' => $checks, 'state' => 'passed', 'production_connected' => false, 'group_profile' => $groupProfile, 'evidence_profile' => $evidenceProfile, 'scan_write_profile' => $scanWriteProfile]).PHP_EOL;
 } finally {
     if ($started) {
         $runProcess([$bin.'/pg_ctl', '-D', $dir.'/data', '-m', 'immediate', '-w', 'stop']);
