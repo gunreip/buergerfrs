@@ -77,25 +77,18 @@
                     wire:loading.attr="disabled"
                     wire:target="sortTranslationFile"
                 />
-                <flux:button.group>
-                    <flux:button
-                        variant="primary"
-                        square
-                        wire:click="sortTranslationFile"
-                        wire:loading.attr="disabled"
-                        wire:target="sortTranslationFile"
-                    >
-                        <flux:icon.arrow-down-a-z class="size-6" />
-                    </flux:button>
-                    <flux:button
-                        variant="primary"
-                        wire:click="sortTranslationFile"
-                        wire:loading.attr="disabled"
-                        wire:target="sortTranslationFile"
-                    >
-                        {{ __('translation-workbench.sort.sort_language_file') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="arrow-down-a-z"
+                    icon-class="size-6 mx-2"
+                    size="base"
+                    variant="primary"
+                    color=""
+                    wire:click="sortTranslationFile"
+                    wire:loading.attr="disabled"
+                    wire:target="sortTranslationFile"
+                >
+                    {{ __('translation-workbench.sort.sort_language_file') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif
@@ -182,27 +175,17 @@
                         {{ __('translation-workbench.translation.translation_file_details') }}
                     </flux:callout.heading>
                     @if ($canReviewEntries)
-                        <flux:button.group>
-                            <flux:button
-                                class="group shrink-0"
-                                size="sm"
-                                square
-                                wire:click="reviewTranslationFileEntryRemoval"
-                                x-data
-                                x-bind:disabled="!$wire.translationFileKeysOnlyUnused || $wire.selectedTranslationFileKeys.length === 0"
-                            >
-                                <flux:icon.trash class="size-5 group-enabled:text-red-500/85" />
-                            </flux:button>
-                            <flux:button
-                                class="shrink-0"
-                                size="sm"
-                                wire:click="reviewTranslationFileEntryRemoval"
-                                x-data
-                                x-bind:disabled="!$wire.translationFileKeysOnlyUnused || $wire.selectedTranslationFileKeys.length === 0"
-                            >
-                                {{ __('Review entry removal') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="trash"
+                            icon-class="size-5 mx-1.5 group-enabled:text-red-500/85"
+                            class="group shrink-0"
+                            x-data
+                            disabled-when="!$wire.translationFileKeysOnlyUnused || $wire.selectedTranslationFileKeys.length === 0"
+                            :disabled-tooltip="false"
+                            wire:click="reviewTranslationFileEntryRemoval"
+                        >
+                            {{ __('Review entry removal') }}
+                        </x-translation-workbench::ui.common.action-button>
                     @endif
                     <flux:tooltip>
                         <div class="inline-flex">
@@ -404,27 +387,16 @@
                                     {{-- Table Body Row Column Actions --}}
                                     <flux:table.cell>
                                         <flux:modal.close>
-                                            <flux:button.group>
-                                                <flux:button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    color="sky"
-                                                    square
-                                                    :disabled="$entry['findings'] === 0 && !$showArchivedFindings"
-                                                    wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }}, {{ $showArchivedFindings ? 'true' : 'false' }})"
-                                                >
-                                                    <flux:icon.eye class="size-6" />
-                                                </flux:button>
-                                                <flux:button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    color="sky"
-                                                    :disabled="$entry['findings'] === 0 && !$showArchivedFindings"
-                                                    wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }}, {{ $showArchivedFindings ? 'true' : 'false' }})"
-                                                >
-                                                    {{ $showArchivedFindings ? __('translation-workbench.findings.archived_findings') : __('translation-workbench.findings.view_findings') }}
-                                                </flux:button>
-                                            </flux:button.group>
+                                            <x-translation-workbench::ui.common.action-button
+                                                icon="eye"
+                                                icon-class="size-6 mx-1"
+                                                color="sky"
+                                                :disabled="$entry['findings'] === 0 && !$showArchivedFindings"
+                                                :disabled-tooltip="false"
+                                                wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }}, {{ $showArchivedFindings ? 'true' : 'false' }})"
+                                            >
+                                                {{ $showArchivedFindings ? __('translation-workbench.findings.archived_findings') : __('translation-workbench.findings.view_findings') }}
+                                            </x-translation-workbench::ui.common.action-button>
                                         </flux:modal.close>
                                     </flux:table.cell>
                                 </flux:table.row>

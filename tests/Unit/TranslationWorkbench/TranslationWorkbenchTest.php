@@ -5116,3 +5116,40 @@ it('runs linked source replacement only for the confirmed findings', function ()
         ->assertSee('Selected source replaced.')
         ->assertDispatched('workbench-tab-counts-invalidated');
 });
+
+it('renders one action per translation file operation and preserves the findings scope', function () {
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('translationFileInventory')->andReturn([[
+        'path' => lang_path('de/ui.php'), 'relative' => 'de/ui.php', 'group' => 'ui',
+        'namespace' => '', 'locale' => 'de', 'status' => 'allowed', 'error' => null, 'used' => 1,
+        'keys' => [
+            ['key' => 'ui.active', 'value' => 'Active', 'findings' => 1],
+            ['key' => 'ui.archived', 'value' => 'Archived', 'findings' => 0, 'archived_findings' => 2],
+            ['key' => 'ui.unused', 'value' => 'Unused', 'findings' => 0],
+        ],
+    ]]);
+    $panel = Livewire::test(TranslationWorkbench::class)->set('tab', 'translation-files')
+        ->call('confirmTranslationFileSort', 'de/ui.php');
+    $sort = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+    $panel->call('cancelTranslationFileSort')->call('showTranslationFile', 'de/ui.php');
+    $detail = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+
+    foreach (['confirmTranslationFileSort' => 'confirmTranslationFileSort, sortTranslationFile', 'sortTranslationFile' => 'sortTranslationFile'] as $action => $target) {
+        $buttons = $sort->querySelectorAll('button[wire\\:click^="'.$action.'"]');
+        $click = $action === 'sortTranslationFile' ? $action : $action.'('.Js::from('de/ui.php').')';
+        expect($buttons)->toHaveCount(1)
+            ->and($buttons[0]->getAttribute('wire:click'))->toBe($click)
+            ->and($buttons[0]->getAttribute('wire:target'))->toBe($target)
+            ->and($buttons[0]->getAttribute('wire:loading.attr'))->toBe('disabled');
+    }
+
+    $review = $detail->querySelectorAll('button[wire\\:click="reviewTranslationFileEntryRemoval"]');
+    expect($review)->toHaveCount(1)
+        ->and($review[0]->getAttribute('x-bind:disabled'))->toBe('!$wire.translationFileKeysOnlyUnused || $wire.selectedTranslationFileKeys.length === 0');
+
+    foreach (["'ui.active', false" => false, "'ui.archived', true" => false, "'ui.unused', false" => true] as $args => $disabled) {
+        $buttons = $detail->querySelectorAll('button[wire\\:click="openFileKeyFindings('.$args.')"]');
+        expect($buttons)->toHaveCount(1)
+            ->and($buttons[0]->hasAttribute('disabled'))->toBe($disabled);
+    }
+});

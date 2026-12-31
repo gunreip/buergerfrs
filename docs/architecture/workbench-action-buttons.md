@@ -76,8 +76,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Prepare selected revisions](#prepare-selected-revisions) im Tabellenkopf umgestellt.
 - [x] [Review und Publication](#review-und-publication) gemeinsam umgestellt (drei Aktionen).
 - [x] [Sieben Aktionen für Quellcode-Ersetzungen](#sieben-aktionen-für-quellcode-ersetzungen) umgestellt.
-- [ ] Als Nächstes die vier Aktionen in `tabs/translation-files` gemeinsam prüfen.
-- [ ] Die übrigen 13 B3-Gruppen prüfen. Zusammengehörige Aktionen gemeinsam umstellen und je Aktion Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Vier Aktionen für Übersetzungsdateien](#vier-aktionen-für-übersetzungsdateien) umgestellt.
+- [ ] Als Nächstes die fünf Aktionen in Finding edit, Shared findings und Short track gemeinsam prüfen.
+- [ ] Die übrigen 9 B3-Gruppen prüfen. Zusammengehörige Aktionen gemeinsam umstellen und je Aktion Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -406,6 +407,12 @@ Workbench 0.29.57 bündelt Vorschau, Prüfung und Freigabe der Auswahl, den Verg
 Beim Scan blieb zuvor `@js(...)` im gerenderten Alpine-Ausdruck stehen. Der Button reagierte im isolierten Browsercheck daher nicht auf die laufende Nachbearbeitung. Die Komponente erhält jetzt bei gesetztem Testtoken eine feste Sperre und sonst `followUpScanRunning`. Bei der Zeilenvorschau bleibt eine erkannte Verschiebung auch nach der Auswahl gesperrt.
 
 In Chromium mit simulierten Zuständen bei 390 px in Dunkel und 1280 px in Hell blieben Höhe und Hover-Farben erhalten. Alle sieben Buttons wurden im Flex-Layout 2 px breiter. Tab, Klicks auf Symbol und Text, Enter und Leertaste wurden je Aktion geprüft. Beide gesperrten Zeilenaktionen behielten fokussierbare Tooltip-Auslöser.
+
+## Vier Aktionen für Übersetzungsdateien
+
+Workbench 0.29.58 bündelt das Öffnen und Bestätigen der Sortierung, die Prüfung der Eintragsentfernung und die Anzeige aktiver oder archivierter Fundstellen. Die Sortierbestätigung übernimmt mit `color=""` die Akzentfarbe der App. Ohne aktive oder archivierte Fundstellen bleibt die Anzeige gesperrt. Im Paket verbleiben 30 Gruppen, darunter neun Paare mit identischem Livewire-Aufruf.
+
+In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe, Hover- und Symbolfarben erhalten. Die Breite änderte sich um höchstens 2 px. Tab, Klicks auf Symbol und Text, Enter und Leertaste wurden im isolierten Markup geprüft. Bei simulierter Auswahl wurde die Prüfung der Entfernung erst mit aktivem Filter für ungenutzte Einträge und mindestens einem ausgewählten Schlüssel freigeschaltet.
 
 ## Fundstellen
 

@@ -252,30 +252,16 @@
                             {{ __('translation-workbench.details.details') }}
                         </x-translation-workbench::ui.common.action-button>
                         @if ($file['status'] === 'allowed' && !$file['error'])
-                            <flux:button.group>
-                                <flux:button
-                                    aria-label="{{ __('translation-workbench.sort.sort_language_file') }}"
-                                    size="sm"
-                                    variant="outline"
-                                    color="teal"
-                                    square
-                                    wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                    wire:loading.attr="disabled"
-                                    wire:target="confirmTranslationFileSort, sortTranslationFile"
-                                >
-                                    <flux:icon.arrow-down-a-z class="size-6" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="teal"
-                                    wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
-                                    wire:loading.attr="disabled"
-                                    wire:target="confirmTranslationFileSort, sortTranslationFile"
-                                >
-                                    {{ __('translation-workbench.sort.sort_language_file') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="arrow-down-a-z"
+                                icon-class="size-6 mx-1"
+                                color="teal"
+                                wire:click="confirmTranslationFileSort({{ \Illuminate\Support\Js::from($file['relative']) }})"
+                                wire:loading.attr="disabled"
+                                wire:target="confirmTranslationFileSort, sortTranslationFile"
+                            >
+                                {{ __('translation-workbench.sort.sort_language_file') }}
+                            </x-translation-workbench::ui.common.action-button>
                         @endif
                         @if ($unusedMigrationFile && $this->testToken === '')
                             <x-translation-workbench::ui.common.action-button
