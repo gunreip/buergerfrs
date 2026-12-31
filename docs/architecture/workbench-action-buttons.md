@@ -69,8 +69,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Refresh results](#refresh-results) in beiden Ansichten der Scan-Ergebnisse umgestellt.
 - [x] [Confirm closure](#confirm-closure) für offene Dateivorgänge umgestellt.
 - [x] [Confirm für abgeschlossene Vorgänge](#confirm-für-abgeschlossene-vorgänge) umgestellt.
-- [ ] Als Nächstes „Submit saved drafts for review“ in `shared/submit-drafts` prüfen.
-- [ ] Die übrigen 28 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Submit saved drafts for review](#submit-saved-drafts-for-review) umgestellt.
+- [ ] Als Nächstes `resumeWork` in `shared/work-table` prüfen.
+- [ ] Die übrigen 27 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -355,6 +356,12 @@ In Chromium blieb der Button bei 390 und 1280 px in Hell und Dunkel rechtsbündi
 Seit Workbench 0.29.50 teilen sich Symbol und Text einen Fokuspunkt. Nur der Benutzer, der den Vorgang gestartet hat, sieht nach vollständiger Ausführung die Aktion `acknowledgeSourceBatch`. Der Livewire-Test prüft auch den Hinweis auf den nächsten Scan und das Schließen des Modals. Im Paket verbleiben 49 Gruppen, darunter 28 Paare mit identischem Livewire-Aufruf.
 
 In Chromium blieben bei 390 und 1280 px in Hell und Dunkel Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite stieg von 111 auf 112 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Anfrage aus. Bis zur simulierten Antwort verhinderte die Ladesperre weitere Anfragen.
+
+## Submit saved drafts for review
+
+Seit Workbench 0.29.51 prüft `canSubmit()` am gemeinsamen Button weiterhin die gespeicherten Revisionen, die Sprache und alle ausgewählten Varianten. Der Tooltip bleibt bei gesperrter Aktion per Tab und Maus erreichbar. Im Paket verbleiben 48 Gruppen, darunter 27 Paare mit identischem Livewire-Aufruf.
+
+In Chromium bei 390 px in Dunkel und 1280 px in Hell blieb die Höhe bei 32 px. Die Breite stieg um 2 px. Änderungen am Ausgangs- oder Zieltext, ein Sprachwechsel und eine fehlende Variante sperrten die Aktion. Bei simuliertem Livewire-Zustand lösten Klicks auf Symbol und Text, Enter und Leertaste jeweils eine Aktion aus.
 
 ## Fundstellen
 

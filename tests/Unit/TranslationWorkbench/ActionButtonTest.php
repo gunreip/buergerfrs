@@ -246,3 +246,21 @@ it('enables one automatic workflow start button when any selected key is ready',
     'partially ready' => [['Missing draft', null], false],
     'all ready' => [[null, null], false],
 ]);
+
+it('keeps draft submission disabled until Alpine checks the saved revisions', function (int $revision) {
+    $html = view('translation-workbench::livewire.translation-workbench.shared.submit-drafts', [
+        'selected' => 7,
+        'context' => ['sourceRevision' => 4, 'sourceText' => 'Save', 'revision' => ['id' => $revision, 'value' => 'Speichern']],
+    ])->render();
+
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $button = $document->querySelector('button');
+
+    expect($document->querySelectorAll('button')->length)->toBe(1)
+        ->and($button->getAttribute('wire:click'))->toBe('submitForReview')
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->hasAttribute('disabled'))->toBeTrue()
+        ->and($button->getAttribute('x-bind:disabled'))->toBe('!canSubmit()')
+        ->and($button->parentElement->getAttribute('x-bind:tabindex'))->toBe('(!canSubmit()) ? 0 : null')
+        ->and($html)->toContain("submit-drafts-7-4-$revision", 'hasSavedBase: '.($revision ? 'true' : 'false'), 'data-flux-tooltip-content');
+})->with([0, 9]);
