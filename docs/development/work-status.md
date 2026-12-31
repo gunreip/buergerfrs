@@ -103,6 +103,7 @@
 - [P8as.51](../architecture/performance-roadmap.md#p8as51--integrationsplan-für-schema-12) beschreibt den Entwurf für Scanabschluss, Queue und Scheduler.
 - [P8as.52](../architecture/performance-roadmap.md#p8as52--speicher-und-upgrade-für-schema-12) ergänzt den Nachweisspeicher und das explizite Upgrade in Workbench 0.28.0. Die lokale Generation bleibt auf Schema 11.
 - [P8as.56](../architecture/performance-roadmap.md#p8as56--automatische-vorbereitung-nach-dem-scan) bestätigt die automatische Vorbereitung nach dem regulären CLI-Scan unter Schema 12. Der Laravel-Hintergrundprozess hat Auftrag 2 mit 627 Gruppen aktiviert.
+- [P8as.57](../architecture/performance-roadmap.md#p8as57--wartezeiten-in-chromium) misst bei warmem Anwendungscache 571 ms bis Seite 2 und 988 ms für die Suche einschließlich 500 ms Debounce. P8as.58 schlägt einen isolierten Vergleich für die 23 mitgelieferten Dialoge vor.
 
 ## Scanprüfung vom 22. Dezember 2026
 

@@ -2954,3 +2954,25 @@ Die Messung erfasst den Einstieg mit leerem Anwendungscache. Für den Vergleich 
 Am 31.12.2026 bestätigte der reguläre CLI-Scan `3ea92951-6e9d-4fbc-b5d4-da3aafb3cbb2` 23.160 Findings. Keine Neuanlagen, Verschiebungen oder Entfernungen. 50 Dateien blieben zur Prüfung markiert. Unmittelbar nach dem Speichern war Auftrag 2 angefordert und Auftrag 1 mit 627 Gruppen aktiv. Bei der Kontrolle vier Sekunden später gehörten angeforderter und aktiver Auftrag 2 zum neuen Scan. Alle 627 Gruppen waren verfügbar. Die Nachweisprüfung läuft über Laravels Queue-Verbindung `background` in einem eigenen PHP-Prozess. CLI und UI verwenden dafür beide `WarmWorkbenchSourceEvidence::afterScan()`. Der Browserablauf wurde hier nicht geprüft.
 
 Der Scan bestätigte die geänderte Datei `GenerationEditor.php`. Die beiden zugeordneten Findings #46906 und #46907 sind in der Abschlussliste für Deutsch nachgewiesen. Offen sank von 20.229 auf 20.227, abgeschlossen stieg von 2.931 auf 2.933. Die übrigen elf Zähler und neun Editoransichten blieben gleich. Mit dem Messverfahren aus P8as.55 lagen die Mediane für Öffnen und Seite 2 bei 179,3 und 164,3 ms, für die Zähler bei 638,9 ms und beim erneuten Abruf bei 56,7 ms.
+
+## P8as.57 · Wartezeiten in Chromium
+
+- [x] Einstieg, Tab-Zähler, Blättern, Suche und Finding-Editor im Browser messen.
+
+Stand `29a4ea60`, Workbench 0.29.1. Isolierte PostgreSQL-Kopie des Scans aus P8as.56 mit 627 vorbereiteten Gruppen und identischem Quellpfad. Synthetisches Admin-Konto, Deutsch, 25 Findings, Inspector aus. Playwright mit Chromium ohne Fenster bei 1440 × 1000, PHP-Entwicklungsserver mit OPcache auf Loopback, lokale Build-Artefakte, Debug und Telescope aus. Sechs Paare mit getrenntem Anwendungscache je Paar, jeweils zuerst leer und dann wiederverwendet. Jeder Durchgang hatte einen neuen Browserkontext. Die Messung bildet weder den lokalen HTTPS-Server noch Firefox exakt ab.
+
+Die Werte sind Mediane in ms. Für die Darstellung dienen zwei aufeinanderfolgende Animationsframes nach Livewire-Initialisierung, Zählerereignis, Wechsel der ersten Zeile oder Öffnen des Editor-Dialogs als Näherung. Die Browserzeit ab Antwortende umfasst auch Livewire, Alpine und das Warten auf die Frames. PHP umfasst den Request bis zur fertigen Antwort. Die darin enthaltenen Spalten für SQL (PDO-Ausführung der Arbeitsgeneration) und Livewire-Render-Hook sind keine zusätzlichen Zeiten. Der Render-Hook umfasst die View-Ausgabe einschließlich Blade und gegebenenfalls verschachtelter Komponenten.
+
+| Vorgang | Gesamt leer | Gesamt warm | PHP warm | davon SQL | davon Render-Hook | ab Antwortende warm |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Navigation bis Livewire-Initialisierung und Frames | 731 | 658 | 368 | 158 | 112 | 279 |
+| Zähler ab eigenem Request | 676 | 127 | 94 | 9 | – | 29 |
+| Klick auf Seite 2 | 553 | 571 | 375 | 191 | 117 | 171 |
+| Eingabe von `Save` bis Ergebnis | 985 | 988 | 326 | 135 | 121 | 139 |
+| Klick auf Bearbeiten für #46842 | 209 | 219 | 86 | 39 | – | 111 |
+
+Der erste sichtbare Inhalt erschien nach 512 bzw. 442 ms (First Contentful Paint). Von der Navigation bis zu den nachgeladenen Zählern vergingen 1.395 bzw. 784 ms. Die Suche wartete in beiden Varianten rund 508 ms bis zum Request, passend zum konfigurierten Debounce von 500 ms. Alle zwölf Läufe lieferten identische 13 Zähler und dieselben ersten Findings beim Einstieg (#46913), nach dem Blättern (#46825) und nach der Suche (#46842).
+
+Ein separater Lauf zerlegte die Livewire-Antworten. Auf Seite 2 entfielen von 1.453.101 HTML-Bytes 815.550 auf die Tabelle und 381.347 auf 23 Dialoge. Die Suche lieferte 1.470.361 HTML-Bytes mit demselben Dialogumfang. Der Transfer auf Loopback dauerte beim Blättern im Median unter 2 ms. Aus der Größe allein lässt sich keine Zeitersparnis ableiten. Der Editor öffnete ohne vollständige HTML-Ausgabe der Komponente.
+
+- [ ] P8as.58 · Nach Abstimmung isoliert vergleichen, ob das Auslassen unveränderter Dialoge bei Suche und Pagination die Render- und Browserzeit senkt. Identische Zeilen, Zähler, Editorzugriff, Fokus und Schließen der Dialoge prüfen. Den Such-Debounce für den Vergleich konstant halten.
