@@ -143,21 +143,14 @@
             @endif
             <div class="flex justify-end gap-2">
                 <flux:modal.close>
-                    <flux:button.group>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            color="red"
-                            square
-                        >
-                            <flux:icon.x class="inline size-5" />
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            color="red"
-                        >{{ __('translation-workbench.cancel.cancel') }}</flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="x"
+                        size="sm"
+                        variant="outline"
+                        color="red"
+                    >
+                        {{ __('translation-workbench.cancel.cancel') }}
+                    </x-translation-workbench::ui.common.action-button>
                 </flux:modal.close>
                 {{-- Alpine owns disabled so a selection change survives the end of the Livewire request. --}}
                 <x-translation-workbench::ui.common.action-button

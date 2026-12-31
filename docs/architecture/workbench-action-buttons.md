@@ -13,7 +13,7 @@ Bei 114 Gruppen enthalten genau zwei Buttons denselben `wire:click`-Ausdruck ein
 | B2 | 18 | Zusätzliche Attribute, Bedingungen oder Layoutvorgaben. Unter anderem volle Breite, ARIA, variable Farben und eigene Tooltips erhalten. |
 | B1 | 39 | Übrige Paare mit abweichender Gestaltung. Größe, Standardfarbe, Icon und Abstände vergleichen. In `modals/finding-editor` bei Zeile 1573 ist das Icon als Attribut und im Inhalt gesetzt. |
 
-Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
+Die übrigen 21 Gruppen wurden nach ihrer Funktion bewertet.
 
 | Klasse | Anzahl | Merkmal und Prüfung |
 | --- | ---: | --- |
@@ -79,7 +79,7 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Vier Aktionen für Übersetzungsdateien](#vier-aktionen-für-übersetzungsdateien) umgestellt.
 - [x] [Fünf Aktionen in den Finding-Modals](#fünf-aktionen-in-den-finding-modals) umgestellt.
 - [x] [Letzte vier B3-Gruppen](#letzte-vier-b3-gruppen) gemeinsam umgestellt und geprüft.
-- [ ] C und D einzeln entscheiden. E beibehalten.
+- [x] [Sondergruppen](#sondergruppen) bewertet. Alle 15 C-Gruppen und die drei D-Gruppen umgestellt, die drei E-Gruppen beibehalten.
 - [x] [Abschlussmessung](#abschlussmessung) mit gleichen Testdaten, Filtern und Seitengrößen durchgeführt.
 
 ## Stand nach Klasse A
@@ -514,3 +514,14 @@ Die Pfade beginnen unter `packages/gunreip/laravel-translation-workbench/resourc
 | `livewire/entries/findings/scalar-review` | 285 B2 |
 | `livewire/entries/findings/table-work-findings/header` | 165 B2 |
 | `pages/tw-graph/partials/fail-summary` | 32 C |
+
+## Sondergruppen
+
+Mit Workbench 0.29.61 und TW-Graph 0.4.7 verwenden 132 der ursprünglich 135 Gruppen den gemeinsamen Aktionsbutton.
+
+- Die sieben Formularaktionen behalten `type="submit"` und ihre jeweiligen Sperren. Der umgebende Formularhandler bleibt für das Absenden zuständig.
+- Alpine steuert die Bestätigung von Veröffentlichung und Quellcode-Ersetzung, das erneute Laden der Findings und das Kopieren der TW-Graph-Fehlerübersicht. Die beiden Abbrechen-Aktionen und der Auslöser für die Workflow-Ergebnisse bleiben in ihren Flux-Modal-Komponenten. „Affected findings“ dient weiterhin nur als Tooltip-Auslöser.
+- Für Vorgänger und Nachfolger enthält der Slot `trailing` die ID, für verknüpfte Kandidaten den rechten Pfeil. Alle drei Segmente gehören zu einem einzigen Fokusziel mit einem Livewire-Aufruf.
+- Die drei verbleibenden Gruppen kombinieren eine Auswahl mit einem Symbol, einen gesperrten Vorgänger mit einem aktiven Nachfolger oder einen Sprachflaggen-Trigger mit Revisionsinformationen. Diese eigenen Strukturen bleiben erhalten.
+
+Die isolierte Chromium-Prüfung bei 390 und 1280 Pixeln verwendete die gerenderten Blade-Blöcke mit Testdaten. Symbolklick, Enter und Leertaste lösten pro Formularaktion jeweils ein Submit-Ereignis aus. Geprüft wurden auch die Alpine-Sperren, das Ausblenden beim Nachladen, der Kopieraufruf und die drei nachgestellten Segmente. Die Messwerte oben beziehen sich weiterhin auf 0.29.60.

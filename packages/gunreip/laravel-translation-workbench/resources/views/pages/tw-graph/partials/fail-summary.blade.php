@@ -29,22 +29,14 @@
                 }"
             >
                 <div class="col-start-2 row-start-1 flex justify-end">
-                    <flux:button.group>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            x-on:click="copySummary()"
-                        >
-                            <flux:icon.circle-x class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            x-on:click="copySummary()"
-                        >
-                            {{ __('Copy fail summary') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="circle-x"
+                        size="sm"
+                        variant="outline"
+                        x-on:click="copySummary()"
+                    >
+                        {{ __('Copy fail summary') }}
+                    </x-translation-workbench::ui.common.action-button>
                 </div>
                 <pre
                     class="wrap-break-word col-start-1 row-start-1 max-h-96 min-w-0 overflow-auto whitespace-pre-wrap font-mono text-xs text-red-700 dark:text-red-300"

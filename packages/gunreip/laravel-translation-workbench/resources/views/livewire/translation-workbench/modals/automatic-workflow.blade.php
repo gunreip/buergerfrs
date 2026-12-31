@@ -127,21 +127,15 @@
 
         <div class="flex flex-wrap justify-end gap-2">
             <flux:modal.close>
-                <flux:button.group>
-                    <flux:button
-                        variant="outline"
-                        color="red"
-                        square
-                    >
-                        <flux:icon.x class="size-6" />
-                    </flux:button>
-                    <flux:button
-                        variant="outline"
-                        color="red"
-                    >
-                        {{ __('translation-workbench.cancel.cancel') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="x"
+                    size="base"
+                    variant="outline"
+                    color="red"
+                    icon-class="size-6 mx-2"
+                >
+                    {{ __('translation-workbench.cancel.cancel') }}
+                </x-translation-workbench::ui.common.action-button>
             </flux:modal.close>
             <x-translation-workbench::ui.common.action-button
                 icon="pencil-sparkles"

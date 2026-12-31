@@ -99,23 +99,14 @@
             >
                 <div class="flex flex-wrap items-center justify-end gap-2">
                     <flux:tooltip>
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                color="amber"
-                                variant="outline"
-                                square
-                            >
-                                <flux:icon.information-circle class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                color="amber"
-                                variant="outline"
-                            >
-                                {{ __('translation-workbench.findings.affected_findings') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="information-circle"
+                            size="sm"
+                            color="amber"
+                            variant="outline"
+                        >
+                            {{ __('translation-workbench.findings.affected_findings') }}
+                        </x-translation-workbench::ui.common.action-button>
                         <x-translation-workbench::ui.common.tooltip-content-tabular
                             max-width="32rem"
                             :heading="($scanRequirement['findings'] ?? 0) > 5

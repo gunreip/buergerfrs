@@ -98,23 +98,14 @@
                                     <flux:callout.text x-show="loading">{{ __('Loading findings …') }}
                                         <flux:icon.loader class="inline size-5" />
                                     </flux:callout.text>
-                                    <flux:button.group>
-                                        <flux:button
-                                            size="sm"
-                                            square
-                                            x-show="!loading && !html"
-                                            x-on:click="load()"
-                                        >
-                                            <flux:icon.refresh-ccw class="size-5" />
-                                        </flux:button>
-                                        <flux:button
-                                            size="sm"
-                                            x-show="!loading && !html"
-                                            x-on:click="load()"
-                                        >
-                                            {{ __('Retry loading findings') }}
-                                        </flux:button>
-                                    </flux:button.group>
+                                    <x-translation-workbench::ui.common.action-button
+                                        icon="refresh-ccw"
+                                        size="sm"
+                                        x-show="!loading && !html"
+                                        x-on:click="load()"
+                                    >
+                                        {{ __('Retry loading findings') }}
+                                    </x-translation-workbench::ui.common.action-button>
                                     <div x-html="html"></div>
                                 </div>
                             </flux:accordion.content>

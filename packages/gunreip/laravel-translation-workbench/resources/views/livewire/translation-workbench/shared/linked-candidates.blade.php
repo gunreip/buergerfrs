@@ -73,37 +73,21 @@
             </flux:callout.text>
             <div class="mt-2 flex flex-wrap justify-end gap-2">
                 @foreach ($summary['linked_targets'] ?? [] as $target)
-                    <flux:button.group>
-                        <flux:button
-                            size="sm"
-                            color="fuchsia"
-                            variant="filled"
-                            square
-                            wire:click="open({{ $target['finding'] }})"
-                        >
-                            <flux:icon.package-open class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            color="fuchsia"
-                            variant="filled"
-                            wire:click="open({{ $target['finding'] }})"
-                        >
-                            {{ __('translation-workbench.blade-var-findings.open_finding_id', ['id' => $target['finding']]) }}
-                            @if ($summary['key_count'] > 1)
-                                <span class="whitespace-normal break-all">{{ $target['name'] }}</span>
-                            @endif
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            color="fuchsia"
-                            variant="filled"
-                            square
-                            wire:click="open({{ $target['finding'] }})"
-                        >
+                    <x-translation-workbench::ui.common.action-button
+                        icon="package-open"
+                        size="sm"
+                        color="fuchsia"
+                        variant="filled"
+                        wire:click="open({{ $target['finding'] }})"
+                    >
+                        {{ __('translation-workbench.blade-var-findings.open_finding_id', ['id' => $target['finding']]) }}
+                        @if ($summary['key_count'] > 1)
+                            <span class="whitespace-normal break-all">{{ $target['name'] }}</span>
+                        @endif
+                        <x-slot:trailing>
                             <flux:icon.arrow-right class="size-5" />
-                        </flux:button>
-                    </flux:button.group>
+                        </x-slot:trailing>
+                    </x-translation-workbench::ui.common.action-button>
                 @endforeach
             </div>
         </flux:callout>

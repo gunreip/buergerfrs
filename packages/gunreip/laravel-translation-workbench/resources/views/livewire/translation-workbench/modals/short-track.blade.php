@@ -391,24 +391,17 @@
                         >
                             {{ __('translation-workbench.cancel.cancel') }}
                         </x-translation-workbench::ui.common.action-button>
-                        <flux:button.group>
-                            <flux:button
-                                type="submit"
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                :disabled="$plan === []"
-                            >
-                                <flux:icon.check-check class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                type="submit"
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                :disabled="$plan === []"
-                            >{{ __('Review and confirm') }}</flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="check-check"
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            color="green"
+                            :disabled="$plan === []"
+                            :disabled-tooltip="false"
+                        >
+                            {{ __('Review and confirm') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 </form>
             @else
@@ -515,24 +508,15 @@
                         >
                             {{ __('pages.settings.two_factor_setup_modal.back') }}
                         </x-translation-workbench::ui.common.action-button>
-                        <flux:button.group>
-                            <flux:button
-                                type="submit"
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                            >
-                                <flux:icon.circle-dashed-check class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                type="submit"
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                            >
-                                {{ $usesExistingKey ? __('translation-workbench.assignments.save_assignments') : __('translation-workbench.assignment.save_assignment_and_draft') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="circle-dashed-check"
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            color="green"
+                        >
+                            {{ $usesExistingKey ? __('translation-workbench.assignments.save_assignments') : __('translation-workbench.assignment.save_assignment_and_draft') }}
+                        </x-translation-workbench::ui.common.action-button>
                     </div>
                 </form>
             @endif

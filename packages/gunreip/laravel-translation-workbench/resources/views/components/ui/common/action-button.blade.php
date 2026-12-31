@@ -49,6 +49,13 @@
             vertical
         />
         {{ $slot }}
+        @isset($trailing)
+            <flux:separator
+                class="mx-3 -my-1 bg-current! opacity-25"
+                vertical
+            />
+            {{ $trailing }}
+        @endisset
     </span>
 </flux:button>
 @if ($wrapForTooltip)

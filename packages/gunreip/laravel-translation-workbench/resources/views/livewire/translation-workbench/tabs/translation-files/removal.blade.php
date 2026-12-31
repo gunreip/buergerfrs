@@ -137,29 +137,18 @@
                     </flux:field>
                 </flux:callout>
                 <div class="flex justify-end">
-                    <flux:button.group>
-                        <flux:button
-                            type="submit"
-                            variant="danger"
-                            size="sm"
-                            square
-                            :disabled="!$translationFileRemovalConfirmed"
-                            wire:loading.attr="disabled"
-                            wire:target="removeTranslationFile"
-                        >
-                            <flux:icon.trash class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            type="submit"
-                            variant="danger"
-                            size="sm"
-                            :disabled="!$translationFileRemovalConfirmed"
-                            wire:loading.attr="disabled"
-                            wire:target="removeTranslationFile"
-                        >
-                            {{ $entryRemoval ? __('Remove selected entries') : __('Remove language file') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="trash"
+                        type="submit"
+                        variant="danger"
+                        size="sm"
+                        :disabled="!$translationFileRemovalConfirmed"
+                        wire:loading.attr="disabled"
+                        wire:target="removeTranslationFile"
+                        :disabled-tooltip="false"
+                    >
+                        {{ $entryRemoval ? __('Remove selected entries') : __('Remove language file') }}
+                    </x-translation-workbench::ui.common.action-button>
                 </div>
             @else
                 <flux:callout

@@ -130,32 +130,20 @@
         </flux:callout>
 
         <div class="flex flex-wrap justify-end gap-2">
-            <flux:button.group>
-                <flux:button
-                    type="submit"
-                    size="sm"
-                    color="green"
-                    variant="primary"
-                    square
-                    :aria-label="__('translation-workbench.translation.use_translation_key')"
-                    :disabled="!$proposedKeyValid"
-                    wire:loading.attr="disabled"
-                    wire:target="newTranslationKey,createTranslationKey"
-                >
-                    <flux:icon.check />
-                </flux:button>
-                <flux:button
-                    type="submit"
-                    size="sm"
-                    color="green"
-                    variant="primary"
-                    :disabled="!$proposedKeyValid"
-                    wire:loading.attr="disabled"
-                    wire:target="newTranslationKey,createTranslationKey"
-                >
-                    {{ __('translation-workbench.translation.use_translation_key') }}
-                </flux:button>
-            </flux:button.group>
+            <x-translation-workbench::ui.common.action-button
+                icon="check"
+                type="submit"
+                size="sm"
+                color="green"
+                variant="primary"
+                :disabled="!$proposedKeyValid"
+                wire:loading.attr="disabled"
+                wire:target="newTranslationKey,createTranslationKey"
+                :disabled-tooltip="false"
+                icon-class="size-6 mx-2"
+            >
+                {{ __('translation-workbench.translation.use_translation_key') }}
+            </x-translation-workbench::ui.common.action-button>
         </div>
     </form>
 </flux:modal>

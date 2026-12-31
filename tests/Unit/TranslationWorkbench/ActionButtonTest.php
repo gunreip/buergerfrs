@@ -174,6 +174,7 @@ it('offers one resume action only when the automatic run can continue', function
         'automaticWorkflowKeys' => [],
     ])->render();
 
+    expect(substr_count($html, 'aria-haspopup="dialog"'))->toBe($results === [] ? 0 : 1);
     expect(substr_count($html, 'wire:click="resumeAutomaticWorkflow"'))->toBe($count);
 })->with([
     'no run' => ['', true, [], 0],
@@ -397,3 +398,24 @@ it('keeps individual revision actions available outside a batch selection', func
     [['19', '20'], true],
     [['20', '21'], false],
 ]);
+
+it('opens each linked candidate with one button including its trailing arrow', function () {
+    $html = view('translation-workbench::livewire.translation-workbench.shared.linked-candidates', [
+        'asBadge' => false, 'candidateFinding' => 10,
+        'summary' => [
+            'candidates' => 3, 'linked' => 2, 'key_count' => 2,
+            'linked_namespace' => '', 'linked_name' => '',
+            'linked_targets' => [['finding' => 11, 'name' => 'ui.first'], ['finding' => 12, 'name' => 'ui.second']],
+        ],
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('button');
+    expect($buttons)->toHaveCount(2);
+    foreach (['ui.first', 'ui.second'] as $index => $key) {
+        $button = $buttons[$index];
+        expect($button->getAttribute('wire:click'))->toBe('open('.(11 + $index).')')
+            ->and($button->textContent)->toContain($key)
+            ->and($button->querySelectorAll('[data-orientation="vertical"]'))->toHaveCount(2)
+            ->and($button->querySelector('[data-orientation="vertical"] + svg'))->not->toBeNull();
+    }
+});

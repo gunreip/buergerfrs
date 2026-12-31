@@ -18,6 +18,7 @@ it('summarizes failures and errors without successful checks or stack traces', f
     expect($summary)->toContain('DefaultsTest', 'ViewTest', 'test.php:12', 'Missing key', 'Git whitespace', 'trailing whitespace')
         ->not->toContain('Successful check', 'Stack trace', 'irrelevant', 'extra output');
     $html = view('translation-workbench::pages.tw-graph.partials.fail-summary', compact('checks'))->render();
+    expect(substr_count($html, 'x-on:click="copySummary()"'))->toBe(1);
     expect($html)->toContain('Fail Summary', 'Copy fail summary', 'navigator.clipboard.writeText', 'x-ref="failSummary"', '&lt;script&gt;example&lt;/script&gt;')
         ->not->toContain('<script>example</script>', 'Successful check');
 });

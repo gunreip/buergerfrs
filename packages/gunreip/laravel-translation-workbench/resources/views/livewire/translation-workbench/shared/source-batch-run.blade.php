@@ -168,31 +168,21 @@
     @if ($sourceRun['state'] === 'pending')
         @if ((int) $sourceRun['actor'] === (int) auth()->id())
             <div class="flex items-center justify-end">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        variant="filled"
-                        color="green"
-                        square
-                        x-on:click="confirmBatch()"
-                        x-bind:disabled="applying"
-                    >
-                        <flux:icon.replace class="size-5" />
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        variant="filled"
-                        color="green"
-                        x-on:click="confirmBatch()"
-                        x-bind:disabled="applying"
-                    >
-                        <span x-show="!applying">{{ __('Confirm selected replacements / resume') }}</span>
-                        <span
-                            x-cloak
-                            x-show="applying"
-                        >{{ __('Applying selected source replacements…') }}</span>
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="replace"
+                    size="sm"
+                    variant="filled"
+                    color="green"
+                    x-on:click="confirmBatch()"
+                    disabled-when="applying"
+                    :disabled-tooltip="false"
+                >
+                    <span x-show="!applying">{{ __('Confirm selected replacements / resume') }}</span>
+                    <span
+                        x-cloak
+                        x-show="applying"
+                    >{{ __('Applying selected source replacements…') }}</span>
+                </x-translation-workbench::ui.common.action-button>
             </div>
         @endif
 

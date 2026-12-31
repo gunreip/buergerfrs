@@ -254,7 +254,8 @@ it('records the short track assignment reason automatically and reports errors b
     expect($dialog->querySelector('[wire\:model\.live="assignmentReason"]'))->toBeNull()
         ->and($dialog->querySelector('[data-flux-error]'))->toBeNull();
     $form = $dialog->querySelector('form[wire\:submit="reviewShortTrack"]');
-    expect($form->querySelector('button[type="submit"]')->hasAttribute('disabled'))->toBeTrue()
+    expect($form->querySelectorAll('button[type="submit"]'))->toHaveCount(1)
+        ->and($form->querySelector('button[type="submit"]')->hasAttribute('disabled'))->toBeTrue()
         ->and($form->querySelector('textarea[wire\:model\.live\.debounce\.400ms="shortTrackValue"]')->hasAttribute('disabled'))->toBeTrue()
         ->and(trim($dialog->querySelector('dl[role="status"] dd:nth-of-type(1)')->textContent))->toBe('No valid translation key selected.')
         ->and(trim($dialog->querySelector('dl[role="status"] dd:nth-of-type(2)')->textContent))->toBe('Select or create a translation key to see the assignment reason.');
@@ -358,6 +359,9 @@ it('records the short track assignment reason automatically and reports errors b
         $component->assertDontSee('Jetzt speichern')->assertDontSee($translationReason)
             ->assertSee($existingTarget ?? 'Missing translation');
     }
+
+    $dialog = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)->querySelector('dialog[data-modal="workbench-short-track"]');
+    expect($dialog->querySelectorAll('form[wire\:submit="saveShortTrack"] button[type="submit"]'))->toHaveCount(1);
 
     $component->call('saveShortTrack')
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'danger'

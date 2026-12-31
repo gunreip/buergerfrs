@@ -470,27 +470,17 @@
                         {{ __('Review closure without further writes') }}
                     </x-translation-workbench::ui.common.action-button>
                     @if (empty($publication['blocker']) && (int) $publication['actor'] === (int) auth()->id())
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                color="green"
-                                variant="filled"
-                                square
-                                x-on:click="confirmPublication()"
-                                x-bind:disabled="publishing"
-                            >
-                                <flux:icon.circle-dashed-check class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                color="green"
-                                variant="filled"
-                                x-on:click="confirmPublication()"
-                                x-bind:disabled="publishing"
-                            >
-                                {{ __('Confirm / resume publication') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="circle-dashed-check"
+                            size="sm"
+                            color="green"
+                            variant="filled"
+                            x-on:click="confirmPublication()"
+                            disabled-when="publishing"
+                            :disabled-tooltip="false"
+                        >
+                            {{ __('Confirm / resume publication') }}
+                        </x-translation-workbench::ui.common.action-button>
                     @elseif (empty($publication['blocker']))
                         <flux:callout.text>
                             {{ __('The preparing user must confirm or resume this run.') }}

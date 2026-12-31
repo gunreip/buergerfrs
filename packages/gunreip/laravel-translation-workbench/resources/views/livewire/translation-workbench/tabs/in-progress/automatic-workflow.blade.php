@@ -1,25 +1,16 @@
 <div class="flex flex-wrap items-end justify-end gap-2">
     @if ($automaticWorkflowResults !== [])
         <flux:modal.trigger name="workbench-automatic-workflow-results">
-            <flux:button.group>
-                <flux:button
-                    aria-haspopup="dialog"
-                    size="sm"
-                    variant="outline"
-                    color="sky"
-                    square
-                >
-                    <flux:icon.list-bullet class="size-6" />
-                </flux:button>
-                <flux:button
-                    aria-haspopup="dialog"
-                    variant="outline"
-                    color="sky"
-                    size="sm"
-                >
-                    {{ __('translation-workbench.workflow.last_workflow_results') }}
-                </flux:button>
-            </flux:button.group>
+            <x-translation-workbench::ui.common.action-button
+                icon="list-bullet"
+                aria-haspopup="dialog"
+                variant="outline"
+                color="sky"
+                size="sm"
+                icon-class="size-6 mx-2"
+            >
+                {{ __('translation-workbench.workflow.last_workflow_results') }}
+            </x-translation-workbench::ui.common.action-button>
         </flux:modal.trigger>
     @endif
     @if (array_intersect($automaticWorkflowSourceStatuses, ['source_changed', 'awaiting_scan']) !== [])

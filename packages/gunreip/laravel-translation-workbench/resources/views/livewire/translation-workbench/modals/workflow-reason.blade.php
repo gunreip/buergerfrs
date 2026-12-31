@@ -82,24 +82,16 @@
             </flux:field>
 
             <div class="flex justify-end gap-2">
-                <flux:button.group>
-                    <flux:button
-                        type="submit"
-                        size="xs"
-                        variant="primary"
-                        color="green"
-                    >
-                        <flux:icon.check class="size-4" />
-                    </flux:button>
-                    <flux:button
-                        type="submit"
-                        size="xs"
-                        variant="primary"
-                        color="green"
-                    >
-                        {{ __('Use reason') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="check"
+                    type="submit"
+                    size="xs"
+                    variant="primary"
+                    color="green"
+                    icon-class="size-4 mx-2"
+                >
+                    {{ __('Use reason') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </flux:callout>
     </form>

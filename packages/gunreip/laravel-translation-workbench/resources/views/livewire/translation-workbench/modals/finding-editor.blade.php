@@ -188,63 +188,35 @@
                             <div class="mt-auto flex flex-wrap items-center justify-end gap-3 pt-3">
                                 {{-- Predecessor --}}
                                 @if ($finding['predecessor_id'])
-                                    <flux:button.group>
-                                        <flux:button
-                                            size="sm"
-                                            color="fuchsia"
-                                            variant="outline"
-                                            square
-                                            wire:click="open({{ $finding['predecessor_id'] }})"
-                                        >
-                                            <flux:icon.git-branch-minus />
-                                        </flux:button>
-                                        <flux:button
-                                            size="sm"
-                                            variant="outline"
-                                            color="fuchsia"
-                                            wire:click="open({{ $finding['predecessor_id'] }})"
-                                        >
-                                            {{ __('Predecessor') }}
-                                        </flux:button>
-                                        <flux:button
-                                            size="sm"
-                                            variant="outline"
-                                            color="fuchsia"
-                                            wire:click="open({{ $finding['predecessor_id'] }})"
-                                        >
+                                    <x-translation-workbench::ui.common.action-button
+                                        icon="git-branch-minus"
+                                        size="sm"
+                                        variant="outline"
+                                        color="fuchsia"
+                                        wire:click="open({{ $finding['predecessor_id'] }})"
+                                        icon-class="size-6 mx-2"
+                                    >
+                                        {{ __('Predecessor') }}
+                                        <x-slot:trailing>
                                             #{{ $finding['predecessor_id'] }}
-                                        </flux:button>
-                                    </flux:button.group>
+                                        </x-slot:trailing>
+                                    </x-translation-workbench::ui.common.action-button>
                                 @endif
                                 {{-- Successor --}}
                                 @if ($context['successor'])
-                                    <flux:button.group>
-                                        <flux:button
-                                            size="sm"
-                                            color="sky"
-                                            variant="outline"
-                                            square
-                                            wire:click="open({{ $context['successor'] }})"
-                                        >
-                                            <flux:icon.git-branch-plus />
-                                        </flux:button>
-                                        <flux:button
-                                            size="sm"
-                                            color="sky"
-                                            variant="outline"
-                                            wire:click="open({{ $context['successor'] }})"
-                                        >
-                                            {{ __('Successor') }}
-                                        </flux:button>
-                                        <flux:button
-                                            size="sm"
-                                            color="sky"
-                                            variant="outline"
-                                            wire:click="open({{ $context['successor'] }})"
-                                        >
+                                    <x-translation-workbench::ui.common.action-button
+                                        icon="git-branch-plus"
+                                        size="sm"
+                                        color="sky"
+                                        variant="outline"
+                                        wire:click="open({{ $context['successor'] }})"
+                                        icon-class="size-6 mx-2"
+                                    >
+                                        {{ __('Successor') }}
+                                        <x-slot:trailing>
                                             #{{ $context['successor'] }}
-                                        </flux:button>
-                                    </flux:button.group>
+                                        </x-slot:trailing>
+                                    </x-translation-workbench::ui.common.action-button>
                                 @endif
                                 {{-- Inspect source replacement --}}
                                 @if ($finding['status'] === 'active' && $finding['key_id'])

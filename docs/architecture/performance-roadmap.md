@@ -3113,3 +3113,4 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Fünf Aktionen in den Finding-Modals](workbench-action-buttons.md#fünf-aktionen-in-den-finding-modals) gemeinsam umgestellt.
 - [x] Die letzten vier Aktionen in Source issues, Source usage und der Workflow-Timeline umgestellt. Alle 49 B3-Gruppen sind abgeschlossen.
 - [x] [Abschlussmessung](workbench-action-buttons.md#abschlussmessung) mit identischen Testdaten und zehn Messpaaren. Die HTML-Antworten für Seite 2 und Suche enthalten jeweils 144 Elemente weniger.
+- [x] [Sondergruppen](workbench-action-buttons.md#sondergruppen) abgeschlossen. 18 weitere Aktionen zusammengeführt, drei eigenständige Gruppen beibehalten.
