@@ -3051,5 +3051,7 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 
 - [x] `ui.common.action-button` aus der abgenommenen Fassung extrahieren und in der Findings-Tabelle einsetzen. Der formatierte Tooltip bleibt beim Aufrufer.
 - [x] Isolierter Playwright-Vergleich der gerenderten Blade-Ausgaben vor und nach der Extraktion mit dem App-Stylesheet. Alle vier Ausschnitte waren pixelgleich (Hell und Dunkel, jeweils in Ruhe und bei Hover).
-- [ ] Für „Open last scan“ und „Run new scan“ den Tooltip bei statischer und zeitgesteuerter Deaktivierung per Tastatur und Maus prüfen. Die bisherige Gruppe übernimmt dafür den Fokus. Nach gesicherter Bedienung beide Aufrufer migrieren und `action-button-group` entfernen.
+- [x] „Open last scan“ und „Run new scan“ in Übersicht und Findings migriert und `action-button-group` entfernt. Für deaktivierte Aktionen übernimmt ein beschriftetes Element den Tastaturfokus und die Mausereignisse.
+- [x] Isoliertes Chromium mit Flux und Livewire prüfte Tab und Hover über Icon und Text bei aktiven Aktionen, abgelaufenem Scan, laufendem Folgescan und Ablauf während der Sitzung. Escape nach 150 ms und Tab nach dem Schließen funktionierten.
+- [ ] Den bereits in P8as.60 beobachteten Fokuswechsel separat untersuchen. Bei Escape unmittelbar nach Erscheinen des Tooltips und sofortigem Tab blieb der Fokus sporadisch am Auslöser. Mit stabil eingeblendetem Tooltip vergleichen.
 - [ ] Weitere Gruppen nach Aktion prüfen. Nur identische Aktionen zusammenführen und anschließend Antwortgröße und Laufzeit erneut messen.

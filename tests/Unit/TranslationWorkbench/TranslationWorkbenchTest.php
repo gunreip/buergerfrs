@@ -3411,7 +3411,7 @@ it('offers separate actions for the last saved scan and a new scan', function ()
     $document = new DOMDocument;
     @$document->loadHTML('<?xml encoding="UTF-8">'.$component->html());
     $xpath = new DOMXPath($document);
-    expect($xpath->query('//button[@*[name()="wire:click" and .="openLastScan"] and not(@disabled)]')->length)->toBe(4);
+    expect($xpath->query('//button[@*[name()="wire:click" and .="openLastScan"] and not(@disabled)]')->length)->toBe(2);
     $component->call('openLastScan')->assertHasNoErrors()
         ->assertSet('selectedScan', 'recent-run')->assertSet('scanOpen', true)->assertSet('scanWorkflowOpen', false);
 });
@@ -3435,8 +3435,8 @@ it('disables the last scan shortcuts at the configured age limit', function () {
     $document = new DOMDocument;
     @$document->loadHTML('<?xml encoding="UTF-8">'.$component->html());
     $xpath = new DOMXPath($document);
-    expect($xpath->query('//button[@*[name()="wire:click" and .="openLastScan"] and @disabled]')->length)->toBe(4)
-        ->and($xpath->query('//button[@*[name()="wire:click" and .="openNewSourceScan"] and not(@disabled)]')->length)->toBe(4);
+    expect($xpath->query('//button[@*[name()="wire:click" and .="openLastScan"] and @disabled]')->length)->toBe(2)
+        ->and($xpath->query('//button[@*[name()="wire:click" and .="openNewSourceScan"] and not(@disabled)]')->length)->toBe(2);
 
     $editor->shouldReceive('scanPage')->with('old-run', 'created', 1)->andReturn(new LengthAwarePaginator([], 0, 25));
     $component->call('openScan', 'old-run')->assertSet('scanOpen', true)->assertSet('selectedScan', 'old-run');

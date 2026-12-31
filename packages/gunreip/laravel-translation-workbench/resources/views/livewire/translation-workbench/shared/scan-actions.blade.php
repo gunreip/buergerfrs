@@ -20,13 +20,13 @@
         }"
     >
         <flux:tooltip :delay="0">
-            <x-translation-workbench::ui.common.action-button-group
+            <x-translation-workbench::ui.common.action-button
                 icon="history"
                 color="amber"
                 wire:click="openLastScan"
                 :disabled="$lastScanExpired"
                 disabled-when="expired"
-            >{{ __('translation-workbench.scan.open_last_scan') }}</x-translation-workbench::ui.common.action-button-group>
+            >{{ __('translation-workbench.scan.open_last_scan') }}</x-translation-workbench::ui.common.action-button>
             <x-translation-workbench::ui.common.tooltip-content :heading="__('translation-workbench.scan.open_last_scan')">
                 <span x-show="!expired">{{ __('View the results of the last saved scan.') }}</span>
                 <span
@@ -38,12 +38,12 @@
     </div>
 @endif
 <flux:tooltip :delay="0">
-    <x-translation-workbench::ui.common.action-button-group
+    <x-translation-workbench::ui.common.action-button
         icon="arrow-path"
         color="red"
         wire:click="openNewSourceScan"
         :disabled="$automaticWorkflowFollowUpRunning"
-    >{{ __('translation-workbench.buttons.run_new_scan') }}</x-translation-workbench::ui.common.action-button-group>
+    >{{ __('translation-workbench.buttons.run_new_scan') }}</x-translation-workbench::ui.common.action-button>
     <x-translation-workbench::ui.common.tooltip-content
         :heading="__('translation-workbench.buttons.run_new_scan')"
         :text="__('translation-workbench.literal.open_the_scan_dialog_to_check_the_configured_source_paths_for_new_moved_or_removed_tr')"

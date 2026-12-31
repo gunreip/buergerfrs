@@ -13,6 +13,16 @@
     }
 @endphp
 
+{{-- Disabled buttons ignore pointer events and keyboard focus. Keep the tooltip reachable. --}}
+@if ($disabled || $disabledWhen !== null)
+    <span
+        class="inline-flex"
+        role="group"
+        aria-label="{{ html_entity_decode(trim(strip_tags((string) $slot)), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}"
+        @if ($disabled) tabindex="0" @endif
+        @if ($disabledWhen !== null) x-bind:tabindex="({{ $disabledWhen }}) ? 0 : null" @endif
+    >
+@endif
 <flux:button
     :size="$size"
     :variant="$variant"
@@ -29,3 +39,6 @@
         {{ $slot }}
     </span>
 </flux:button>
+@if ($disabled || $disabledWhen !== null)
+    </span>
+@endif
