@@ -127,6 +127,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.45 · Nach dem nächsten regulären Scan die Bestätigungen für #46906 und #46907 prüfen und den nächsten geplanten Erneuerungslauf kontrollieren.
 - [x] P8as.46 · Liste, Filter, Folgeseite, Editor und alle 13 Tab-Zähler nach dem Scan mit Workbench 0.27.0 erneut messen und mit P8as.33 vergleichen.
 - [x] P8as.47 · Zeitanteile bei leerem Cache für die beiden direkten Seitenabrufe und die erste Zählerabfrage messen.
+- [x] P8as.48 · Gespeicherte Scankontexte mit der aktuellen Prüfung vergleichen und Grenzen der Wiederverwendung bestimmen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2757,3 +2758,29 @@ Pro Abruf ohne Nachweise prüfte die Workbench 2.933 Aufrufe in 241 Dateien mit 
 Eine zweite Messreihe für Seite 1 mit weiteren Messpunkten ergab 461,7 ms für die Kontextprüfung. Davon entfielen 123,3 ms auf die Ermittlung der Blade-Bereiche und 330,1 ms auf die Analyse von 2.649 PHP-Bereichen. In diesen 330,1 ms waren 180,0 ms für das Parsen von 36 PHP-Dateien und 51,9 ms für das Parsen von 2.613 Blade-Abschnitten enthalten.
 
 Den größten Teil der Mehrzeit erklärt die erneute Kontextprüfung. Selbst der vollständige Wegfall des Speicherns würde keines der drei offenen Ziele erreichen. Als Nächstes prüfen, welche Kontextinformationen der reguläre Scan bereits für dieselbe Dateifassung und Aufrufposition liefert und wann eine erneute Prüfung zwingend bleibt. Vor einer Änderung die Übereinstimmung bei geänderten Dateien, Zuordnungen und Parserregeln prüfen.
+
+## P8as.48 · Aussagekraft der Scandaten
+
+Stand `b3d838b7`, Workbench 0.27.0, Schema 11. Für den regulären Scan `0dee367e-ba26-422b-b6bc-95f1c9c708ce` wurden die veröffentlichten Zuordnungen schreibgeschützt mit leerem Array-Cache geprüft. Für jedes verifizierte Finding wurden die Datei erneut gelesen, Hash und Ausdruck an der Byteposition verglichen und der Kontext mit `CopiedSourceContext::check()` neu bestimmt. Alle 2.933 Findings waren auch bestätigt und abgeschlossen. Die Stichprobe enthält nur positive Fälle.
+
+| Übereinstimmung mit dem aktuellen Quellcode | Findings | Vollständige Dateigruppen | Findings in diesen Gruppen |
+| --- | ---: | ---: | ---: |
+| Letzter Scan mit Finding-ID, Pfad und Datei-Hash | 2.933 | 627 | 2.933 |
+| Ursprünglicher Kontexttyp und bestätigter Aufruf | 2.933 | 627 | 2.933 |
+| Sämtliche ursprünglichen Kontextfelder | 2.852 | 574 | 2.557 |
+| Ursprünglicher Datei-Hash | 1.261 | 282 | 438 |
+| Ursprünglicher Datei-Hash und sämtliche Kontextfelder | 1.249 | 274 | 424 |
+
+Eine vollständige Gruppe umfasst alle hier geprüften Findings einer Datei. Bei 81 Findings enthält der aktuelle Kontext zusätzlich den Blade-Attributnamen, bei vier davon auch die Modellbindung. Ein anderer ursprünglicher Datei-Hash kann durch Änderungen außerhalb des Aufrufs entstehen.
+
+### Grenzen der Wiederverwendung
+
+- `CopiedSourceCapture::capture()` erfasst Pfad, Datei-Hash, Byteposition, Ausdruck, Kontext und Literal. `CompleteRescanWriter` speichert die Aufnahme neuer Findings in der Provenienz. Bei unveränderten Findings verknüpft er die ID mit dem Scan. Dessen Inventar enthält die Dateifassung. Die ursprüngliche Aufnahme bleibt historisch.
+- `CompleteRescanPlan::compare()` kann eine exakte Position auch bei Prüfbedarf bestätigen. `SourceReplacementPreview::inspectCall()` prüft zusätzlich die unterstützte Aufrufform und den aktuellen Schlüsselnamen. Beispielsweise akzeptiert die Erfassung ein statisches benanntes erstes Argument, während die Ersetzungsprüfung es ablehnt. Auch die Behandlung von `@js` unterscheidet sich.
+- `GenerationEditor::sourceCompletionForRows()` trennt Quellcodeprüfung, Scanbestätigung und Abschluss. Diese Entscheidungen müssen getrennt bleiben. Ein neuer Scan darf die historischen Aufnahmedaten nicht überschreiben.
+
+### Vorschlag für den nächsten Versuch
+
+Den vorhandenen Hintergrundjob `WarmWorkbenchSourceEvidence` als Ausgangspunkt verwenden. In einer isolierten PostgreSQL-Instanz einen dauerhaften Nachweis pro vollständig geprüfter Gruppe mit dem bisherigen Cache vergleichen. Nur positive Ergebnisse der strengen Prüfung übernehmen. Ein Treffer setzt dieselbe Generation, Prüfversion, denselben aufgelösten Pfad, einen frisch ermittelten Datei-Hash und dieselben sortierten Finding-Daten einschließlich Position, Ausdruck, Link-ID und Schlüssel voraus. Bei jeder Abweichung oder fehlendem Nachweis vollständig prüfen. Die unmittelbaren Prüfungen vor Schreibzugriffen bleiben bestehen.
+
+Vor einer Schemaentscheidung die Ergebnisse für unveränderte und geänderte Dateien, neu verlinkte Findings, geänderte Prüfregeln und unvollständige Gruppen vergleichen. Mit geleertem Anwendungscache die beiden Seiten und alle 13 Zähler erneut messen. Für diese Analyse wurde kein dauerhafter Speicher eingerichtet.

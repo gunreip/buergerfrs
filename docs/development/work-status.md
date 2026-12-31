@@ -96,7 +96,8 @@
 - [P8as.44](../architecture/performance-roadmap.md#p8as44--geplante-erneuerung-der-dateinachweise) ist mit Workbench 0.27.0 umgesetzt. Der Scheduler startet die Erneuerung alle 30 Minuten mit einer Stunde Vorlauf. Cron ist aktiv, der Befehl wurde isoliert geprüft.
 - [P8as.45](../architecture/performance-roadmap.md#p8as45--scanbestätigung-und-regulärer-erneuerungslauf) bestätigt #46906 und #46907 als abgeschlossen. Der reguläre 06:00-Uhr-Lauf endete nach dem Backup mit Exitcode 0. Alle 627 Nachweise waren gültig und blieben unverändert.
 - [P8as.46](../architecture/performance-roadmap.md#p8as46--vergleich-mit-workbench-0270) bestätigt alle Zeitziele mit vorbereiteten Dateinachweisen. Bei leerem Cache überschreiten beide direkten Seitenabrufe und die erste Zählerabfrage ihre Ziele.
-- [P8as.47](../architecture/performance-roadmap.md#p8as47--zeitanteile-bei-leerem-cache) ordnet der Kontextprüfung bei leerem Cache 445 bis 458 ms pro Abruf zu. Das Speichern dauert 12 bis 14 ms. Als Nächstes die vorhandenen Kontextinformationen des regulären Scans und die Voraussetzungen für ihre sichere Wiederverwendung prüfen.
+- [P8as.47](../architecture/performance-roadmap.md#p8as47--zeitanteile-bei-leerem-cache) ordnet der Kontextprüfung bei leerem Cache 445 bis 458 ms pro Abruf zu. Das Speichern dauert 12 bis 14 ms.
+- [P8as.48](../architecture/performance-roadmap.md#p8as48--aussagekraft-der-scandaten) zeigt, warum eine Scanbestätigung die strenge Quellcodeprüfung nicht ersetzt. Als Nächstes die Wiederverwendung vollständig geprüfter Dateigruppen in einer isolierten PostgreSQL-Instanz bei leerem Anwendungscache erproben. Die Schemaentscheidung steht aus.
 
 ## Scanprüfung vom 22. Dezember 2026
 
