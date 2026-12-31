@@ -162,7 +162,8 @@ it('appends the suggested segment to the selected short track prefix', function 
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('openShortTrack');
     $noticeId = 'short-track:'.$component->instance()->getId().':prefix';
     $dialog = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)->querySelector('dialog[data-modal="workbench-short-track"]');
-    expect($dialog->querySelector('ui-select[data-direct-assignment-pattern]'))->not->toBeNull()
+    expect($dialog->querySelectorAll('button[type="button"][wire\\:click="closeShortTrack"]')->length)->toBe(1)
+        ->and($dialog->querySelector('ui-select[data-direct-assignment-pattern]'))->not->toBeNull()
         ->and(trim($dialog->querySelector('ui-option-create')->textContent))->toBe('Create a translation key');
 
     $component
@@ -324,7 +325,14 @@ it('records the short track assignment reason automatically and reports errors b
         ->assertSee($additionalReason)
         ->assertSet('shortTrackConfirmation.reason', $key === null ? $translationReason : null)
         ->assertSet('shortTrackConfirmation.additionalFindings', [$candidate])
-        ->call('backShortTrack')
+        ->assertDontSeeHtml('wire:click="closeShortTrack"');
+
+    $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    expect($document->querySelectorAll('button[type="button"][wire\\:click="backShortTrack"]')->length)->toBe(1);
+
+    $component->call('backShortTrack')
+        ->assertDontSeeHtml('wire:click="backShortTrack"')
+        ->assertSeeHtml('wire:click="closeShortTrack"')
         ->assertSet('shortTrackFindingIds', ['12'])
         ->assertSet('shortTrackPlan.selection.name', $keyName)
         ->call('reviewShortTrack')

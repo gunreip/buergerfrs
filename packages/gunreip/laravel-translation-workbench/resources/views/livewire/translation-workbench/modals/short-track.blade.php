@@ -395,26 +395,14 @@
                     </flux:callout>
 
                     <div class="flex justify-end gap-2">
-                        <flux:button.group>
-                            <flux:button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                square
-                                wire:click="closeShortTrack"
-                            >
-                                <flux:icon
-                                    class="size-5"
-                                    name="x"
-                                />
-                            </flux:button>
-                            <flux:button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                wire:click="closeShortTrack"
-                            >{{ __('translation-workbench.cancel.cancel') }}</flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            type="button"
+                            icon="x"
+                            icon-class="size-5 mx-1.5"
+                            wire:click="closeShortTrack"
+                        >
+                            {{ __('translation-workbench.cancel.cancel') }}
+                        </x-translation-workbench::ui.common.action-button>
                         <flux:button.group>
                             <flux:button
                                 type="submit"
@@ -530,26 +518,15 @@
                     </flux:callout>
 
                     <div class="flex justify-between gap-2">
-                        <flux:button.group>
-                            <flux:button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                color="red"
-                                wire:click="backShortTrack"
-                            >
-                                <flux:icon.arrow-big-left-dash class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                color="red"
-                                wire:click="backShortTrack"
-                            >
-                                {{ __('pages.settings.two_factor_setup_modal.back') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            type="button"
+                            icon="arrow-big-left-dash"
+                            icon-class="size-5 mx-3"
+                            color="red"
+                            wire:click="backShortTrack"
+                        >
+                            {{ __('pages.settings.two_factor_setup_modal.back') }}
+                        </x-translation-workbench::ui.common.action-button>
                         <flux:button.group>
                             <flux:button
                                 type="submit"
