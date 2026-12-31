@@ -1,0 +1,103 @@
+# Aktionsbuttons der Translation Workbench
+
+Bestand am 31.12.2026 nach Commit `4c568661`. Gezählt sind 135 aktive `flux:button.group`-Blöcke in 63 Blade-Dateien des Pakets. Eine Schleife oder ein mehrfach eingebundenes Partial zählt einmal. Wie oft eine Aktion im Browser erscheint, hängt von den Daten ab.
+
+## Reihenfolge und Abnahme
+
+Bei 114 Gruppen enthalten genau zwei Buttons denselben `wire:click`-Ausdruck einschließlich der Argumente. Für diese Paare gilt die erste passende Zeile der Tabelle. Die Einstufung beschreibt den Prüfbedarf vor der Umstellung auf `ui.common.action-button`.
+
+| Klasse | Anzahl | Merkmal und Prüfung |
+| --- | ---: | --- |
+| A | 8 | Wie „Fundstelle bearbeiten“ mit `sm`, `outline`, Farbe, quadratischem Symbolteil und `class="size-5"` am Icon. Keine weiteren Bindungen. Tooltip und Aufruf am bisherigen Ort belassen. |
+| B3 | 49 | Ladezustand oder Sperre. Ziel der Ladeanzeige, dynamische Deaktivierung und Tastaturzugang zum Tooltip prüfen. Bei `tabs/in-progress/automatic-workflow` tragen beide Buttons denselben `wire:key`. Diesen beim Zusammenführen nur einmal setzen. |
+| B2 | 18 | Zusätzliche Attribute, Bedingungen oder Layoutvorgaben. Unter anderem volle Breite, ARIA, variable Farben und eigene Tooltips erhalten. |
+| B1 | 39 | Übrige Paare mit abweichender Gestaltung. Größe, Standardfarbe, Icon und Abstände vergleichen. In `modals/finding-editor` bei Zeile 1573 ist das Icon als Attribut und im Inhalt gesetzt. |
+
+Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
+
+| Klasse | Anzahl | Merkmal und Prüfung |
+| --- | ---: | --- |
+| C | 15 | Ohne direkten Livewire-Klick am Paar. Sieben Formularaktionen, vier Alpine-Aktionen, zweimal Modal schließen, einmal Modal öffnen und einmal der reine Info-Tooltip „Affected findings“. Auslöser und Formularverhalten einzeln prüfen. |
+| D | 3 | Drei Buttons mit derselben Aktion. Bei Vorgänger und Nachfolger ist die ID ein eigenes Segment. Bei den verknüpften Kandidaten steht rechts ein weiteres Icon. Darstellung vorab abstimmen. |
+| E | 3 | Ausnehmen. Die Auswahl des Änderungsgrunds, der Vergleich zweier IDs mit gesperrtem Vorgänger und der Sprachflaggen-Trigger für Revisionen haben jeweils eine eigene Struktur. |
+
+- [ ] Zuerst `tabs/findings/actions` mit `openLinkedCandidates` und `tabs/completed/table` mit `$parent.open` testen. Statusfilter „Shared candidates“, richtige Finding-ID und Rückkehr des Fokus prüfen.
+- [ ] Die übrigen sechs A-Gruppen prüfen. Bei `saveDraft` genau einen Aufruf in einer isolierten Testumgebung nachweisen.
+- [ ] B1, B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [ ] C und D einzeln entscheiden. E beibehalten.
+- [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
+
+## Fundstellen
+
+Die Pfade beginnen unter `packages/gunreip/laravel-translation-workbench/resources/views/`. Für die erste Tabelle kommt `livewire/translation-workbench/` hinzu. Die Endung ist jeweils `.blade.php`. Jede Angabe nennt die Startzeile im genannten Commit und die Klasse.
+
+| Ansicht | Zeile und Klasse |
+| --- | --- |
+| `modals/assignment-confirmation` | 112 B3 |
+| `modals/assignment-reason` | 63 C |
+| `modals/automatic-workflow-results` | 89 B2 |
+| `modals/automatic-workflow` | 130 C, 146 B3 |
+| `modals/change-reason` | 62 C |
+| `modals/finding-editor` | 100 B2, 143 B2, 212 D, 242 D, 272 B3, 531 B3, 556 B2, 1213 E, 1256 A, 1289 A, 1374 B2, 1408 B2, 1441 B2, 1573 B1, 1708 B2, 1768 B2 |
+| `modals/linked-candidates-accordion` | 101 C |
+| `modals/linked-candidates` | 146 C, 162 B3 |
+| `modals/publication-languages` | 48 B3 |
+| `modals/publication-task` | 159 B1 |
+| `modals/publication` | 463 B1, 483 C, 522 B1 |
+| `modals/review-batch` | 134 B3, 155 B3 |
+| `modals/revision-review` | 74 B3 |
+| `modals/run-scan` | 126 B3, 354 B1, 388 B3, 409 B3 |
+| `modals/scan-results` | 40 B1 |
+| `modals/scan-usage` | 117 B1 |
+| `modals/shared-assignment-confirmation` | 164 B3 |
+| `modals/shared-findings` | 469 B3 |
+| `modals/short-track` | 107 B3, 398 B1, 418 C, 533 B1, 553 C |
+| `modals/source-comparison` | 56 B3, 186 B2, 206 B3, 231 B3, 697 A, 716 B3 |
+| `modals/source-issue-archive` | 92 B3 |
+| `modals/source-preview` | 29 B3, 281 B1 |
+| `modals/source-run` | 213 B1, 253 B1, 280 E |
+| `modals/translation-key` | 66 B3, 146 C |
+| `modals/workflow-reason` | 85 C |
+| `overview/index` | 65 A, 114 C, 155 B3 |
+| `overview/publication-runs` | 80 B1 |
+| `overview/scan-results` | 240 B2, 266 B1 |
+| `overview/source-runs` | 96 B1 |
+| `scan/captured-source` | 46 B1 |
+| `scan/position-group` | 68 B2, 194 B1, 259 B1 |
+| `scan/preserved-findings` | 47 B1 |
+| `scan/results-table` | 323 B1, 343 B1, 361 B1, 379 B1, 398 B1 |
+| `shared/linked-candidates` | 76 D |
+| `shared/scan-refresh-button` | 1 B3 |
+| `shared/source-batch-preview` | 225 B1, 244 B1, 264 B1 |
+| `shared/source-batch-run` | 132 B1, 180 C, 232 B3, 268 B3 |
+| `shared/source-position-inspect` | 3 B1 |
+| `shared/submit-drafts` | 3 B3 |
+| `shared/work-table` | 291 B3 |
+| `tabs/completed/table` | 175 A |
+| `tabs/findings/actions` | 3 A |
+| `tabs/in-progress/automatic-workflow` | 4 C, 26 B3, 55 B1, 75 B3 |
+| `tabs/publication/table` | 72 B3, 161 B3 |
+| `tabs/published/table` | 215 B1, 243 B1 |
+| `tabs/review/table` | 100 B3, 210 B3 |
+| `tabs/source-issues/index` | 40 B3, 422 B1, 437 A |
+| `tabs/source-replacement/group-check` | 69 B3 |
+| `tabs/source-replacement/index` | 91 B3, 112 B3, 133 B3 |
+| `tabs/source-replacement/table` | 35 B3, 460 B3, 491 B3 |
+| `tabs/source-usage/decision-modal` | 92 B3 |
+| `tabs/source-usage/table` | 144 A |
+| `tabs/translation-files/archive` | 398 B1, 478 B2, 498 B2, 517 B2 |
+| `tabs/translation-files/index` | 80 B3, 185 B3, 407 B3 |
+| `tabs/translation-files/migration` | 148 B2 |
+| `tabs/translation-files/packages` | 170 B1 |
+| `tabs/translation-files/removal` | 140 C |
+| `tabs/translation-files/table` | 246 B1, 266 B3, 292 B1, 311 B1 |
+| `tabs/translations/table` | 174 E, 236 B1 |
+
+### Weitere Paketansichten
+
+| Ansicht | Zeile und Klasse |
+| --- | --- |
+| `components/ui/common/workflow-timeline` | 71 B3, 282 B3 |
+| `livewire/entries/findings/scalar-review` | 285 B2 |
+| `livewire/entries/findings/table-work-findings/header` | 165 B2 |
+| `pages/tw-graph/partials/fail-summary` | 32 C |
