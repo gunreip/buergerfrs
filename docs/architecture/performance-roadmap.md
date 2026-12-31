@@ -119,7 +119,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.37 · Im Leseversuch die fünf benötigten Felder aus vorbereiteten Quellcode-Ersetzungen separat bereitstellen. Laufzeit der Workflow-Abfrage und aller Zähler vergleichen. Benutzerfilter, offene Vorgänge, fehlende Felder und Rückfall auf Originaldaten prüfen.
 - [x] P8as.38 · Auf einem isolierten PostgreSQL-Server die abgeleiteten Felder in einer echten Tabelle testen. Übernahme, neue Einträge, Rollback, Speicher, Schreibkosten und Leseplan mit Rückfall auf Originaldaten prüfen. Vor einer Schemaänderung gesondert abstimmen.
 - [x] P8as.39 · Schema 11 für vorbereitete Ersetzungen im Paket implementieren. Neuinstallation, Upgrade, Rollback und Zähler mit und ohne Tabelle isoliert prüfen. Die Umstellung der Entwicklungsdatenbank separat abstimmen.
-- [ ] P8as.40 · Erst nach gesonderter Freigabe die Entwicklungsdatenbank in einer Schreibpause auf Schema 11 aktualisieren. Katalog, abgeleitete Zeilen und alle 13 Zähler samt Laufzeiten vor und nach dem Upgrade prüfen.
+- [x] P8as.40 · Die Entwicklungsdatenbank in einer Schreibpause auf Schema 11 aktualisieren. Katalog, abgeleitete Zeilen und alle 13 Zähler samt Laufzeiten vor und nach dem Upgrade prüfen.
+- [ ] P8as.41 · Die offene Liste und alle Tab-Zähler mit Schema 11 bei fehlenden Dateinachweisen erneut gemeinsam messen. Erste Berechnung und Wiederholung mit den P8-Zielen vergleichen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2592,3 +2593,16 @@ Für Deutsch ohne Benutzerfilter je ein Aufwärmlauf und acht Messpaare mit wech
 Alle 13 Ergebnisse waren in jedem Durchlauf identisch. Auf der Kopie sank die mediane Laufzeit um rund 52 %. Der bisherige Lesepfad war auf der wiederhergestellten Kopie langsamer als in P8as.37 auf der Entwicklungsdatenbank. Die Differenz blieb auch mit der ursprünglichen SQL-Struktur bestehen. Der lokale Zeitgewinn ist noch offen.
 
 Die isolierten Integrationstests bestanden 763 Prüfungen für Quellcode-Ersetzungen und 472 für die Arbeitsliste. Darunter sind Neuinstallation, Upgrades ab Version 2, konkurrierende Schreibvorgänge, Rollback, fehlende Tabelle, fehlende Zeile, fehlerhafte Prüfsumme und benutzerübergreifende offene Vorgänge. Für P8as.40 eine Schreibpause einplanen, da das Upgrade Schreibzugriffe auf die Operationstabelle bis zum Commit blockiert.
+
+## P8as.40 · Lokale Aktivierung von Schema 11
+
+Das freigegebene Upgrade der Entwicklungsdatenbank von Schema 10 auf 11 ist abgeschlossen. Die Katalogprüfung vor und nach dem Upgrade war erfolgreich. Alle 1.861 vorbereiteten Ersetzungen hatten genau eine abgeleitete Zeile. Benutzer, Schlüssel, Lauf und Abschluss-ID stimmten mit den Originalbelegen überein. Alle Prüfsummen waren gültig. Die Tabelle belegte einschließlich Index 424 KiB.
+
+Für Deutsch ohne Benutzerfilter je ein Aufwärmlauf und acht Messungen vor und nach dem Upgrade. Jeder erste Abruf startete mit leerem Zählercache und 627 vorbereiteten Dateinachweisen in einem separaten PostgreSQL-Cache. Die direkte Wiederholung nutzte denselben Cache. Die Messungen lasen die Entwicklungsdatenbank schreibgeschützt. Alle 13 Zähler, Generation, letzter Scan, Anzahl und letzter Stand der Operationen und Ereignisse blieben gleich.
+
+| Alle 13 Tab-Zähler | Schema 10 Median | Schema 11 Median | Schema 11 Min.–Max. |
+| --- | ---: | ---: | ---: |
+| Erster Abruf | 872,5 ms | 708,5 ms | 667,5–740,1 ms |
+| Direkte Wiederholung | 73,5 ms | 65,6 ms | 57,9–74,2 ms |
+
+Der erste Abruf dauerte lokal rund 19 % kürzer. Beide Mediane liegen unter den P8-Zielen. Die direkte Wiederholung nutzt den Zählercache und erlaubt keine Aussage zum Effekt der neuen SQL-Abfrage. Die 52 % aus P8as.39 gelten nur für die isolierte Kopie. Offen bleibt die gemeinsame Messung mit der Liste ohne vorbereitete Dateinachweise.
