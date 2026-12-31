@@ -365,3 +365,35 @@ it('renders one publication header action counting distinct selected revisions',
     [['11'], 1],
     [['11', '12', '11'], 2],
 ]);
+
+it('keeps individual revision actions available outside a batch selection', function (string $tab, string $action, array $selected, bool $locked) {
+    view()->share('errors', new ViewErrorBag);
+    $task = ['submission' => 1, 'key_id' => 8, 'namespace' => '', 'full_name' => 'ui.save',
+        'locale' => 'de', 'revision' => 19, 'occurred_at' => null, 'actor_id' => 7];
+    $html = view("translation-workbench::livewire.translation-workbench.tabs.{$tab}.table", [
+        'selected'.ucfirst($tab).'Revisions' => $selected,
+        $tab.'Tasks' => new LengthAwarePaginator([$task], 1, 25),
+        $tab.'Search' => '', $tab.'Sort' => 'key', $tab.'Direction' => 'asc',
+    ])->render();
+
+    $dom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $header = $dom->querySelectorAll('thead button[wire\\:click="'.$action.'"]');
+    $row = $dom->querySelectorAll('tbody button[wire\\:click="'.$action.'(19)"]');
+
+    expect($header)->toHaveCount(1)
+        ->and($header[0]->hasAttribute('disabled'))->toBe($selected === [])
+        ->and(trim($header[0]->textContent))->toEndWith('('.count(array_unique($selected)).')')
+        ->and($row)->toHaveCount(1)
+        ->and($row[0]->hasAttribute('disabled'))->toBe($locked)
+        ->and($row[0]->parentElement->hasAttribute('tabindex'))->toBe($locked)
+        ->and($row[0]->closest('ui-tooltip')->querySelector('[data-flux-tooltip-content]')->textContent)
+        ->toContain($locked ? 'Multiple revisions are selected.' : ($tab === 'review' ? 'Review revision' : 'Prepare this saved revision'));
+})->with([
+    ['review', 'openReviewBatch'],
+    ['publication', 'openPublicationTask'],
+])->with([
+    [[], false],
+    [['19'], false],
+    [['19', '20'], true],
+    [['20', '21'], false],
+]);

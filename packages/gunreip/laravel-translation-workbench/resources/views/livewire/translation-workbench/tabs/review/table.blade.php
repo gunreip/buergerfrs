@@ -97,30 +97,19 @@
                     <flux:callout.heading>
                         <div class="flex items-center justify-end gap-3">
                             {{ __('translation-workbench.action.actions') }}
-                            <flux:button.group>
-                                <flux:button
-                                    class="hover:cursor-pointer"
-                                    square
-                                    size="sm"
-                                    wire:click="openReviewBatch"
-                                    variant="filled"
-                                    :color="$selectedCount > 0 ? 'green' : null"
-                                    :disabled="$selectedCount === 0"
-                                >
-                                    <flux:icon.eye class="size-6" />
-                                </flux:button>
-                                <flux:button
-                                    class="hover:cursor-pointer"
-                                    size="sm"
-                                    wire:click="openReviewBatch"
-                                    variant="filled"
-                                    :color="$selectedCount > 0 ? 'green' : null"
-                                    :disabled="$selectedCount === 0"
-                                >
-                                    {{ __('Review selected revisions') }}
-                                    ({{ $selectedCount }})
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="eye"
+                                icon-class="size-6 mx-1"
+                                class="hover:cursor-pointer"
+                                wire:click="openReviewBatch"
+                                variant="filled"
+                                :color="$selectedCount > 0 ? 'green' : null"
+                                :disabled="$selectedCount === 0"
+                                :disabled-tooltip="false"
+                            >
+                                {{ __('Review selected revisions') }}
+                                ({{ $selectedCount }})
+                            </x-translation-workbench::ui.common.action-button>
                         </div>
                     </flux:callout.heading>
                     <x-translation-workbench::ui.common.tooltip-content
@@ -207,29 +196,24 @@
                                 <flux:icon.queue-list size="5" />
                             </flux:button>
 
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    variant="filled"
-                                    square
-                                    :tooltip="__('Review revision')"
-                                    :aria-label="__('Review revision')"
-                                    wire:click="openReviewBatch({{ $task['revision'] }})"
-                                    :color="$isSelected && $canReviewIndividually ? 'green' : null"
-                                    :disabled="!$canReviewIndividually"
-                                >
-                                    <flux:icon.eye size="5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
+                            <flux:tooltip>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="eye"
+                                    icon-class="size-5 mx-1.5"
                                     variant="filled"
                                     wire:click="openReviewBatch({{ $task['revision'] }})"
                                     :color="$isSelected && $canReviewIndividually ? 'green' : null"
                                     :disabled="!$canReviewIndividually"
                                 >
                                     {{ __('Review revision') }}
-                                </flux:button>
-                            </flux:button.group>
+                                </x-translation-workbench::ui.common.action-button>
+                                <x-translation-workbench::ui.common.tooltip-content
+                                    :heading="__('Review revision')"
+                                    :text="!$canReviewIndividually
+                                        ? __('Multiple revisions are selected. Use Review selected revisions to review them together.')
+                                        : __('Open this revision to review the translation before approving it or returning it for correction.')"
+                                />
+                            </flux:tooltip>
                         </div>
                     </flux:table.cell>
                 </flux:table.row>

@@ -146,37 +146,26 @@
                             </flux:tooltip>
                             {{-- Button Prepare Publication --}}
                             <flux:tooltip>
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="filled"
-                                        square
-                                        wire:click="openPublicationTask({{ $task['revision'] }})"
-                                        :color="$isSelected && $canPrepareIndividually ? 'green' : null"
-                                        :disabled="!$canPrepareIndividually"
-                                    >
-                                        <flux:icon.eye size="5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="filled"
-                                        wire:click="openPublicationTask({{ $task['revision'] }})"
-                                        :color="$isSelected && $canPrepareIndividually ? 'green' : null"
-                                        :disabled="!$canPrepareIndividually"
-                                    >
-                                        {{ __('translation-workbench.publication.prepare_publication') }}
-                                    </flux:button>
-                                    <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('translation-workbench.publication.prepare_publication')"
-                                        :text="!$canPrepareIndividually
-                                            ? __(
-                                                'Multiple revisions are selected. Use Prepare selected revisions to continue with the selection together.',
-                                            )
-                                            : __(
-                                                'Prepare this saved revision for publication. Files are written only after confirmation.',
-                                            )"
-                                    />
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="eye"
+                                    icon-class="size-5 mx-1.5"
+                                    variant="filled"
+                                    wire:click="openPublicationTask({{ $task['revision'] }})"
+                                    :color="$isSelected && $canPrepareIndividually ? 'green' : null"
+                                    :disabled="!$canPrepareIndividually"
+                                >
+                                    {{ __('translation-workbench.publication.prepare_publication') }}
+                                </x-translation-workbench::ui.common.action-button>
+                                <x-translation-workbench::ui.common.tooltip-content
+                                    :heading="__('translation-workbench.publication.prepare_publication')"
+                                    :text="!$canPrepareIndividually
+                                        ? __(
+                                            'Multiple revisions are selected. Use Prepare selected revisions to continue with the selection together.',
+                                        )
+                                        : __(
+                                            'Prepare this saved revision for publication. Files are written only after confirmation.',
+                                        )"
+                                />
                             </flux:tooltip>
                         </div>
                     </flux:table.cell>

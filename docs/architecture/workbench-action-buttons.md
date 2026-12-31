@@ -74,8 +74,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Run new scan im automatischen Workflow](#run-new-scan-im-automatischen-workflow) umgestellt.
 - [x] [Check selection](#check-selection) im automatischen Workflow umgestellt.
 - [x] [Prepare selected revisions](#prepare-selected-revisions) im Tabellenkopf umgestellt.
-- [ ] Als Nächstes „Prepare publication“ in den Zeilen von `tabs/publication/table` prüfen.
-- [ ] Die übrigen 23 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Review und Publication](#review-und-publication) gemeinsam umgestellt (drei Aktionen).
+- [ ] Als Nächstes die drei Gruppenaktionen in `tabs/source-replacement/index` gemeinsam prüfen.
+- [ ] Die übrigen 20 B3-Gruppen prüfen. Zusammengehörige Aktionen gemeinsam umstellen und je Aktion Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -390,6 +391,12 @@ In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px) und H
 Seit Workbench 0.29.55 hat die Sammelaktion im Tabellenkopf von Publication einen gemeinsamen Button. Ohne Auswahl zeigt er (0), bleibt neutral und ist gesperrt. Mit Auswahl wird er grün und zählt jede Revisions-ID einmal. Im Paket verbleiben 44 Gruppen, darunter 23 Paare mit identischem Livewire-Aufruf.
 
 In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px), Text- und Hintergrundfarben sowie die Hover-Farben erhalten. Die Breite stieg von 264 auf 265 px. Tab übersprang die gesperrte Aktion. Bei zwei ausgewählten Revisionen lösten Klicks auf Symbol und Text, Enter und Leertaste im isolierten Markup jeweils ein Klickereignis aus.
+
+## Review und Publication
+
+Workbench 0.29.56 bündelt „Prepare publication“, „Review revision“ und „Review selected revisions“. Der Tabellenkopf zählt eindeutige Revisionen. Bei Mehrfachauswahl bleiben Einzelaktionen außerhalb der Auswahl verfügbar. Die gesperrten Zeilenaktionen erklären im formatierten Tooltip, wie die Auswahl gemeinsam bearbeitet wird. Im Paket verbleiben 41 Gruppen, darunter 20 Paare mit identischem Livewire-Aufruf.
+
+In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px), Text-, Hintergrund- und Hover-Farben erhalten. Die beiden Review-Buttons wurden je 1 px breiter. Die Breite der Zeilenaktion in Publication blieb gleich. Tab erreichte die aktiven Buttons, die gesperrten Tooltip-Auslöser waren fokussierbar. Klicks auf Symbol und Text, Enter und Leertaste lösten im isolierten Markup jeweils ein Klickereignis aus.
 
 ## Fundstellen
 
