@@ -220,3 +220,29 @@ it('pulses the bulk equalize action only when the selection can be confirmed', f
     'new shared key' => [12, true, false],
     'existing shared key' => [12, true, true],
 ]);
+
+it('enables one automatic workflow start button when any selected key is ready', function (array $errors, bool $disabled) {
+    view()->share('errors', new ViewErrorBag);
+    $selection = [];
+    foreach ($errors as $index => $error) {
+        $selection[] = ['key' => $index + 1, 'name' => '', 'error' => $error, 'languages' => []];
+    }
+    $html = view('translation-workbench::livewire.translation-workbench.modals.automatic-workflow', [
+        'automaticWorkflowSelection' => $selection,
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="startAutomaticWorkflow"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect($button->hasAttribute('disabled'))->toBe($disabled)
+        ->and($button->parentElement->hasAttribute('tabindex'))->toBeFalse()
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('startAutomaticWorkflow')
+        ->and(trim($button->textContent))->toBe(__('Start automatic workflow'));
+})->with([
+    'empty' => [[], true],
+    'all blocked' => [['Missing draft', 'Missing revision'], true],
+    'partially ready' => [['Missing draft', null], false],
+    'all ready' => [[null, null], false],
+]);

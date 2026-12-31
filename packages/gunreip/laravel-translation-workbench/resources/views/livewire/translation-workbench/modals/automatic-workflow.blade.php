@@ -143,25 +143,19 @@
                     </flux:button>
                 </flux:button.group>
             </flux:modal.close>
-            <flux:button.group>
-                <flux:button
-                    variant="outline"
-                    color="green"
-                    square
-                    wire:click="startAutomaticWorkflow"
-                    :disabled="!collect($automaticWorkflowSelection)->contains(fn ($item) => !$item['error'])"
-                >
-                    <flux:icon.pencil-sparkles class="size-6" />
-                </flux:button>
-                <flux:button
-                    variant="outline"
-                    color="green"
-                    wire:click="startAutomaticWorkflow"
-                    :disabled="!collect($automaticWorkflowSelection)->contains(fn ($item) => !$item['error'])"
-                >
-                    {{ __('Start automatic workflow') }}
-                </flux:button>
-            </flux:button.group>
+            <x-translation-workbench::ui.common.action-button
+                icon="pencil-sparkles"
+                icon-class="size-6 mx-2"
+                size="base"
+                color="green"
+                :disabled="!collect($automaticWorkflowSelection)->contains(fn ($item) => !$item['error'])"
+                :disabled-tooltip="false"
+                wire:loading.attr="disabled"
+                wire:target="startAutomaticWorkflow"
+                wire:click="startAutomaticWorkflow"
+            >
+                {{ __('Start automatic workflow') }}
+            </x-translation-workbench::ui.common.action-button>
         </div>
     </div>
 </flux:modal>
