@@ -361,27 +361,15 @@
                 !in_array($scanState, ['queued_preview', 'scanning', 'queued_apply', 'applying', 'complete'], true) &&
                     $testToken === '')
                 <div class="flex justify-end gap-2">
-                    <flux:button.group>
-                        <flux:button
-                            variant="outline"
-                            square
-                            color="amber"
-                            size="sm"
-                            wire:click="startScanPreview"
-                            wire:loading.attr="disabled"
-                        >
-                            <flux:icon.arrow-path size="4" />
-                        </flux:button>
-                        <flux:button
-                            variant="outline"
-                            color="amber"
-                            size="sm"
-                            wire:click="startScanPreview"
-                            wire:loading.attr="disabled"
-                        >
-                            {{ __('Preview scan') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="arrow-path"
+                        icon-class="size-6 mx-1"
+                        color="amber"
+                        wire:click="startScanPreview"
+                        wire:loading.attr="disabled"
+                    >
+                        {{ __('Preview scan') }}
+                    </x-translation-workbench::ui.common.action-button>
                     <flux:button.group>
                         <flux:button
                             variant="outline"

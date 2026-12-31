@@ -56,8 +56,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Rückgabe und Freigabe im Review batch](#rückgabe-und-freigabe-im-review-batch) umgestellt.
 - [x] [Confirm decision](#confirm-decision) im Modal Revision review umgestellt.
 - [x] [Refresh storage summary](#refresh-storage-summary) im Modal Run scan umgestellt.
-- [ ] Als Nächstes bei „Preview scan“ in `modals/run-scan` die Ladesperre prüfen.
-- [ ] Die übrigen 41 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Preview scan](#preview-scan) im Modal Run scan umgestellt.
+- [ ] Als Nächstes bei „Save scan results to database“ in `modals/run-scan` den Wechsel zwischen `startScanAndSave` und `confirmScan` prüfen.
+- [ ] Die übrigen 40 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -264,6 +265,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel blieben Breite, Höhe (32 px), 
 Seit Workbench 0.29.37 löst ein gemeinsamer Button `refreshScanStorage` aus. Im Testcase-Modus bleibt er gesperrt und wird per Tab übersprungen. Die Ladesperre gilt für die Aktualisierung der Speicherübersicht. Im Paket verbleiben 62 Gruppen, darunter 41 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Mit dem Standardabstand der Komponente wuchs die Breite von 237 auf 242 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
+
+## Preview scan
+
+Seit Workbench 0.29.38 haben Symbol und Text der Vorschau einen gemeinsamen Fokuspunkt. Flux bindet die Ladesperre an `startScanPreview`. Nach einer fertigen Vorschau lässt sich eine weitere Vorschau starten. Während des Speicherns verschwindet der Button. Im Paket verbleiben 61 Gruppen, darunter 40 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (24 px) und Hover-Farbe erhalten. Die Breite stieg von 148 auf 150 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
 
 ## Fundstellen
 

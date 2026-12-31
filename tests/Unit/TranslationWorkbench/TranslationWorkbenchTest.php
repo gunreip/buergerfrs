@@ -3522,12 +3522,23 @@ it('opens the scan workflow and confirms only a completed server preview', funct
     app()->instance(ScanRunCoordinator::class, $coordinator);
     $component = Livewire::test('translation-workbench.entries')->call('openScanWorkflow')->assertHasNoErrors()
         ->assertSee('No completed scan is available.')
-        ->assertSee('Scan scope')->assertDontSeeHtml('wire:click="confirmScan"')
-        ->set('scanPositionPath', 'previous.php')->call('gotoPage', 2, 'scanPositionPage')
+        ->assertSee('Scan scope')->assertDontSeeHtml('wire:click="confirmScan"');
+
+    $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $document->querySelectorAll('button[wire\\:click="startScanPreview"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('Preview scan'))
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('startScanPreview');
+
+    $component->set('scanPositionPath', 'previous.php')->call('gotoPage', 2, 'scanPositionPage')
         ->call('startScanPreview')->assertHasNoErrors()->assertSee('Save scan results to database')
         ->assertSet('scanPositionPath', '')->assertSet('paginators.scanPositionPage', 1)
         ->assertSet('sourceReplacementCheckVersion', 1)
+        ->assertSeeHtml('wire:click="startScanPreview"')
         ->call('confirmScan')->assertHasNoErrors()->assertSee('Checking and saving scan results')
+        ->assertDontSeeHtml('wire:click="startScanPreview"')
         ->call('pollScanWorkflow')->assertSet('scanWorkflow.state', 'complete')
         ->assertDontSee('No completed scan is available.')
         ->assertSet('sourceReplacementCheckVersion', 2)->assertDispatched('workbench-tab-counts-invalidated');
