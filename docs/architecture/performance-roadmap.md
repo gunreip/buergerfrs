@@ -2995,4 +2995,32 @@ Zusätzliche Tastaturtests bestätigten in beiden Varianten das erneute Öffnen 
 
 Die Insel allein erreicht das Ziel für den Seitenwechsel nicht. Vor einer Übernahme müssten kombinierte Updates, offene Dialoge und kontextabhängige Inhalte geprüft werden. Der Versuch deckt nur die beiden einzelnen Listenaktionen ab.
 
-- [ ] P8as.59 · Nach Abstimmung den Anteil wiederholter Zeileninhalte und Tooltips an Renderzeit und Browserarbeit isoliert messen. Darstellung, Bedienung und Suchverzögerung im Produkt beibehalten.
+- [x] P8as.59 · Nach Abstimmung den Anteil wiederholter Zeileninhalte und Tooltips an Renderzeit und Browserarbeit isoliert messen. Darstellung, Bedienung und Suchverzögerung im Produkt beibehalten.
+
+## P8as.59 · Tabellenzeilen und Tooltips
+
+Stand `cee18e86`, Scan aus P8as.56, isolierte Chromium-Umgebung und Zeitpunkte wie in P8as.57. Nach einem Aufwärmdurchgang je Variante liefen acht Blöcke mit warmem Anwendungscache in den Reihenfolgen ABDC, BCAD, CDBA und DACB, jeweils zweimal. Der Tabellenkopf, die 23 Dialoge, die Datenabfragen und die Suchverzögerung von 500 ms blieben erhalten. Alle Varianten außer A waren temporäre Messansichten.
+
+| Variante | Seite 2 | Suche `Save` | Antwort Seite 2 | Antwort Suche |
+| --- | ---: | ---: | ---: | ---: |
+| A · aktuelle Ansicht | 557 ms | 997 ms | 1.511.773 B | 1.529.897 B |
+| B · ohne direkt in der Zeile definierte Tooltips | 522 ms | 962 ms | 1.355.498 B | 1.373.611 B |
+| C · zusätzlich ohne Tooltips der eingebundenen Komponenten | 511 ms | 965 ms | 1.309.852 B | 1.317.597 B |
+| D · nur Finding-ID in einer Zelle je Zeile | 402 ms | 837 ms | 694.570 B | 694.292 B |
+
+Mediane der Gesamtzeiten und dekodierten Livewire-Antworten. Die folgende Tabelle vergleicht jeweils zwei Varianten innerhalb desselben Blocks. Die Mediane der paarweisen Differenzen sind unabhängig voneinander berechnet und daher nicht addierbar.
+
+| Einsparung | Gesamt | Render-Hook | Ab Antwortende bis Darstellung |
+| --- | ---: | ---: | ---: |
+| A → C, Seite 2 | 57,5 ms | 22,5 ms | 41,1 ms |
+| A → C, Suche | 30,8 ms | 21,6 ms | 22,4 ms |
+| C → D, Seite 2 | 110,8 ms | 49,6 ms | 52,9 ms |
+| C → D, Suche | 124,5 ms | 54,2 ms | 60,9 ms |
+
+C war gegenüber A beim Blättern in sieben von acht Blöcken schneller, bei der Suche in allen acht. Selbst D blieb beim Blättern über 300 ms. Alle 32 Läufe ergaben dieselben 13 Zähler und dieselben 25 IDs in gleicher Reihenfolge je Ansicht. A, B und C stimmten auch beim sichtbaren Zeilentext überein. Das Suchfeld behielt den Fokus. Keine HTTP- oder Playwright-Seitenfehler. B bis D schränken Funktionen ein und dienen allein zur Kostenschätzung.
+
+In einem separaten Durchgang zählte `tbody [data-flux-tooltip]` auch die als Dropdown gerenderten Tooltips. Auf Seite 2 waren es 152 (75 Hover, 77 anklickbar), bei der Suche 158 (79 je Art), dazu jeweils acht im Tabellenkopf. Die Hinweise für „Nicht zugewiesen“ und „Arbeitsablauf-Status“ erschienen jeweils 25-mal. Die Aktionsspalte belegte in beiden Ansichten rund 419 kB des serialisierten Zell-HTML, ohne Zeilentooltips noch 334 kB. Das sind DOM-Größen nach Initialisierung, keine Übertragungsgrößen und kein direkter Zeitnachweis.
+
+Die formatierten Tooltips beibehalten. In der Aktionsspalte rufen Symbol und Text von „Finding edit“ aktuell dieselbe Methode über zwei Buttons auf. Ein gemeinsamer Button könnte Markup und einen doppelten Tabstopp einsparen. Vor einer Umsetzung sind Darstellung und Tastaturbedienung abzustimmen.
+
+- [ ] P8as.60 · Nach Abstimmung einen gemeinsamen Bearbeiten-Button isoliert vergleichen. Geteilte Optik, Tooltip, Fokus, Öffnen und Schließen sowie Zeiten und Antwortgröße prüfen.

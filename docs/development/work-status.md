@@ -103,7 +103,7 @@
 - [P8as.51](../architecture/performance-roadmap.md#p8as51--integrationsplan-für-schema-12) beschreibt den Entwurf für Scanabschluss, Queue und Scheduler.
 - [P8as.52](../architecture/performance-roadmap.md#p8as52--speicher-und-upgrade-für-schema-12) ergänzt den Nachweisspeicher und das explizite Upgrade in Workbench 0.28.0. Die lokale Generation bleibt auf Schema 11.
 - [P8as.56](../architecture/performance-roadmap.md#p8as56--automatische-vorbereitung-nach-dem-scan) bestätigt die automatische Vorbereitung nach dem regulären CLI-Scan unter Schema 12. Der Laravel-Hintergrundprozess hat Auftrag 2 mit 627 Gruppen aktiviert.
-- [P8as.58](../architecture/performance-roadmap.md#p8as58--dialoge-bei-listenänderungen) misst durch Auslassen der Dialoge im paarweisen Median 47,6 ms Gewinn beim Blättern und 31 ms bei der Suche. Nur isolierter Versuch. Als Nächstes den Aufwand der Tabellenzeilen und Tooltips abgrenzen. Initialen Dialogfokus und ResizeObserver-Hinweis separat untersuchen.
+- [P8as.59](../architecture/performance-roadmap.md#p8as59--tabellenzeilen-und-tooltips) grenzt die Kosten der Zeilen und Tooltips in 32 isolierten Läufen ab. Die Tooltips bleiben erhalten. Als Nächstes einen einzelnen Bearbeiten-Button mit gleicher Optik als Versuch abstimmen. Initialen Dialogfokus und ResizeObserver-Hinweis aus P8as.58 separat untersuchen.
 
 ## Scanprüfung vom 22. Dezember 2026
 
