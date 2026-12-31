@@ -42,7 +42,7 @@ Source evidence renewal runs in the background on the hour and half hour. Use `p
 
 - Through schema 11, renewal requires a database cache and a completed regular scan. It shares the scan preparation lock and verifies missing groups and those due to expire within one hour. Only fully verified groups receive a new 24-hour lifetime.
 - On schema 12, saving a regular scan reserves a ticket for background preparation. The scheduler checks for changed groups and recovers missed jobs. The cache lock is scoped to the scan and ticket. Only the latest ticket can publish. If a source file cannot be read, restore access before the next scheduled attempt. The previous batch remains available.
-- Keep existing installations on schema 11 pending validation of the list and counter reads. Version 0.29.0 prepares the persistent data but these reads still use the existing cache.
+- Keep the local working generation on schema 11 until the upgrade is approved. From version 0.29.1, lists and tab counts on schema 12 read durable evidence. Missing groups are checked directly on each request until background preparation succeeds. Check preparation after upgrading.
 
 Production must call `php artisan schedule:run` every minute or run Laravel's scheduler worker.
 

@@ -102,7 +102,7 @@
 - [P8as.50](../architecture/performance-roadmap.md#p8as50--austausch-und-ausfall-der-dateinachweise) bestätigt den atomaren Austausch in PostgreSQL mit einem aktiven Bestand je Generation.
 - [P8as.51](../architecture/performance-roadmap.md#p8as51--integrationsplan-für-schema-12) beschreibt den Entwurf für Scanabschluss, Queue und Scheduler.
 - [P8as.52](../architecture/performance-roadmap.md#p8as52--speicher-und-upgrade-für-schema-12) ergänzt den Nachweisspeicher und das explizite Upgrade in Workbench 0.28.0. Die lokale Generation bleibt auf Schema 11.
-- [P8as.53](../architecture/performance-roadmap.md#p8as53--auftragsvergabe-und-erneuerung) bindet in Workbench 0.29.0 die Vorbereitung an Scanabschluss, Queue und Scheduler an. In P8as.54 die Listen und Zähler auf Schema 12 anbinden, mit Schema 11 vergleichen und vor dem lokalen Upgrade die Abnahme einholen.
+- [P8as.54](../architecture/performance-roadmap.md#p8as54--lesewege-im-vergleich) vergleicht die Lesewege in Workbench 0.29.1. Die lokale Arbeitsgeneration bleibt bis zur Freigabe auf Schema 11. Danach in P8as.55 das Upgrade, die Vorbereitung und die Zeiten bei leerem Anwendungscache prüfen.
 
 ## Scanprüfung vom 22. Dezember 2026
 

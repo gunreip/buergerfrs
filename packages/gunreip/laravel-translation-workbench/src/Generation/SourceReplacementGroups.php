@@ -41,7 +41,7 @@ final class SourceReplacementGroups
         $rows = $this->query('SELECT f.id,f.status,s.path,f.source_line,f.source_column,f.raw_expression,
             f.raw_source_code_literal,l.key_id,l.id AS link_id,n.namespace,n.full_name'.self::FINDINGS.
             " WHERE f.status='active' AND l.key_id=? ORDER BY f.id", [$key])->fetchAll(PDO::FETCH_ASSOC);
-        $applied = $this->verifiedAssignedOccurrences($rows);
+        $applied = $this->verifiedAssignedOccurrences($rows, forReplacement: true);
 
         return array_values(array_diff(array_map('intval', array_column($rows, 'id')), array_column($applied, 'id')));
     }
@@ -82,18 +82,37 @@ final class SourceReplacementGroups
         return (int) $link;
     }
 
-    public function verifiedAssignedOccurrences(array $assigned, ?callable $onUnverified = null, bool $renew = false): array
+    public function verifiedAssignedOccurrences(array $assigned, ?callable $onUnverified = null, bool $renew = false, bool $forReplacement = false): array
     {
         if ($assigned === [] || $onUnverified !== null || ! app()->bound('cache')) {
             return $this->inspectAssignedOccurrences($assigned, $onUnverified);
         }
 
-        $files = $this->evidenceFiles($assigned);
+        [$files, $store] = $this->groupEvidence($assigned);
         if ($files === null) {
             return $this->inspectAssignedOccurrences($assigned);
         }
         if ($files === []) {
             return [];
+        }
+
+        if ($store !== null) {
+            // A write preflight must check the actual calls even if a group was prepared.
+            $known = $forReplacement ? [] : $store->matches(array_keys($files));
+            $preview = new SourceReplacementPreview;
+            $verified = [];
+            foreach ($files as $key => $file) {
+                if (! isset($known[$key])) {
+                    array_push($verified, ...$this->verifyFile($preview, $file));
+
+                    continue;
+                }
+                foreach ($file['rows'] as $row) {
+                    $verified[] = ['id' => $row['id'], 'path' => $row['path'], 'hash' => $file['hash']];
+                }
+            }
+
+            return $verified;
         }
 
         $cache = cache();
@@ -146,6 +165,12 @@ final class SourceReplacementGroups
     /** Build the same groups for scheduled preparation and interactive checks. */
     public function evidenceFiles(array $assigned, bool $requireReadable = false): ?array
     {
+        return $this->groupEvidence($assigned, $requireReadable)[0];
+    }
+
+    /** @return array{?array, ?SourceEvidenceStore} */
+    private function groupEvidence(array $assigned, bool $requireReadable = false): array
+    {
         $root = $this->sourceRoot ?? base_path();
         $preview = new SourceReplacementPreview;
         $groups = [];
@@ -156,12 +181,12 @@ final class SourceReplacementGroups
         }
 
         if (! $groups) {
-            return [];
+            return [[], null];
         }
 
         $target = $this->query('SELECT current_database(), current_schema(), generation, version FROM workbench_generation')->fetch(PDO::FETCH_NUM);
         if (! $target || in_array(null, $target, true) || in_array('', $target, true)) {
-            return null;
+            return [null, null];
         }
 
         $files = [];
@@ -187,7 +212,9 @@ final class SourceReplacementGroups
             }
         }
 
-        return $files;
+        $store = $target[3] >= 12 ? new SourceEvidenceStore($this->db, $target[2]) : null;
+
+        return [$files, $store];
     }
 
     /** @return list<string> */

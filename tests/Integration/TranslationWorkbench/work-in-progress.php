@@ -14,6 +14,7 @@ use Gunreip\TranslationWorkbench\Generation\RevisionReviewContext;
 use Gunreip\TranslationWorkbench\Generation\ScanResultFreshness;
 use Gunreip\TranslationWorkbench\Generation\SourceEvidenceStore;
 use Gunreip\TranslationWorkbench\Generation\SourceLocationUnavailable;
+use Gunreip\TranslationWorkbench\Generation\SourceReplacementGroups;
 use Gunreip\TranslationWorkbench\Generation\SourceReplacementWriter;
 use Gunreip\TranslationWorkbench\Generation\WorkingScanService;
 use Gunreip\TranslationWorkbench\Generation\WorkInProgress;
@@ -36,6 +37,8 @@ use Symfony\Component\Process\Process;
 
 final class WorkListStatement extends PDOStatement
 {
+    public static int $evidenceReads = 0;
+
     public static int $publishedReads = 0;
 
     public static int $planReads = 0;
@@ -50,6 +53,9 @@ final class WorkListStatement extends PDOStatement
 
     public function execute(?array $params = null): bool
     {
+        if (str_contains($this->queryString, 'SELECT e.fingerprint FROM translation_workbench_source_evidence')) {
+            self::$evidenceReads++;
+        }
         if (str_contains($this->queryString, 'translation_workbench_publication_runs')) {
             self::$planReads++;
         }
@@ -653,6 +659,8 @@ try {
         $lists->prepareSourceEvidence($scan, $generation, $renew());
         $check($store->state($scan)['known'] === $state['known'], 'Recheck restored source');
     })();
+    $legacy = 'CREATE TEMP VIEW workbench_generation AS SELECT generation, 11 AS version FROM current_generation_v2.workbench_generation';
+    $db->exec($legacy);
     $evidenceCount = static fn () => (int) $db->query("SELECT count(*) FROM cache WHERE key LIKE 'tw-verified-assigned-v2:%'")->fetchColumn();
     $lists->warmSourceEvidence((string) Str::uuid());
     $check($evidenceCount() === 0, 'Skip evidence for a scan other than the latest completed scan');
@@ -684,9 +692,62 @@ try {
     $lists->warmSourceEvidence($scan);
     $check($expires() > $afterHour, 'Expired evidence must be verified and cached again');
     $db->exec("DELETE FROM cache WHERE key LIKE 'tw-verified-assigned-v2:%'");
+    $db->exec('DROP VIEW pg_temp.workbench_generation');
     file_put_contents($dir.'/snapshot.json', '{"database":"editor","cases":[]}');
     $app->instance(GenerationCaseDecisions::class, new GenerationCaseDecisions($dir, $dir.'/snapshot.json', $db));
     $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    (static function () use ($db, $lists, $legacy, $check, $evidenceCount) {
+        $read = static function (bool $durable) use ($lists, $check) {
+            WorkListStatement::$evidenceReads = 0;
+            $page = $lists->page('', '', 'open', 1, target: 'de');
+            $check((WorkListStatement::$evidenceReads > 0) === $durable, 'List uses the expected evidence store');
+            WorkListStatement::$evidenceReads = 0;
+            $counts = $lists->tabCounts('de', 7, (string) Str::uuid());
+            $check((WorkListStatement::$evidenceReads > 0) === $durable, 'Counters use the expected evidence store');
+            $check(count($counts) === 13, 'Compare all tab counts');
+
+            return [$page->total(), $page->items(), $page->workflowStates, $counts];
+        };
+        $expected = $read(true);
+        $check($evidenceCount() === 0, 'Schema 12 must not populate legacy evidence');
+        foreach ([$legacy, 'DELETE FROM translation_workbench_source_evidence', 'ALTER TABLE translation_workbench_source_evidence RENAME TO hidden_evidence'] as $change) {
+            $db->beginTransaction();
+            $db->exec($change);
+            $check($read(str_starts_with($change, 'DELETE')) === $expected, 'List and counter mismatch after '.$change);
+            $db->rollBack();
+        }
+    })();
+    (static function () use ($db, $dir, $check) {
+        $groups = new SourceReplacementGroups($db, $dir, $dir.'/lang');
+        $file = $dir.'/pair.php';
+        $bytes = "<?php\n__('test.foo.bar');\n__('test.foo.bar');\n";
+        file_put_contents($file, $bytes);
+        $rows = [];
+        foreach ([1, 2] as $id) {
+            $rows[] = ['path' => 'pair.php', 'id' => $id, 'source_line' => $id + 1, 'source_column' => 1,
+                'raw_expression' => "__('test.foo.bar')", 'raw_source_code_literal' => 'test.foo.bar',
+                'full_name' => 'test.foo.bar', 'key_id' => 8, 'link_id' => $id, 'namespace' => '', 'status' => 'active'];
+        }
+        $keys = $groups->verifiedFingerprints($groups->evidenceFiles($rows), []);
+        $check(count($keys) === 1, 'Complete pair produces one durable fingerprint');
+        $db->beginTransaction();
+        $replace = $db->prepare('UPDATE translation_workbench_source_evidence SET fingerprint=?');
+        $replace->execute($keys);
+        $check($replace->rowCount() === 1, 'Use the active ticket for the pair');
+        $strict = static fn ($input) => $groups->verifiedAssignedOccurrences($input, static function () {});
+        $check($groups->verifiedAssignedOccurrences($rows) === $strict($rows), 'Stored pair matches direct validation');
+        $check($groups->verifiedAssignedOccurrences([$rows[0]]) === $strict([$rows[0]]), 'Subset is checked separately');
+        $moved = $rows;
+        $moved[0]['source_line'] = 7;
+        $check(array_column($groups->verifiedAssignedOccurrences($moved), 'id') === [2], 'Changed position invalidates the pair');
+        file_put_contents($file, str_replace("bar');\n__", "baz');\n__", $bytes));
+        WorkListStatement::$evidenceReads = 0;
+        $check(array_column($groups->verifiedAssignedOccurrences($rows, forReplacement: true), 'id') === [2]
+            && WorkListStatement::$evidenceReads === 0, 'Replacement checks the source independently');
+        $check(array_column($groups->verifiedAssignedOccurrences($rows), 'id') === [2], 'Keep only the matching occurrence');
+        $db->rollBack();
+        unlink($file);
+    })();
     $readCounts = static function (int $expectedReads, string $token = '') use ($lists, $check) {
         WorkListStatement::$publishedReads = 0;
         WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;

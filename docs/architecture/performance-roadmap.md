@@ -2875,7 +2875,7 @@ Bei optionalen Lesezugriffen innerhalb einer Transaktion einen Savepoint verwend
 
 - [x] P8as.52 · Speicher und SQL-Datei mit isolierter Neuanlage und Upgrade von 11 auf 12 prüfen. Manifest, Katalog, parallele Leser, Sperrkonflikte, Rollback und überholte Aufträge als wiederholbare Integrationstests absichern.
 - [x] P8as.53 · Beide Speicherwege des Scans, Queue und Scheduler anbinden. Ausgebliebenen Versand, verwaiste Jobs, konkurrierende Erneuerung und Zielwechsel prüfen.
-- [ ] P8as.54 · Lesen aktivieren und Ergebnisse unter Schema 11 und 12 vergleichen. P8as.49 einschließlich Suche, leerem Anwendungscache und allen 13 Zählern wiederholen. Erst nach Abnahme über die lokale Aktivierung entscheiden.
+- [x] P8as.54 · Lesen aktivieren und Ergebnisse unter Schema 11 und 12 vergleichen. P8as.49 einschließlich Suche, leerem Anwendungscache und allen 13 Zählern wiederholen. Erst nach Abnahme über die lokale Aktivierung entscheiden.
 
 ## P8as.52 · Speicher und Upgrade für Schema 12
 
@@ -2908,3 +2908,24 @@ Der bestehende Halb-Stunden-Termin holt fehlende Reservierungen nach und ersetzt
 - 95 gezielte Pest-Tests mit 608 Assertions prüften unter anderem die serialisierte Jobübergabe und beide Scheduler-Pfade. Der Versand wurde mit einer Test-Queue geprüft. Ein realer Schema-12-Schedulerlauf auf der lokalen Arbeitsgeneration steht bis zur Aktivierung aus.
 
 P8as.54 soll die Lesewege an den Bestand anbinden und die Ergebnisse einschließlich Teilgruppen und fehlender Nachweise mit Schema 11 vergleichen. Erst danach die lokale Aktivierung abstimmen.
+
+## P8as.54 · Lesewege im Vergleich
+
+Workbench 0.29.1 liest ab Schema 12 die aktiven Fingerabdrücke gebündelt. Jede Dateigruppe muss einschließlich Dateiinhalt, Positionen und Zuordnungen übereinstimmen. Fehlt der Nachweis, prüft die Workbench die Gruppe direkt und übernimmt nur bestätigte Fundstellen. Listen und Zähler schreiben dabei keine Nachweise. Diagnose und Prüfung vor der Ersetzung verwenden keine dauerhaften Nachweise. Schema 11 behält seinen bisherigen Cache.
+
+Zwei isolierte PostgreSQL-Kopien von Scan `0dee367e-ba26-422b-b6bc-95f1c9c708ce`, davon eine auf Schema 12 aktualisiert. Pro Variante ein Aufwärmlauf und sechs Messungen in eigenen PHP-Prozessen. Jede Operation außer der Zählerwiederholung bekam einen eigenen Datenbankcache. Bei vorbereitetem Schema 11 enthielt dieser nur die Dateinachweise. Bei vorbereitetem Schema 12 lagen 627 Gruppen in der Arbeitsgeneration. Gemessen wurden die Serveraufrufe ohne Browser, Rendering und Vorbereitung.
+
+| Median in ms | 11 leer | 11 vorbereitet | 12 leer | 12 vorbereitet | 12 vorbereitet Min.–Max. |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Offen | 871,3 | 252,0 | 822,5 | 287,3 | 246,9–337,0 |
+| Suche `Save` | 148,5 | 156,8 | 132,3 | 161,8 | 151,3–179,5 |
+| Seite 2 | 822,8 | 220,7 | 745,6 | 228,4 | 218,5–245,2 |
+| Ohne Zuordnung | 43,9 | 48,5 | 35,8 | 50,7 | 48,2–55,5 |
+| 13 Zähler | 1525,0 | 808,3 | 1863,8 | 849,9 | 788,9–923,6 |
+| Zähler wiederholt | 65,2 | 70,2 | 58,8 | 69,7 | 64,9–94,9 |
+
+Alle 28 Läufe ergaben identische Listen einschließlich Workflow-Status und Shared-Zusammenfassungen, 13 Zähler und neun Editoransichten. Es gab 20.229 offene Findings, 333 Treffer für `Save`, 19.205 ohne Zuordnung und 2.931 abgeschlossene Findings. Die Editormediane mit vorbereitetem Schema 12 lagen bei 3,3 ms ohne Zuordnung, 22,2 ms bei einfacher und 19,1 ms bei geteilter Nutzung. Der höchste Einzelwert war 230,3 ms.
+
+Mit vorbereiteten Nachweisen erreicht Schema 12 auch nach Verlust des Anwendungscaches die Zeitziele. Der warme Cache von Schema 11 war im Median beim Öffnen um 35,3 ms schneller. Ohne Vorbereitung verfehlen beide Varianten die Ziele für Öffnen, Blättern und den ersten Zählerabruf. Bei Schema 12 bleibt dieser Aufwand bis zur erfolgreichen Vorbereitung bestehen. Die Integration prüft zusätzlich Teilgruppen, verschobene Aufrufe, geänderte Dateien, leeren Bestand und fehlende Tabelle.
+
+- [ ] P8as.55 · Nach Freigabe die lokale Arbeitsgeneration aktualisieren, Vorbereitung kontrollieren und Liste sowie Zähler mit leerem Anwendungscache erneut messen.
