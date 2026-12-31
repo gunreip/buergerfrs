@@ -2945,4 +2945,12 @@ Je Schema ein Aufwärmlauf und sechs Messungen auf der lokalen Arbeitsgeneration
 | 13 Zähler | 1.224,0 ms | 622,0 ms |
 | Zähler wiederholt | 57,0 ms | 55,2 ms |
 
-Die Messung erfasst den Einstieg mit leerem Anwendungscache. Für den Vergleich mit warmem Cache siehe P8as.54. Browser und Rendering sind ausgeklammert. Beim nächsten regulären Scan lässt sich die automatische Übergabe an Horizon am neuen aktiven Auftrag prüfen.
+Die Messung erfasst den Einstieg mit leerem Anwendungscache. Für den Vergleich mit warmem Cache siehe P8as.54. Browser und Rendering sind ausgeklammert. Die automatische Vorbereitung nach einem regulären Scan wird in P8as.56 geprüft.
+
+## P8as.56 · Automatische Vorbereitung nach dem Scan
+
+- [x] Regulären Scan unter Schema 12 speichern und die automatische Aktivierung des neuen Auftrags ohne manuelle Erneuerung prüfen.
+
+Am 31.12.2026 bestätigte der reguläre CLI-Scan `3ea92951-6e9d-4fbc-b5d4-da3aafb3cbb2` 23.160 Findings. Keine Neuanlagen, Verschiebungen oder Entfernungen. 50 Dateien blieben zur Prüfung markiert. Unmittelbar nach dem Speichern war Auftrag 2 angefordert und Auftrag 1 mit 627 Gruppen aktiv. Bei der Kontrolle vier Sekunden später gehörten angeforderter und aktiver Auftrag 2 zum neuen Scan. Alle 627 Gruppen waren verfügbar. Die Nachweisprüfung läuft über Laravels Queue-Verbindung `background` in einem eigenen PHP-Prozess. CLI und UI verwenden dafür beide `WarmWorkbenchSourceEvidence::afterScan()`. Der Browserablauf wurde hier nicht geprüft.
+
+Der Scan bestätigte die geänderte Datei `GenerationEditor.php`. Die beiden zugeordneten Findings #46906 und #46907 sind in der Abschlussliste für Deutsch nachgewiesen. Offen sank von 20.229 auf 20.227, abgeschlossen stieg von 2.931 auf 2.933. Die übrigen elf Zähler und neun Editoransichten blieben gleich. Mit dem Messverfahren aus P8as.55 lagen die Mediane für Öffnen und Seite 2 bei 179,3 und 164,3 ms, für die Zähler bei 638,9 ms und beim erneuten Abruf bei 56,7 ms.

@@ -102,7 +102,7 @@
 - [P8as.50](../architecture/performance-roadmap.md#p8as50--austausch-und-ausfall-der-dateinachweise) bestätigt den atomaren Austausch in PostgreSQL mit einem aktiven Bestand je Generation.
 - [P8as.51](../architecture/performance-roadmap.md#p8as51--integrationsplan-für-schema-12) beschreibt den Entwurf für Scanabschluss, Queue und Scheduler.
 - [P8as.52](../architecture/performance-roadmap.md#p8as52--speicher-und-upgrade-für-schema-12) ergänzt den Nachweisspeicher und das explizite Upgrade in Workbench 0.28.0. Die lokale Generation bleibt auf Schema 11.
-- [P8as.55](../architecture/performance-roadmap.md#p8as55--lokale-aktivierung) hat die lokale Arbeitsgeneration mit Workbench 0.29.1 auf Schema 12 aktualisiert. 627 Gruppen sind vorbereitet. Beim nächsten regulären Scan prüfen, ob Horizon den neuen Auftrag für diesen Scan aktiviert.
+- [P8as.56](../architecture/performance-roadmap.md#p8as56--automatische-vorbereitung-nach-dem-scan) bestätigt die automatische Vorbereitung nach dem regulären CLI-Scan unter Schema 12. Der Laravel-Hintergrundprozess hat Auftrag 2 mit 627 Gruppen aktiviert.
 
 ## Scanprüfung vom 22. Dezember 2026
 
