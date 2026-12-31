@@ -4185,8 +4185,20 @@ it('reviews only the selected language file and opens its active key findings', 
         ->assertSeeHtml('>In progress</')
         ->assertViewHas('translationFileData', fn ($data) => $data['migration']['in_progress'] === ['legacy.button.save' => true])
         ->assertSee('The full translation key stored in the selected language file.')
-        ->assertSee('Click the count to open those findings.')
-        ->call('sortTranslationFileMigration', 'findings')
+        ->assertSee('Click the count to open those findings.');
+
+    $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dialog = $dom->querySelector('dialog[data-modal="translation-file-migration"]');
+    $buttons = $dialog->querySelectorAll('button[wire\\:click^="openFileKeyFindings("]');
+    expect($buttons->length)->toBe(1)
+        ->and($buttons->item(0)->getAttribute('wire:click'))->toBe("openFileKeyFindings('legacy.button.save')")
+        ->and($buttons->item(0)->getAttribute('aria-label'))->toBe('Open active findings for legacy.button.save')
+        ->and(trim($buttons->item(0)->textContent))->toBe('2');
+    $unused = collect($dialog->querySelectorAll('tbody tr'))->first(fn ($row) => str_contains($row->textContent, 'legacy.only_en'));
+    expect(trim($unused->querySelector('td:last-child')->textContent))->toBe('0')
+        ->and($unused->querySelector('button'))->toBeNull();
+
+    $component->call('sortTranslationFileMigration', 'findings')
         ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'findings') === [0, 2])
         ->call('sortTranslationFileMigration', 'findings')
         ->assertViewHas('translationFileData', fn ($data) => array_column($data['migration']['keys']->items(), 'findings') === [0, 2])

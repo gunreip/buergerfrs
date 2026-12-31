@@ -145,25 +145,14 @@
                                         <flux:table.cell>
                                             <div class="flex flex-wrap items-center gap-2">
                                                 @if ($entry['findings'] > 0)
-                                                    <flux:button.group>
-                                                        <flux:button
-                                                            size="sm"
-                                                            square
-                                                            wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }})"
-                                                            :aria-label="__('translation-workbench.findings.open_active_findings_for_key',
-                                                                ['key' => $entry['key']])"
-                                                        >
-                                                            <flux:icon.eye class="size-5" />
-                                                        </flux:button>
-                                                        <flux:button
-                                                            size="sm"
-                                                            wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }})"
-                                                            :aria-label="__('translation-workbench.findings.open_active_findings_for_key',
-                                                                ['key' => $entry['key']])"
-                                                        >
-                                                            <x-ui.number :value="$entry['findings']" />
-                                                        </flux:button>
-                                                    </flux:button.group>
+                                                    <x-translation-workbench::ui.common.action-button
+                                                        icon="eye"
+                                                        icon-class="size-5 mx-1.5"
+                                                        wire:click="openFileKeyFindings({{ \Illuminate\Support\Js::from($entry['key']) }})"
+                                                        :aria-label="__('translation-workbench.findings.open_active_findings_for_key', ['key' => $entry['key']])"
+                                                    >
+                                                        <x-ui.number :value="$entry['findings']" />
+                                                    </x-translation-workbench::ui.common.action-button>
                                                 @else
                                                     <x-ui.number :value="0" />
                                                 @endif
