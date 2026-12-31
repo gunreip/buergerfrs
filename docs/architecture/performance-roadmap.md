@@ -117,7 +117,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.35 · Im Leseversuch die beiden Durchläufe der Dateinachweise innerhalb von `tabCounts()` getrennt messen. Prüfen, wann sich das Ergebnis innerhalb desselben Aufrufs sicher teilen lässt. Cache-Treffer für Source Issues und Änderungen während der Prüfung berücksichtigen.
 - [x] P8as.36 · Die gesamte Zählerberechnung nach Teilschritten messen. Bei vorbereiteten Dateinachweisen die größten verbleibenden Kosten für die erste Berechnung und die direkte Wiederholung bestimmen.
 - [x] P8as.37 · Im Leseversuch die fünf benötigten Felder aus vorbereiteten Quellcode-Ersetzungen separat bereitstellen. Laufzeit der Workflow-Abfrage und aller Zähler vergleichen. Benutzerfilter, offene Vorgänge, fehlende Felder und Rückfall auf Originaldaten prüfen.
-- [ ] P8as.38 · Auf einem isolierten PostgreSQL-Server die abgeleiteten Felder in einer echten Tabelle testen. Übernahme, neue Einträge, Rollback, Speicher, Schreibkosten und Leseplan mit Rückfall auf Originaldaten prüfen. Vor einer Schemaänderung gesondert abstimmen.
+- [x] P8as.38 · Auf einem isolierten PostgreSQL-Server die abgeleiteten Felder in einer echten Tabelle testen. Übernahme, neue Einträge, Rollback, Speicher, Schreibkosten und Leseplan mit Rückfall auf Originaldaten prüfen. Vor einer Schemaänderung gesondert abstimmen.
+- [ ] P8as.39 · Nach ausdrücklicher Freigabe Schema 11 für vorbereitete Ersetzungen im Paket implementieren. Neuinstallation, Upgrade, Rollback und Zähler mit und ohne Tabelle isoliert prüfen. Die Umstellung der Entwicklungsdatenbank separat abstimmen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2543,3 +2544,31 @@ Ohne Filter, beim einzigen erfassten Benutzer und bei einem Benutzer ohne Treffe
 Die temporäre Variante bestand 472 isolierte PostgreSQL-Prüfungen zur Arbeitsliste einschließlich offener Vorgänge über Benutzergrenzen hinweg und des Rückfalls auf einen älteren offenen Lauf nach Abschluss eines neueren. Sieben synthetische JSON-Fälle ergaben dieselben extrahierten Felder bei fehlenden Werten, null und unterschiedlichen Datentypen. Das belegt die Gleichheit der Extraktion, nicht die Gültigkeit beliebiger Werte für nachfolgende Typumwandlungen.
 
 Für P8as.38 eine abgeleitete Zeile je vorbereiteter Operation mit eindeutiger ID auf einem temporären Server prüfen. Die erstmalige Übernahme und das Schreiben neuer Einträge in derselben Transaktion getrennt messen. Die Auswertung offener Vorgänge muss unabhängig vom persönlichen Benutzerfilter bleiben. Die Entwicklungsdatenbank bleibt auf Schema 10.
+
+## P8as.38 · Abgeleitete Tabelle für vorbereitete Ersetzungen
+
+Auf zwei frischen isolierten PostgreSQL-18-Servern jeweils 1.861 vorbereitete Ersetzungen und die IDs der zugehörigen Abschlüsse aus dem schreibgeschützten Zugriff übernommen. Alle Vorgänge waren abgeschlossen. Für die Abschlüsse genügten Platzhalter mit der jeweiligen ID. Beide temporären Server wurden nach dem Versuch entfernt.
+
+Der Prototyp sperrt die Operationstabelle während der Einrichtung mit `SHARE ROW EXCLUSIVE`, übernimmt den Bestand und installiert in derselben Transaktion einen `AFTER INSERT`-Trigger. Die Operations-ID ist Primär- und Fremdschlüssel der neuen Tabelle. Sie enthält Benutzer, Schlüssel-ID, Lauf (Batch oder eigene ID), Abschluss-ID und eine SHA-256-Prüfsumme über ID und abgeleitete Werte. Zeitstempel und Abschlussstatus kommen weiterhin aus den Operationen. Die Abfrage liest bei fehlenden Zeilen oder unpassender Prüfsumme die Originalfelder aus JSON. Die Prüfsumme erkennt keine gemeinsam mit ihr geänderten Werte.
+
+### Messungen
+
+Nach Aufwärmen zehn Messpaare mit wechselnder Reihenfolge je Server. Die Lesezeit umfasst SQL und PDO-Abruf aller vorbereiteten Vorgänge mit Abschlussstatus. Die Sammeltests schreiben jeweils 100 Operationen und rollen die Transaktion außerhalb der Messung zurück. Beim zweiten Durchlauf zusätzlich je 100 Einzeltransaktionen mit Commit in wechselnder Reihenfolge gemessen.
+
+| Messgröße | Ohne Tabelle bzw. Trigger | Mit Ableitung |
+| --- | ---: | ---: |
+| Lesen im Median, erster Lauf | 133,58 ms | 7,26 ms |
+| Lesen im Median, zweiter Lauf | 130,22 ms | 6,76 ms |
+| Shared buffer hits im Leseplan, beide Läufe | 11.785 | 5.757 |
+| 100 Inserts im Median, erster Lauf | 9,31 ms | 17,25 ms |
+| 100 Inserts im Median, zweiter Lauf | 9,40 ms | 17,92 ms |
+| Einzeltransaktion im Median | 2,01 ms | 2,23 ms |
+| Einzeltransaktion im 95. Perzentil | 3,25 ms | 3,40 ms |
+
+Einrichtung einschließlich Übernahme dauerte 150,51 bzw. 148,72 ms. Die Tabelle belegte 416 KiB einschließlich 80 KiB Index. Beide Lesepläne schrieben keine temporären Blöcke. Der Zeitgewinn von rund 95 % gilt nur für die Teilabfrage. Die Laufzeit aller 13 Zähler und die Sperrdauer unter konkurrierender Last sind mit der echten Tabelle noch offen.
+
+### Gegenprüfungen und Entscheidung
+
+Die sortierten Ergebnisse blieben auch nach Entfernen einer abgeleiteten Zeile und Ändern eines Benutzerwerts ohne Anpassung der Prüfsumme identisch. Eine zweite Verbindung sah vor dem Commit keinen der beiden neuen Einträge, nach dem Commit beide. Ein Rollback entfernte beide. Die temporär angepasste Zählerabfrage bestand im isolierten Test der Arbeitsliste alle 472 Prüfungen einschließlich Benutzerfiltern und offener Läufe.
+
+Der Lesevorteil bei rund 0,22 ms zusätzlicher medianer Dauer pro Einzeltransaktion spricht für die Umsetzung in P8as.39. Danach alle 13 Zähler mit dem bisherigen Pfad vergleichen. Produktcode und Entwicklungsdatenbank bleiben bis zur jeweiligen Freigabe unverändert.

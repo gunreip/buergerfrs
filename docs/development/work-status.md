@@ -86,7 +86,8 @@
 - [P8as.34](../architecture/performance-roadmap.md#p8as34--überlappende-abrufe-von-liste-und-tab-zählern) fand 627 doppelt geprüfte Gruppen nur bei parallelem Start ohne Nachweise. Beim regulären Einstieg folgen die Zähler der Liste.
 - [P8as.35](../architecture/performance-roadmap.md#p8as35--dateinachweise-innerhalb-der-zählerberechnung) ergab mit vorbereiteten Dateinachweisen 895,6 ms im bisherigen Ablauf und 887,2 ms im Versuch. Wegen des geringen Vorteils bleibt der Prüfweg unverändert.
 - [P8as.36](../architecture/performance-roadmap.md#p8as36--laufzeit-der-13-tab-zähler) ergab 924,84 ms für die erste Berechnung mit vorbereiteten Dateinachweisen und 76,39 ms für die Wiederholung. Die gemeinsame Workflow-Abfrage benötigte rund 495 ms.
-- [P8as.37](../architecture/performance-roadmap.md#p8as37--vorbereitete-quellcode-ersetzungen-in-der-zählerabfrage) ergab im Leseversuch 755,9 statt 877,6 ms für alle 13 Zähler bei vorab extrahierten Feldern. Ein Neuaufbau pro Abruf wäre zu teuer. Für P8as.38 eine echte Tabelle auf einem isolierten PostgreSQL-Server messen. Produktcode und Schema unverändert.
+- [P8as.37](../architecture/performance-roadmap.md#p8as37--vorbereitete-quellcode-ersetzungen-in-der-zählerabfrage) ergab im Leseversuch 755,9 statt 877,6 ms für alle 13 Zähler bei vorab extrahierten Feldern. Ein Neuaufbau pro Abruf wäre zu teuer.
+- [P8as.38](../architecture/performance-roadmap.md#p8as38--abgeleitete-tabelle-für-vorbereitete-ersetzungen) bestätigte isoliert 7,26 statt 133,58 ms für die Teilabfrage bei 416 KiB und rund 0,22 ms Mehrkosten je Einzeltransaktion im Median. 472 Prüfungen bestanden. P8as.39 benötigt die Freigabe für Schema 11 im Paket. Entwicklungsdatenbank weiterhin auf Schema 10.
 
 ## Scanprüfung vom 22. Dezember 2026
 
