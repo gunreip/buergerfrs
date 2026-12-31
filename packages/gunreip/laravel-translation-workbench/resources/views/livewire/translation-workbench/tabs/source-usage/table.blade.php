@@ -141,25 +141,13 @@
                         />
                     </flux:tooltip>
                     <flux:tooltip>
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                square
-                                wire:click="open('{{ $id }}')"
-                            >
-                                <flux:icon.eye class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="green"
-                                wire:click="open('{{ $id }}')"
-                            >
-                                {{ __('translation-workbench.tabs.review') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="eye"
+                            color="green"
+                            wire:click="open('{{ $id }}')"
+                        >
+                            {{ __('translation-workbench.tabs.review') }}
+                        </x-translation-workbench::ui.common.action-button>
                         <x-translation-workbench::ui.common.tooltip-content
                             :heading="__('translation-workbench.tabs.review')"
                             :text="__('Open this case for review.')"

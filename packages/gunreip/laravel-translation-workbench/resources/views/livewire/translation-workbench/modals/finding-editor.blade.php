@@ -1253,26 +1253,14 @@
                             @if ($context['publication'] ?? null)
                                 <flux:tooltip>
                                     <div class="inline-flex">
-                                        <flux:button.group>
-                                            <flux:button
-                                                size="sm"
-                                                color="green"
-                                                variant="outline"
-                                                square
-                                                wire:click="openPublication('{{ $context['publication']['id'] }}')"
-                                            >
-                                                <flux:icon.check-check class="size-5" />
-                                            </flux:button>
-                                            <flux:button
-                                                size="sm"
-                                                color="green"
-                                                variant="outline"
-                                                wire:click="openPublication('{{ $context['publication']['id'] }}')"
-                                            >
-                                                {{ __('Latest publication for this key and locale') }} ·
-                                                {{ __($context['publication']['state']) }}
-                                            </flux:button>
-                                        </flux:button.group>
+                                        <x-translation-workbench::ui.common.action-button
+                                            icon="check-check"
+                                            color="green"
+                                            wire:click="openPublication('{{ $context['publication']['id'] }}')"
+                                        >
+                                            {{ __('Latest publication for this key and locale') }} ·
+                                            {{ __($context['publication']['state']) }}
+                                        </x-translation-workbench::ui.common.action-button>
                                     </div>
                                     <x-translation-workbench::ui.common.tooltip-content
                                         :heading="__('Latest publication')"
@@ -1286,25 +1274,13 @@
                                 <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
                                     <flux:tooltip>
                                         <div class="inline-flex">
-                                            <flux:button.group>
-                                                <flux:button
-                                                    size="sm"
-                                                    color="teal"
-                                                    variant="outline"
-                                                    square
-                                                    wire:click="saveDraft"
-                                                >
-                                                    <flux:icon.save class="size-5" />
-                                                </flux:button>
-                                                <flux:button
-                                                    size="sm"
-                                                    color="teal"
-                                                    variant="outline"
-                                                    wire:click="saveDraft"
-                                                >
-                                                    {{ __('Save draft') }}
-                                                </flux:button>
-                                            </flux:button.group>
+                                            <x-translation-workbench::ui.common.action-button
+                                                icon="save"
+                                                color="teal"
+                                                wire:click="saveDraft"
+                                            >
+                                                {{ __('Save draft') }}
+                                            </x-translation-workbench::ui.common.action-button>
                                         </div>
                                         <x-translation-workbench::ui.common.tooltip-content
                                             :heading="__('Save draft')"

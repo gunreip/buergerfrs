@@ -21,11 +21,17 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 | D | 3 | Drei Buttons mit derselben Aktion. Bei Vorgänger und Nachfolger ist die ID ein eigenes Segment. Bei den verknüpften Kandidaten steht rechts ein weiteres Icon. Darstellung vorab abstimmen. |
 | E | 3 | Ausnehmen. Die Auswahl des Änderungsgrunds, der Vergleich zweier IDs mit gesperrtem Vorgänger und der Sprachflaggen-Trigger für Revisionen haben jeweils eine eigene Struktur. |
 
-- [ ] Zuerst `tabs/findings/actions` mit `openLinkedCandidates` und `tabs/completed/table` mit `$parent.open` testen. Statusfilter „Shared candidates“, richtige Finding-ID und Rückkehr des Fokus prüfen.
-- [ ] Die übrigen sechs A-Gruppen prüfen. Bei `saveDraft` genau einen Aufruf in einer isolierten Testumgebung nachweisen.
+- [x] Zuerst `tabs/findings/actions` mit `openLinkedCandidates` und `tabs/completed/table` mit `$parent.open` testen. Statusfilter „Shared candidates“, richtige Finding-ID und Rückkehr des Fokus prüfen.
+- [x] Die übrigen sechs A-Gruppen prüfen. Bei `saveDraft` genau einen Aufruf in einer isolierten Testumgebung nachweisen.
 - [ ] B1, B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
+
+## Stand nach Klasse A
+
+Workbench 0.29.4 ersetzt alle acht A-Gruppen in sieben Views. Von den ursprünglich 135 Gruppen verbleiben 127, darunter 106 Paare mit identischem Livewire-Aufruf.
+
+Die Livewire-Tests prüfen den Statuswechsel in Findings, die Übergabe der ID 101 in Completed und einen einzelnen Speicheraufruf für den Entwurf. Im isolierten Chromium-Test stimmten die Beschriftungen und Aktionsargumente aller acht gerenderten Beispiele überein. Klicks auf Symbol und Text sowie Enter und Leertaste lösten jeweils ein Ereignis aus. Escape gab den Fokus aus einem Testdialog zurück. Die Fokusrückgabe nach einem vollständigen Livewire-Update ist damit noch nicht geprüft.
 
 ## Fundstellen
 

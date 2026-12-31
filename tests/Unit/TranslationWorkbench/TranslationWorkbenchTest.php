@@ -446,6 +446,7 @@ it('opens the new editor and saves a draft without publishing or conflating evid
 
         return null;
     };
+    expect(substr_count($component->html(), 'wire:click="saveDraft"'))->toBe(1);
     $unsaved = $revisionBadge(__('No saved revision'));
     expect($unsaved?->getAttribute('class'))->toContain('bg-zinc-400/15')
         ->and($unsaved?->querySelector('path[d="m2 2 20 20"]'))->not->toBeNull();
@@ -2505,8 +2506,9 @@ it('opens the completed tab with workflow history for each finding', function ()
         ->assertSee('Speichern')->assertSeeHtml('lang="de"')->assertSeeHtml('data-country="DE"')->assertSeeHtml('alt="de"')
         ->assertSee('#101')->assertSee('ui.button.save')->assertSeeHtml('$parent.openWorkflowStatus(101)')
         ->assertSeeHtml('workingFinding=101&amp;locale=de')
-        ->assertSee(__('translation-workbench.finding.edit_finding'))->assertSeeHtml('wire:click="$parent.open(101)"')
+        ->assertSee(__('translation-workbench.finding.edit_finding'))
         ->assertDontSeeHtml('$parent.previewSelectedSource(101)');
+    expect(substr_count($panel->html(), 'wire:click="$parent.open(101)"'))->toBe(1);
     // A real parent refresh hydrates reactive props on the already mounted child.
     $dom = HTMLDocument::createFromString($panel->effects['html'], LIBXML_NOERROR);
     $table = $dom->querySelector('[wire\\:name="translation-workbench.source-replacement-table"]');
@@ -4588,11 +4590,11 @@ it('assigns only checked linked candidates from the reviewed list', function () 
     $this->mock(AutomaticWorkflow::class)->shouldReceive('startLinkedSource')->once()
         ->with([12 => $second], 'de', 7)->andThrow(new RuntimeException('Source unavailable'));
 
-    Livewire::test(TranslationWorkbench::class)
+    $component = Livewire::test(TranslationWorkbench::class)
         ->assertDontSeeHtml('wire:click="openLinkedCandidates"')
-        ->set('status', 'shared_candidates')
-        ->assertSeeHtml('wire:click="openLinkedCandidates"')
-        ->set('status', 'active')
+        ->set('status', 'shared_candidates');
+    expect(substr_count($component->html(), 'wire:click="openLinkedCandidates"'))->toBe(1);
+    $component->set('status', 'active')
         ->assertDontSeeHtml('wire:click="openLinkedCandidates"')
         ->set('status', 'shared_candidates')
         ->assertSeeHtml('wire:click="openLinkedCandidates"')

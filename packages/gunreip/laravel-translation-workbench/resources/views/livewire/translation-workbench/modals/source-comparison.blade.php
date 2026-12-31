@@ -694,25 +694,13 @@
                     @endif
 
                     <div class="flex justify-end gap-3">
-                        <flux:button.group>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="sky"
-                                square
-                                wire:click="refreshSourceComparison"
-                            >
-                                <flux:icon.arrow-path class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="sky"
-                                wire:click="refreshSourceComparison"
-                            >
-                                {{ __('Refresh comparison') }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="arrow-path"
+                            color="sky"
+                            wire:click="refreshSourceComparison"
+                        >
+                            {{ __('Refresh comparison') }}
+                        </x-translation-workbench::ui.common.action-button>
                         <flux:button.group>
                             <flux:button
                                 variant="outline"

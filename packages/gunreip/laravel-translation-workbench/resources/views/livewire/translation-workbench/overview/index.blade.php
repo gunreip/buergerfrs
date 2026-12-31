@@ -62,25 +62,13 @@
         >
             <x-slot name="actions">
                 <flux:tooltip>
-                    <flux:button.group>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            color="red"
-                            square
-                            wire:click="$set('tab', 'source-issues')"
-                        >
-                            <flux:icon.message-square-diff class="size-5" />
-                        </flux:button>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            color="red"
-                            wire:click="$set('tab', 'source-issues')"
-                        >
-                            {{ __('translation-workbench.tabs.source_issues') }}
-                        </flux:button>
-                    </flux:button.group>
+                    <x-translation-workbench::ui.common.action-button
+                        icon="message-square-diff"
+                        color="red"
+                        wire:click="$set('tab', 'source-issues')"
+                    >
+                        {{ __('translation-workbench.tabs.source_issues') }}
+                    </x-translation-workbench::ui.common.action-button>
                     <x-translation-workbench::ui.common.tooltip-content
                         :heading="__('translation-workbench.source.source_review_pending')"
                         :text="__(

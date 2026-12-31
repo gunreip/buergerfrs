@@ -172,25 +172,13 @@
                                     :locale="$targetLocale"
                                 />
                             @endif
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    square
-                                    wire:click="$parent.open({{ $task['id'] }})"
-                                >
-                                    <flux:icon.package-open class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="sky"
-                                    wire:click="$parent.open({{ $task['id'] }})"
-                                >
-                                    {{ __('translation-workbench.finding.edit_finding') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="package-open"
+                                color="sky"
+                                wire:click="$parent.open({{ $task['id'] }})"
+                            >
+                                {{ __('translation-workbench.finding.edit_finding') }}
+                            </x-translation-workbench::ui.common.action-button>
                         </div>
                     </flux:table.cell>
                 </flux:table.row>

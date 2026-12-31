@@ -434,25 +434,13 @@
                                     </flux:button>
                                 </flux:button.group>
                             @endif
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="fuchsia"
-                                    square
-                                    wire:click="openSourceIssue({{ $issue['id'] }})"
-                                >
-                                    <flux:icon.scale class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="fuchsia"
-                                    wire:click="openSourceIssue({{ $issue['id'] }})"
-                                >
-                                    {{ __('translation-workbench.source.compare_source') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="scale"
+                                color="fuchsia"
+                                wire:click="openSourceIssue({{ $issue['id'] }})"
+                            >
+                                {{ __('translation-workbench.source.compare_source') }}
+                            </x-translation-workbench::ui.common.action-button>
                         </flux:table.cell>
                     @endif
                 </flux:table.row>
