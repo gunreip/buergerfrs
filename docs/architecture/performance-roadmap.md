@@ -2975,4 +2975,24 @@ Der erste sichtbare Inhalt erschien nach 512 bzw. 442 ms (First Contentful Paint
 
 Ein separater Lauf zerlegte die Livewire-Antworten. Auf Seite 2 entfielen von 1.453.101 HTML-Bytes 815.550 auf die Tabelle und 381.347 auf 23 Dialoge. Die Suche lieferte 1.470.361 HTML-Bytes mit demselben Dialogumfang. Der Transfer auf Loopback dauerte beim Blättern im Median unter 2 ms. Aus der Größe allein lässt sich keine Zeitersparnis ableiten. Der Editor öffnete ohne vollständige HTML-Ausgabe der Komponente.
 
-- [ ] P8as.58 · Nach Abstimmung isoliert vergleichen, ob das Auslassen unveränderter Dialoge bei Suche und Pagination die Render- und Browserzeit senkt. Identische Zeilen, Zähler, Editorzugriff, Fokus und Schließen der Dialoge prüfen. Den Such-Debounce für den Vergleich konstant halten.
+- [x] P8as.58 · Nach Abstimmung isoliert vergleichen, ob das Auslassen unveränderter Dialoge bei Suche und Pagination die Render- und Browserzeit senkt. Identische Zeilen, Zähler, Editorzugriff, Fokus und Schließen der Dialoge prüfen. Den Such-Debounce für den Vergleich konstant halten.
+
+## P8as.58 · Dialoge bei Listenänderungen
+
+Stand `a8b088a5`, isolierte Chromium-Umgebung und Messpunkte wie in P8as.57. Zehn Paare bei warmem Anwendungscache, abwechselnd A/B und B/A. A ist die bestehende Ansicht. Nur in der temporären Ansicht B umschloss eine zusätzliche Livewire-Insel das Include `modals.index`. Bei einem einzelnen `gotoPage` für `findingsPage` oder einem einzelnen `$commit` mit ausschließlich `search` übersprang sie die Dialogausgabe. Der Such-Debounce blieb bei 500 ms. Keine Änderung am Produkt.
+
+| Vorgang | Median A | Median B | Median der paarweisen Ersparnis | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 2 | 557,5 ms | 512,9 ms | 47,6 ms | 10/10 |
+| Suche nach `Save` | 991,6 ms | 961,7 ms | 31,0 ms | 9/10 |
+| Editor #46842 | 207,1 ms | 205,4 ms | −1,9 ms | 4/10 |
+
+Die dekodierte Livewire-Antwort schrumpfte jeweils um 398.697 Bytes, beim Blättern von 1.511.775 auf 1.113.078 und bei der Suche von 1.529.899 auf 1.131.202 Bytes. Im paarweisen Median sparte der Render-Hook 18,8 bzw. 19,0 ms. Vom Antwortende bis zur Darstellung waren es 10,6 bzw. 5,3 ms. Der Editor zeigte keinen stabilen Vorteil.
+
+Alle 20 Durchgänge lieferten dieselben 13 Zähler und dieselben IDs und sichtbaren Texte für jeweils 25 Zeilen beim Einstieg, nach dem Blättern und nach der Suche. Alle 23 Dialogelemente blieben verbunden. Nach dem Blättern lag der Fokus auf dem Dokument, nach der Suche im Eingabefeld. Der Editor zeigte #46842. Escape gab den Fokus an dessen Bearbeiten-Button zurück.
+
+Zusätzliche Tastaturtests bestätigten in beiden Varianten das erneute Öffnen per Enter und die Fokusrückgabe beim Schließen per X. Auch 800 ms nach dem Öffnen war der Fokus auf dem Dokument. Tab führte zum Workflow-Status im Dialog. Bei wiederholter Bedienung meldete Chromium in beiden Varianten gelegentlich ausstehende ResizeObserver-Benachrichtigungen. Der isolierte Server lehnte die Weiterleitung an `/_boost/browser-logs` mit HTTP 404 ab. Die zwanzig Zeitmessungen zeigten keine HTTP- oder Playwright-Seitenfehler.
+
+Die Insel allein erreicht das Ziel für den Seitenwechsel nicht. Vor einer Übernahme müssten kombinierte Updates, offene Dialoge und kontextabhängige Inhalte geprüft werden. Der Versuch deckt nur die beiden einzelnen Listenaktionen ab.
+
+- [ ] P8as.59 · Nach Abstimmung den Anteil wiederholter Zeileninhalte und Tooltips an Renderzeit und Browserarbeit isoliert messen. Darstellung, Bedienung und Suchverzögerung im Produkt beibehalten.
