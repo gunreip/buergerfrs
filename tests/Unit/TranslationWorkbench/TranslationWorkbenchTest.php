@@ -4357,7 +4357,7 @@ it('loads package translation files only in their subtab and displays local over
             ->assertViewHas('translationFileData', fn ($data) => $data === null)
             ->assertSee('No archived language files found.');
 
-        Livewire::test(PackageTranslations::class, ['section' => $sections['a-workbench-package']])
+        $panel = Livewire::test(PackageTranslations::class, ['section' => $sections['a-workbench-package']])
             ->assertDontSee('Original package text')
             ->assertSeeHtml('wire:model.live="filterLocale"')
             ->assertSeeHtml('wire:model.live="filesPerPage"')
@@ -4369,13 +4369,20 @@ it('loads package translation files only in their subtab and displays local over
             ->set('filterLocale', 'de-at')
             ->assertViewHas('files', fn ($files) => $files->currentPage() === 1 && $files->total() === 11 && $files->count() === 10)
             ->set('filterLocale', 'de')
-            ->assertViewHas('files', fn ($files) => $files->total() === 1 && $files->items()[0]['count'] === 27)
-            ->set('filterLocale', '')
+            ->assertViewHas('files', fn ($files) => $files->total() === 1 && $files->items()[0]['count'] === 27);
+
+        $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('button[wire\\:click^="openDetails("]');
+        $fileId = hash('sha256', 'a-workbench-package/de/messages.php');
+        expect($buttons->length)->toBe(1)
+            ->and($buttons->item(0)->getAttribute('wire:click'))->toBe("openDetails('$fileId')");
+
+        $panel->set('filterLocale', '')
             ->call('openDetails', '../messages.php')
             ->assertSet('detailsOpen', false)
             ->call('openDetails', hash('sha256', 'backup/de/notifications.php'))
             ->assertSet('detailsOpen', false)
-            ->call('openDetails', hash('sha256', 'a-workbench-package/de/messages.php'))
+            ->call('openDetails', $fileId)
             ->assertSee('Original package text')
             ->assertSee('Local override text')
             ->assertSee('Another package value')

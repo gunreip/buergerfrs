@@ -395,23 +395,13 @@
                         {{-- Table Body Row Actions --}}
                         <flux:table.cell>
                             @if ($row['id'] !== null)
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        square
-                                        wire:click="openDetails({{ \Illuminate\Support\Js::from($row['id']) }}, '{{ $row['kind'] === 'language_entries_removed' ? 'removed' : 'snapshot' }}')"
-                                    >
-                                        <flux:icon.eye class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="outline"
-                                        wire:click="openDetails({{ \Illuminate\Support\Js::from($row['id']) }}, '{{ $row['kind'] === 'language_entries_removed' ? 'removed' : 'snapshot' }}')"
-                                    >
-                                        {{ __('View archive details') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="eye"
+                                    icon-class="size-5 mx-1.5"
+                                    wire:click="openDetails({{ \Illuminate\Support\Js::from($row['id']) }}, '{{ $row['kind'] === 'language_entries_removed' ? 'removed' : 'snapshot' }}')"
+                                >
+                                    {{ __('View archive details') }}
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                         </flux:table.cell>
                     </flux:table.row>

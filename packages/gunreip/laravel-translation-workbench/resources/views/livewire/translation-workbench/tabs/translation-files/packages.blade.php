@@ -167,21 +167,13 @@
                         </flux:table.cell>
                         {{-- Table Body Row Column Actions --}}
                         <flux:table.cell>
-                            <flux:button.group>
-                                <flux:button
-                                    size="sm"
-                                    square
-                                    wire:click="openDetails('{{ $item['id'] }}')"
-                                >
-                                    <flux:icon.eye class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    size="sm"
-                                    wire:click="openDetails('{{ $item['id'] }}')"
-                                >
-                                    {{ __('translation-workbench.details.details') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="eye"
+                                icon-class="size-5 mx-1.5"
+                                wire:click="openDetails('{{ $item['id'] }}')"
+                            >
+                                {{ __('translation-workbench.details.details') }}
+                            </x-translation-workbench::ui.common.action-button>
                         </flux:table.cell>
                     </flux:table.row>
                 @empty

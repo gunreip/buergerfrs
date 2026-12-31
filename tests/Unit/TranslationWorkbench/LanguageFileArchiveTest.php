@@ -35,7 +35,8 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
     try {
         file_put_contents($root.'/de/ui.php', $active);
         file_put_contents($root.'/.removed/orphan.bak', 'Unlinked archive');
-        foreach (['verified' => $id, 'missing' => (string) Str::uuid(), 'mismatch' => (string) Str::uuid()] as $state => $operation) {
+        $operations = ['verified' => $id, 'missing' => (string) Str::uuid(), 'mismatch' => (string) Str::uuid()];
+        foreach ($operations as $state => $operation) {
             $archive = '.removed/.workbench-removed-'.$operation.'.bak';
             $save->execute([$operation, 'language_entries_removed', '2026-12-09 07:15:00+00', json_encode([
                 'directory' => realpath($root), 'path' => 'de/ui.php', 'archive' => $archive, 'sha256' => hash('sha256', $before),
@@ -60,6 +61,10 @@ it('opens verified receipts read only and reports missing, changed and unlinked 
             ->assertSee('No Workbench record')
             ->assertDontSee('<old>');
         $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('button[wire\\:click^="openDetails("]');
+        $actions = collect($buttons)->map(fn ($button) => $button->getAttribute('wire:click'))->all();
+        expect($actions)->toEqualCanonicalizing(array_map(fn ($operation) => "openDetails('$operation', 'removed')", array_values($operations)));
+
         $editorOption = $dom->querySelector('ui-option[value="7"] img');
         expect($editorOption?->getAttribute('src'))->toBe('/storage/avatars/editor.jpg');
 
@@ -132,7 +137,13 @@ it('sorts the entire archive before pagination and keeps records without metadat
             ], JSON_THROW_ON_ERROR)]);
         }
 
-        Livewire::test(LanguageFileArchive::class)
+        $panel = Livewire::test(LanguageFileArchive::class);
+        $dom = HTMLDocument::createFromString($panel->html(), LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('button[wire\\:click^="openDetails("]');
+        expect($buttons->length)->toBe(25)
+            ->and($buttons->item(0)->getAttribute('wire:click'))->toBe("openDetails('$id', 'snapshot')");
+
+        $panel
             ->assertViewHas('rows', fn ($rows) => $rows->getCollection()->first()['path'] === 'en-gb/group27.php')
             ->call('setPage', 2, 'languageArchivePage')
             ->call('sortBy', 'actor')->assertSet('paginators.languageArchivePage', 1)

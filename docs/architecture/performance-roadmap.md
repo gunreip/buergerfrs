@@ -3065,4 +3065,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] Drei Aktionen in den [Veröffentlichungsmodals](workbench-action-buttons.md#veröffentlichungsmodals) umgestellt und geprüft.
 - [x] Abbrechen und Zurück in [Short track](workbench-action-buttons.md#short-track) umgestellt und geprüft.
 - [x] Drei Aktionen für [Quellcode-Ersetzungen](workbench-action-buttons.md#quellcode-ersetzungen) umgestellt und geprüft.
-- [ ] Die restlichen 11 B1-Gruppen nach Gestaltung prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] Die Buttons für [Archiv- und Paketdetails](workbench-action-buttons.md#archiv--und-paketdetails) umgestellt und geprüft.
+- [ ] Die restlichen 9 B1-Gruppen nach Gestaltung prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

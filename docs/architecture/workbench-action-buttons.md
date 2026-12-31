@@ -32,7 +32,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] Drei B1-Aktionen in den [Veröffentlichungsmodals](#veröffentlichungsmodals) umgestellt.
 - [x] Abbrechen und Zurück in [Short track](#short-track) umgestellt.
 - [x] Drei Aktionen für [Quellcode-Ersetzungen](#quellcode-ersetzungen) umgestellt.
-- [ ] Die übrigen 11 B1-Gruppen prüfen. Als Nächstes die beiden `openDetails`-Aktionen in `tabs/translation-files/archive` und `tabs/translation-files/packages` vergleichen.
+- [x] Die beiden Aktionen für [Archiv- und Paketdetails](#archiv--und-paketdetails) umgestellt.
+- [ ] Die übrigen 9 B1-Gruppen prüfen. Als Nächstes `showTranslationFile`, `reviewTranslationFileRemoval` und `showTranslationFileMigration` in `tabs/translation-files/table` vergleichen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -94,6 +95,12 @@ Im isolierten Chromium-Vergleich in Hell und Dunkel lösten Enter, Leertaste sow
 Mit Workbench 0.29.13 haben `prepareSource`, `applySource` und `closeSource` jeweils einen Tabstopp. Symbol und Text der Vorbereitung teilen sich einen formatierten Tooltip. Für die Flux-Größe `base` erhält die Trennlinie 36 Pixel Höhe und rechts 16 Pixel Abstand. Es verbleiben 99 Gruppen, darunter 78 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel öffnete sich der Tooltip per Tab und Maus. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils ein Ereignis mit dem erwarteten Ziel aus. Die Vorbereitung wurde einen Pixel breiter. Die beiden Aktionen im Ausführungsdialog behielten ihre Maße einschließlich der unterschiedlichen Höhen von 32 und 40 Pixeln.
+
+## Archiv- und Paketdetails
+
+Mit Workbench 0.29.14 enthält jede Archivzeile mit ID einen Details-Button. Entfernte Einträge öffnen `removed`, entfernte Dateien `snapshot`. Zeilen ohne ID bleiben ohne Aktion. Bei Paketdateien erhält `openDetails` weiterhin nur die Datei-ID. Im Paket verbleiben 97 Gruppen, darunter 76 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel waren beide Buttons zwei Pixel breiter. Die Höhe von 32 Pixeln und die Icon-Größe von 20 Pixeln blieben gleich. Tab erreichte jede Aktion einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils ein Ereignis mit den bisherigen Argumenten aus.
 
 ## Fundstellen
 
