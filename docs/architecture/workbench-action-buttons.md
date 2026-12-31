@@ -64,8 +64,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Source replacement preview](#source-replacement-preview) im Quellcodevergleich umgestellt.
 - [x] [Apply decision](#apply-decision) im Quellcodevergleich umgestellt.
 - [x] [Archive selected findings](#archive-selected-findings) umgestellt.
-- [ ] Als Nächstes die Sperre von „Copy last segment“ in `modals/translation-key` prüfen.
-- [ ] Die übrigen 33 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Copy last segment](#copy-last-segment) im Modal Translation key umgestellt.
+- [ ] Als Nächstes „Refresh source check“ in `overview/index` prüfen.
+- [ ] Die übrigen 32 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -320,6 +321,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbo
 Seit Workbench 0.29.45 teilen sich Symbol und Text einen Fokuspunkt. Alpine aktiviert die Archivierung erst bei gesetzter Bestätigung und einer Begründung mit 3 bis 2.000 Zeichen nach dem Entfernen äußerer Leerzeichen. Im Paket verbleiben 54 Gruppen, darunter 33 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite sank von 245 auf 237 px. Tab übersprang den gesperrten Button. Der Test prüfte beide Längengrenzen und fing Klicks auf Symbol und Text sowie Enter und Leertaste vor der Archivierung ab.
+
+## Copy last segment
+
+Seit Workbench 0.29.46 teilen sich Symbol und Text einen Fokuspunkt. Ohne vorgeschlagenen Schlüssel oder bei ungültigem Präfix bleibt der Button gesperrt. 14 Testfälle prüfen die Sperre und das übernommene Segment einschließlich automatisch erzeugter Suffixe. Im Paket verbleiben 53 Gruppen, darunter 32 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (24 px), Symbolgröße (16 px) und Hover-Farbe erhalten. Die Breite stieg von 152 auf 153 px. Tab übersprang den gesperrten Button. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus, ohne das Formular abzusenden. Die simulierte Ladesperre verhinderte weitere Eingaben.
 
 ## Fundstellen
 

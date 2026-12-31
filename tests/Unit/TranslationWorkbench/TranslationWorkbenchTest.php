@@ -1426,7 +1426,20 @@ it('appends the suggested leaf to the draft without generated suffixes', functio
         ->assertSee('Copy last segment')
         ->assertSee('Copying last key segment')
         ->assertSee('Checking translation key')
-        ->set('newTranslationKey', $prefix)->call('appendSuggestedKeySegment')
+        ->set('newTranslationKey', $prefix);
+
+    $html = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dialog = $html->querySelector('dialog[data-modal="workbench-create-translation-key"]');
+    $buttons = $dialog->querySelectorAll('button[wire\\:click="appendSuggestedKeySegment"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('translation-workbench.segment.copy_last_segment'))
+        ->and($button->getAttribute('type'))->toBe('button')
+        ->and($button->hasAttribute('disabled'))->toBe($expected === $prefix)
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('appendSuggestedKeySegment');
+
+    $component->call('appendSuggestedKeySegment')
         ->assertSet('newTranslationKey', $expected)->assertSet('translationKeyOpen', true);
     if ($expected === $prefix) {
         $component->assertNotDispatched('toast-show');
@@ -1439,6 +1452,7 @@ it('appends the suggested leaf to the draft without generated suffixes', functio
     ['fixture.save_2', 'Save', 'ui.button.', 'ui.button.save'],
     ['fixture.save_12', 'Save', 'ui.button', 'ui.button.save'],
     ['fixture.step_2', 'Step 2', 'ui.step', 'ui.step.step_2'],
+    ['', 'Save', 'ui.button', 'ui.button'],
     ['fixture.save', 'Save', '', ''],
     ['fixture.save', 'Save', 'ui', 'ui'],
     ['fixture.save', 'Save', 'ui.', 'ui.'],

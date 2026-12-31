@@ -63,34 +63,21 @@
         >
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <flux:callout.heading>{{ __('Suggested translation key') }}</flux:callout.heading>
-                <flux:button.group>
-                    <flux:button
-                        type="button"
-                        size="xs"
-                        variant="filled"
-                        color="sky"
-                        square
-                        :aria-label="__('translation-workbench.segment.copy_last_segment')"
-                        wire:click="appendSuggestedKeySegment"
-                        wire:loading.attr="disabled"
-                        wire:target="appendSuggestedKeySegment"
-                        :disabled="!$canCopyLastSegment"
-                    >
-                        <flux:icon.copy class="size-4" />
-                    </flux:button>
-                    <flux:button
-                        type="button"
-                        size="xs"
-                        variant="filled"
-                        color="sky"
-                        wire:click="appendSuggestedKeySegment"
-                        wire:loading.attr="disabled"
-                        wire:target="appendSuggestedKeySegment"
-                        :disabled="!$canCopyLastSegment"
-                    >
-                        {{ __('translation-workbench.segment.copy_last_segment') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    type="button"
+                    icon="copy"
+                    icon-class="size-4 mx-1"
+                    size="xs"
+                    variant="filled"
+                    color="sky"
+                    :disabled="!$canCopyLastSegment"
+                    :disabled-tooltip="false"
+                    wire:click="appendSuggestedKeySegment"
+                    wire:loading.attr="disabled"
+                    wire:target="appendSuggestedKeySegment"
+                >
+                    {{ __('translation-workbench.segment.copy_last_segment') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
             <flux:input
                 readonly
