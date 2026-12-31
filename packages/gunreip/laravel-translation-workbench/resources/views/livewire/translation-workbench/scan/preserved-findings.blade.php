@@ -44,22 +44,13 @@
                 <flux:table.row :key="'preserved-'.$preserved['id']">
                     {{-- Table Body Row Column Finding --}}
                     <flux:table.cell>
-                        <flux:button.group>
-                            <flux:button
-                                variant="outline"
-                                size="sm"
-                                wire:click="open({{ $preserved['id'] }})"
-                            >
-                                <flux:icon.square-pen size="5" />
-                            </flux:button>
-                            <flux:button
-                                variant="outline"
-                                size="sm"
-                                wire:click="open({{ $preserved['id'] }})"
-                            >
-                                #{{ $preserved['id'] }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            icon="square-pen"
+                            icon-class="size-6 mx-3"
+                            wire:click="open({{ $preserved['id'] }})"
+                        >
+                            #{{ $preserved['id'] }}
+                        </x-translation-workbench::ui.common.action-button>
                     </flux:table.cell>
                     {{-- Table Body Row Column Position --}}
                     <flux:table.cell>

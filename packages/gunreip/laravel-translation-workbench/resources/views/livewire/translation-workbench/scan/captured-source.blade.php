@@ -43,22 +43,13 @@
                                                     {{ __('No usage decision saved') }}
                                                 </flux:badge>
                                             @endif
-                                            <flux:button.group>
-                                                <flux:button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    wire:click="openScanUsage({{ $capture['capture_index'] }})"
-                                                >
-                                                    <flux:icon.glasses class="size-5" />
-                                                </flux:button>
-                                                <flux:button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    wire:click="openScanUsage({{ $capture['capture_index'] }})"
-                                                >
-                                                    {{ $decision ? __('Review usage decision') : __('translation-workbench.source.classify_source_usage') }}
-                                                </flux:button>
-                                            </flux:button.group>
+                                            <x-translation-workbench::ui.common.action-button
+                                                icon="glasses"
+                                                icon-class="size-5 mx-3"
+                                                wire:click="openScanUsage({{ $capture['capture_index'] }})"
+                                            >
+                                                {{ $decision ? __('Review usage decision') : __('translation-workbench.source.classify_source_usage') }}
+                                            </x-translation-workbench::ui.common.action-button>
                                         </div>
                                     @endif
                                 </div>

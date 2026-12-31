@@ -966,9 +966,10 @@ it('opens preserved findings from a scan review and returns to its result catego
     ], 1, 25, 1, ['pageName' => 'preservedFindingsPage']));
     $component = Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')->set('scanCategory', 'review_files')
         ->call('openPreservedFindings', 'pending.blade.php')->assertSet('scanReviewPath', 'pending.blade.php')
-        ->assertSee('ui.button.save')->assertSee('wire:click="open(31)"', false);
+        ->assertSee('ui.button.save');
 
-    expect(substr_count($component->html(), 'wire:click="closePreservedFindings"'))->toBe(1);
+    expect(substr_count($component->html(), 'wire:click="open(31)"'))->toBe(1)
+        ->and(substr_count($component->html(), 'wire:click="closePreservedFindings"'))->toBe(1);
 
     $component->call('closePreservedFindings')->assertSet('scanReviewPath', '')->assertSet('scanCategory', 'review_files');
 });
@@ -984,6 +985,7 @@ it('shows escaped scan captures separately from finding records', function () {
         ->call('openScanCaptures', 'pending.blade.php')->assertSet('scanCaptureView', true)
         ->assertSee('Captured source occurrences')->assertSee('Line 7, column 3')
         ->assertDontSeeHtml('<script>alert(1)</script>')
+        ->assertDontSeeHtml('wire:click="openScanUsage(')
         ->call('closePreservedFindings')->assertSet('scanReviewPath', '')->assertSet('scanCategory', 'review_files');
 });
 
@@ -1057,12 +1059,17 @@ it('shows saved usage decisions beside their captured source without marking the
         [...$base, 'capture_index' => 2, 'usage_decision' => ['decision' => 'translate',
             'reason' => 'Still needs translation', 'actor_id' => 8, 'occurred_at' => '2026-10-21 11:00:00']],
     ], 3, 25));
-    Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')->call('openScanCaptures', 'pending.php')
+    $component = Livewire::test(TranslationWorkbench::class)->call('openScan', 'scan-id')->call('openScanCaptures', 'pending.php')
         ->assertSee('DatabaseValue · decision saved')->assertSee('Translate · work remains open')
         ->assertSee('Alex Weber')->assertSeeHtml('/storage/avatars/test.png')->assertSee('#8')
         ->assertSee('No usage decision saved')->assertSee('Review usage decision')
         ->assertSee('It does not change this historical scan result.', false)
         ->assertDontSeeHtml('<script>Stored reason</script>');
+
+    $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $buttons = $dom->querySelectorAll('button[wire\\:click^="openScanUsage("]');
+    expect(collect($buttons)->map(fn ($button) => $button->getAttribute('wire:click'))->all())
+        ->toBe(['openScanUsage(0)', 'openScanUsage(1)', 'openScanUsage(2)']);
 });
 
 it('opens the source behind a considered decision and returns to the original scan', function () {
