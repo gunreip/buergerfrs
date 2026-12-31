@@ -128,6 +128,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.46 · Liste, Filter, Folgeseite, Editor und alle 13 Tab-Zähler nach dem Scan mit Workbench 0.27.0 erneut messen und mit P8as.33 vergleichen.
 - [x] P8as.47 · Zeitanteile bei leerem Cache für die beiden direkten Seitenabrufe und die erste Zählerabfrage messen.
 - [x] P8as.48 · Gespeicherte Scankontexte mit der aktuellen Prüfung vergleichen und Grenzen der Wiederverwendung bestimmen.
+- [x] P8as.49 · Dauerhafte Nachweise bei leerem Anwendungscache isoliert mit beiden bisherigen Varianten vergleichen und Grenzfälle prüfen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2784,3 +2785,32 @@ Eine vollständige Gruppe umfasst alle hier geprüften Findings einer Datei. Bei
 Den vorhandenen Hintergrundjob `WarmWorkbenchSourceEvidence` als Ausgangspunkt verwenden. In einer isolierten PostgreSQL-Instanz einen dauerhaften Nachweis pro vollständig geprüfter Gruppe mit dem bisherigen Cache vergleichen. Nur positive Ergebnisse der strengen Prüfung übernehmen. Ein Treffer setzt dieselbe Generation, Prüfversion, denselben aufgelösten Pfad, einen frisch ermittelten Datei-Hash und dieselben sortierten Finding-Daten einschließlich Position, Ausdruck, Link-ID und Schlüssel voraus. Bei jeder Abweichung oder fehlendem Nachweis vollständig prüfen. Die unmittelbaren Prüfungen vor Schreibzugriffen bleiben bestehen.
 
 Vor einer Schemaentscheidung die Ergebnisse für unveränderte und geänderte Dateien, neu verlinkte Findings, geänderte Prüfregeln und unvollständige Gruppen vergleichen. Mit geleertem Anwendungscache die beiden Seiten und alle 13 Zähler erneut messen. Für diese Analyse wurde kein dauerhafter Speicher eingerichtet.
+
+## P8as.49 · Isolierter Vergleich dauerhafter Dateinachweise
+
+Stand `12740135`, Workbench 0.27.0, Schema 11. Scan und Messumfang wie P8as.46, ohne Editor. Die Arbeitsgeneration wurde nur gelesen. Eine temporäre Kopie von `SourceReplacementGroups` verwendete eine separate Tabelle in einer eigenen PostgreSQL-Instanz. Ein eigener PHP-Prozess führte vorab `warmSourceEvidence()` aus. Die Tabelle enthielt danach 627 Fingerabdrücke für vollständig verifizierte Dateigruppen. Der Testserver wurde nach dem Versuch entfernt.
+
+Der Primärschlüssel entspricht dem bisherigen Nachweisschlüssel aus Prüfversion, Datenbank, Schema, Generation, Schemaversion, aufgelöstem Pfad, frischem Datei-Hash und den nach ID sortierten Finding-Daten samt Zuordnung. Eine Sammelabfrage sucht die Fingerabdrücke. Bei Treffern entstehen ID, Pfad und Hash aus den aktuellen Daten. Bei Abweichungen läuft die vollständige Prüfung. Nur die Vorbereitung schreibt Nachweise. Der Prototyp liest die Tabelle direkt, ohne vorgeschaltete Suche im Anwendungscache.
+
+### Laufzeiten
+
+Je Variante ein Aufwärmlauf und sechs gewertete Durchgänge. Mediane in ms. Die erste und dritte Variante starteten je Listenabruf und erster Zählerabfrage mit einem leeren Anwendungscache. Die mittlere Variante enthielt nur vorbereitete Dateinachweise im bisherigen Cache. Die direkte Wiederholung durfte die Zählerwerte wiederverwenden.
+
+| Vorgang | Ohne Nachweise | Bisheriger Cache vorbereitet | Separate Tabelle |
+| --- | ---: | ---: | ---: |
+| Offen, Seite 1 | 724,7 | 174,0 | 176,2 |
+| Offen, Seite 2 direkt | 712,1 | 168,5 | 157,2 |
+| 13 Tab-Zähler erstmals | 1.247,6 | 695,8 | 672,9 |
+| 13 Tab-Zähler erneut | 54,3 | 54,9 | 55,4 |
+| Suche „Save“ | 130,7 | 128,1 | 128,3 |
+| Nur nicht zugewiesen | 34,8 | 32,4 | 32,8 |
+
+Alle 21 Durchgänge stimmten bei Listen, Zählern und Prüfsummen mit P8as.46 überein. Mit der separaten Tabelle blieben alle sechs gewerteten Durchgänge innerhalb der Ziele. Beide Seiten fanden jeweils 627 Gruppen, die Zähler zweimal 627. Bei „Save“ passte nur eine von 16 Gruppen. Die übrigen 15 wurden erneut geprüft. Der Filter ohne Zuordnung benötigte keine Nachweise.
+
+### Gegenproben und Entscheidung
+
+Zwei Aufrufe in einer temporären PHP-Datei ergaben nach der Vorbereitung einen Treffer. Elf Änderungen lösten jeweils die erneute Prüfung aus. Geprüft wurden eine Teilmenge, andere Link-ID, andere Schlüssel-ID, Zeile, Spalte, Ausdruck, Schlüsselname, zusätzliche Leerzeile, auskommentierte Aufrufe, eine teilweise gültige Gruppe und eine ältere Prüfversion. Die Ergebnisse entsprachen jeweils dem direkten Prüfweg. Für die teilweise gültige Gruppe wurde nur der gültige Aufruf zurückgegeben und kein weiterer Nachweis gespeichert.
+
+Der Vorteil liegt im Erhalt der Nachweise bei leerem Anwendungscache. Eine generelle Beschleunigung gegenüber dem vorbereiteten Cache ist aus den Messungen nicht ableitbar. Ohne vorherige erfolgreiche Vorbereitung bleiben die Kosten der vollständigen Prüfung. Gemessen wurden Datenzugriffe ohne Browser und ohne gleichzeitigen Austausch der Nachweise.
+
+Vor einer Umsetzung den Lebenszyklus für einen einzigen aktiven Nachweisbestand je Arbeitsgeneration festlegen. Vollständige Vorbereitung, atomarer Austausch, Schutz vor verspäteten Jobs, Bereinigung und Rückfall auf die strenge Prüfung bei fehlender Tabelle oder ungültigen Nachweisen sind noch zu testen. Die Schemaentscheidung steht aus.

@@ -97,7 +97,8 @@
 - [P8as.45](../architecture/performance-roadmap.md#p8as45--scanbestätigung-und-regulärer-erneuerungslauf) bestätigt #46906 und #46907 als abgeschlossen. Der reguläre 06:00-Uhr-Lauf endete nach dem Backup mit Exitcode 0. Alle 627 Nachweise waren gültig und blieben unverändert.
 - [P8as.46](../architecture/performance-roadmap.md#p8as46--vergleich-mit-workbench-0270) bestätigt alle Zeitziele mit vorbereiteten Dateinachweisen. Bei leerem Cache überschreiten beide direkten Seitenabrufe und die erste Zählerabfrage ihre Ziele.
 - [P8as.47](../architecture/performance-roadmap.md#p8as47--zeitanteile-bei-leerem-cache) ordnet der Kontextprüfung bei leerem Cache 445 bis 458 ms pro Abruf zu. Das Speichern dauert 12 bis 14 ms.
-- [P8as.48](../architecture/performance-roadmap.md#p8as48--aussagekraft-der-scandaten) zeigt, warum eine Scanbestätigung die strenge Quellcodeprüfung nicht ersetzt. Als Nächstes die Wiederverwendung vollständig geprüfter Dateigruppen in einer isolierten PostgreSQL-Instanz bei leerem Anwendungscache erproben. Die Schemaentscheidung steht aus.
+- [P8as.48](../architecture/performance-roadmap.md#p8as48--aussagekraft-der-scandaten) zeigt, warum eine Scanbestätigung die strenge Quellcodeprüfung nicht ersetzt.
+- [P8as.49](../architecture/performance-roadmap.md#p8as49--isolierter-vergleich-dauerhafter-dateinachweise) erreicht im isolierten Versuch bei leerem Anwendungscache mit 627 vorbereiteten Fingerabdrücken alle gemessenen Ziele. Vor einer Schemaentscheidung den atomaren Austausch, verspätete Jobs, Bereinigung und Ausfallverhalten für einen aktiven Bestand je Generation klären.
 
 ## Scanprüfung vom 22. Dezember 2026
 
