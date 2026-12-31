@@ -126,6 +126,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.44 · Die gezielte Erneuerung als eigenen geplanten Aufruf des Hintergrundjobs umsetzen. Scheduler-Verfügbarkeit prüfen. Nur aktuelle, fällige oder fehlende Gruppen prüfen, parallele Läufe verhindern und den regulären Prüfweg bei Ausfällen beibehalten.
 - [x] P8as.45 · Nach dem nächsten regulären Scan die Bestätigungen für #46906 und #46907 prüfen und den nächsten geplanten Erneuerungslauf kontrollieren.
 - [x] P8as.46 · Liste, Filter, Folgeseite, Editor und alle 13 Tab-Zähler nach dem Scan mit Workbench 0.27.0 erneut messen und mit P8as.33 vergleichen.
+- [x] P8as.47 · Zeitanteile bei leerem Cache für die beiden direkten Seitenabrufe und die erste Zählerabfrage messen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2733,3 +2734,26 @@ Die dritte Variante startete mit einem leeren gemeinsamen Cache je Durchgang. Au
 Die Prüfsummen aller Listen, Zähler und neun Editorabrufe stimmten in allen 21 Durchgängen und mit dem Referenzlauf aus P8as.33 überein. Es gab 20.227 offene Findings, 333 Treffer für „Save“ und 19.205 ohne Zuordnung. Beide Seiten waren überschneidungsfrei. Pro Editorgruppe wurden drei Findings geprüft. Der langsamste gewertete Einzelabruf war #46588 mit 151,3 ms.
 
 Mit vorbereiteten Nachweisen blieben alle sechs Durchgänge innerhalb der Ziele. Ohne Nachweise verfehlten Seite 1, Seite 2 direkt und die erstmalige Zählerabfrage jeweils sechsmal das Ziel. P8 bleibt offen. Als Nächstes bei leerem Cache für diese drei Abrufe die Zeit für Dateiprüfung, Datenbankzugriffe und Speichern der Nachweise getrennt erfassen. Die Messung erlaubt keine Aussage zur gesamten Wartezeit im Browser.
+
+## P8as.47 · Zeitanteile bei leerem Cache
+
+Stand `c822287c`, Workbench 0.27.0, Schema 11. Gleicher Scan und Messaufbau wie P8as.46. Temporäre Klassenkopien mit Messpunkten und ein eigener PostgreSQL-Cache ließen den Projektcode und die Arbeitsgeneration unverändert. Je Variante ein Aufwärmlauf und sechs gewertete Durchgänge. Alle geprüften Ergebnisse stimmten mit der Referenz aus P8as.46 überein.
+
+| Median in ms | Seite 1 | Seite 2 direkt | 13 Zähler erstmals |
+| --- | ---: | ---: | ---: |
+| Gesamt ohne Nachweise | 720,8 | 698,5 | 1.242,0 |
+| Workbench, Ausführung über PDOStatement::execute | 133,3 | 121,0 | 427,9 |
+| Dateipfade, Hashes und Cache-Schlüssel | 16,6 | 15,7 | 32,2 |
+| Nachweise aus dem Cache lesen | 3,8 | 2,8 | 17,0 |
+| Fundstellen im Quellcode prüfen | 530,6 | 524,0 | 536,8 |
+| Nachweise im Cache speichern | 13,9 | 13,4 | 12,4 |
+| Übrige Zeit | 19,3 | 17,4 | 209,6 |
+| Gesamt mit vorbereiteten Nachweisen | 175,7 | 166,9 | 691,3 |
+
+Die übrige Zeit enthält unter anderem das Vorbereiten und Auslesen von Abfragen sowie die weitere Verarbeitung in PHP. Die PDO-Zeile erfasst nur die Ausführung vorbereiteter Workbench-Anweisungen. Die Cache-Zeiten enthalten die zugehörigen PostgreSQL-Zugriffe. Die Mediane wurden separat gebildet und addieren sich daher nur näherungsweise zum Gesamtwert.
+
+Pro Abruf ohne Nachweise prüfte die Workbench 2.933 Aufrufe in 241 Dateien mit einer und 386 Dateien mit mehreren Fundstellen. Die Zähler lasen die Nachweise zweimal und prüften die Aufrufe nur einmal. Die Kontextprüfung in `CopiedSourceContext::check()` beanspruchte innerhalb der Quellcodeprüfung 451,6 ms, 444,6 ms beziehungsweise 458,0 ms. Mit vorbereiteten Nachweisen entfielen diese Prüfungen und das Schreiben. Die Hash-Prüfung blieb erhalten.
+
+Eine zweite Messreihe für Seite 1 mit weiteren Messpunkten ergab 461,7 ms für die Kontextprüfung. Davon entfielen 123,3 ms auf die Ermittlung der Blade-Bereiche und 330,1 ms auf die Analyse von 2.649 PHP-Bereichen. In diesen 330,1 ms waren 180,0 ms für das Parsen von 36 PHP-Dateien und 51,9 ms für das Parsen von 2.613 Blade-Abschnitten enthalten.
+
+Den größten Teil der Mehrzeit erklärt die erneute Kontextprüfung. Selbst der vollständige Wegfall des Speicherns würde keines der drei offenen Ziele erreichen. Als Nächstes prüfen, welche Kontextinformationen der reguläre Scan bereits für dieselbe Dateifassung und Aufrufposition liefert und wann eine erneute Prüfung zwingend bleibt. Vor einer Änderung die Übereinstimmung bei geänderten Dateien, Zuordnungen und Parserregeln prüfen.
