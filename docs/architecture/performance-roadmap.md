@@ -121,7 +121,8 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.39 · Schema 11 für vorbereitete Ersetzungen im Paket implementieren. Neuinstallation, Upgrade, Rollback und Zähler mit und ohne Tabelle isoliert prüfen. Die Umstellung der Entwicklungsdatenbank separat abstimmen.
 - [x] P8as.40 · Die Entwicklungsdatenbank in einer Schreibpause auf Schema 11 aktualisieren. Katalog, abgeleitete Zeilen und alle 13 Zähler samt Laufzeiten vor und nach dem Upgrade prüfen.
 - [x] P8as.41 · Die offene Liste und alle Tab-Zähler mit Schema 11 bei fehlenden Dateinachweisen erneut gemeinsam messen. Erste Berechnung und Wiederholung mit den P8-Zielen vergleichen.
-- [ ] P8as.42 · Die aktuelle Abdeckung der Dateinachweise schreibgeschützt prüfen und mit einem separaten Cache messen, wie sich teilweise fehlende Nachweise auf die offene Liste auswirken. Anzahl und Prüfaufwand der fehlenden Gruppen getrennt betrachten.
+- [x] P8as.42 · Die aktuelle Abdeckung der Dateinachweise schreibgeschützt prüfen und mit einem separaten Cache messen, wie sich teilweise fehlende Nachweise auf die offene Liste auswirken. Anzahl und Prüfaufwand der fehlenden Gruppen getrennt betrachten.
+- [ ] P8as.43 · Im isolierten Cache einen gemeinsamen Ablauf der Nachweise simulieren. Prüfen, wann der bestehende Hintergrundjob die Nachweise erneut aufbaut und wie sich eine gezielte Vorbereitung vor dem Ablauf auf Listenzeit und Prüfaufwand auswirkt. Änderungen an Dateien und Zuordnungen berücksichtigen.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2626,3 +2627,29 @@ Beim parallelen Versuch lagen die Starts höchstens 0,7 ms auseinander. Beide Pr
 Alle 36 Paare einschließlich Aufwärmen und Wiederholungen stimmten mit den Prüfsummen aus P8as.33 überein. Verglichen wurden der Scan, die erste offene Seite für Deutsch mit Workflow-Zuständen und Shared-Zusammenfassungen sowie alle 13 Zähler. Liste und Findings-Zähler ergaben jeweils 20.227.
 
 Nach einem erfolgreichen gespeicherten Scan stößt `RunWorkbenchScan` die Vorbereitung der Dateinachweise im Hintergrund an. Wie viele davon beim nächsten Einstieg tatsächlich fehlen, zeigt der Versuch mit leerem Cache nicht. P8as.42 soll die lokale Abdeckung und die Kosten eines teilweisen Neuaufbaus klären.
+
+## P8as.42 · Teilweise fehlende Dateinachweise
+
+Stand `fae654ed`, Workbench 0.26.48, Schema 11. Am 31. Dezember 2026 um 05:04 Uhr MEZ stimmten alle 627 lokal benötigten Cache-Einträge mit den frisch geprüften Nachweisen für 2.933 Findings überein. Alle hatten dieselbe Restlaufzeit von 86.063 Sekunden. Damit können viele Einträge gleichzeitig ablaufen. Die Stichprobe zeigt weder die Häufigkeit solcher Lücken noch die durchschnittliche Abdeckung im Alltag.
+
+### Erste offene Seite für Deutsch
+
+Drei vollständige Prüfungen in einer temporären, um Zeitmessung ergänzten PHP-Kopie bestimmten den medianen Prüfaufwand je Datei. Die folgenden Abrufe verwendeten den unveränderten Paketcode in eigenen PHP-Prozessen. Pro Abruf enthielt ein separater PostgreSQL-Cache nur die jeweils vorgesehenen Nachweise. Anwendungscache und Arbeitsgeneration wurden ausschließlich gelesen.
+
+Je Szenario ein Aufwärmlauf und acht Messungen in wechselnder Reihenfolge. Die Zufallsgruppen wurden pro Runde neu gezogen. Die Zeit umfasst die erste offene Seite mit Workflow-Zuständen und Shared-Zusammenfassungen, ohne Tab-Zähler, HTTP und Rendering.
+
+| Fehlende Dateigruppen | Median in ms | Min.–Max. in ms | Unter 500 ms |
+| --- | ---: | ---: | ---: |
+| Keine | 184,2 | 178,1–189,1 | 8/8 |
+| 32 mit geringstem Prüfaufwand | 192,9 | 187,6–202,0 | 8/8 |
+| 32 zufällig | 214,8 | 207,3–256,2 | 8/8 |
+| 32 mit höchstem Prüfaufwand | 470,1 | 455,3–481,4 | 8/8 |
+| 5 mit höchstem Prüfaufwand | 368,6 | 354,1–470,6 | 8/8 |
+| Alle 36 PHP-Dateien ohne Blade | 457,5 | 451,7–491,0 | 8/8 |
+| 157 zufällig | 330,3 | 285,8–458,0 | 8/8 |
+| 314 zufällig | 522,0 | 425,4–564,2 | 2/8 |
+| Alle 627 | 720,0 | 700,8–761,7 | 0/8 |
+
+Alle 81 Abrufe lieferten 20.227 offene Findings und dieselbe Prüfsumme wie P8as.41. Jeder Abruf ergänzte genau die ausgelassenen Gruppen. Die fünf aufwendigsten Dateien waren `TranslationWorkbenchEntries.php`, `TranslationWorkbenchRawData.php`, `GenerationEditor.php`, `TranslationList.php` und `TranslationWorkbench.php`. Auf sie entfielen nur 55 Findings, aber ihr alleiniger Ausfall verlängerte den Median um 184,4 ms.
+
+Der Anteil fehlender Gruppen allein reicht zur Vorhersage der Listenzeit nicht aus. Besonders relevant ist ein gemeinsamer Ablauf der teuren Gruppen. P8as.43 soll den bestehenden Hintergrundjob vor und nach diesem Zeitpunkt im isolierten Cache untersuchen, bevor über Änderungen an der Laufzeit oder Vorbereitung entschieden wird.
