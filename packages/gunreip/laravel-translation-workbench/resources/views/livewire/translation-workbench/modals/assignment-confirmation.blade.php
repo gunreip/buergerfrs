@@ -107,32 +107,20 @@
         >
         </flux:callout>
 
-
         <div class="flex justify-end">
-            <flux:button.group>
-                <flux:button
-                    icon="handshake"
-                    size="sm"
-                    variant="primary"
-                    color="green"
-                    square
-                    :disabled="$confirmationAlreadyAssigned"
-                    wire:loading.attr="disabled"
-                    wire:target="assign"
-                    wire:click="assign"
-                />
-                <flux:button
-                    variant="primary"
-                    size="sm"
-                    color="green"
-                    :disabled="$confirmationAlreadyAssigned"
-                    wire:loading.attr="disabled"
-                    wire:target="assign"
-                    wire:click="assign"
-                >
-                    {{ __('translation-workbench.assignment.confirm_assignment') }}
-                </flux:button>
-            </flux:button.group>
+            <x-translation-workbench::ui.common.action-button
+                icon="handshake"
+                icon-class="size-5 mx-1.5"
+                variant="primary"
+                color="green"
+                :disabled="$confirmationAlreadyAssigned"
+                :disabled-tooltip="false"
+                wire:loading.attr="disabled"
+                wire:target="assign"
+                wire:click="assign"
+            >
+                {{ __('translation-workbench.assignment.confirm_assignment') }}
+            </x-translation-workbench::ui.common.action-button>
         </div>
     </div>
 </flux:modal>

@@ -49,8 +49,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Sprachauswahl zur Veröffentlichung](#sprachauswahl-zur-veröffentlichung) im Finding-Editor umgestellt.
 - [x] [Vorgänger und Nachfolger](#vorgänger-und-nachfolger) in der Finding-Historie umgestellt.
 - [x] B2 mit den beiden [Auswahlaktionen in den Tabellenköpfen](#auswahlaktionen-in-den-tabellenköpfen) abgeschlossen.
-- [ ] Als Nächstes bei `assign` in `modals/assignment-confirmation` die Sperre bei bestehender Zuordnung und während des Speicherns prüfen.
-- [ ] Die 49 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] B3 mit [Confirm assignment](#confirm-assignment) begonnen.
+- [ ] Als Nächstes bei `startAutomaticWorkflow` die Sperre für leere oder vollständig blockierte Auswahlen prüfen.
+- [ ] Die übrigen 48 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -215,6 +216,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben die Höhe von 24 px,
 Mit Workbench 0.29.30 sind alle 18 B2-Gruppen umgestellt. In `scalar-review` und `table-work-findings/header` teilen sich Symbol und Auswahlzähler einen Fokuspunkt. Ohne Auswahl entfällt die jeweilige Aktion. Bei der gemeinsamen Schlüsselzuordnung bestimmt `can_confirm` die Variante, Farbe und Pulsanimation. Die Art des Zielschlüssels bestimmt das Symbol und den Tooltip. Im Paket verbleiben 70 Gruppen, darunter 49 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben die Höhe von 24 px, die 16 px großen Symbole und die Tooltip-Texte erhalten. Bei zwei ausgewählten Einträgen änderte sich die Breite je nach Zustand um null bis drei Pixel. Maus und Tab öffneten den Tooltip. Enter, Leertaste und Klicks auf Symbol und Zahl lösten jeweils den bisherigen Aufruf aus.
+
+## Confirm assignment
+
+Seit Workbench 0.29.31 hat die Bestätigung der Schlüsselzuordnung einen Button. Bei unveränderter Zuordnung bleibt er gesperrt. Ohne Tooltip verhindert `:disabled-tooltip="false"` einen zusätzlichen Tabstopp. Bei Aktionen mit Tooltip bleibt die fokussierbare Hülle im gesperrten Zustand standardmäßig erhalten. Im Paket verbleiben 69 Gruppen, darunter 48 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten mit Livewire und verzögerten simulierten Antworten lösten Enter, Leertaste und Klicks auf Symbol und Text jeweils einen Aufruf von `assign` aus. Während der Anfrage blieben weitere Eingaben wirkungslos. Danach war der Button wieder bedienbar. Die Höhe blieb bei 32 px. Die Breite blieb im dunklen Modus gleich und nahm im hellen Modus um einen Pixel zu.
 
 ## Fundstellen
 

@@ -8,6 +8,7 @@
     'variant' => 'outline',
     'disabled' => false,
     'disabledWhen' => null,
+    'disabledTooltip' => true,
 ])
 
 @php
@@ -17,13 +18,15 @@
         default => $iconTrailing ? 'ms-3 -my-1' : 'me-3 -my-1',
     };
 
+    $wrapForTooltip = $disabledTooltip && ($disabled || $disabledWhen !== null);
+
     if ($disabledWhen !== null) {
         $attributes = $attributes->merge(['x-bind:disabled' => $disabledWhen]);
     }
 @endphp
 
 {{-- Disabled buttons ignore pointer events and keyboard focus. Keep the tooltip reachable. --}}
-@if ($disabled || $disabledWhen !== null)
+@if ($wrapForTooltip)
     <span
         class="inline-flex"
         role="group"
@@ -48,6 +51,6 @@
         {{ $slot }}
     </span>
 </flux:button>
-@if ($disabled || $disabledWhen !== null)
+@if ($wrapForTooltip)
     </span>
 @endif

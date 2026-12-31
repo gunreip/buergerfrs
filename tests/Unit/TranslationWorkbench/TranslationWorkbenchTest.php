@@ -3711,15 +3711,17 @@ it('disables assignment confirmation only for the already linked key', function 
         ->set('assignmentReason', 'Review this assignment')
         ->call('confirmAssignment')->assertSet('confirmOpen', true)->assertHasNoErrors();
 
-    $document = new DOMDocument;
-    @$document->loadHTML('<?xml encoding="UTF-8">'.$component->html());
-    $xpath = new DOMXPath($document);
-    $buttons = $xpath->query('//button[@*[name()="wire:click" and .="assign"]]');
-    expect($buttons->length)->toBe(2);
-    foreach ($buttons as $button) {
-        expect($button->hasAttribute('disabled'))->toBe($disabled)
-            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled');
-    }
+    $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dialog = $document->querySelector('dialog[data-modal="generation-assignment-confirmation"]');
+    $buttons = $dialog->querySelectorAll('button[wire\\:click="assign"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect($button->hasAttribute('disabled'))->toBe($disabled)
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('assign')
+        ->and($button->parentElement->hasAttribute('tabindex'))->toBeFalse()
+        ->and(trim($button->textContent))->toBe(__('translation-workbench.assignment.confirm_assignment'));
+
     if ($badge !== null) {
         $component->assertSee($badge);
     }

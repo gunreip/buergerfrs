@@ -3082,4 +3082,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Sprachauswahl zur Veröffentlichung](workbench-action-buttons.md#sprachauswahl-zur-veröffentlichung) im Finding-Editor umgestellt.
 - [x] [Vorgänger und Nachfolger](workbench-action-buttons.md#vorgänger-und-nachfolger) in der Finding-Historie umgestellt.
 - [x] B2 mit den [Auswahlaktionen in den Tabellenköpfen](workbench-action-buttons.md#auswahlaktionen-in-den-tabellenköpfen) abgeschlossen.
-- [ ] Die 49 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] B3 mit [Confirm assignment](workbench-action-buttons.md#confirm-assignment) begonnen.
+- [ ] Die übrigen 48 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
