@@ -182,3 +182,41 @@ it('offers one resume action only when the automatic run can continue', function
     'completed item' => ['run-1', false, [['error' => null, 'state' => 'complete']], 0],
     'blocked item' => ['run-1', false, [['error' => 'blocked']], 0],
 ]);
+
+it('offers one scalar transform action with the formatted selection count', function (int $count) {
+    view()->share('errors', new ViewErrorBag);
+    $html = view('translation-workbench::livewire.entries.findings.scalar-review', [
+        'scalarReviewRows' => [], 'scalarReviewNamespaceOptions' => [],
+        'scalarReviewSelectedLangValueIds' => $count ? range(1, $count) : [],
+        'scalarReviewSortField' => 'risk', 'scalarReviewSortDirection' => 'asc',
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="openScalarTransformModal"]');
+    expect($buttons)->toHaveCount($count ? 1 : 0);
+    if ($count) {
+        expect(trim($buttons->item(0)->textContent))->toBe(number_format($count));
+    }
+})->with([0, 1, 1234]);
+
+it('pulses the bulk equalize action only when the selection can be confirmed', function (int $count, bool $ready, bool $existing) {
+    $html = view('translation-workbench::livewire.entries.findings.table-work-findings.header', [
+        'findingSortField' => 'source', 'findingSortDirection' => 'asc',
+        'bulkEqualizeContext' => ['selected_count' => $count, 'can_confirm' => $ready, 'equalize_to_existing_shared_key' => $existing],
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="openBulkEqualizeTranslationKeyModal"]');
+    expect($buttons)->toHaveCount($count ? 1 : 0);
+    if ($count) {
+        $button = $buttons->item(0);
+        expect(trim($button->textContent))->toBe((string) $count)
+            ->and($button->classList->contains('animate-pulse'))->toBe($ready)
+            ->and($html)->toContain($existing ? __('Equalize open candidates to existing shared keys') : __('Equalize selected translation keys'));
+    }
+})->with([
+    'empty' => [0, false, false],
+    'pending' => [1, false, false],
+    'new shared key' => [12, true, false],
+    'existing shared key' => [12, true, true],
+]);

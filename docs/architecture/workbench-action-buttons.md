@@ -48,8 +48,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Freigabe und Widerruf](#freigabe-und-widerruf) im Finding-Editor umgestellt.
 - [x] [Sprachauswahl zur Veröffentlichung](#sprachauswahl-zur-veröffentlichung) im Finding-Editor umgestellt.
 - [x] [Vorgänger und Nachfolger](#vorgänger-und-nachfolger) in der Finding-Historie umgestellt.
-- [ ] Als Nächstes die beiden B2-Gruppen in `livewire/entries/findings/scalar-review` und `livewire/entries/findings/table-work-findings/header` prüfen.
-- [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] B2 mit den beiden [Auswahlaktionen in den Tabellenköpfen](#auswahlaktionen-in-den-tabellenköpfen) abgeschlossen.
+- [ ] Als Nächstes bei `assign` in `modals/assignment-confirmation` die Sperre bei bestehender Zuordnung und während des Speicherns prüfen.
+- [ ] Die 49 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -208,6 +209,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel füllte der Button weiterhin
 Seit Workbench 0.29.29 hat jede Finding-ID in der Historie einen Button mit einem Tooltip. Bei `icon-trailing` steht das Symbol hinter der Beschriftung. Die Komponente spiegelt auch den Abstand zum Trenner und den Innenabstand. Mehrere Paare stehen weiterhin zeilenweise untereinander. Im Paket verbleiben 72 Gruppen, darunter 51 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben die Höhe von 24 px, die 16 px großen Pfeile und die Hover-Farben erhalten. Bei fünfstelligen IDs blieb der Vorgänger gleich breit und der Nachfolger wurde einen Pixel breiter. Die Tooltips öffneten sich per Maus und Tab. Enter, Leertaste und Klicks auf Pfeil und ID lösten jeweils den Aufruf für die angezeigte Finding-ID aus.
+
+## Auswahlaktionen in den Tabellenköpfen
+
+Mit Workbench 0.29.30 sind alle 18 B2-Gruppen umgestellt. In `scalar-review` und `table-work-findings/header` teilen sich Symbol und Auswahlzähler einen Fokuspunkt. Ohne Auswahl entfällt die jeweilige Aktion. Bei der gemeinsamen Schlüsselzuordnung bestimmt `can_confirm` die Variante, Farbe und Pulsanimation. Die Art des Zielschlüssels bestimmt das Symbol und den Tooltip. Im Paket verbleiben 70 Gruppen, darunter 49 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben die Höhe von 24 px, die 16 px großen Symbole und die Tooltip-Texte erhalten. Bei zwei ausgewählten Einträgen änderte sich die Breite je nach Zustand um null bis drei Pixel. Maus und Tab öffneten den Tooltip. Enter, Leertaste und Klicks auf Symbol und Zahl lösten jeweils den bisherigen Aufruf aus.
 
 ## Fundstellen
 

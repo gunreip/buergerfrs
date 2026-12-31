@@ -139,14 +139,10 @@
                 @php
                     $equalizeToExistingSharedKey =
                         (bool) ($bulkEqualizeContext['equalize_to_existing_shared_key'] ?? false);
-                    $bulkButtonColor =
-                        $bulkEqualizeContext['can_confirm'] ?? false
-                            ? ($equalizeToExistingSharedKey
-                                ? 'cyan'
-                                : 'amber')
-                            : 'zinc';
+                    $canConfirmBulk = $bulkEqualizeContext['can_confirm'] ?? false;
+                    $bulkButtonColor = $canConfirmBulk ? ($equalizeToExistingSharedKey ? 'cyan' : 'amber') : 'zinc';
                     $bulkButtonIcon = $equalizeToExistingSharedKey ? 'git-pull-request-arrow' : 'git-merge';
-                    $bulkButtonPulseClass = $bulkEqualizeContext['can_confirm'] ?? false ? 'animate-pulse' : '';
+                    $bulkButtonPulseClass = $canConfirmBulk ? 'animate-pulse' : '';
                 @endphp
 
                 <div class="flex items-center gap-1">
@@ -162,29 +158,18 @@
                                 'Review the selected findings and set one shared translation key for entries with the same literal.',
                             )"
                     >
-                        <flux:button.group>
-                            <flux:button
-                                class="{{ $bulkButtonPulseClass }} h-6"
-                                type="button"
-                                size="xs"
-                                variant="{{ $bulkEqualizeContext['can_confirm'] ?? false ? 'primary' : 'subtle' }}"
-                                color="{{ $bulkButtonColor }}"
-                                icon="{{ $bulkButtonIcon }}"
-                                wire:click="openBulkEqualizeTranslationKeyModal"
-                            />
-                            {{-- {{ __('Bulk') }} --}}
-                            <flux:button
-                                class="{{ $bulkButtonPulseClass }} h-6"
-                                type="button"
-                                size="xs"
-                                variant="{{ $bulkEqualizeContext['can_confirm'] ?? false ? 'primary' : 'subtle' }}"
-                                color="{{ $bulkButtonColor }}"
-                                {{-- icon="git-merge" --}}
-                                wire:click="openBulkEqualizeTranslationKeyModal"
-                            >
-                                {{ $bulkEqualizeContext['selected_count'] }}
-                            </flux:button>
-                        </flux:button.group>
+                        <x-translation-workbench::ui.common.action-button
+                            type="button"
+                            size="xs"
+                            class="{{ $bulkButtonPulseClass }}"
+                            :icon="$bulkButtonIcon"
+                            :variant="$canConfirmBulk ? 'primary' : 'subtle'"
+                            :color="$bulkButtonColor"
+                            icon-class="size-4 mx-1"
+                            wire:click="openBulkEqualizeTranslationKeyModal"
+                        >
+                            {{ $bulkEqualizeContext['selected_count'] }}
+                        </x-translation-workbench::ui.common.action-button>
                     </x-ui.tooltip.simple>
 
                     <x-ui.tooltip.simple

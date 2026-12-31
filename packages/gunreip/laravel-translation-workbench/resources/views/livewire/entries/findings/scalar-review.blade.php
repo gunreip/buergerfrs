@@ -282,27 +282,17 @@
                                     'Opens a focused review modal to transform the selected scalar translation keys into array-style translation keys.',
                                 )"
                             >
-                                <flux:button.group>
-                                    <flux:button
-                                        class="h-6 w-6"
-                                        type="button"
-                                        size="xs"
-                                        variant="primary"
-                                        color="amber"
-                                        icon="git-branch"
-                                        wire:click="openScalarTransformModal"
-                                    />
-                                    <flux:button
-                                        class="h-6 w-6"
-                                        type="button"
-                                        size="xs"
-                                        variant="primary"
-                                        color="amber"
-                                        wire:click="openScalarTransformModal"
-                                    >
-                                        {{ number_format($selectedCount) }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    type="button"
+                                    size="xs"
+                                    icon="git-branch"
+                                    variant="primary"
+                                    color="amber"
+                                    icon-class="size-4 mx-1"
+                                    wire:click="openScalarTransformModal"
+                                >
+                                    {{ number_format($selectedCount) }}
+                                </x-translation-workbench::ui.common.action-button>
                             </x-ui.tooltip.simple>
                         @endif
                     </div>
