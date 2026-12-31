@@ -130,6 +130,7 @@ Stand 28.12.2026 · Ausgangscommit `0208ae20acb376937007a18f86f5dba6190958e3` au
 - [x] P8as.48 · Gespeicherte Scankontexte mit der aktuellen Prüfung vergleichen und Grenzen der Wiederverwendung bestimmen.
 - [x] P8as.49 · Dauerhafte Nachweise bei leerem Anwendungscache isoliert mit beiden bisherigen Varianten vergleichen und Grenzfälle prüfen.
 - [x] P8as.50 · Atomaren Austausch, überholte Aufträge, Bereinigung und Rückfall auf die strenge Prüfung isoliert testen.
+- [x] P8as.51 · Integrationsplan für Scanabschluss, Queue, Scheduler und Kompatibilität mit Schema 11 ausarbeiten.
 - [ ] P8 · Vergleichsläufe, Regressionstests und Abnahme. Angestrebte Zeiten für Offen und Modale unter 500 ms, Filter und Pagination unter 300 ms, Tab-Zähler ohne Cache unter 1 s und mit Cache unter 100 ms.
 
 ## P1 · Lokale Stichprobe
@@ -2840,3 +2841,38 @@ Eine Steuerzeile je Generation hält die aktuelle Scan-ID, die zuletzt vergebene
 Ein aktiver Bestand pro Generation genügt im Versuch. Der Zähler für Aufträge muss mit dem Abschluss des maßgeblichen Scans koordiniert werden. Die Veröffentlichung darf nur nach erfolgreicher vollständiger Vorbereitung beginnen. Ein Abbruch darf keinen leeren Bestand veröffentlichen. Bei einer erneuten Ausführung nach Fehler ist die zuletzt vergebene Nummer maßgeblich. Eine überholte Aufgabe darf auch nach einem Fehler ihres Nachfolgers nicht nachrücken.
 
 Der Rückfall wurde für fehlende Treffer und gezielt für die PostgreSQL-Fehler `42P01` und `55P03` beim optionalen Lesen geprüft. Ein Ausfall der gesamten Workbench-Verbindung ist damit nicht abgedeckt. Die Bereinigung betrifft sichtbare Zeilen, die physische Speicherfreigabe wurde nicht gemessen. Der Versuch simulierte Scanwechsel und Auftragsvergabe. Die Einbindung in Scanabschluss, Scheduler und Queue sowie die Kompatibilität mit Schema 11 sind vor der Produktivübernahme noch zu prüfen.
+
+## P8as.51 · Integrationsplan für Schema 12
+
+Stand `ec2b9756`, Workbench 0.27.0. Entwurf zur Abstimmung. P8as.49 und P8as.50 belegen die isolierten Versuche. Die folgenden Änderungen sind noch nicht implementiert.
+
+### Schema und Zuständigkeiten
+
+- `WorkingGenerationSchema` um `v12/source-evidence.sql` in `UPGRADE_FILES` ergänzen. Neuanlage und explizites Upgrade verwenden dieselbe Datei. Bestehende SQL-Dateien, Scanbelege und Findings bleiben unverändert. Manifest und Katalog wie bisher prüfen. Kein automatisches Upgrade beim Lesen.
+- Eine Steuerzeile je Generation hält die zuletzt beauftragte Scan-ID und Auftragsnummer sowie die aktive Scan-ID und Nummer. Diese Paare dürfen während der Vorbereitung verschieden sein. Eine zweite Tabelle enthält nur Generation, aktive Auftragsnummer und Fingerabdruck mit eindeutigem Schlüssel je Generation und Fingerabdruck. Ein fehlender Bestand ist ein gültiger Startzustand.
+- Ein gemeinsamer Dienst für die Arbeitsgeneration übernimmt Reservierung, Sammelabfrage und Austausch. `SourceReplacementGroups` bleibt für Gruppierung, Prüfung und Fingerabdruck zuständig. Für beide Speicherwege dieselbe Prüfversion und dieselben sortierten Daten verwenden. Bei Änderungen der Prüfregeln die Version erhöhen. Keine zusätzlichen Übersetzungen, Quelltexte oder Scanfenster speichern.
+
+### Scanabschluss und Queue
+
+1. Direktspeicherung und bestätigte Vorschau laufen in `WorkingScanService::save()` zusammen. Nach erfolgreicher Rückkehr von `CompleteRescanWriter::apply()` und Commit von `BaselineOperation` den Auftrag in einer eigenen kurzen Transaktion auf derselben Arbeitsverbindung reservieren, solange `locked()` noch die reguläre Scansperre hält. Keine Reservierung für Vorschau, geänderten Plan, fehlgeschlagenen Scan oder automatische Teilbestätigung. Eine Wiederholung derselben Scanoperation erhält keine neue Nummer.
+2. Die Nummer getrennt vom gespeicherten Scanergebnis an `RunWorkbenchScan` zurückgeben. Wie bisher nach der Statusablage und Freigabe der Workersperre auf der Verbindung `background` starten. Ein Fehler bei Reservierung oder Versand wird gemeldet. Der gespeicherte Scan behält seinen Abschlussstatus. Der Scheduler kann eine ausgebliebene Vorbereitung nachholen.
+3. `WarmWorkbenchSourceEvidence` erhält die Nummer bereits beim Versand. Eine optionale Eigenschaft mit Standardwert null erlaubt das Lesen älterer Jobs. Unter Schema 12 dürfen Jobs ohne Nummer keine neue Nummer selbst beschaffen. Vor der Arbeit das vollständige Ziel einschließlich Root, Pfaden, Generation und Schemaversion sowie Scan und Nummer prüfen. Eine Sperre pro Auftrag verhindert doppelte Arbeit. Eine Sperre nur pro Scan könnte einen neueren Auftrag desselben Scans unterdrücken.
+4. Über die von `GenerationEditor::warmSourceEvidence()` verwendete Auswahl die vollständigen veröffentlichten Gruppen ermitteln. Die Prüfung läuft außerhalb der Austauschtransaktion. Nur vollständige positive Nachweise übernehmen. Bei abgebrochener Ermittlung des Bestands keinen Austausch beginnen. Ein erfolgreich ermittelter leerer Bestand darf den bisherigen ersetzen.
+
+### Austausch und Erneuerung
+
+- Reservierung durch den Scheduler und Veröffentlichung müssen mit dem regulären Scanabschluss serialisiert werden. Als ersten Versuch in einer kurzen Transaktion `LOCK TABLE translation_workbench_scan_runs IN SHARE MODE NOWAIT` vor der Steuerzeile testen. Das kollidiert mit der bestehenden Sperre `SHARE ROW EXCLUSIVE` in `CompleteRescanWriter::apply()`. Bei Konflikt zurückrollen und später nachholen. Sperrdauer und Auswirkungen auf andere Schreiber vor Übernahme messen. Keine Dateiprüfung unter dieser Sperre.
+- Nach Sperrerwerb den letzten abgeschlossenen regulären Scan mit der bestehenden Reihenfolge aus `latestCompletedScanId()` neu ermitteln. Zielidentität, Scan, letzte Nummer und noch nicht aktive Nummer beim Austausch abgleichen. Nur bei erfolgreichem Vergleich alte Gruppen dieser Generation löschen, neue gebündelt einfügen und aktive Kennung im selben Commit setzen. Bei Fehler bleibt der alte Bestand sichtbar. Eine erneute Ausführung einer überholten Nummer bleibt wirkungslos.
+- Den bestehenden Halb-Stunden-Termin in `routes/console.php` beibehalten. In `RenewSourceEvidence` für die reguläre Arbeitsgeneration mit Schema 12 die Abhängigkeit von `DatabaseStore` aufheben. Im bereits gestarteten Hintergrundprozess denselben Job direkt ausführen. Ohne regulären Scan nichts tun. Bei unverändertem, vollständigem Bestand keine neue Nummer und keine Schreibvorgänge. Fehlende, abweichende oder weggefallene Gruppen und ausgebliebene Aufträge berücksichtigen. Vor einer erneuten Reservierung kontrollieren, ob sich die beobachtete Auftragsnummer inzwischen geändert hat. Einen aktuell laufenden Job überspringen, einen verwaisten Auftrag beim Folgetermin mit neuer Nummer ersetzen.
+
+### Lesen und Kompatibilität
+
+Schema 11 behält Datenbankcache, Ablaufzeiten und Erneuerung unverändert. Für Schema 12 liest eine Sammelabfrage die aktiven Fingerabdrücke. Ohne Treffer, etwa bei einer Teilgruppe aus der Suche, vollständig prüfen. Listenaufrufe schreiben keine Nachweise. Explizite Diagnose über `onUnverified`, Scanbestätigung und unmittelbare Prüfungen vor Dateiänderungen bleiben unabhängig. Kein zweiter Nachweiscache für Schema 12.
+
+Bei optionalen Lesezugriffen innerhalb einer Transaktion einen Savepoint verwenden. Fehlende Tabelle und Sperrzeitüberschreitung wie in P8as.50 behandeln, sonst Fehler weitergeben. Die vorhandene Manifest- und Katalogprüfung darf dadurch nicht umgangen werden. Ein beschädigtes Schema bleibt ein Fehler. Vor dem Upgrade alle Prozesse auf kompatiblen Code bringen. Älterer Code mit maximaler Version 11 lehnt Schema 12 ab.
+
+### Vorgeschlagene Umsetzung und Abnahme
+
+- [ ] P8as.52 · Speicher und SQL-Datei mit isolierter Neuanlage und Upgrade von 11 auf 12 prüfen. Manifest, Katalog, parallele Leser, Sperrkonflikte, Rollback und überholte Aufträge als wiederholbare Integrationstests absichern.
+- [ ] P8as.53 · Beide Speicherwege des Scans, Queue und Scheduler anbinden. Ausgebliebenen Versand, verwaiste Jobs, konkurrierende Erneuerung und Zielwechsel prüfen.
+- [ ] P8as.54 · Lesen aktivieren und Ergebnisse unter Schema 11 und 12 vergleichen. P8as.49 einschließlich Suche, leerem Anwendungscache und allen 13 Zählern wiederholen. Erst nach Abnahme über die lokale Aktivierung entscheiden.
