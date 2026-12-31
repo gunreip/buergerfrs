@@ -123,31 +123,18 @@
                             @endif
 
                             <div class="mt-3 flex justify-end gap-2">
-                                <flux:button.group>
-                                    <flux:button
-                                        size="sm"
-                                        variant="filled"
-                                        square
-                                        color="purple"
-                                        wire:click="refreshScanStorage"
-                                        wire:loading.attr="disabled"
-                                        wire:target="refreshScanStorage"
-                                        :disabled="$testToken !== ''"
-                                    >
-                                        <flux:icon.arrow-path class="size-5" />
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="filled"
-                                        color="purple"
-                                        wire:click="refreshScanStorage"
-                                        wire:loading.attr="disabled"
-                                        wire:target="refreshScanStorage"
-                                        :disabled="$testToken !== ''"
-                                    >
-                                        {{ __('Refresh storage summary') }}
-                                    </flux:button>
-                                </flux:button.group>
+                                <x-translation-workbench::ui.common.action-button
+                                    icon="arrow-path"
+                                    variant="filled"
+                                    color="purple"
+                                    :disabled="$testToken !== ''"
+                                    :disabled-tooltip="false"
+                                    wire:click="refreshScanStorage"
+                                    wire:loading.attr="disabled"
+                                    wire:target="refreshScanStorage"
+                                >
+                                    {{ __('Refresh storage summary') }}
+                                </x-translation-workbench::ui.common.action-button>
                             </div>
                         </flux:accordion.content>
                     </flux:accordion.item>

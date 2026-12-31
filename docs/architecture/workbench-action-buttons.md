@@ -55,8 +55,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Prepare publication preview](#prepare-publication-preview) umgestellt.
 - [x] [Rückgabe und Freigabe im Review batch](#rückgabe-und-freigabe-im-review-batch) umgestellt.
 - [x] [Confirm decision](#confirm-decision) im Modal Revision review umgestellt.
-- [ ] Als Nächstes bei `refreshScanStorage` in `modals/run-scan` die Sperre im Testcase-Modus und während der Aktualisierung prüfen.
-- [ ] Die übrigen 42 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Refresh storage summary](#refresh-storage-summary) im Modal Run scan umgestellt.
+- [ ] Als Nächstes bei „Preview scan“ in `modals/run-scan` die Ladesperre prüfen.
+- [ ] Die übrigen 41 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -257,6 +258,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel blieben die Höhe von 32 px, di
 Seit Workbench 0.29.36 teilen sich Symbol und Beschriftung der Review-Entscheidung einen Fokuspunkt. Bei Freigabe und Widerruf bleibt der Button ohne ausgewählte Sprache gesperrt. Livewire bindet die Ladesperre an `review`. Im Paket verbleiben 63 Gruppen, darunter 42 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel blieben Breite, Höhe (32 px), Symbolgröße (24 px) und Hover-Farbe erhalten. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils eine Anfrage aus. Während der simulierten Wartezeit blieben weitere Eingaben wirkungslos.
+
+## Refresh storage summary
+
+Seit Workbench 0.29.37 löst ein gemeinsamer Button `refreshScanStorage` aus. Im Testcase-Modus bleibt er gesperrt und wird per Tab übersprungen. Die Ladesperre gilt für die Aktualisierung der Speicherübersicht. Im Paket verbleiben 62 Gruppen, darunter 41 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Mit dem Standardabstand der Komponente wuchs die Breite von 237 auf 242 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
 
 ## Fundstellen
 

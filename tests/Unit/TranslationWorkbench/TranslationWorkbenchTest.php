@@ -3467,6 +3467,31 @@ it('protects scan state against client updates', function (string $property, mix
     ['scanWorkflow', ['state' => 'complete']],
 ])->throws(CannotUpdateLockedPropertyException::class);
 
+it('renders one scan storage refresh action and locks it for test fixtures', function () {
+    translationWorkbenchFixture();
+    $environment = Mockery::mock(WorkbenchTestEnvironment::class);
+    $environment->shouldReceive('currentToken')->andReturn('');
+    $environment->shouldReceive('activate');
+    $environment->shouldReceive('start')->once()->andReturn('test-run');
+    app()->instance(WorkbenchTestEnvironment::class, $environment);
+
+    $component = Livewire::test(TranslationWorkbench::class);
+    foreach ([false, true] as $disabled) {
+        if ($disabled) {
+            $component->call('toggleTestcase')->assertSet('testToken', 'test-run');
+        }
+        $component->call('openScanWorkflow');
+        $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+        $buttons = $document->querySelectorAll('button[wire\\:click="refreshScanStorage"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect($button->hasAttribute('disabled'))->toBe($disabled)
+            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+            ->and($button->getAttribute('wire:target'))->toBe('refreshScanStorage')
+            ->and(trim($button->textContent))->toBe(__('Refresh storage summary'));
+    }
+});
+
 it('opens the scan workflow and confirms only a completed server preview', function () {
     [$editor] = translationWorkbenchFixture();
     $editor->shouldReceive('scanPage')->with('saved-run', 'created', 1)->andReturn(new LengthAwarePaginator([], 0, 25));
