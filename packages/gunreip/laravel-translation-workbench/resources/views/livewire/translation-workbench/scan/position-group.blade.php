@@ -65,23 +65,14 @@
                                 icon="scan-search"
                             >{{ __('Selected finding') }}</flux:badge>
                         @elseif (!$record['confirmed'])
-                            <flux:button.group inset>
-                                <flux:button
-                                    size="xs"
-                                    variant="outline"
-                                    square
-                                    wire:click="inspectCompetingSourceFinding({{ $record['id'] }})"
-                                >
-                                    <flux:icon.file-search class="size-4" />
-                                </flux:button>
-                                <flux:button
-                                    size="xs"
-                                    variant="outline"
-                                    wire:click="inspectCompetingSourceFinding({{ $record['id'] }})"
-                                >
-                                    {{ __('Inspect finding') }}
-                                </flux:button>
-                            </flux:button.group>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="file-search"
+                                icon-class="size-4 mx-1"
+                                size="xs"
+                                wire:click="inspectCompetingSourceFinding({{ $record['id'] }})"
+                            >
+                                {{ __('Inspect finding') }}
+                            </x-translation-workbench::ui.common.action-button>
                         @endif
                     </x-translation-workbench::ui.common.details.item>
 

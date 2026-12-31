@@ -2966,12 +2966,13 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
         ->assertSee('Selected finding')->assertSee('16:8')
         ->assertSeeHtml('bg-green-500/15')
         ->assertSeeHtml('text-green-950">'.e($expression).'</mark>')
-        ->assertSeeHtml('wire:click="inspectCompetingSourceFinding(711)"')
-        ->assertDontSeeHtml('wire:click="inspectCompetingSourceFinding(710)"')
         ->assertDontSeeHtml('<h2>{{')->assertSeeHtml('selectSourcePosition(8, 15)');
     $modal = HTMLDocument::createFromString($comparison->html(), LIBXML_NOERROR);
     $dialog = $modal->querySelector('dialog[data-modal="source-comparison"]');
-    expect($dialog->querySelectorAll('mark')->length)->toBe(4)
+    $inspectButtons = $dialog->querySelectorAll('button[wire\\:click^="inspectCompetingSourceFinding("]');
+    expect($inspectButtons->length)->toBe(1)
+        ->and($inspectButtons->item(0)->getAttribute('wire:click'))->toBe('inspectCompetingSourceFinding(711)')
+        ->and($dialog->querySelectorAll('mark')->length)->toBe(4)
         ->and($dialog->textContent)->toContain('Only the captured expression is available.')
         ->and($dialog->querySelectorAll('mark')->item(2)->parentElement->textContent)->toBe('16'.$expression);
     $pathLabels = array_filter(iterator_to_array($dialog->querySelectorAll('code')),

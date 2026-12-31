@@ -41,7 +41,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Aktive Findings in der Dateimigration](#aktive-findings-in-der-dateimigration) umgestellt.
 - [x] [Vorschau im automatischen Workflow](#vorschau-im-automatischen-workflow) umgestellt.
 - [x] [Nutzungsentscheidungen in der Scan-Übersicht](#nutzungsentscheidungen-in-der-scan-übersicht) umgestellt.
-- [ ] Die übrigen 12 B2-Gruppen prüfen. Als Nächstes bei `inspectCompetingSourceFinding` in `scan/position-group` die kompakte Größe, die Abstände durch `inset` und die Sichtbarkeit prüfen.
+- [x] [Konkurrierende Findings](#konkurrierende-findings) im Positionsvergleich umgestellt.
+- [ ] Die übrigen 11 B2-Gruppen prüfen. Als Nächstes bei `returnToScanPositions` in `modals/source-comparison` die Rückkehr zur Scan-Vorschau, die Variante `ghost` und den oberen Abstand prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -159,6 +160,12 @@ In isolierten Chromium-Seiten in Hell und Dunkel blieben die linke Kante, die Hi
 Seit Workbench 0.29.22 öffnet ein einzelner Button die Nutzungsentscheidungen des jeweiligen Scans. Bei null Entscheidungen bleibt die Zahl ohne Button stehen. Im Paket verbleiben 82 Gruppen, darunter 61 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Seiten in Hell und Dunkel blieben Zahlenformat, zugängliche Beschriftung, Hover-Farbe und Symbolgröße von 24 Pixeln erhalten. Der Button wurde einen Pixel breiter. Tab erreichte ihn einmal. Enter, Leertaste sowie Klicks auf Symbol und Zahl lösten jeweils den bisherigen Aufruf mit Scan-ID und Kategorie aus.
+
+## Konkurrierende Findings
+
+Seit Workbench 0.29.23 öffnet `inspectCompetingSourceFinding` ein anderes, noch unbestätigtes Finding über einen einzelnen Button der Größe `xs`. Die bisherige Gruppe wertete `inset` nicht aus. Beim einzelnen Flux-Button würde es negative Außenabstände setzen und entfällt daher. Im Paket verbleiben 81 Gruppen, darunter 60 Paare aus genau zwei Buttons mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Seiten in Hell und Dunkel blieben der Abstand zum Nachbarelement (8 Pixel), die Höhe (24 Pixel), die Symbolgröße (16 Pixel) und die Hover-Farbe erhalten. Der Button wurde zwei Pixel breiter. Tab erreichte ihn einmal. Enter, Leertaste sowie Klicks auf Symbol und Text lösten jeweils den bisherigen Aufruf mit der Finding-ID aus.
 
 ## Fundstellen
 
