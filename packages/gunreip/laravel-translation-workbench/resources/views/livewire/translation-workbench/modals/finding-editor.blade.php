@@ -1316,31 +1316,15 @@
                             <div class="grid items-start gap-2 justify-self-start lg:justify-self-end">
                                 @if ($finding['status'] === 'active')
                                     <flux:tooltip class="w-full">
-                                        <div class="flex w-full">
-                                            <flux:button.group class="w-full">
-                                                <flux:button
-                                                    size="sm"
-                                                    color="sky"
-                                                    variant="outline"
-                                                    square
-                                                    wire:click="confirmReview(true)"
-                                                >
-                                                    <flux:icon
-                                                        name="check"
-                                                        size="5"
-                                                    />
-                                                </flux:button>
-                                                <flux:button
-                                                    class="flex-1"
-                                                    size="sm"
-                                                    color="sky"
-                                                    variant="outline"
-                                                    wire:click="confirmReview(true)"
-                                                >
-                                                    {{ __('Review and approve languages') }}
-                                                </flux:button>
-                                            </flux:button.group>
-                                        </div>
+                                        <x-translation-workbench::ui.common.action-button
+                                            class="w-full [&>span]:w-full"
+                                            icon="check"
+                                            icon-class="size-6 mx-1"
+                                            color="sky"
+                                            wire:click="confirmReview(true)"
+                                        >
+                                            <span class="flex-1">{{ __('Review and approve languages') }}</span>
+                                        </x-translation-workbench::ui.common.action-button>
                                         <x-translation-workbench::ui.common.tooltip-content
                                             :heading="__('Review and approve languages')"
                                             :text="__(
@@ -1350,27 +1334,14 @@
                                     </flux:tooltip>
                                     @if (($context['review']['latest']['decision'] ?? null) === 'approved')
                                         <flux:tooltip class="w-full">
-                                            <div class="flex w-full">
-                                                <flux:button.group class="w-full">
-                                                    <flux:button
-                                                        size="sm"
-                                                        color="red"
-                                                        variant="outline"
-                                                        square
-                                                        wire:click="confirmReview(false)"
-                                                    >
-                                                        <flux:icon.x-mark size="5" />
-                                                    </flux:button>
-                                                    <flux:button
-                                                        size="sm"
-                                                        color="red"
-                                                        variant="outline"
-                                                        wire:click="confirmReview(false)"
-                                                    >
-                                                        {{ __('Revoke approval') }}
-                                                    </flux:button>
-                                                </flux:button.group>
-                                            </div>
+                                            <x-translation-workbench::ui.common.action-button
+                                                icon="x-mark"
+                                                icon-class="size-6 mx-1"
+                                                color="red"
+                                                wire:click="confirmReview(false)"
+                                            >
+                                                {{ __('Revoke approval') }}
+                                            </x-translation-workbench::ui.common.action-button>
                                             <x-translation-workbench::ui.common.tooltip-content
                                                 :heading="__('Revoke approval')"
                                                 :text="__(

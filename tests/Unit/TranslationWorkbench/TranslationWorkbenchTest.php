@@ -523,7 +523,11 @@ it('confirms the saved revision through its own modal and records an approval', 
     [$editor, $context] = generationReviewFixture();
     $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('review')->once()->with(19, str_repeat('a', 64), true, 7, 'Checked English wording')->andReturn(['review' => 1]);
-    Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('confirmReview', true)
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
+    expect(substr_count($component->html(), 'wire:click="confirmReview(true)"'))->toBe(1)
+        ->and(substr_count($component->html(), 'wire:click="confirmReview(false)"'))->toBe(0);
+
+    $component->call('confirmReview', true)
         ->assertSet('reviewOpen', true)->assertSee('Confirm revision approval')->assertSee('Active linked findings')
         ->set('reviewReason', 'Checked English wording')->call('review')->assertHasNoErrors()
         ->assertSet('reviewOpen', false)
@@ -547,7 +551,11 @@ it('keeps a stale confirmation open with an error and permits explicit revocatio
     $context['review']['latest'] = ['decision' => 'approved', 'actor_id' => 7, 'occurred_at' => '2026-10-21', 'reason' => 'Initial review'];
     $editor->shouldReceive('inspectForEditor')->andReturn($context);
     $editor->shouldReceive('review')->once()->with(19, str_repeat('a', 64), false, 7, 'Recheck this value')->andThrow(new RuntimeException('Review context changed'));
-    Livewire::test(TranslationWorkbench::class)->call('open', 11)->assertSee('Revoke approval')->call('confirmReview', false)
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
+    expect(substr_count($component->html(), 'wire:click="confirmReview(true)"'))->toBe(1)
+        ->and(substr_count($component->html(), 'wire:click="confirmReview(false)"'))->toBe(1);
+
+    $component->assertSee('Revoke approval')->call('confirmReview', false)
         ->set('reviewReason', 'Recheck this value')->call('review')->assertHasErrors('review')->assertSet('reviewOpen', true)
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'danger' && $params['slots']['text'] === 'Review context changed');
 });

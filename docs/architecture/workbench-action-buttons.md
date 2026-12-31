@@ -45,7 +45,8 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Zurück zur Scan-Vorschau](#zurück-zur-scan-vorschau) umgestellt.
 - [x] [Workflow status und Short track](#workflow-status-und-short-track) im Finding-Editor umgestellt.
 - [x] [View matching findings](#view-matching-findings) im Finding-Editor umgestellt.
-- [ ] Die übrigen 7 B2-Gruppen prüfen. Als Nächstes beide Varianten von `confirmReview` in `modals/finding-editor` prüfen.
+- [x] [Freigabe und Widerruf](#freigabe-und-widerruf) im Finding-Editor umgestellt.
+- [ ] Die übrigen 5 B2-Gruppen prüfen. Als Nächstes bei `openPublicationSelection` in `modals/finding-editor` Breite, Symbolposition und Tooltip prüfen.
 - [ ] B2 und B3 getrennt bearbeiten. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
@@ -187,6 +188,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben die rechten Kanten, 
 Seit Workbench 0.29.26 hat `openShared` im Finding-Editor einen Fokuspunkt. Ab zwei Fundstellen mit demselben Schlüssel zeigt der grüne Button deren Anzahl. Andernfalls erscheint er ab zwei Kandidaten in Blau ohne Zähler. Im Paket verbleiben 77 Gruppen, darunter 56 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben Beschriftung, Hover-Farbe, Höhe (32 px) und Symbolgröße (20 px) in beiden Varianten erhalten. Der Button wurde zwei Pixel breiter. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils den Aufruf mit der ausgewählten Finding-ID aus.
+
+## Freigabe und Widerruf
+
+Seit Workbench 0.29.27 haben `confirmReview(true)` und `confirmReview(false)` im Finding-Editor je einen Fokuspunkt. Der Widerruf erscheint weiterhin nur bei bestehender Freigabe. Der Freigabebutton nutzt die ganze Spaltenbreite. Sein Symbol bleibt links und der Text steht mittig im verbleibenden Platz. Im Paket verbleiben 75 Gruppen, darunter 54 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (24 px) und Hover-Farben erhalten. Bei 320 px Spaltenbreite blieb die Freigabe 320 px breit, der Widerruf wuchs von 173 auf 175 px. Beide Tooltips öffneten sich mit Maus und Tab. Enter, Leertaste und Klicks auf Symbol und Text lösten jeweils den Aufruf mit dem bisherigen Argument aus.
 
 ## Fundstellen
 
