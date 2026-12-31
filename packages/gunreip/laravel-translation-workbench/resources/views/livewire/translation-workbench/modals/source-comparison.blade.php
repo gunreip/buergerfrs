@@ -180,27 +180,17 @@
                             {{ __('Back to scan preview') }}
                         </x-translation-workbench::ui.common.action-button>
                     @elseif ($check['state'] !== 'position_confirmed' && $testToken === '')
-                        <flux:button.group class="mt-auto flex justify-end pt-3">
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="sky"
-                                square
-                                wire:click="previewComparisonPositions"
-                                wire:loading.attr="disabled"
-                            >
-                                <flux:icon.scan-text class="size-5" />
-                            </flux:button>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
+                        <div class="mt-auto flex justify-end pt-3">
+                            <x-translation-workbench::ui.common.action-button
+                                icon="scan-text"
+                                icon-class="size-5 mx-1.5"
                                 color="sky"
                                 wire:click="previewComparisonPositions"
                                 wire:loading.attr="disabled"
                             >
                                 {{ __('Open scan position preview for finding #:id', ['id' => $finding['id']]) }}
-                            </flux:button>
-                        </flux:button.group>
+                            </x-translation-workbench::ui.common.action-button>
+                        </div>
                     @endif
                     @if ($check['state'] === 'position_confirmed' && empty($sourceComparison['from_issue']))
                         <div class="mt-3 flex justify-end">

@@ -60,8 +60,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Save scan results to database](#save-scan-results-to-database) im Modal Run scan umgestellt.
 - [x] [Workflow status in der Quellcodevorschau](#workflow-status-in-der-quellcodevorschau) umgestellt.
 - [x] [Workflow status im Quellcodevergleich](#workflow-status-im-quellcodevergleich) umgestellt.
-- [ ] Als Nächstes „Open scan position preview“ in `modals/source-comparison` prüfen.
-- [ ] Die übrigen 37 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Open scan position preview](#open-scan-position-preview) im Quellcodevergleich umgestellt.
+- [ ] Als Nächstes „Source replacement preview“ in `modals/source-comparison` prüfen.
+- [ ] Die übrigen 36 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -292,6 +293,12 @@ In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbo
 Seit Workbench 0.29.41 teilen sich Symbol und Text einen Fokuspunkt. Beim Wechsel von Finding #609 zu #711 im Test änderten sich Aufruf, Ladeziel und Tooltip auf die neue ID. Im Paket verbleiben 58 Gruppen, darunter 37 Paare mit identischem Livewire-Aufruf.
 
 In isolierten Chromium-Ansichten in Hell und Dunkel blieben Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite stieg von 169 auf 175 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben. Der Tooltip erschien bei Hover und Tab. Beim sofortigen zweiten Tab erreichte der Fokus in drei von vier Versuchen das nächste Feld, nach 500 ms in allen vier. Für P8as.60 den Fokusverlauf beim Öffnen des Popovers protokollieren.
+
+## Open scan position preview
+
+Seit Workbench 0.29.42 teilen sich Symbol und Text einen Fokuspunkt. Im Test öffnete `previewComparisonPositions` die Scan-Vorschau mit Finding #642 an erster Stelle. Beim Einstieg aus der Scan-Vorschau erscheint weiterhin nur die Rückkehraktion. Im Paket verbleiben 57 Gruppen, darunter 36 Paare mit identischem Livewire-Aufruf.
+
+In isolierten Chromium-Ansichten in Hell und Dunkel blieben die rechte Ausrichtung, Höhe (32 px), Symbolgröße (20 px) und Hover-Farbe erhalten. Die Breite stieg von 370 auf 372 px. Klicks auf Symbol und Text, Enter und Leertaste lösten jeweils eine Aktion aus. Die simulierte Ladesperre verhinderte weitere Eingaben.
 
 ## Fundstellen
 

@@ -3093,4 +3093,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Save scan results to database](workbench-action-buttons.md#save-scan-results-to-database) im Modal Run scan umgestellt.
 - [x] [Workflow status in der Quellcodevorschau](workbench-action-buttons.md#workflow-status-in-der-quellcodevorschau) umgestellt.
 - [x] [Workflow status im Quellcodevergleich](workbench-action-buttons.md#workflow-status-im-quellcodevergleich) umgestellt.
-- [ ] Die übrigen 37 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Open scan position preview](workbench-action-buttons.md#open-scan-position-preview) im Quellcodevergleich umgestellt.
+- [ ] Die übrigen 36 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

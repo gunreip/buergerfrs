@@ -2972,11 +2972,21 @@ it('shows how to resolve occupied positions instead of offering a move with no a
     $positionsById[642] = ['from' => '116:51', 'state' => 'unique_move', 'to' => '113:51'];
     $coordinator->shouldReceive('positionPreview')->with($run, 7, 'example.php')->andReturn($positionsById);
     app()->instance(ScanRunCoordinator::class, $coordinator);
-    Livewire::test(TranslationWorkbench::class)->call('selectSourceReplacementGroup', 642)->call('openSourceComparison', 642)
+    $component = Livewire::test(TranslationWorkbench::class)->call('selectSourceReplacementGroup', 642)->call('openSourceComparison', 642)
         ->assertSee('Every matching position is occupied')->assertSee('Refresh comparison')
         ->assertSee('Inspect finding #639')->assertSee('Inspect finding #21312')
-        ->assertDontSee('Choose a decision')->assertDontSee('Choose the matching occurrence')
-        ->call('previewComparisonPositions')->assertHasNoErrors()->assertSet('sourceComparisonOpen', false)
+        ->assertDontSee('Choose a decision')->assertDontSee('Choose the matching occurrence');
+
+    $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dialog = $document->querySelector('dialog[data-modal="source-comparison"]');
+    $buttons = $dialog->querySelectorAll('button[wire\\:click="previewComparisonPositions"]');
+    expect($buttons)->toHaveCount(1);
+    $button = $buttons->item(0);
+    expect(trim($button->textContent))->toBe(__('Open scan position preview for finding #:id', ['id' => 642]))
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('wire:target'))->toBe('previewComparisonPositions');
+
+    $component->call('previewComparisonPositions')->assertHasNoErrors()->assertSet('sourceComparisonOpen', false)
         ->assertSet('scanPositionPath', 'example.php')->assertSet('scanPositionFinding', 642)->assertSee('Unique move')
         ->assertViewHas('scanPositionRows', fn (LengthAwarePaginator $rows) => $rows->keys()->first() === 642 && $rows->count() === 25)
         ->call('gotoPage', 2, 'scanPositionPage')
@@ -3078,6 +3088,7 @@ it('opens the grouped source comparison from an ambiguous row in the scan previe
     $dialog = $modal->querySelector('dialog[data-modal="source-comparison"]');
     $inspectButtons = $dialog->querySelectorAll('button[wire\\:click^="inspectCompetingSourceFinding("]');
     expect($dialog->querySelectorAll('button[wire\\:click="returnToScanPositions"]')->length)->toBe(1)
+        ->and($dialog->querySelector('button[wire\\:click="previewComparisonPositions"]'))->toBeNull()
         ->and($inspectButtons->length)->toBe(1)
         ->and($inspectButtons->item(0)->getAttribute('wire:click'))->toBe('inspectCompetingSourceFinding(711)')
         ->and($dialog->querySelectorAll('mark')->length)->toBe(4)
