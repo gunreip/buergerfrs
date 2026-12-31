@@ -4133,9 +4133,9 @@ it('counts only checked keys from the current work page and clears selection whe
 
     $dialog = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
     $buttons = $dialog->querySelectorAll('button[wire\\:click="prepareAutomaticWorkflow"]');
-    expect($buttons)->toHaveCount(2)
-        ->and($buttons[1]->hasAttribute('disabled'))->toBeTrue()
-        ->and(trim($buttons[1]->textContent))->toBe(__('translation-workbench.selection.check_selection'));
+    expect($buttons)->toHaveCount(1)
+        ->and($buttons[0]->hasAttribute('disabled'))->toBeTrue()
+        ->and(trim($buttons[0]->textContent))->toBe(__('translation-workbench.selection.check_selection'));
 });
 
 it('labels verified initial drafts in the automatic workflow preview without saving them', function () {

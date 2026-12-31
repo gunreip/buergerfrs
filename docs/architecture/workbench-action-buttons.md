@@ -72,8 +72,9 @@ Die übrigen 21 Gruppen erfordern eine eigene Entscheidung.
 - [x] [Submit saved drafts for review](#submit-saved-drafts-for-review) umgestellt.
 - [x] [Continue working](#continue-working) für die Übersicht und den Tab In progress umgestellt.
 - [x] [Run new scan im automatischen Workflow](#run-new-scan-im-automatischen-workflow) umgestellt.
-- [ ] Als Nächstes `prepareAutomaticWorkflow` in `tabs/in-progress/automatic-workflow` prüfen.
-- [ ] Die übrigen 25 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
+- [x] [Check selection](#check-selection) im automatischen Workflow umgestellt.
+- [ ] Als Nächstes „Prepare selected revisions“ im Tabellenkopf von `tabs/publication/table` prüfen.
+- [ ] Die übrigen 24 B3-Gruppen prüfen. Je Schritt Hover, Tab, Enter, Leertaste, Tooltip und ausgelöste Aktion vergleichen. Bei B3 auch den Wechsel in den gesperrten Zustand testen.
 - [ ] C und D einzeln entscheiden. E beibehalten.
 - [ ] Bei gleichem Scanstand, Filter und gleicher Seitengröße Antwortbytes, DOM-Elemente und Laufzeiten vor und nach der Umstellung vergleichen. Zeilen und Zähler müssen gleich bleiben.
 
@@ -376,6 +377,12 @@ In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px) und H
 Seit Workbench 0.29.53 rendert der Tab In progress bei `source_changed` oder `awaiting_scan` genau einen Button mit dem Livewire-Schlüssel `automatic-workflow-new-scan`. Während der Nachbearbeitung bleibt er gesperrt und erhält keinen Tabstopp. Im Paket verbleiben 46 Gruppen, darunter 25 Paare mit identischem Livewire-Aufruf.
 
 In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px) und Hover-Farbe gleich. Die Breite stieg von 154 auf 156 px. Klicks auf Symbol und Text, Enter und Leertaste lösten im isolierten Markup jeweils ein Klickereignis aus.
+
+## Check selection
+
+Seit Workbench 0.29.54 haben Symbol, Beschriftung und Auswahlzähler für `prepareAutomaticWorkflow` einen gemeinsamen Button. Ohne Auswahl bleibt er gesperrt und zeigt keinen Zähler. Der Livewire-Test prüft, dass nur Schlüssel der aktuellen Seite zählen und die Auswahl beim Seiten- oder Tabwechsel zurückgesetzt wird. Im Paket verbleiben 45 Gruppen, darunter 24 Paare mit identischem Livewire-Aufruf.
+
+In Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhe (32 px) und Hover-Farbe gleich. Bei drei ausgewählten Schlüsseln stieg die Breite von 190 auf 192 px. Klicks auf Symbol und Text, Enter und Leertaste lösten im isolierten Markup jeweils ein Klickereignis aus. Ohne Auswahl übersprang Tab den Button.
 
 ## Fundstellen
 

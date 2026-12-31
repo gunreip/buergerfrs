@@ -49,28 +49,17 @@
             {{ __('translation-workbench.workflow.resume_automatic_workflow') }}
         </x-translation-workbench::ui.common.action-button>
     @endif
-    <flux:button.group>
-        <flux:button
-            size="sm"
-            variant="outline"
-            color="sky"
-            square
-            wire:click="prepareAutomaticWorkflow"
-            :disabled="$automaticWorkflowKeys === []"
-        >
-            <flux:icon.play class="size-6" />
-        </flux:button>
-        <flux:button
-            size="sm"
-            variant="outline"
-            color="sky"
-            wire:click="prepareAutomaticWorkflow"
-            :disabled="$automaticWorkflowKeys === []"
-        >
-            {{ __('translation-workbench.selection.check_selection') }}
-            @if ($automaticWorkflowKeys !== [])
-                · {{ count($automaticWorkflowKeys) }}
-            @endif
-        </flux:button>
-    </flux:button.group>
+    <x-translation-workbench::ui.common.action-button
+        icon="play"
+        icon-class="size-6 mx-1"
+        color="sky"
+        wire:click="prepareAutomaticWorkflow"
+        :disabled="$automaticWorkflowKeys === []"
+        :disabled-tooltip="false"
+    >
+        {{ __('translation-workbench.selection.check_selection') }}
+        @if ($automaticWorkflowKeys !== [])
+            · {{ count($automaticWorkflowKeys) }}
+        @endif
+    </x-translation-workbench::ui.common.action-button>
 </div>

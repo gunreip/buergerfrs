@@ -3105,4 +3105,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Submit saved drafts for review](workbench-action-buttons.md#submit-saved-drafts-for-review) mit Prüfung der gespeicherten Entwürfe umgestellt.
 - [x] [Continue working](workbench-action-buttons.md#continue-working) in der gemeinsamen Arbeitstabelle umgestellt.
 - [x] [Run new scan im automatischen Workflow](workbench-action-buttons.md#run-new-scan-im-automatischen-workflow) umgestellt.
-- [ ] Die übrigen 25 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Check selection](workbench-action-buttons.md#check-selection) mit Auswahlzähler und Sperre umgestellt.
+- [ ] Die übrigen 24 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

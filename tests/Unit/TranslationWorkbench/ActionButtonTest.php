@@ -322,3 +322,25 @@ it('offers one new scan action for changed or unconfirmed workflow sources', fun
     [['awaiting_scan'], true, true],
     [['source_changed', 'awaiting_scan'], false, true],
 ]);
+
+it('shows one automatic workflow selection button with the selected key count', function (array $keys, string $suffix) {
+    $html = view('translation-workbench::livewire.translation-workbench.tabs.in-progress.automatic-workflow', [
+        'automaticWorkflowRun' => '',
+        'automaticWorkflowResults' => [],
+        'automaticWorkflowSourceStatuses' => [],
+        'automaticWorkflowKeys' => $keys,
+    ])->render();
+
+    $buttons = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelectorAll('button[wire\\:click="prepareAutomaticWorkflow"]');
+
+    expect($buttons->length)->toBe(1)
+        ->and($buttons[0]->hasAttribute('disabled'))->toBe($keys === [])
+        ->and($buttons[0]->parentElement->hasAttribute('tabindex'))->toBeFalse()
+        ->and(preg_replace('/\s+/', ' ', trim($buttons[0]->textContent)))
+        ->toBe(__('translation-workbench.selection.check_selection').$suffix);
+})->with([
+    [[], ''],
+    [['8'], ' · 1'],
+    [['8', '15', '42'], ' · 3'],
+]);
