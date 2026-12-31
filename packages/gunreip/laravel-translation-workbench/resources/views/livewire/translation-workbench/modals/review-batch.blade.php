@@ -131,48 +131,28 @@
             ])
 
             <div class="flex flex-wrap justify-end gap-3">
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        color="red"
-                        variant="filled"
-                        square
-                        wire:click="decideReviewBatch(false)"
-                        wire:loading.attr="disabled"
-                    >
-                        <flux:icon.undo-2 size="5" />
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        color="red"
-                        variant="filled"
-                        wire:click="decideReviewBatch(false)"
-                        wire:loading.attr="disabled"
-                    >
-                        {{ __('Return for correction') }}
-                    </flux:button>
-                </flux:button.group>
-                <flux:button.group>
-                    <flux:button
-                        size="sm"
-                        color="green"
-                        variant="filled"
-                        square
-                        wire:click="decideReviewBatch(true)"
-                        wire:loading.attr="disabled"
-                    >
-                        <flux:icon.circle-dashed-check size="5" />
-                    </flux:button>
-                    <flux:button
-                        size="sm"
-                        color="green"
-                        variant="filled"
-                        wire:click="decideReviewBatch(true)"
-                        wire:loading.attr="disabled"
-                    >
-                        {{ count($reviewBatch) === 1 ? __('Approve revision') : __('Approve revisions') }}
-                    </flux:button>
-                </flux:button.group>
+                <x-translation-workbench::ui.common.action-button
+                    icon="undo-2"
+                    icon-class="size-6 mx-1"
+                    color="red"
+                    variant="filled"
+                    wire:click="decideReviewBatch(false)"
+                    wire:loading.attr="disabled"
+                    wire:target="decideReviewBatch"
+                >
+                    {{ __('Return for correction') }}
+                </x-translation-workbench::ui.common.action-button>
+                <x-translation-workbench::ui.common.action-button
+                    icon="circle-dashed-check"
+                    icon-class="size-6 mx-1"
+                    color="green"
+                    variant="filled"
+                    wire:click="decideReviewBatch(true)"
+                    wire:loading.attr="disabled"
+                    wire:target="decideReviewBatch"
+                >
+                    {{ count($reviewBatch) === 1 ? __('Approve revision') : __('Approve revisions') }}
+                </x-translation-workbench::ui.common.action-button>
             </div>
         </div>
     @endif

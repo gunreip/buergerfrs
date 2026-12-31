@@ -2324,6 +2324,25 @@ it('reports an empty or stale review selection with a danger toast', function ()
         ->assertDispatched('toast-show', fn ($event, $params) => $params['dataset']['variant'] === 'danger' && $params['slots']['text'] === $message);
 });
 
+it('offers one return and one approval action for the selected revisions', function (int $count, string $approval) {
+    translationWorkbenchFixture();
+    $batch = [];
+    foreach (range(1, $count) as $id) {
+        $batch[] = ['context' => ['revision_id' => $id, 'full_name' => 'ui.button.save', 'locale' => 'de', 'value' => 'Speichern']];
+    }
+    $component = Livewire::test(TranslationWorkbench::class, ['reviewBatch' => $batch, 'reviewBatchOpen' => true]);
+    $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+    $dialog = $dom->querySelector('dialog[data-modal="workbench-review-batch"]');
+    foreach (['false' => __('Return for correction'), 'true' => __($approval)] as $argument => $label) {
+        $buttons = $dialog->querySelectorAll('button[wire\\:click="decideReviewBatch('.$argument.')"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons->item(0);
+        expect(trim($button->textContent))->toBe($label)
+            ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+            ->and($button->getAttribute('wire:target'))->toBe('decideReviewBatch');
+    }
+})->with([[1, 'Approve revision'], [2, 'Approve revisions']]);
+
 it('marks shared review revisions and keeps batch and individual review controls available', function () {
     view()->share('errors', new ViewErrorBag);
     $tasks = new LengthAwarePaginator([

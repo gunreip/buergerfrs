@@ -3086,4 +3086,5 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] [Start automatic workflow](workbench-action-buttons.md#start-automatic-workflow) umgestellt.
 - [x] [Bestätigung der ausgewählten Findings](workbench-action-buttons.md#bestätigung-der-ausgewählten-findings) umgestellt.
 - [x] [Prepare publication preview](workbench-action-buttons.md#prepare-publication-preview) umgestellt.
-- [ ] Die übrigen 45 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.
+- [x] [Rückgabe und Freigabe im Review batch](workbench-action-buttons.md#rückgabe-und-freigabe-im-review-batch) umgestellt.
+- [ ] Die übrigen 43 B3-Gruppen mit Ladezustand oder Sperre prüfen. Nach den Umstellungen Antwortgröße und Laufzeit erneut messen.

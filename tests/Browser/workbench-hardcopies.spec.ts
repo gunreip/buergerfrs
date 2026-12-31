@@ -195,7 +195,7 @@ test('Translation Workbench – Hardcopys', async ({ page }) => {
         await openCreateOption(reviewReason);
         await captureDialog('create-review-reason', reasonDialog);
         await chooseReason(reviewReason);
-        await review.locator('button[wire\\:click="decideReviewBatch(true)"]').last().click();
+        await review.locator('button[wire\\:click="decideReviewBatch(true)"]').click();
         await expect(review).toBeHidden();
 
         // The single-finding publication language picker is separate from the bulk preparation dialog.
