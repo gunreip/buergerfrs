@@ -3755,4 +3755,16 @@ Für die Gegenprobe wurden nur Zeile und Spalte in einer Arbeitsspeicherkopie du
 
 Die drei Dateiprüfungen zusammen dauerten nach einem Warmlauf im Median 0,535 ms (15 Durchgänge, 0,511 bis 0,587 ms, ohne Aufbau der Gruppen). Die separate Berechnung der Verschiebungsvorschläge für alle 26 Fälle dauerte einmalig gemessen 347 ms. Das ist keine Browserlaufzeit. Ein zusätzlicher Cache für unvollständige Nachweise lohnt sich bei diesem Befund kaum.
 
-- [ ] P8as.86 · Nach einem regulären gespeicherten Scan die Nachfolger der 26 Findings, die offenen Quellcode-Probleme und die Nachweise der drei Dateien erneut prüfen. Weitere Änderungen am Arbeitsbaum getrennt bewerten.
+- [x] P8as.86 · Nach einem regulären gespeicherten Scan die Nachfolger der 26 Findings, die offenen Quellcode-Probleme und die Nachweise der drei Dateien erneut prüfen. Weitere Änderungen am Arbeitsbaum getrennt bewerten.
+
+## P8as.86 · Kontrolle nach dem gespeicherten Scan
+
+Der Scan `d095067b-b16a-4c06-bbd1-73613f47e6ef` bestätigte alle 26 Verschiebungen aus P8as.85 mit den erwarteten Zeilenversätzen. Jeder Vorgänger hat den Status `obsolete` und genau einen aktiven Nachfolger in derselben Datei. Ausdruck und verknüpfter Übersetzungsschlüssel blieben jeweils gleich.
+
+| Datei | Nachfolger aus P8as.85 | Weitere Nachfolger |
+| --- | ---: | ---: |
+| translation-workbench.blade.php | 4 | 3 |
+| GenerationEditor.php | 2 | 7 |
+| TranslationWorkbench.php | 20 | 45 |
+
+Alle 81 neu erfassten Findings hatten einen Vorgänger. Auch bei den 55 weiteren Paaren blieb der Ausdruck unverändert. Die ungefilterte Liste der Quellcode-Probleme war leer. Ticket 72 war abgeschlossen. Die unabhängige Prüfung am aktuellen Quellcode bestätigte exakt die 627 gespeicherten Dateigruppen. Damit entfällt für diesen Stand die erneute Prüfung der drei Gruppen beim Lesen.
