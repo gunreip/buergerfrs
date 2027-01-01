@@ -4466,4 +4466,31 @@ Vergleich mit `16a94085f` auf derselben isolierten PostgreSQL-18-Kopie von Ticke
 
 Anders als in P8as.117 müssen beide Listen bei #49002 und #49003 auf die Historie zurückgreifen. Die Aufrufe in `GenerationEditor.php` stehen weiterhin in Zeile 1696 und 1748, der neue Dateihash ist noch unbestätigt. Die Messbereiche überlappen sich. Für Completed ist hier kein belastbarer Zeitgewinn erkennbar.
 
-- [ ] P8as.119 · Nach dem nächsten gespeicherten regulären Scan die Bestätigungen für #49002 und #49003, die Zähler und die wartenden IDs prüfen. Den Browservergleich für beide Listen mit vollständigen Bestätigungen wiederholen.
+- [x] P8as.119 · Nach dem nächsten gespeicherten regulären Scan die Bestätigungen für #49002 und #49003, die Zähler und die wartenden IDs prüfen. Den Browservergleich für beide Listen mit vollständigen Bestätigungen wiederholen.
+
+## P8as.119 · Listen nach der Scanbestätigung
+
+Der gespeicherte reguläre Scan `77e00395-6891-43c3-990f-4ef2faa6e990` (Ticket 76) bestätigte #49002 in Zeile 1696, Spalte 40 und #49003 in Zeile 1748, Spalte 48 von `GenerationEditor.php`. Beide sind aktiv und abgeschlossen. Aufruf, Position, letzte Scan-ID und Dateihash stimmen überein. Beide haben je 150 Bestätigungen.
+
+Für alle 2.901 verifizierten Vorkommen passte die aktuelle Bestätigung. Der Rückgriff auf die Historie entfiel. Der bisherige und der neue Listenweg lieferten auf der isolierten PostgreSQL-18-Kopie identische ID-Mengen für bestätigte, wartende, offene und abgeschlossene Findings.
+
+| Zähler | Ticket 75 nach Codeänderung | Ticket 76 |
+| --- | ---: | ---: |
+| Findings | 20.243 | 20.241 |
+| Completed | 2.896 | 2.898 |
+| Warten auf Scanbestätigung | 2 | 0 |
+| Source code replacement | 3 | 3 |
+| Source issues | 0 | 0 |
+
+### Browservergleich auf Ticket 76
+
+Chromium verglich `16a94085f` und `d735c6a64` mit identischem Quellbaum und lokalen Ansichtsänderungen. Je Variante folgten auf eine Aufwärmrunde fünf Messrunden von Findings über Source code replacement zu Completed. Die Reihenfolge der Varianten wechselte. Alle 24 Tabwechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler blieben gleich. Textprüfsummen und Zeilenzahlen stimmten je Tab in allen Messrunden überein.
+
+| Median | Bisher (ms) | Neu (ms) | PHP bisher (ms) | PHP neu (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Source code replacement | 470 | 405 | 373 | 301 |
+| Completed | 557 | 516 | 404 | 349 |
+
+Source code replacement blieb in allen fünf Messungen unter 500 ms. Completed erreichte das Ziel einmal (478 bis 575 ms). Die Zeit ab Antwortende betrug dort im Median 125 ms bei rund 1,32 MB unkomprimierter Livewire-Antwort. Die Messung zeigt noch nicht, welche Teile der Antwort die Darstellung verzögern.
+
+- [ ] P8as.120 · Bei Completed und Findings die Livewire-Antwort nach Tabelle, Dialogen und übrigen Inhalten aufschlüsseln. Die Zeit nach Antwortende bis zur Darstellung getrennt nach DOM-Aktualisierung und den folgenden Animationsframes messen. Mit den bisherigen Messungen für Filter und Pagination vergleichen.
