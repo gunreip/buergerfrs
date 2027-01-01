@@ -567,7 +567,7 @@ Stand `caab9534`. Die 277 direkten `flux:button`-Tags im Paket enthalten auch be
 - [x] In `modals/finding-editor` den Hinweis zum Leeren der Sprachvariante formatieren. Bei archivierten Findings soll der Hinweis erreichbar bleiben. Leeren darf weiterhin nur den Entwurf ändern.
 - [x] In `tabs/findings/table` den fokussierbaren Hinweis auf eine fehlende Quelle aus dem mit `aria-hidden` ausgeblendeten Bereich holen und beschriften. Tastatur und Screenreader prüfen.
 - [x] Für die Sprachflaggen in Review batch, Work table, Published und Translations einen gemeinsamen Auslöser prüfen. Die jeweiligen Revisionsdetails und Livewire-Keys erhalten.
-- [ ] Vor einer Zusammenführung der Editorlinks in Findings, Source replacement und Publication mit `ui.common.vsc-link` die erzeugten URLs, Positionsangaben und Tooltip-Inhalte vergleichen. Publication öffnet eine Sprachdatei.
+- [x] [VS-Code-Links](#vs-code-links) in Findings, Source replacement und Publication mit `ui.common.vsc-link` verglichen.
 
 ### Sondergruppen
 
@@ -590,3 +590,15 @@ Der isolierte Chromium-Test bestätigte beide Revisionshinweise und den Fokuswec
 BuergerFRS 0.6.2 behebt den schnellen Tab-Wechsel aus P8as.60 in der zentralen Flux-View. Bei sofortigem Tab konnte Flux beim Schließen eines Tooltips den Fokus auf den alten Auslöser zurücksetzen, bevor der verzögert registrierte Fokus-Listener aktiv war. Passive Hinweise schließen jetzt vor dem nativen Fokuswechsel. Tab, Umschalt+Tab, Escape und Fokusverlust brechen ausstehende Timer ab. Klickbare und interaktive Popover behalten ihre Fokussteuerung.
 
 Der isolierte Chromium-Test `node tests/Js/tooltip-focus.browser.cjs` hält die Browseruhr während des ersten Wechsels an. Er prüft beide Richtungen, 500 ms Lesezeit, das Verlassen während der Verzögerung, Hover und das Schließen des klickbaren Hinweises mit Escape. Auch in der isolierten Translations-Tabelle erreichte Tab sofort die zweite Flagge und anschließend den Workflow-Button.
+
+## VS-Code-Links
+
+Am Stand `2a1dffc6` verwenden sieben Stellen in den aktuellen Workbench-Views sowie die Komponenten `path-preview` und `source-position-link` bereits `ui.common.vsc-link`. Drei Views bauen die WSL-URL selbst. Der isolierte Blade-Vergleich mit Leerzeichen, Raute und Umlaut im Pfad ergab fünf identische und zwei abweichende URLs.
+
+| Ansicht | Ziel und Position | Zu erhaltende Besonderheiten |
+| --- | --- | --- |
+| Findings | Bei `9:4` identisch. Ohne Spalte endet die URL auf `:9`, ohne Zeile direkt auf dem Dateinamen. Die Komponente erzeugt dagegen `:9:1` bzw. `:1:1`. | Nur aktive Fundstellen mit Pfad verlinken. Der Tooltip zeigt die gekürzte Editor-URL. |
+| Source replacement | Alle drei Positionen stimmen überein. Fehlende Angaben werden auf 1 gesetzt. | Warnung vor veralteter Scanposition und Pfadvorschau mit Suchmarkierungen erhalten. |
+| Publication | Der absolute Sprachdateipfad aus `lang_path()` mit `:1:1` stimmt überein. Im Testbetrieb bestimmt die View den Sprachordner unter der Testwurzel. | Sprachdatei im Tooltip benennen und den Livewire-Key aus Lauf und Revision erhalten. |
+
+- [ ] Nach Abstimmung die drei Stellen auf `ui.common.vsc-link` umstellen. Den bisherigen Positionsstandard für bestehende Aufrufe beibehalten und für Findings die Ausgabe unvollständiger Positionen unterstützen. Den Tooltip-Inhalt pro Aufruf anpassbar machen. Die Testwurzel und das erneute Öffnen der Publication separat prüfen.
