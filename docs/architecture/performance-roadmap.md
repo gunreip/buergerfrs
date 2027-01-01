@@ -3409,4 +3409,16 @@ Vom Navigationsbeginn bis zu den vollständigen Zählern vergingen im Median 890
 3. **Source issues** zeigte bei 24 Einträgen zwei deutlich langsamere Wechsel. Drei Aufrufe dauerten 924 bis 956 ms bei je 19 PDO-Aufrufen. Zwei dauerten 1.867 und 1.882 ms bei je 254 PDO-Aufrufen. Das Muster passt zur 30-Sekunden-Laufzeit des Workflow-Caches. Den Zusammenhang mit einem Neuaufbau noch gezielt nachweisen.
 4. **In progress** benötigte trotz leerer Liste 692 ms. In der separaten Diagnose fiel vor allem die Abfrage in `WorkInProgress::lists` auf.
 
-- [ ] P8as.71 · In einer isolierten Kopie die bestehende Abfrage in `GenerationEditor::translationTasks` mit der bereits bei den Workflow-Zählern genutzten indexgestützten Nachfolgerprüfung vergleichen. Vor einer Übernahme alle Schlüssel, Finding-Anzahlen, repräsentativen IDs, Reihenfolge, Filter und Seitengrenzen abgleichen. Auch den Rückfall bei fehlendem Index prüfen.
+- [x] P8as.71 · In einer isolierten Kopie die bestehende Abfrage in `GenerationEditor::translationTasks` mit der bereits bei den Workflow-Zählern genutzten indexgestützten Nachfolgerprüfung vergleichen. Vor einer Übernahme alle Schlüssel, Finding-Anzahlen, repräsentativen IDs, Reihenfolge, Filter und Seitengrenzen abgleichen. Auch den Rückfall bei fehlendem Index prüfen.
+
+## P8as.71 · Nachfolgerprüfung für Translations
+
+Auf einer isolierten PostgreSQL-18-Kopie des Scans `e9c965e5-d584-4579-b86a-9c268787f63c` (Schema 12, Ticket 66) führte ein temporärer PDO-Adapter dieselbe Methode `GenerationEditor::translationTasks` mit zwei SQL-Varianten aus. Die Vergleichsvariante prüfte bei jedem Aufruf `WorkingGenerationSchema::hasScanMovements` und ersetzte bei vorhandener Verschiebungstabelle ausschließlich `ReviewWorklist::PROGRESSED` durch `INDEXED_PENDING UNION INDEXED_APPROVED`. Damit bleibt die bisherige Prüfung veröffentlichter Revisionen erhalten. Die Variante `INDEXED_APPROVED_FOR_WORKFLOW` der Zähler setzt einen anderen Abfragekontext voraus.
+
+Die erste Seite mit 25 Aufgaben ohne Filter und absteigender Schlüssel-ID benötigte nach einem Warmlauf bei fünf Messpaaren mit wechselnder Reihenfolge im Median **1.025 ms bisher und 278 ms mit Index**. Das entspricht rund 73 % weniger Zeit. Gemessen wurde die gesamte PHP-Methode einschließlich Sprachrevisionen und Paginator. Der vollständige Tab-Wechsel steht noch aus.
+
+Die Zwischenmenge `progressed` enthielt jeweils 1.029 Revisionen. Der beidseitige Abgleich mit `EXCEPT ALL` ergab keine Differenz.
+
+Alle 618 Schlüssel über 25 Seiten stimmten einschließlich Reihenfolge, Finding-Anzahl, repräsentativer Finding-ID, Sprachrevisionen und Paginierung überein. Weitere Vergleichspaare deckten alle drei Sortierungen in beiden Richtungen auf Seite 2, Seitengrößen von 10 bis 100, Seiten außerhalb des gültigen Bereichs, Textsuche, Großschreibung, ganze Wörter, Schlüssel-ID und kombinierte Filter ab. Bei vorübergehend umbenannter Verschiebungstabelle verwendete der Adapter erfolgreich die bisherige Abfrage. Die Änderung in der Kopie wurde zurückgerollt.
+
+- [ ] P8as.72 · Nach Freigabe die indexgestützte Variante mit Rückfall in `translationTasks` übernehmen, die Gleichheit im PostgreSQL-Integrationstest absichern und den Wechsel zu Translations unter den Bedingungen von P8as.70 nachmessen.
