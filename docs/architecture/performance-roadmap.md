@@ -3587,4 +3587,36 @@ Beim Neuaufbau dauerte die Darstellung rund 31 % kürzer. Ein zusätzliches Mess
 
 Der direkte Vergleich mit Einzelprüfungen ergab identische Freigaben, Vorschauzeilen, Blocker und betroffene IDs für 26 Findings und nach Verschiebung für 27 Findings. Die Verschiebung erhielt alle 22 Freigaben. Die anschließende Neuzuordnung entzog genau eine Freigabe. Auch die Vergleiche ohne Verschiebungstabelle bzw. ohne Veröffentlichungskontexte stimmten überein.
 
-- [ ] P8as.79 · Bei Cache-Treffern die Scanvorschau aus P8as.76 getrennt messen. Welche Daten laden `GenerationDatabase::languageEvidence` und die sechs Aufrufe von `CompleteRescanWriter::findings` mehrfach? Zunächst nur analysieren und die Anforderungen an die Aktualität festhalten.
+- [x] P8as.79 · Bei Cache-Treffern die Scanvorschau aus P8as.76 getrennt messen. Welche Daten laden `GenerationDatabase::languageEvidence` und die sechs Aufrufe von `CompleteRescanWriter::findings` mehrfach? Zunächst nur analysieren und die Anforderungen an die Aktualität festhalten.
+
+## P8as.79 · Scanvorschau bei Cache-Treffern
+
+Analyse auf Basis von `bf2304e4` mit Workbench 0.29.72. In den fünf gemessenen Chromium-Wechseln mit Cache-Treffer aus P8as.78 entfielen im Median 382 ms auf die Abfrage der englischen Veröffentlichungen und 134 ms auf sechs Finding-Abfragen. Die drei Abfragen der Scanentscheidungen kosteten zusammen 3 ms. Die Aufzeichnung umfasst die ausgeführten vorbereiteten Statements. Das Lesen des Importbestands über `PDO::query` und die Prüfung der Sprachdateien sind in den 382 ms nicht enthalten.
+
+### Warum sechs Abfragen nötig erscheinen
+
+Auf einer isolierten PostgreSQL-18-Kopie ergaben die ersten 25 von 26 Fällen 25 eindeutige Verschiebungen in drei Dateien. `describeSourceIssueScanMoves` teilt die englischen Nachweise innerhalb des Aufrufs und berechnet pro betroffenem Pfad nur einen Plan. `previewFile` vergleicht den erwarteten Datei-Hash und liest die Findings vor und nach der Planung. Eine Änderung verwirft die Vorschau. Ein Cache für die zweite Lesung würde diesen Schutz aushebeln.
+
+| Datei | Historische und aktive Zeilen | Aktive Zeilen pro Lesung |
+| --- | ---: | ---: |
+| translation-workbench.blade.php | 109 | 19 |
+| GenerationEditor.php | 194 | 9 |
+| TranslationWorkbench.php | 5.737 | 69 |
+
+Laut `EXPLAIN ANALYZE` durchsucht jede Lesung alle 48.919 Findings. Der Nachbarschaftsvergleich benötigt auch ausgeschiedene Zeilen desselben Dateistands. Ein späterer Indexversuch auf `source_file_id` müsste die gesamte Historie berücksichtigen und den Aufwand beim Schreiben mitmessen.
+
+### Veröffentlichungspläne
+
+Die aktuelle Abfrage verarbeitet 527 Pläne für die Veröffentlichungskontexte. Für 531 englische Ergebnisse wertet sie die Pläne erneut für das Verzeichnis und die Dateiliste aus. Zwei reine Lesevarianten liefen außerhalb des Projekts auf derselben Kopie. Nach einem Warmlauf folgten fünf Durchgänge mit wechselnder Reihenfolge. Gemessen wurde die einzelne Abfrage einschließlich Ergebnisabruf.
+
+| Variante | Median |
+| --- | ---: |
+| Bestehende Abfrage | 343 ms |
+| Verifizierte Kontexte mit bisheriger Verzeichnis- und Dateiprüfung | 213 ms |
+| Abgeschlossene Pläne einmal je Abfrage als JSONB einlesen und gemeinsam nutzen | 170 ms |
+
+Alle drei Varianten lieferten dieselben 531 Zeilen einschließlich Mehrfachvorkommen nach Sortierung. Die schnellste Variante verwarf beim Verknüpfen trotzdem 279.306 Zeilenpaare. Für größere Bestände ist der Ausführungsplan zu prüfen. Aus den SQL-Zeiten lässt sich noch keine gemessene Verbesserung des Tab-Wechsels ableiten.
+
+Beim Optimieren müssen die jüngste abgeschlossene Veröffentlichung pro Ziel, aktueller Schlüsselname, Namensraum, Verzeichnis und Dateieintrag erhalten bleiben. Eine neuere Arbeitsrevision allein entwertet den veröffentlichten Text nicht. `CurrentLanguageEvidence` muss Import und Veröffentlichung weiterhin mit dem aktuellen englischen Dateiinhalt abgleichen und mehrdeutige Nachweise verwerfen. Auch reguläre Scans verwenden diese Methode.
+
+- [ ] P8as.80 · Auf der Testkopie die einmalige Aufbereitung der Pläne mit einer gezielten Zuordnung über die Lauf-ID vergleichen. Bei größerer Historie die Zahl der Zwischenzeilen und temporäre Schreibzugriffe prüfen. Vollständige Sprachnachweise und Scanvorschläge einschließlich geänderter Sprachdateien vergleichen, bevor Produktcode geändert wird.
