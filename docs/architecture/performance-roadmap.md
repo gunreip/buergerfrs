@@ -3360,3 +3360,53 @@ Workbench 0.29.69 übernimmt die in P8as.68 geprüfte Variante. Der Workbench-ei
 - [x] Im Testbestand führte Continue für #19998 zum richtigen Eintrag in Publication. Die neue Schlüsselzuweisung für #19999 erschien nach dem Schließen des Editors in der Tabelle. Die separate Zählerantwort enthielt alle 13 Felder.
 
 Die beiden bestätigten Listenantworten enthielten 899.397 und 899.875 Byte HTML. Die Zeitwerte aus P8as.68 gelten für die isolierte Probe. Die Übernahme ändert weder SQL-Abfragen noch die Suchverzögerung.
+
+
+## P8as.70 · Gesamtmessung nach der Dialogoptimierung
+
+- [x] Alle elf Tabs, den Einstieg mit Zählern, den Seitenwechsel, die Suche und den Editor im Browser messen.
+
+### Messbedingungen
+
+Workbench 0.29.69 auf Basis von `31f20cfa` mit den lokalen Ansichtsänderungen im Arbeitsbaum. Die Messung verwendete eine isolierte PostgreSQL-18-Kopie der Generation aus Scan `e9c965e5-d584-4579-b86a-9c268787f63c` und einen synthetischen Super-Admin. Das übrige App-Schema wurde ohne Nutzdaten übernommen. Der erste Diagnoselauf ohne die lokale Snapshot-Datei für Source usage ist ausgeschlossen. In der gewerteten Serie waren alle 13 Zählerfelder belegt.
+
+Chromium mit 1.440 × 1.000 Pixeln, Deutsch, dunkles Design, Inspector aus, 25 Findings pro Seite, lokaler PHP-Testserver mit OPcache. Je Serie ein Warmlauf und fünf gewertete Durchgänge. Die Werte sind Mediane der jeweiligen Spalten. Gemessen wurde bis zwei Animationsframes nach dem DOM-Wechsel. Die PDO-Zeit umfasst die erfassten execute-Aufrufe auf der Workbench-Verbindung und ist in der PHP-Zeit enthalten. Antwortgrößen sind dekodierte HTTP-Nutzdaten. Der Test erlaubt keinen direkten Vorher-nachher-Vergleich mit dem synthetischen Bestand aus P8as.69.
+
+### Wechsel zwischen den Tabs
+
+Klicks in Menüfolge, beginnend im Tab Findings. Der letzte Wert zeigt die Rückkehr aus Translation files. Die Dauer umfasst den Klick bis zur Darstellung des neuen Panels.
+
+| Tab | Gesamt (ms) | PHP (ms) | PDO (ms) | PDO-Aufrufe | Antwort (kB) | Ab Antwortende (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| In progress | 692 | 598 | 520 | 11 | 619 | 77 |
+| Translations | 1388 | 1282 | 1165 | 12 | 1032 | 89 |
+| Review | 192 | 122 | 44 | 11 | 608 | 55 |
+| Publication | 302 | 227 | 151 | 11 | 600 | 57 |
+| Published | 607 | 478 | 344 | 12 | 1342 | 119 |
+| Source code replacement | 1345 | 1151 | 938 | 28 | 1656 | 169 |
+| Source issues | 956 | 815 | 529 | 19 | 1141 | 116 |
+| Completed | 1214 | 1076 | 912 | 23 | 1339 | 116 |
+| Source usage | 246 | 140 | 38 | 10 | 862 | 73 |
+| Translation files | 596 | 433 | 157 | 12 | 1302 | 132 |
+| Findings | 660 | 499 | 298 | 26 | 1469 | 132 |
+
+### Findings und Einstieg
+
+| Vorgang | Gesamt (ms) | PHP (ms) | PDO (ms) | PDO-Aufrufe | Antwort (kB) | Ab Antwortende (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Einstieg bis Livewire-Initialisierung | 757 | 465 | 247 | 26 | 2443 | 273 |
+| Tab-Zähler ab eigenem Request | 136 | 102 | 8 | 7 | 1 | 28 |
+| Seite 2 | 572 | 428 | 274 | 26 | 1070 | 134 |
+| Suche nach Save einschließlich 500 ms Verzögerung | 935 | 298 | 152 | 21 | 1072 | 115 |
+| Editor #48902 | 219 | 91 | 44 | 15 | 165 | 105 |
+
+Vom Navigationsbeginn bis zu den vollständigen Zählern vergingen im Median 890 ms. In allen fünf Durchgängen stimmten die Zähler und die Reihenfolge der Finding-IDs pro Ansicht überein. Alle 23 Dialogelemente blieben beim Blättern und Suchen verbunden. Der Editor zeigte #48902 und ließ sich per Escape schließen.
+
+### Engpässe und nächste Messung
+
+1. **Translations** benötigte bei 618 Aufgaben 1.388 ms. Ein separater PostgreSQL-Plan der ersten Seite mit 25 Ergebnissen, ohne Filter und nach Schlüssel-ID absteigend, benötigte 1.035 ms. Davon entfielen rund 1.010 ms auf die Ermittlung der fortgeschrittenen Revisionen in `progressed`. Darin lief die rekursive Nachfolgerprüfung `usage_walk` 1.069-mal und beanspruchte laut Plan insgesamt rund 805 ms. Die Zeiten sind ineinander enthalten. Der Plan wurde getrennt von den Browserläufen erhoben.
+2. **Source code replacement und Completed** benötigen beide mehr als eine Sekunde. Eine separate Aufzeichnung der Aufrufe über 25 ms zeigt gemeinsame Kosten in `sourceCompletion`, `confirmedIdsInScans`, `readWorkflowStates` und `sourceReplacementPage`. Beide Tabs gemeinsam untersuchen.
+3. **Source issues** zeigte bei 24 Einträgen zwei deutlich langsamere Wechsel. Drei Aufrufe dauerten 924 bis 956 ms bei je 19 PDO-Aufrufen. Zwei dauerten 1.867 und 1.882 ms bei je 254 PDO-Aufrufen. Das Muster passt zur 30-Sekunden-Laufzeit des Workflow-Caches. Den Zusammenhang mit einem Neuaufbau noch gezielt nachweisen.
+4. **In progress** benötigte trotz leerer Liste 692 ms. In der separaten Diagnose fiel vor allem die Abfrage in `WorkInProgress::lists` auf.
+
+- [ ] P8as.71 · In einer isolierten Kopie die bestehende Abfrage in `GenerationEditor::translationTasks` mit der bereits bei den Workflow-Zählern genutzten indexgestützten Nachfolgerprüfung vergleichen. Vor einer Übernahme alle Schlüssel, Finding-Anzahlen, repräsentativen IDs, Reihenfolge, Filter und Seitengrenzen abgleichen. Auch den Rückfall bei fehlendem Index prüfen.
