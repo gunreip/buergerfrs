@@ -4282,4 +4282,23 @@ Der vorgezogene Hash Join vermied bei 514 Schlüsseln 548.435 verworfene Kombina
 - `ReviewUsageContinuity` wird auch für ausstehende und freigegebene Reviews sowie durch `AutomaticWorkflow`, `BaselineRevisionReviewer` und `SourceReplacementWriter` verwendet. Mit deaktiviertem JIT ergab die Wiederverwendung bei sechs weiteren erfassten SELECTs dieselben Zeilenmengen einschließlich Duplikaten. Findings lieferte 1.031 Zeilen und Translations 25. In progress, Review, Publication und die einzelne Freigabeprüfung des Baseline-Reviewers lieferten leere Ergebnisse.
 - Die Kombination bestand mit temporär geladenen Klassen die isolierten PostgreSQL-Tests `work-in-progress.php` (663 Prüfungen) und `source-replacement.php` (922 Prüfungen). Der SQL-Vergleich belegt keine Beschleunigung der vollständigen Tabwechsel.
 
-- [ ] P8as.110 · Nach Abstimmung beide Änderungen in ReviewWorklist und ReviewUsageContinuity übernehmen. Die Nachweise für Verschiebung, Entfernung und Neuzuordnung unverändert prüfen. Die Integrationsprüfungen mit den eingebauten Klassen wiederholen und die Browserzeiten für beide Tabs direkt vergleichen.
+- [x] P8as.110 · Nach Abstimmung beide Änderungen in ReviewWorklist und ReviewUsageContinuity übernehmen. Die Nachweise für Verschiebung, Entfernung und Neuzuordnung unverändert prüfen. Die Integrationsprüfungen mit den eingebauten Klassen wiederholen und die Browserzeiten für beide Tabs direkt vergleichen.
+
+## P8as.110 · Review-Abfragen mit vorgezogenem Join und Finding-Daten
+
+Workbench 0.29.82 verknüpft in `ReviewWorklist::FINDING_REVIEWS` die aktiven Schlüssel mit den skalaren Slots vor der Suche nach dem letzten Review. In `ReviewUsageContinuity` führt der rekursive Durchlauf die benötigten Quellfelder sowie Status und Stilllegungsdaten jedes Findings mit. Die Prüfungen der Verschiebungs- und Entfernungsnachweise sowie der ersten Zuordnung eines Nachfolgers bleiben erhalten.
+
+### Direkter Vergleich mit 0.29.81
+
+Isolierte PostgreSQL-18-Kopie von Ticket 75, Schema 14. Ausgangsstand `f0e9f3742` und neue Klassen auf demselben lokalen Dateistand. Die Tabelle zeigt Mediane in ms. Die SQL-Spalten betreffen nur `readWorkflowStates` mit 514 Schlüsseln, die Browserspalten den gesamten Wechsel vom Klick bis zum zweiten Animationsframe nach dem Livewire-Update.
+
+| Tab | SQL vorher | SQL nachher | Browser vorher | Browser nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Source code replacement | 79,00 | 60,10 | 445,6 | 443,5 |
+| Completed | 77,95 | 62,05 | 535,9 | 520,1 |
+
+Die in Chromium erfassten SELECTs liefen mit identischen Bindungen in einer schreibgeschützten Transaktion. Nach Warmlauf folgten acht PDO-Messungen einschließlich Abruf in wechselnder Reihenfolge. Alle 16 Vergleiche mit 1, 25, fünf Gruppen zu je 100 und allen 514 Schlüsseln bestätigten identische Spaltenwerte und Reihenfolge, darunter jeweils 1.031 Zeilen bei voller Auswahl. Die Pläne zeigen bei 514 Schlüsseln einen Hash Join anstelle der 548.435 verworfenen Kombinationen. Die Puffertreffer sanken von 136.253 bzw. 136.200 auf jeweils 95.943.
+
+Chromium wechselte aus Findings über Source code replacement zu Completed. Pro Version gab es einen Warmlauf und zehn gewertete Durchgänge in frischen Browserkontexten mit wechselnder Versionsreihenfolge. Alle 44 Wechsel hatten genau eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler und die Paneltexte der gewerteten Läufe stimmten überein. Source issues blieb auf null. Die Browserwerte streuen stärker als die Differenz der Mediane, insbesondere bei Source code replacement.
+
+- [ ] P8as.111 · Im Tab Translation files die Inventarabfrage und die PHP-Verarbeitung getrennt messen. Mit P8as.103 vergleichen und prüfen, welcher Teil des Tabwechsels den größten Aufwand verursacht.

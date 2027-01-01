@@ -110,6 +110,7 @@ final class ReviewWorklist
 
     // wanted limits keys only. A review covers all active links, including
     // siblings outside the search. Locales may share a walk, never a decision.
+    // Join the selected keys to scalar slots once before looking up the latest review.
     private const FINDING_REVIEWS = <<<'SQL'
         WITH active_links AS MATERIALIZED (
             SELECT l.key_id, jsonb_agg(jsonb_build_object('link',l.id,'finding',f.id) ORDER BY l.id) AS usages
@@ -117,9 +118,14 @@ final class ReviewWorklist
             JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'
             WHERE l.valid_to IS NULL AND l.key_id IN (SELECT key_id FROM wanted)
             GROUP BY l.key_id
+        ), linked_slots AS MATERIALIZED (
+            SELECT s.key_id, s.current_revision_id, s.kind
+            FROM active_links al
+            JOIN translation_workbench_value_slots s ON s.key_id=al.key_id
+            WHERE s.kind='scalar'
         ), reviews AS MATERIALIZED (
             SELECT r.id AS revision, s.key_id AS review_key, d.context_snapshot->'usages' AS review_usages
-            FROM active_links al JOIN translation_workbench_value_slots s ON s.key_id=al.key_id
+            FROM linked_slots s
         SQL."\n".self::LATEST_REVIEW."\n".self::CURRENT_APPROVAL."\n".<<<'SQL'
         ), resolved AS MATERIALIZED (
             SELECT review_key, review_usages,

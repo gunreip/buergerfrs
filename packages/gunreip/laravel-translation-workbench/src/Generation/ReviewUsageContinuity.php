@@ -10,9 +10,13 @@ final class ReviewUsageContinuity
     // Inputs: review_usages (jsonb), review_key (bigint). Missing or additional usages
     // are not equivalent unless a completed scan records the removal. Only the original successor link created in the same
     // transaction as retirement is accepted, never a later reassignment.
+    // Carry each finding's evidence through the walk so later checks need no second lookup.
     private const WALK_PREFIX = <<<'SQL'
         (WITH RECURSIVE usage_walk AS (
-            SELECT l.id AS link, f.id AS finding, l.key_id, l.valid_to
+            SELECT l.id AS link, f.id AS finding, l.key_id, l.valid_to,
+                f.status, f.retired_at, f.source_file_id,
+                f.raw_expression, f.raw_source_code_literal, f.raw_literal,
+                f.source_line, f.source_column, f.retired_reason
             FROM jsonb_array_elements(review_usages) u
             -- OFFSET 0 keeps the primary-key lookup separate from the per-review key filter.
             JOIN LATERAL (
@@ -23,34 +27,35 @@ final class ReviewUsageContinuity
             ) l ON l.finding_id=(u->>'finding')::bigint AND l.key_id=review_key
             JOIN translation_workbench_findings f ON f.id=l.finding_id
             UNION ALL
-            SELECT next_link.id, successor.id, next_link.key_id, next_link.valid_to
+            SELECT next_link.id, successor.id, next_link.key_id, next_link.valid_to,
+                successor.status, successor.retired_at, successor.source_file_id,
+                successor.raw_expression, successor.raw_source_code_literal, successor.raw_literal,
+                successor.source_line, successor.source_column, successor.retired_reason
             FROM usage_walk w
-            JOIN translation_workbench_findings predecessor ON predecessor.id=w.finding
-                AND predecessor.status='obsolete' AND predecessor.retired_at=w.valid_to
-            JOIN translation_workbench_findings successor ON successor.predecessor_id=predecessor.id
-                AND successor.id>predecessor.id
+            JOIN translation_workbench_findings successor ON successor.predecessor_id=w.finding
+                AND successor.id>w.finding
             JOIN translation_workbench_operations receipt ON receipt.id=successor.captured_scan_id
-                    AND (successor.source_file_id=predecessor.source_file_id OR (
-                        receipt.kind='complete_rescan' AND successor.raw_expression=predecessor.raw_expression
+                    AND (successor.source_file_id=w.source_file_id OR (
+                        receipt.kind='complete_rescan' AND successor.raw_expression=w.raw_expression
                         AND receipt.result->'moved' @> jsonb_build_array(jsonb_build_object(
-                            'predecessor',predecessor.id,'successor',successor.id,'evidence',jsonb_build_object('method','cross_file_window')))))
+                            'predecessor',w.finding,'successor',successor.id,'evidence',jsonb_build_object('method','cross_file_window')))))
                 AND (((receipt.kind='source_replacement_applied' OR (
                         receipt.kind='source_position_decision'
-                        AND successor.raw_expression=predecessor.raw_expression
-                        AND successor.raw_source_code_literal IS NOT DISTINCT FROM predecessor.raw_source_code_literal
-                        AND successor.raw_literal IS NOT DISTINCT FROM predecessor.raw_literal))
-                    AND receipt.result->'successors' @> jsonb_build_array(jsonb_build_object('predecessor',predecessor.id,'successor',successor.id)))
+                        AND successor.raw_expression=w.raw_expression
+                        AND successor.raw_source_code_literal IS NOT DISTINCT FROM w.raw_source_code_literal
+                        AND successor.raw_literal IS NOT DISTINCT FROM w.raw_literal))
+                    AND receipt.result->'successors' @> jsonb_build_array(jsonb_build_object('predecessor',w.finding,'successor',successor.id)))
                   OR (receipt.kind='complete_rescan'
-                    AND (successor.raw_expression=predecessor.raw_expression OR (
-                        successor.source_line=predecessor.source_line AND successor.source_column=predecessor.source_column
-                        AND receipt.result->'moved' @> jsonb_build_array(jsonb_build_object('predecessor',predecessor.id,
+                    AND (successor.raw_expression=w.raw_expression OR (
+                        successor.source_line=w.source_line AND successor.source_column=w.source_column
+                        AND receipt.result->'moved' @> jsonb_build_array(jsonb_build_object('predecessor',w.finding,
                             'successor',successor.id,'evidence',jsonb_build_object('method','formatting_only')))))
-                    AND successor.raw_source_code_literal IS NOT DISTINCT FROM predecessor.raw_source_code_literal
-                    AND successor.raw_literal IS NOT DISTINCT FROM predecessor.raw_literal
+                    AND successor.raw_source_code_literal IS NOT DISTINCT FROM w.raw_source_code_literal
+                    AND successor.raw_literal IS NOT DISTINCT FROM w.raw_literal
                     AND
         SQL;
 
-    private const MOVEMENT = "receipt.result->'moved' @> jsonb_build_array(jsonb_build_object('predecessor',predecessor.id,'successor',successor.id))";
+    private const MOVEMENT = "receipt.result->'moved' @> jsonb_build_array(jsonb_build_object('predecessor',w.finding,'successor',successor.id))";
 
     private const WALK = self::WALK_PREFIX.' '.self::MOVEMENT.'))';
 
@@ -58,7 +63,7 @@ final class ReviewUsageContinuity
     private const INDEXED_WALK = self::WALK_PREFIX.<<<'SQL'
          (CASE WHEN EXISTS (
             SELECT 1 FROM translation_workbench_scan_movements m
-            WHERE m.scan_id=receipt.id AND m.predecessor_id=predecessor.id AND m.successor_id=successor.id
+            WHERE m.scan_id=receipt.id AND m.predecessor_id=w.finding AND m.successor_id=successor.id
         ) THEN true ELSE
         SQL.' '.self::MOVEMENT.' END)))';
 
@@ -92,16 +97,15 @@ final class ReviewUsageContinuity
                 WHERE finding_id=successor.id
                 ORDER BY id LIMIT 1
             ) next_link ON next_link.key_id=w.key_id AND next_link.valid_from=w.valid_to
-            WHERE w.valid_to IS NOT NULL
+            WHERE w.valid_to IS NOT NULL AND w.status='obsolete' AND w.retired_at=w.valid_to
         )
         SELECT CASE WHEN count(*) > 0 AND count(*) + (
             SELECT count(*) FROM (
-                SELECT f.id, f.retired_at, count(*) OVER () AS removals
+                SELECT retired.finding AS id, retired.retired_at, count(*) OVER () AS removals
                 FROM usage_walk retired
-                JOIN translation_workbench_findings f ON f.id=retired.finding
                 WHERE retired.valid_to IS NOT NULL
-                    AND f.status='obsolete' AND f.retired_at=retired.valid_to
-                    AND f.retired_reason IN ('Absent from completed scan inventory',
+                    AND retired.status='obsolete' AND retired.retired_at=retired.valid_to
+                    AND retired.retired_reason IN ('Absent from completed scan inventory',
                         'Surplus capture: all matching source occurrences already covered')
             ) candidate
             WHERE CASE WHEN candidate.removals<=32 AND to_jsonb(candidate.id) IN (
@@ -114,8 +118,7 @@ final class ReviewUsageContinuity
             THEN COALESCE(jsonb_agg(jsonb_build_object('link',w.link,'finding',w.finding) ORDER BY w.link),'[]'::jsonb)
             ELSE NULL END
         FROM usage_walk w
-        JOIN translation_workbench_findings f ON f.id=w.finding AND f.status='active'
-        WHERE w.valid_to IS NULL)
+        WHERE w.status='active' AND w.valid_to IS NULL)
         SQL;
 
     public const RESOLVED = self::WALK."\n".self::RESOLVE;
