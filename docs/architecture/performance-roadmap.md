@@ -3930,4 +3930,25 @@ Chromium unter den Bedingungen aus P8as.91 mit den lokalen Ansichtsänderungen u
 
 Die gemeinsame Ansicht war in allen fünf Messpaaren schneller. Der Median sank um 33 %. Bei der leeren Liste entfielen schon vorher die beiden zusätzlichen Auswertungen. Hier lag der Median um 5,7 ms höher.
 
-- [ ] P8as.94 · Variante B auf einer isolierten Kopie bewerten. Den zusätzlichen Lesegewinn gegenüber A den Schreibkosten je Veröffentlichung und dem Aufwand für das Nachtragen der Benutzerzuordnung gegenüberstellen. Vor einer Schemaänderung gesondert abstimmen.
+- [x] P8as.94 · Variante B auf einer isolierten Kopie bewerten. Den zusätzlichen Lesegewinn gegenüber A den Schreibkosten je Veröffentlichung und dem Aufwand für das Nachtragen der Benutzerzuordnung gegenüberstellen. Vor einer Schemaänderung gesondert abstimmen.
+
+## P8as.94 · Kosten der Benutzerzuordnung
+
+Variante B lohnt sich für die Liste *In progress*. Auf einer isolierten PostgreSQL-18-Kopie von Ticket 72 sparte sie gegenüber A (`6d560a679`) pro Listenabfrage 121 bis 131 ms. Der Prototyp speicherte den Benutzer aus dem unveränderlichen Veröffentlichungsplan separat mit Lauf-ID, Plan-Hash und Prüfsumme. So konnte die Abfrage die vorhandenen Veröffentlichungskontexte nutzen, ohne jeden vollständigen Plan erneut zu lesen.
+
+| Erste Seite, Median in ms | A | B |
+| --- | ---: | ---: |
+| Deutsch, persönlich leer | 142,7 | 20,2 |
+| Deutsch, alle, eine Aufgabe | 361,4 | 230,9 |
+| Deutsch, persönlich, eine Aufgabe | 355,2 | 234,3 |
+| Französisch, alle, 25 Zeilen | 366,3 | 237,7 |
+
+Gemessen wurde die Listenabfrage über PDO einschließlich Abruf der Zeilen bei deaktiviertem JIT. Nach einem Warmlauf folgten sechs Messpaare mit wechselnder Reihenfolge. Die Zeilen waren jeweils identisch. Auch die Zwischenergebnisse für drei Benutzerfilter mit und ohne drei simulierte offene Läufe stimmten überein. Bei 264 gelöschten und 264 verfälschten Zuordnungen lieferte der Rückgriff auf die Originalpläne dieselben deutschen Listen.
+
+### Schreiben und Upgrade
+
+- Für den Schreibvergleich wurde jeder achte der 528 nach Plangröße und ID sortierten Pläne unter neuer Lauf-ID eingefügt. Der bisherige Kontext-Trigger blieb aktiv. Mit zusätzlichem Trigger stieg der Median für 66 Pläne von 43,3 auf 60,4 ms, umgerechnet 0,26 ms mehr pro Plan. Das WAL-Volumen stieg um rund 17 KiB pro Durchgang. Die Transaktionen wurden anschließend zurückgerollt.
+- Tabelle mit Fremdschlüssel und Primärschlüssel anlegen, 528 Zuordnungen nachtragen und Trigger einrichten dauerte im Median 186,6 ms. Die Tabelle belegte einschließlich Index 152 KiB, das Upgrade erzeugte rund 199 KiB WAL. Die Sperre SHARE ROW EXCLUSIVE erlaubt normale Lesezugriffe und blockiert Schreibzugriffe auf die Lauftabelle bis zum Transaktionsende.
+- Beide Messungen umfassen sechs gewertete Durchgänge nach einem Warmlauf, ohne konkurrierende Zugriffe und ohne Commit. Wartezeit auf die Sperre, vollständiges Schema-Upgrade und sichtbare Browserzeit bleiben offen.
+
+- [ ] P8as.95 · Nach gesonderter Freigabe Variante B für Schema 14 umsetzen. Upgrade von Schema 13 und Neuinstallation isoliert prüfen, parallele Veröffentlichungen und Rückgriff auf Originalpläne testen und die Browserzeit mit P8as.93 vergleichen.
