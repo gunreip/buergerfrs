@@ -3150,3 +3150,40 @@ Chromium spielte die Antworten lokal in acht Messpaaren mit wechselnder Reihenfo
 Alle 16 Durchgänge zeigten 25 Finding-Zeilen und öffneten den Editor zu #19999. Escape schloss ihn jeweils wieder. Es gab keine JavaScript- oder ResizeObserver-Fehlermeldungen. Der frühere sporadische Fehler bleibt offen, da hier pro Seite nur einmal geöffnet und geschlossen wurde. Für die Reproduktion mehrfach im selben Dokument per Enter öffnen und abwechselnd per X und Escape schließen.
 
 Der kleinere HTML-Umfang ist nachweisbar. Der wechselhafte Zeitgewinn rechtfertigt derzeit keinen appweiten Umbau der Tooltips. Die nächste Messung sollte die rund 300 ms im Render-Hook der Liste erklären. Für eine Verlagerung weiterer Logik nach PostgreSQL liefert dieser Test keinen Anhaltspunkt.
+
+## P8as.64 · Renderzeit der Findings-Tabelle
+
+- [x] Die Messung aus P8as.63 mit ein- und ausgeschaltetem CLI-OPcache wiederholen.
+- [x] Tabellenzeilen und ihre Komponenten mit aktivem OPcache getrennt messen.
+- [ ] P8as.65 · Bei Seite 2 und Suche bestimmen, welche Bereiche außerhalb der Tabelle unverändert mitgeliefert werden. Vor einem Umbau prüfen, wie viel HTML und Browserzeit sich durch eine kleinere Livewire-Antwort einsparen ließen.
+
+### Vergleich im Testprozess
+
+Auf Basis von `da4fd5d9` liefen drei isolierte Pest-Messreihen mit jeweils eigenem PostgreSQL-18-Cluster und dem Aufbau aus P8as.63. Jede Reihe enthielt einen Warmlauf und zehn gewertete Durchgänge. Zwei Reihen verwendeten die unveränderte Ansicht. In der dritten erfasste eine temporäre Kopie der Tabellenansicht mit hrtime die Dauer einzelner Abschnitte. Der Test prüfte den OPcache-Status im jeweiligen PHP-Prozess. Die lokale PHP-FPM-Konfiguration meldet aktivierten OPcache. Die Messwerte stammen aus der CLI und enthalten keine Browserzeit.
+
+| Median im Livewire-Render-Hook | Seite 2 | Suche |
+| --- | ---: | ---: |
+| CLI ohne OPcache | 297,5 ms | 301,5 ms |
+| CLI mit OPcache | 81,8 ms | 83,6 ms |
+| Mit OPcache und Zeitmessung in der Tabelle | 84,1 ms | 84,1 ms |
+
+Alle drei Varianten lieferten bei der abschließenden Kontrolle dieselben 25 IDs in derselben Reihenfolge und gleich große HTML-Fragmente mit 1.256.729 bzw. 1.257.207 Byte. Die rund 300 ms aus P8as.63 hängen wesentlich von der CLI-Konfiguration ab. Für künftige Vergleiche mit dem Webbetrieb den OPcache im Messprozess ausdrücklich aktivieren.
+
+### Aufteilung mit OPcache
+
+| Abschnitt für 25 Findings | Seite 2 | Suche |
+| --- | ---: | ---: |
+| Gesamte Tabellenansicht einschließlich Pagination | 52,1 ms | 50,7 ms |
+| Davon alle Datenzeilen | 49,7 ms | 48,6 ms |
+| Aktionsspalte | 18,3 ms | 17,9 ms |
+| VS-Code-Link samt Zelle | 8,3 ms | 8,0 ms |
+| Übersetzungsschlüssel | 6,0 ms | 5,9 ms |
+| Status | 4,9 ms | 4,9 ms |
+| Erfasster Ausdruck | 3,1 ms | 3,2 ms |
+| Quellpfad | 3,0 ms | 3,1 ms |
+| Vorgeschlagener Schlüssel | 2,5 ms | 2,4 ms |
+| Finding-ID | 2,2 ms | 2,2 ms |
+
+Die Aktionsspalte beansprucht rund 37 % der Zeilenzeit. Auf Seite 2 entfallen 8,0 ms auf Workflow status und 9,7 ms auf Edit finding einschließlich Tooltip. Darin stecken 6,8 ms für den Button und 2,2 ms für den Tooltip-Inhalt. Die Zeiten sind inklusive der jeweiligen Unterkomponenten gemessen. Die Testdaten enthalten ausschließlich unzugewiesene Findings. Der zusätzliche Verlauf bei zugewiesenen Schlüsseln ist daher nicht erfasst.
+
+Ein Umbau der beiden Buttons hätte selbst bei vollständigem Wegfall ihrer Renderkosten nur begrenzten Einfluss. Der Browser benötigte in P8as.63 für die vollständige Antwort rund 140 bis 150 ms. Deshalb prüfen wir als Nächstes den Umfang der aktualisierten Ansicht.
