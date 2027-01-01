@@ -3541,4 +3541,28 @@ Bei einem Cache-Treffer beanspruchten `GenerationDatabase::languageEvidence` im 
 
 Nach 32 Sekunden Wartezeit vor dem Klick wurden sowohl die Problemliste als auch `tw-source-location-summary` neu aufgebaut. Der Tab-Wechsel dauerte 2.126 ms bei 276 Aufrufen. Die zwei weiteren Abfragen kamen von `scanRequirementSummary`. Das trat auch in einem der fünf gezielten Neuaufbauten auf. Der anschließende Wechsel mit beiden Cache-Treffern benötigte 1.031 ms bei 22 Aufrufen. In allen 14 Durchgängen blieben die 13 Zähler und der sichtbare Text der ersten Seite mit 25 Zeilen gleich. Es gab keine Browser- oder HTTP-Fehler.
 
-- [ ] P8as.77 · Auf der isolierten Kopie prüfen, ob eine gemeinsame Freigabeabfrage für die reine Anzeige die Einzelabfragen ersetzen kann. Pro Revision den Status und pro Finding die Blocker und betroffenen IDs vergleichen, auch nach Verschiebungen und geänderten Zuordnungen. Freigabeprüfungen für schreibende Aktionen unverändert lassen. Die Scanvorschau bei Cache-Treffern separat untersuchen.
+- [x] P8as.77 · Auf der isolierten Kopie prüfen, ob eine gemeinsame Freigabeabfrage für die reine Anzeige die Einzelabfragen ersetzen kann. Pro Revision den Status und pro Finding die Blocker und betroffenen IDs vergleichen, auch nach Verschiebungen und geänderten Zuordnungen. Freigabeprüfungen für schreibende Aktionen unverändert lassen. Die Scanvorschau bei Cache-Treffern separat untersuchen.
+
+## P8as.77 · Gemeinsame Freigabeabfrage für Source issues
+
+Workbench 0.29.71 auf Basis von `7aabcc71`, isolierte PostgreSQL-18-Kopie und lokale Quelldateien. Eine temporäre Vergleichsfassung außerhalb des Projekts ermittelte die Freigaben für alle Schlüssel der Vorschau mit `INDEXED_APPROVED_FOR_FINDINGS` und den geprüften Veröffentlichungskontexten. Sie ersetzte ausschließlich die abschließende Einzelabfrage bei geänderten Verwendungen. Die bisherigen Prüfungen von Revision, Entscheidung und Kontext liefen weiterhin pro Finding. Die Vergleichsfassung wurde nur zum Lesen der Problemliste eingesetzt.
+
+### Neuaufbau der Liste
+
+Je ein Warmlauf und fünf Messpaare mit wechselnder Reihenfolge und leerem Array-Cache. Die regulären Lesetransaktionen der Finding-Vorschau blieben erhalten. Ein erster Probelauf mit kollidierender äußerer Transaktion erreichte keine Freigabeprüfung und wurde ausgeschlossen. Die Mediane messen `GenerationEditor::sourceIssues` im CLI-Prozess ohne Browser, Livewire und anschließende Scanvorschau.
+
+| Messwert | Bisher | Gebündelt |
+| --- | ---: | ---: |
+| Neuaufbau insgesamt | 905 ms | 351 ms |
+| Darin gemessene PDO-Zeit | 805 ms | 254 ms |
+| Darin SQL für die Freigabe bei geänderten Verwendungen | 564 ms | 15 ms |
+| Gemessene PDO-Aufrufe | 252 | 227 |
+| Davon Freigabeabfragen bei geänderten Verwendungen | 26 | 1 |
+
+### Ergebnisvergleich
+
+Alle Messpaare ergaben für 26 Findings mit 22 verschiedenen englischen Revisionen identische Freigaben, vollständige Vorschauzeilen, Blocker und betroffene IDs. Die Gruppierung berücksichtigte auch Verwendungen außerhalb der sichtbaren Seite.
+
+In der Testkopie wurde ein bereits verschobenes, ursprünglich geprüftes Finding erneut mit Scanbeleg verschoben. Alle 22 Freigaben blieben erhalten, auch ohne Verschiebungstabelle. Nach der Zuordnung des Nachfolgers zu einem anderen Schlüssel verlor die ursprüngliche Revision in beiden Varianten ihre Freigabe. 21 von 22 blieben gültig. Auch ohne Tabelle für Veröffentlichungskontexte stimmten beide Varianten überein. Alle vier Szenarien verglichen jeweils die vollständigen Vorschauen und Problemlisten für 27 Findings.
+
+- [ ] P8as.78 · Nach Freigabe die gemeinsame Abfrage nur für die Anzeige beim Neuaufbau von Source issues einsetzen. Ergebnisse auf den aktuellen Aufruf beschränken, bei zwischenzeitlichen Änderungen die Gültigkeit absichern und die Einzelprüfung für schreibende Aktionen beibehalten. PostgreSQL-Tests und den Browservergleich aus P8as.76 wiederholen. Die Scanvorschau bei Cache-Treffern bleibt ein eigener Messpunkt.
