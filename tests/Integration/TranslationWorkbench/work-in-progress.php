@@ -587,7 +587,15 @@ try {
     $check(! isset($readEvidence()['ui.button.2fa_done']), 'Prepared publications are not scanner evidence');
     $publisher->publish($publication, $plan['fingerprint']);
     $checkTabCounts(8);
-    $check(($readEvidence()['ui.button.2fa_done']['value'] ?? null) === 'Done', 'Completed publication supplies verified English scanner evidence');
+    $publishedEvidence = $readEvidence();
+    $check(($publishedEvidence['ui.button.2fa_done']['value'] ?? null) === 'Done', 'Completed publication supplies verified English scanner evidence');
+    $db->beginTransaction();
+    try {
+        $db->exec('ALTER TABLE translation_workbench_publication_contexts RENAME TO unavailable_for_scan');
+        $check($readEvidence() === $publishedEvidence, 'Older schemas must read scanner evidence from the original publication plans');
+    } finally {
+        $db->rollBack();
+    }
     // A later publication supersedes both locales only within the same destination.
     $db->beginTransaction();
     $otherDirectory = (string) Str::uuid();
@@ -614,8 +622,18 @@ try {
         $check($q($change.' WHERE id=?', [$newer])->rowCount() === 1
             && $readPublications(PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS) === $original,
             'Use the whole original plan for a damaged projection: '.$case);
+        $check($readEvidence() === $publishedEvidence, 'Recover scanner evidence from the original publication plan: '.$case);
         $db->exec('ROLLBACK TO SAVEPOINT damage');
     }
+    $db->exec('SAVEPOINT missing_file');
+    $missingFile = (string) Str::uuid();
+    $withoutEnglish = $prepared;
+    unset($withoutEnglish['files']['en/ui.php']);
+    $copy = json_encode($withoutEnglish, JSON_THROW_ON_ERROR);
+    $q("INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,'complete')", [$missingFile, $copy, hash('sha256', $copy)]);
+    $q("INSERT INTO translation_workbench_events(operation_id,event_type,actor_id,reason,details) VALUES(?,'revisions_published',7,'Missing file','{}')", [$missingFile]);
+    $check(! isset($readEvidence()['ui.button.2fa_done']), 'Neither an older receipt nor another directory can supply a missing English file');
+    $db->exec('ROLLBACK TO SAVEPOINT missing_file');
     $observer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
     $observer->exec('SET search_path TO current_generation_v2,pg_catalog');
     $check($observer->query('SELECT DISTINCT run FROM ('.PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS.') p')->fetchAll(PDO::FETCH_COLUMN) === [$publication],
@@ -1100,6 +1118,12 @@ try {
     $scanner = $app->make(TranslationWorkbenchScanner::class);
     $source = new SourceReplacementWriter($db, $dir, $dir.'/lang', $scanner);
     $scanWriter = new CompleteRescanWriter($db, $scanner);
+    file_put_contents($dir.'/published.php', "<?php __('ui.button.2fa_done');");
+    $planForPublishedKey = $scanWriter->prepare(['published.php'], (new GenerationDatabase)->languageEvidence($db));
+    $capture = $planForPublishedKey['plan']['files']['published.php']['created'][0] ?? [];
+    $check(($capture['suggested_literal'] ?? null) === 'Done'
+        && $capture['provenance']['suggested_literal'] === $publishedEvidence['ui.button.2fa_done']['provenance'],
+        'A regular scan must capture the verified published value and its file evidence');
     $automatic = new AutomaticWorkflow($db, $lists, $publisher, $source, $scanWriter);
     $app['translator']->addLines([
         'translation-workbench.file.the_file_source_usage_or_scan_changed_review_the_removal_again' => 'The file, source usage, or scan changed. Review the removal again.',

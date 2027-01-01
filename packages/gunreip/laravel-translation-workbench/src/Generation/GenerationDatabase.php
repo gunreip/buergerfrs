@@ -38,13 +38,23 @@ final class GenerationDatabase
         $rows = $db->query("SELECT e.full_name,e.value,e.path,s.sha256 FROM published_value_evidence e
             JOIN published_value_sources s USING(baseline_hash,path,locale) WHERE e.locale='en'")->fetchAll(PDO::FETCH_ASSOC);
 
-        // Read completed receipts, never drafts or merely prepared publications.
-        $query = $db->prepare('SELECT published.full_name,published.value,file.key AS path FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.
-            ") published JOIN translation_workbench_publication_runs p ON p.id=published.run
-            CROSS JOIN LATERAL jsonb_each(p.plan::jsonb->'files') file
-            WHERE published.locale='en' AND published.namespace='' AND published.working_state<>2
-                AND p.plan::jsonb->>'directory'=?
-                AND file.key='en/'||split_part(published.full_name,'.',1)||'.php'");
+        $publications = WorkingGenerationSchema::hasPublicationContexts($db)
+            ? PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS
+            : PublishedWorklist::CURRENT_PUBLICATIONS;
+
+        // Parse each relevant receipt once for its directory and paths. Keep large plans out of the join.
+        $query = $db->prepare('WITH wanted AS MATERIALIZED (
+                SELECT run,full_name,value FROM ('.$publications.") published
+                WHERE locale='en' AND namespace='' AND working_state<>2
+            ), receipt AS MATERIALIZED (
+                SELECT r.id,file.path FROM (SELECT DISTINCT run FROM wanted) w
+                JOIN translation_workbench_publication_runs r ON r.id=w.run
+                CROSS JOIN LATERAL (SELECT r.plan::jsonb AS doc OFFSET 0) p
+                CROSS JOIN LATERAL jsonb_object_keys(p.doc->'files') file(path)
+                WHERE p.doc->>'directory'=?
+            )
+            SELECT w.full_name,w.value,p.path FROM wanted w JOIN receipt p ON p.id=w.run
+                AND p.path='en/'||split_part(w.full_name,'.',1)||'.php'");
         $directory = realpath(lang_path()) ?: lang_path();
         $query->execute([$directory]);
         $root = rtrim(realpath(base_path()) ?: base_path(), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;

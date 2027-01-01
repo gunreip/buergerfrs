@@ -3652,4 +3652,27 @@ Für die erste Seite von Source issues wurden alle Sprachnachweise einschließli
 | Syntaktisch ungültige Sprachdatei | 712 | 55 |
 | Wiederhergestellte Datei und 200 ungültige Kontextprüfsummen | 1.148 | 81 |
 
-- [ ] P8as.81 · Nach Freigabe Variante B in `GenerationDatabase::languageEvidence` einsetzen. Rückfall bei fehlender Kontexttabelle und ungültigen Kontexten, geänderte Sprachdateien und reguläre Scans in PostgreSQL absichern. Anschließend den Tab-Wechsel wie in P8as.78 nachmessen. Den Indexversuch für die Finding-Abfragen separat behandeln.
+- [x] P8as.81 · Nach Freigabe Variante B in `GenerationDatabase::languageEvidence` einsetzen. Rückfall bei fehlender Kontexttabelle und ungültigen Kontexten, geänderte Sprachdateien und reguläre Scans in PostgreSQL absichern. Anschließend den Tab-Wechsel wie in P8as.78 nachmessen. Den Indexversuch für die Finding-Abfragen separat behandeln.
+
+## P8as.81 · Gezielt geladene Dateinamen für englische Sprachnachweise
+
+Workbench 0.29.73 verwendet in `GenerationDatabase::languageEvidence` die Dateinamensabfrage aus P8as.80. Für die aktuellen englischen Ziele werden die unterschiedlichen Lauf-IDs ermittelt. Aus den zugehörigen Veröffentlichungsplänen gelangen nur die IDs und Dateinamen des passenden Sprachverzeichnisses in die Zuordnung. Ohne Kontexttabelle liest die Workbench die ursprünglichen Pläne. Bei unvollständigen oder ungültigen Kontexten greift der Rückfall je Lauf. Import und Prüfung der aktuellen Dateiinhalte bleiben erhalten.
+
+### Wechsel von Findings zu Source issues
+
+Chromium mit isolierter PostgreSQL-18-Kopie, identischen lokalen Ansichtsänderungen und getrennten Caches für den Stand aus `a07d10ac` und die neue Abfrage. Wie in P8as.78 folgten nach dem Warmlauf fünf Messpaare in wechselnder Reihenfolge. Die PDO-Zeiten umfassen die instrumentierten vorbereiteten Statements. Der zusätzliche Schematest per `PDO::query` ist in der PHP- und Browserzeit enthalten.
+
+| Median | Cache-Treffer vorher | Cache-Treffer jetzt | Neuaufbau vorher | Neuaufbau jetzt |
+| --- | ---: | ---: | ---: | ---: |
+| Klick bis Darstellung | 1.086 ms | 845 ms | 1.472 ms | 1.195 ms |
+| PHP insgesamt | 931 ms | 696 ms | 1.315 ms | 1.037 ms |
+| Gemessene PDO-Zeit | 564 ms | 325 ms | 852 ms | 616 ms |
+| Davon englische Veröffentlichungen | 396 ms | 163 ms | 395 ms | 157 ms |
+| Vorbereitete Aufrufe | 22 | 22 | 204 | 204 |
+
+Die Darstellung benötigte bei Cache-Treffern rund 22 % und beim Neuaufbau rund 19 % weniger Zeit.
+Nach 32 Sekunden Wartezeit bestätigte ein einzelnes weiteres Messpaar den Effekt beim regulären Cache-Ablauf mit 1.509 gegenüber 1.335 ms. Alle 28 Wechsel lieferten dieselben 25 sichtbaren Zeilen und 13 Tab-Zähler ohne Browserfehler. Der direkte Vergleich bestätigte alle 1.148 Sprachnachweise und die vollständigen Vorschaupläne der drei betroffenen Dateien.
+
+Die PostgreSQL-Integration prüft zusätzlich den regulären Scan mit veröffentlichtem Wert und Herkunft, die fehlende Kontexttabelle, beschädigte Kontexte und einen neueren Beleg ohne passenden Dateieintrag. Ein älterer Beleg oder eine Veröffentlichung in einem anderen Verzeichnis darf diesen Eintrag nicht ersetzen.
+
+- [ ] P8as.82 · Auf einer isolierten Kopie einen Index auf `translation_workbench_findings.source_file_id` für alle Status testen. Beide Lesungen pro Datei beibehalten, vollständige Pläne vergleichen und Größe sowie Schreibaufwand bei Scans messen. Die sechs Abfragen kosteten bei Cache-Treffern weiterhin rund 125 ms. Zunächst keine Schemaänderung im Projekt.
