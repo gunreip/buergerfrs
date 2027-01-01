@@ -420,7 +420,7 @@ Workbench 0.29.59 bündelt die Quellcode-Vorschau und die Prüfung der Schlüsse
 
 In isoliertem Chromium bei 390 px in Dunkel und 1280 px in Hell blieben Höhen, Farben und Sperren erhalten. Die Breiten nahmen um 1 bis 2 px zu. Tab übersprang gesperrte Aktionen. Bei aktiven Buttons erzeugten Klicks auf Symbol und Text, Enter und Leertaste jeweils ein Klickereignis.
 
-- [ ] Das mobile Layout von Shared findings abstimmen. Bei 390 px waren im vollständigen, isoliert gerenderten Dialog vor und nach der Umstellung 819 px Inhalt auf 351 px sichtbar. Der Zuweisungsbutton endet bei 469 px (vorher 468 px). Tabellenbreite und Umbruch der Beschriftung zusammen prüfen. Bei 1280 px passt der Inhalt ohne horizontales Scrollen.
+- [x] [Shared findings](#shared-findings) aus dem Editor öffnen und auf schmalen Bildschirmen prüfen.
 
 ## Letzte vier B3-Gruppen
 
@@ -525,3 +525,9 @@ Mit Workbench 0.29.61 und TW-Graph 0.4.7 verwenden 132 der ursprünglich 135 Gru
 - Die drei verbleibenden Gruppen kombinieren eine Auswahl mit einem Symbol, einen gesperrten Vorgänger mit einem aktiven Nachfolger oder einen Sprachflaggen-Trigger mit Revisionsinformationen. Diese eigenen Strukturen bleiben erhalten.
 
 Die isolierte Chromium-Prüfung bei 390 und 1280 Pixeln verwendete die gerenderten Blade-Blöcke mit Testdaten. Symbolklick, Enter und Leertaste lösten pro Formularaktion jeweils ein Submit-Ereignis aus. Geprüft wurden auch die Alpine-Sperren, das Ausblenden beim Nachladen, der Kopieraufruf und die drei nachgestellten Segmente. Die Messwerte oben beziehen sich weiterhin auf 0.29.60.
+
+## Shared findings
+
+In Workbench 0.29.62 fordert `openShared` einen vollständigen Renderdurchlauf an. Der Klick im Editor trägt die Livewire-Metadaten der Insel `findingEditor`. Ohne den vollständigen Durchlauf öffnete Flux das benachbarte Modal, dessen Inhalt außerhalb der Insel leer blieb. Das direkte Öffnen des Editors aus der Tabelle bleibt auf die Insel begrenzt.
+
+Bei 390 px Fensterbreite benötigt das Modal jetzt 351 statt 819 px für seinen Inhalt. Nur die Tabelle scrollt horizontal. Die Zähler und die Beschriftung der Zuweisung können umbrechen. Im isolierten Chromium-Test bei 320, 390, 768, 1280 und 2000 px entsprachen Inhaltsbreite und sichtbare Breite des Dialogs einander. Mit aufgezeichneten Livewire-Testantworten öffnete ein Klick aus dem Editor zwei Zeilen. Escape ließ den Editor geöffnet.

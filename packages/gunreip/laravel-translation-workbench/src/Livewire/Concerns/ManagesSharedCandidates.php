@@ -190,6 +190,9 @@ trait ManagesSharedCandidates
         $this->sharedFinding = $finding;
         $this->resetPage('sharedFindingsPage');
         $this->sharedOpen = true;
+
+        // A click inside the editor island must also populate its sibling dialog.
+        $this->forceRender();
     }
 
     public function assignSharedReferenceKey(): void

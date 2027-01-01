@@ -5177,3 +5177,30 @@ it('renders one action per translation file operation and preserves the findings
             ->and($buttons[0]->hasAttribute('disabled'))->toBe($disabled);
     }
 });
+
+it('renders the shared findings dialog outside the finding editor island', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
+    $editor->shouldReceive('sharedSummaries')->andReturn([11 => [
+        'status' => 'active', 'key_id' => 8, 'literal' => 'Save', 'shared' => 1, 'candidates' => 2,
+        'full_name' => 'ui.button.save',
+    ]]);
+    $row = ['path' => 'example.blade.php', 'source_line' => 1, 'source_column' => 1, 'suggested_key' => 'example.save', 'literal' => 'Save'];
+    $editor->shouldReceive('sharedFindings')->once()->andReturn(new LengthAwarePaginator([
+        $row + ['id' => 11, 'key_id' => 8, 'full_name' => 'ui.button.save'],
+        $row + ['id' => 12, 'key_id' => null, 'full_name' => null],
+    ], 2, 25));
+
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11, true);
+    expect($component->effects['islandFragments'][0])->toContain('openShared(11)');
+
+    $component->update([[
+        'method' => 'openShared', 'params' => [11], 'path' => '',
+        'metadata' => ['island' => ['name' => 'findingEditor', 'mode' => 'morph']],
+    ]])->assertSet('sharedOpen', true)->assertSet('editorOpen', true);
+    expect($component->effects)->toHaveKey('html');
+    $dialog = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)->querySelector('dialog[data-modal="workbench-shared-findings"]');
+    expect($dialog->querySelectorAll('tbody tr'))->toHaveCount(2)
+        ->and($dialog->textContent)->toContain('ui.button.save')
+        ->and($dialog->querySelector('button[wire\:click="reviewSharedAssignment"]'))->not->toBeNull();
+});

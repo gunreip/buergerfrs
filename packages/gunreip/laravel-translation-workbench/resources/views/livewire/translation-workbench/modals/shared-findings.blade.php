@@ -57,7 +57,7 @@
                     icon="key"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <flux:callout.heading class="ga-2 flex flex-wrap items-center">
+                        <flux:callout.heading class="flex flex-wrap items-center gap-2">
                             {{ __('Shared target key') }}
                             <flux:icon.dot />{{ __('Translation key:') }}
                             <flux:callout.text>
@@ -126,7 +126,10 @@
                 </flux:callout>
             @endif
 
-            <flux:callout color="amber">
+            <flux:callout
+                color="amber"
+                class="[&>div]:min-w-0"
+            >
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <flux:callout.heading icon="share-2">
                         {{ __('Shared / UI candidates') }}
@@ -388,7 +391,7 @@
                     </flux:table>
                 </flux:checkbox.group>
 
-                <flux:callout.heading class="flex items-center justify-end">
+                <flux:callout.heading class="flex flex-wrap items-center justify-end">
                     {{ __('Matching findings:') }} <flux:callout.text>
                         {{ __('translation-workbench.blade-var-only.count', ['count' => $sharedRows->total()]) }}
                     </flux:callout.text>
@@ -410,7 +413,7 @@
             @if (($sharedReference['status'] ?? null) === 'active' && !empty($sharedReference['key_id']))
                 <flux:callout
                     color="green"
-                    {{-- heading="{{ __('Shared / UI candidates assignment reason') }}" --}}
+                    class="[&>div]:min-w-0"
                     icon="pencil-line"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -438,7 +441,7 @@
                             </flux:tooltip>
                         @endunless
                     </div>
-                    <div class="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
+                    <div class="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(0,max-content)]">
                         <flux:field class="min-w-0">
                             <flux:label class="shrink-0">
                                 <flux:callout.heading>
@@ -468,7 +471,7 @@
                             </flux:select>
                         </flux:field>
                         <x-translation-workbench::ui.common.action-button
-                            class="justify-self-end"
+                            class="h-auto! min-h-10 max-w-full justify-self-end whitespace-normal!"
                             icon="check"
                             icon-class="size-5 mx-2.5"
                             size="base"
