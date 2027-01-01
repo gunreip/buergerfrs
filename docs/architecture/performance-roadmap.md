@@ -3228,3 +3228,45 @@ Alle 20 gewerteten Durchgänge bestätigten beide Trefferzahlen, die 25 erwartet
 Ein zusätzliches Messpaar prüfte die Anfragen. In B erhielten auch Aufrufe von `open` automatisch das Island-Ziel der Liste. Die Simulation lieferte dafür in beiden Varianten ausdrücklich die aufgezeichnete Editor-Antwort. Beide zeigten #19999, behielten 23 Dialoge und gaben den Fokus an den Bearbeiten-Button zurück. Wie der Server die geänderten Metadaten behandelt, bleibt offen.
 
 Die Dialoge machen rund 77 % des unveränderten Bereichs aus. Deshalb zuerst das gezielte Auslassen der Dialogausgabe bei einzelnen Listenaktionen aus P8as.58 prüfen. So bleiben die Auslöser der Modals außerhalb einer neuen Listen-Island. Der Browsergewinn dieser engeren Variante muss separat gemessen werden.
+
+## P8as.66 · Dialogausgabe bei einzelnen Listenaktionen
+
+- [x] Dialoge in einer temporären Ansicht bei einzelnen Seitenwechseln und der Suche auslassen.
+- [x] Antworten für Editor, Workflow status, offene Dialoge, kombinierte Änderungen und Tabwechsel mit der regulären Ansicht vergleichen.
+
+### Serverprobe
+
+Grundlage war der Arbeitsbaum zu `3660c564` mit dem isolierten Testbestand aus P8as.64. A verwendete die bestehende Ansicht. B umschloss nur das Include `modals.index` mit einer zusätzlichen Livewire-Island. Das innere Fragment `findingEditor` blieb bestehen. Die Auslöser in der Tabelle lagen außerhalb der neuen Island.
+
+B übersprang die Dialogausgabe im Tab Findings nur bei einer Komponente, einem einzelnen Aufruf und geschlossenen Dialogen. Geprüft wurden `gotoPage` für `findingsPage` ohne weitere Änderungen sowie `$commit` ausschließlich mit `search`. In beiden Fällen blieben die vorhandenen Dialoge im Browser erhalten.
+
+Je Variante ein Warmlauf und zehn gewertete Durchgänge mit CLI-OPcache und eigenem PostgreSQL-18-Cluster. Die Serverreihen liefen nacheinander. Zeiten sind Mediane des Livewire-Render-Hooks.
+
+| Aktion | A | B | HTML A in Byte | HTML B in Byte |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 2 | 89,6 ms | 68,5 ms | 1.256.729 | 898.567 |
+| Suche nach Save | 91,6 ms | 71,7 ms | 1.257.207 | 899.045 |
+
+Pro Folgeantwort entfallen 358.162 Byte HTML. Die neun gemessenen SQL-Aufrufe bleiben gleich. Beim ersten Laden kostet die zusätzliche Island 268 Byte HTML. Das separat gelieferte Editor-Fragment hat in beiden Varianten 122.332 Byte.
+
+Bei offenem Editor und Seitenwechsel, offenem Workflow status und Suche, gleichzeitigem Schließen und Suchen, zwei gebündelten Seitenwechseln sowie dem Wechsel zu Translations und zurück enthielten beide Antworten alle 23 Dialoge. Tab, Suche, Pagination, Öffnungszustände von Editor und Workflow status sowie die Reihenfolge der Finding-IDs stimmten im Vergleich der aufgezeichneten Antworten überein.
+
+### Browserprobe
+
+Chromium spielte die jeweiligen Serverantworten in wechselnder Reihenfolge lokal ab. Auf ein Warmpaar folgten zehn Messpaare. Wie in P8as.65 beginnt die Messung mit der Freigabe der Antwort und endet zwei Animationsframes nach dem erwarteten DOM-Wechsel. Die Browserwerte enthalten weder Server- noch Netzzeit. Das Nachladen der separaten Tab-Zähler war deaktiviert.
+
+| Aktion | Median A | Median B | Median der paarweisen Ersparnis | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 2 | 156,1 ms | 149,8 ms | 11,9 ms | 8/10 |
+| Suche nach Save | 149,2 ms | 139,8 ms | 16,7 ms | 8/10 |
+| Editor | 71,3 ms | 68,7 ms | 0,3 ms | 5/10 |
+
+In allen 20 gewerteten Durchgängen stimmten die Trefferzahlen und die 25 Suchergebnisse. Nach dem Öffnen und Schließen von #19999 per Escape waren alle 23 ursprünglichen Dialogelemente verbunden. Der Fokus lag wieder auf dem Bearbeiten-Button. Workflow status ließ sich danach für dasselbe Finding öffnen und schließen. Es gab keine JavaScript- oder ResizeObserver-Fehlermeldungen.
+
+### Auswirkung auf Dialogaktionen
+
+Ein zusätzliches Server- und Browserpaar prüfte den Weg vom Editor über Workflow status und Continue zurück zum Editor. Die Browseranfragen bestätigten die im Servertest verwendeten Island-Ziele. In beiden Varianten ging die erste Aktion an `findingEditor`. Für `continueWorkflow` setzte Livewire nur in B die zusätzliche Dialog-Island als Ziel. Beide Varianten zeigten danach wieder den Editor für #19999.
+
+Das Ergebnis gilt für den unzugewiesenen Testfall. Bei Aktionen, die auch den Tab, die Tabelle oder Zähler ändern, könnte eine implizite Aktualisierung nur der Dialoge die übrige Ansicht veralten lassen. Die Probe belegt weder die Aktualisierung dieser Bereiche nach Schreibvorgängen noch einen durchgängigen Zeitgewinn im Livebetrieb.
+
+- [ ] P8as.67 · Vor einer Übernahme in die Workbench die impliziten Island-Ziele prüfen. In der isolierten Testumgebung mindestens einen Continue-Schritt mit Tabwechsel und eine Änderung mit sichtbarer Tabellenaktualisierung gegen die vollständige Ansicht testen. Bei abweichendem Verhalten die Optimierung auf einen Weg ohne geänderte Dialogziele begrenzen.
