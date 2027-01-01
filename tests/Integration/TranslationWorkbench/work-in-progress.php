@@ -43,6 +43,8 @@ final class WorkListStatement extends PDOStatement
 
     public static int $planReads = 0;
 
+    public static int $verifiedPublicationReads = 0;
+
     public static int $snapshotReads = 0;
 
     public static int $historyReads = 0;
@@ -64,6 +66,9 @@ final class WorkListStatement extends PDOStatement
         }
         if (str_contains($this->queryString, 'translation_workbench_publication_runs')) {
             self::$planReads++;
+            if (str_contains($this->queryString, PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS)) {
+                self::$verifiedPublicationReads++;
+            }
         }
         if (str_contains($this->queryString, 'jsonb_to_recordset(?::jsonb) AS snapshot')) {
             self::$snapshotReads++;
@@ -624,6 +629,33 @@ try {
     $original = $readPublications(PublishedWorklist::CURRENT_PUBLICATIONS);
     $check(count($original) === 4 && $readPublications(PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS) === $original,
         'Verified contexts must preserve latest publications by destination');
+    $publishedList = new PublishedWorklist($db);
+    $readPublishedPage = static function () use ($publishedList) {
+        $page = $publishedList->page('', 1);
+
+        return [$page->total(), $page->items()];
+    };
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    try {
+        WorkListStatement::$verifiedPublicationReads = 0;
+        $firstPage = $readPublishedPage();
+        $check($firstPage[0] === 4 && count($firstPage[1]) === 4 && WorkListStatement::$verifiedPublicationReads === 2,
+            'Published must use verified contexts for both total and page');
+        foreach ([
+            'legacy schema' => 'CREATE TEMP VIEW workbench_generation AS SELECT 8 AS version',
+            'unavailable table' => 'ALTER TABLE translation_workbench_publication_contexts RENAME TO unavailable',
+        ] as $case => $change) {
+            $db->exec('SAVEPOINT legacy_publications');
+            $db->exec($change);
+            WorkListStatement::$verifiedPublicationReads = 0;
+            $check($readPublishedPage() === $firstPage && WorkListStatement::$verifiedPublicationReads === 0,
+                'Published must use original plans for '.$case);
+            $db->exec('ROLLBACK TO SAVEPOINT legacy_publications');
+            $db->exec('RELEASE SAVEPOINT legacy_publications');
+        }
+    } finally {
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+    }
     foreach ([
         'missing' => 'DELETE FROM translation_workbench_publication_contexts',
         'hash' => "UPDATE translation_workbench_publication_contexts SET plan_hash='wrong'",
@@ -637,6 +669,7 @@ try {
         $check($q($change.' WHERE id=?', [$newer])->rowCount() === 1
             && $readPublications(PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS) === $original,
             'Use the whole original plan for a damaged projection: '.$case);
+        $check($readPublishedPage() === $firstPage, 'Preserve the Published total and ordered rows for damaged contexts: '.$case);
         $check($readEvidence() === $publishedEvidence, 'Recover scanner evidence from the original publication plan: '.$case);
         $db->exec('ROLLBACK TO SAVEPOINT damage');
     }

@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use Illuminate\Pagination\LengthAwarePaginator;
 use PDO;
 
@@ -83,7 +84,9 @@ final class PublishedWorklist
         $order = self::SORTS[$sort].' '.$direction.' NULLS LAST, event_id '.$direction.', revision '.$direction;
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 25;
         // Choose the latest destination BEFORE searching: older publications must not reappear.
-        $sql = self::CURRENT_PUBLICATIONS;
+        $sql = WorkingGenerationSchema::hasPublicationContexts($this->db)
+            ? self::CURRENT_WITH_VERIFIED_CONTEXTS
+            : self::CURRENT_PUBLICATIONS;
         [$condition, $params] = TranslationTaskFilter::build($search, $keyId, $locale, caseSensitive: $caseSensitive, wholeWord: $wholeWord);
         $where = $condition === '' ? '' : ' WHERE '.$condition;
         $from = ' FROM ('.$sql.') published'.$where;

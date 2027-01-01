@@ -4029,4 +4029,27 @@ Eine temporäre Kopie von `PublishedWorklist` verwendete für beide Abfragen `CU
 
 Die SQL-Zeit sank um 92 %. Gesamtzahl, Seitenzahl und vollständige Zeilen einschließlich Reihenfolge stimmten überein. 16 weitere Vergleiche deckten alle 1.066 Einträge auf elf Seiten, eine zu hohe Seitenzahl, Textsuche, leere Trefferliste und zwei Sprachfilter mit anderer Sortierung ab. Die Browserwirkung der Alternative ist offen.
 
-- [ ] P8as.99 · Nach Freigabe die geprüften Kontexte für Trefferzahl und Seitenabruf in Published verwenden. Den bisherigen Weg für ältere Schemata und fehlende Tabellen erhalten, den Rückgriff bei ungültigen Kontexten testen und den Tabwechsel erneut in Chromium messen.
+- [x] P8as.99 · Nach Freigabe die geprüften Kontexte für Trefferzahl und Seitenabruf in Published verwenden. Den bisherigen Weg für ältere Schemata und fehlende Tabellen erhalten, den Rückgriff bei ungültigen Kontexten testen und den Tabwechsel erneut in Chromium messen.
+
+## P8as.99 · Geprüfte Veröffentlichungskontexte in Published
+
+Workbench 0.29.79 verwendet in `PublishedWorklist::page` dieselbe geprüfte Datenquelle für die Trefferzahl und den Seitenabruf. Ab Schema 9 mit verfügbarer Kontexttabelle liest die Workbench die gespeicherten Kontexte. Für fehlende oder ungültige Einträge liest sie den vollständigen Plan des jeweiligen Laufs. Bei älteren Schemata oder fehlender Tabelle bleibt die bisherige Abfrage aktiv.
+
+Die PostgreSQL-Integration prüft beide Abfragen, Schema 8, eine nicht verfügbare Tabelle und sieben Fälle mit fehlenden oder beschädigten Kontexten. Der direkte Vergleich mit 0.29.78 auf der isolierten PostgreSQL-18-Kopie von Ticket 73 bestätigte die erste Seite und alle 16 weiteren Fälle aus P8as.98 einschließlich aller 1.066 Einträge auf elf Seiten.
+
+### Browservergleich
+
+Chromium wie in P8as.98 mit den lokalen Ansichtsänderungen und getrennten Cache-Präfixen. Auf ein Warmpaar folgten sechs Messpaare mit wechselnder Reihenfolge. Alle 14 Wechsel von Publication zu Published zeigten die gleichen 25 Zeilen, identische sichtbare Texte und 13 übereinstimmende Zähler ohne HTTP- oder JavaScript-Fehler.
+
+| Median in ms | 0.29.78 | 0.29.79 |
+| --- | ---: | ---: |
+| Klick bis Darstellung | 634,9 | 356,7 |
+| PHP insgesamt | 468,5 | 185,8 |
+| PDO-Ausführung auf der Workbench-Verbindung | 344,1 | 55,0 |
+| Trefferzählung | 156,5 | 13,3 |
+| Abruf der ersten 25 Zeilen | 161,9 | 16,7 |
+| Antwortende bis Darstellung | 142,1 | 148,8 |
+
+Der Tabwechsel war in allen sechs Messpaaren schneller. Der Median sank um 44 %. Die unkomprimierte Antwort blieb mit 1.323.640 Bytes gleich groß.
+
+- [ ] P8as.100 · Den Tab Translations auf Schema 14 erneut messen. In P8as.87 dauerte der Wechsel 560 ms. Die teuersten Abfragen ermitteln und prüfen, ob sie ebenfalls vollständige Veröffentlichungspläne lesen.
