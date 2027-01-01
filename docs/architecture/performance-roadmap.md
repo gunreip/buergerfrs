@@ -4418,4 +4418,35 @@ Die Tabelle zeigt Mediane je Spalte. Gesamt reicht vom Klick bis zum zweiten Ani
 
 In drei zusätzlichen Diagnosepaaren Completed → Findings benötigte `GenerationEditor::readWorkflowStates` aus `completedSourceFindings` im Median 72 bzw. 78 ms. Die SQL-Texte waren identisch. Ob auch die Eingaben und Nachweise gleich sind, ist offen. Bei Completed war `confirmedIdsInScans` mit 113 ms noch teurer. Angesichts der Schwankungen aus P8as.104 sollte diese Zeit getrennt geprüft werden.
 
-- [ ] P8as.117 · Für Findings und Completed die Eingaben und Ergebnisse von readWorkflowStates vergleichen. Prüfen, welche Zustände completedSourceFindings benötigt und ob eine gezieltere Abfrage dieselben abgeschlossenen IDs liefert. Den Zeitanteil von confirmedIdsInScans separat ausweisen.
+- [x] P8as.117 · Für Findings und Completed die Eingaben und Ergebnisse von readWorkflowStates vergleichen. Prüfen, welche Zustände completedSourceFindings benötigt und ob eine gezieltere Abfrage dieselben abgeschlossenen IDs liefert. Den Zeitanteil von confirmedIdsInScans separat ausweisen.
+
+## P8as.117 · Workflow-Zustände und Scanbestätigung
+
+Die drei Diagnosepaare Completed → Findings auf Stand `1cb9630f4` (Workbench 0.29.84, lokale Ansichtsänderungen, isolierte PostgreSQL-18-Kopie von Ticket 75) zeigten dieselben 2.901 Kandidaten, dieselbe Menge bestätigter IDs und dieselben 2.898 abgeschlossenen IDs in gleicher Reihenfolge. Die Bestätigungen selbst kamen in unterschiedlicher Reihenfolge zurück. Die 514 Vertreter für die Workflow-Abfrage waren identisch. Completed lädt für die Anzeige zusätzlich Namen und Werte. Die 1.066 Publikationszeilen stimmten in den vier verwendeten Feldern Schlüssel-ID, Locale, Revision und Arbeitszustand überein.
+
+### Workflow-Abfrage
+
+Beide Abfragen ergaben dieselben 1.031 Zeilen mit 1.029 veröffentlichten Zuständen und zwei Entwürfen. `completedSourceFindings` benötigt für die Zuordnung Finding-ID, Locale und Zustand. Es ergänzt fehlende Sprachen aus Dateinachweisen, verlangt Englisch und die Zielsprache und prüft alle vorhandenen Sprachen. Ein Vorfilter auf veröffentlichte Zeilen würde Entwürfe verbergen.
+
+| SQL einschließlich PDO-Abruf, Median aus neun wechselnden Läufen nach Warmlauf | Completed (ms) | Findings (ms) |
+| --- | ---: | ---: |
+| A · Bisherige Abfrage | 65,22 | 63,59 |
+| B · Nur benötigte Spalten und bool_or für aktuelle Publikation | 66,65 | 61,33 |
+| C · Wie B mit direktem Vergleich identischer, nicht leerer Verwendungslisten vor der rekursiven Prüfung | 65,44 | 59,92 |
+
+Die Varianten lieferten dieselben benötigten Felder und im PHP-Vergleich jeweils alle 2.898 abgeschlossenen IDs in derselben Reihenfolge. C sparte nur sieben von 516 rekursiven Prüfungen. Die Messung rechtfertigt keinen zusätzlichen Abfragepfad.
+
+### Scanbestätigung
+
+Findings prüft zuerst die aktuelle Bestätigung für Finding-ID und Dateihash und sucht nur für verbleibende Fälle in der Historie. Completed und Source code replacement starten auf dem gemeinsamen Listenpfad direkt mit der Historie. Auf denselben 2.901 verifizierten Vorkommen benötigten die Methoden einschließlich PHP im Median 5,72 bzw. 105,32 ms (je zehn wechselnde Läufe nach Warmlauf). Bei den drei Browserdiagnosen lag die reine Ausführungszeit der jeweiligen SQL-Anweisung bei 6,1 bzw. 37,7 ms. Die Kosten der Historie schwanken wie in P8as.104.
+
+Eine temporäre PHP-Kopie nutzte für beide Listen die bereits vorhandene Option `compactConfirmations: true`. Chromium wechselte von Findings über Source code replacement zu Completed. Je Variante gab es eine Aufwärmrunde und fünf Messrunden in wechselnder Reihenfolge. Die Werte sind innerhalb dieser Reihe vergleichbar.
+
+| Tab | Bisher (ms) | Mit aktueller Bestätigung zuerst (ms) | PHP bisher (ms) | PHP Variante (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Source code replacement | 501 | 373 | 391 | 273 |
+| Completed | 595 | 480 | 441 | 314 |
+
+Alle 24 Wechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die Zähler blieben gleich. Textprüfsummen und Zeilenzahlen stimmten je Tab in allen Messrunden überein. Alle Kandidaten hatten hier eine Bestätigung. Der Rückfall bei fehlendem oder abweichendem Nachweis erfordert eigene Tests.
+
+- [ ] P8as.118 · Nach Abstimmung die bestehende Prüfung der aktuellen Bestätigung in sourceReplacementPage für beide Listen nutzen. Fehlende Bestätigung, abweichenden Hash, Rückkehr zu einer früheren Dateifassung und ältere Schemas isoliert prüfen. Zähler, wartende und abgeschlossene IDs sowie Browserzeiten vergleichen.
