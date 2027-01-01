@@ -140,7 +140,7 @@ final class WorkInProgress
                 'recent' => $includeRecent ? $this->recent($target, $actor) : [],
             ];
         }
-        [$sql, $params] = $this->tasks($target, $actor, $includeRecent || $keyId === '' ? null : (int) $keyId);
+        [$sql, $params] = $this->tasks($target, $actor, $includeRecent || $keyId === '' ? null : (int) $keyId, forLists: true);
         $where = self::OPEN;
         // A key filter belongs only to the page when the overview shares the tasks CTE.
         if ($includeRecent && $keyId !== '') {
@@ -224,7 +224,7 @@ final class WorkInProgress
         return array_column($this->query($sql.' SELECT * FROM tasks', $params)->fetchAll(PDO::FETCH_ASSOC), null, 'key_id');
     }
 
-    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = [], bool $forTabCounts = false): array
+    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = [], bool $forTabCounts = false, bool $forLists = false): array
     {
         $params = [$target, $actor];
         $keyInput = $migrationCandidates = $requestedFindings = $lastWorkFilter = $reviewFilter = '';
@@ -268,10 +268,12 @@ final class WorkInProgress
         }
         $publicationKeys = $forTabCounts ? self::COUNTER_PUBLICATIONS : self::WORK_PUBLICATIONS;
         $currentPublications = $forTabCounts ? PublishedWorklist::CURRENT_FROM_CONTEXTS : PublishedWorklist::CURRENT_PUBLICATIONS;
-        $indexedReviews = $forTabCounts && WorkingGenerationSchema::hasScanMovements($this->db);
+        $useIndexes = $forTabCounts || $forLists;
+        $indexedReviews = $useIndexes && WorkingGenerationSchema::hasScanMovements($this->db);
         $pending = $indexedReviews ? ReviewWorklist::INDEXED_PENDING : ReviewWorklist::PENDING;
         $approved = match (true) {
-            $indexedReviews => ReviewWorklist::INDEXED_APPROVED_FOR_WORKFLOW,
+            $indexedReviews && $forTabCounts => ReviewWorklist::INDEXED_APPROVED_FOR_WORKFLOW,
+            $indexedReviews => ReviewWorklist::INDEXED_APPROVED,
             $forTabCounts => ReviewWorklist::APPROVED_FOR_WORKFLOW,
             default => ReviewWorklist::APPROVED,
         };
@@ -284,7 +286,7 @@ final class WorkInProgress
                         AND op.kind IN ('complete_rescan','automatic_source_confirmation')
                     WHERE sf.finding_id=f.id)
                 SQL;
-        $preparedSource = $this->preparedSource($forTabCounts && WorkingGenerationSchema::hasPreparedReplacements($this->db));
+        $preparedSource = $this->preparedSource($useIndexes && WorkingGenerationSchema::hasPreparedReplacements($this->db));
         $sql = <<<'SQL'
             WITH input AS (SELECT ?::text AS target, ?::bigint AS actor
             SQL.$keyInput.<<<'SQL'

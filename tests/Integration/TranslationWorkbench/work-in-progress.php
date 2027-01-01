@@ -53,6 +53,8 @@ final class WorkListStatement extends PDOStatement
 
     public static int $individualApprovalReads = 0;
 
+    public static ?string $workPageSql = null;
+
     public static ?Closure $beforeCounters = null;
 
     public function execute(?array $params = null): bool
@@ -77,6 +79,9 @@ final class WorkListStatement extends PDOStatement
         }
         if (str_starts_with($this->queryString, 'SELECT 1 FROM (') && str_contains($this->queryString, 'a WHERE a.revision=?')) {
             self::$individualApprovalReads++;
+        }
+        if (str_contains($this->queryString, 'AS filtered_total')) {
+            self::$workPageSql = $this->queryString;
         }
         if (self::$beforeCounters && str_contains($this->queryString, 'progressed AS MATERIALIZED')) {
             (self::$beforeCounters)($this->queryString);
@@ -468,15 +473,19 @@ try {
                 }
             };
             $indexedRows = $translationRows(true);
+            $workRows = $work->page('de', 7, '', 1)->items();
+            $check(in_array($next, array_column($workRows, 'finding_id'), true), 'Show successor in personal work for '.$tab);
             $db->exec('ALTER TABLE translation_workbench_scan_movements DISABLE TRIGGER immutable_scan_movements');
             $check($q('DELETE FROM translation_workbench_scan_movements WHERE scan_id=?', [$move])->rowCount() === 1,
                 'The scan must have recorded the movement');
             $db->exec('ALTER TABLE translation_workbench_scan_movements ENABLE TRIGGER immutable_scan_movements');
             $check($translationRows(true) === $indexedRows, 'A missing pair must preserve translation rows for '.$tab);
+            $check($work->page('de', 7, '', 1)->items() === $workRows, 'A missing pair must preserve personal work for '.$tab);
             $check($work->tabCounts('de', 7) === $counts, 'A missing pair must use the original receipt for '.$tab);
             $check($editor->workflowStates([$doneFinding, $next]) === $states, 'A missing pair must preserve workflow states for '.$tab);
             $db->exec('ALTER TABLE translation_workbench_scan_movements RENAME TO unavailable_movements');
             $check($translationRows(false) === $indexedRows, 'A missing table must preserve translation rows for '.$tab);
+            $check($work->page('de', 7, '', 1)->items() === $workRows, 'A missing table must preserve personal work for '.$tab);
             $check($work->tabCounts('de', 7) === $counts, 'A missing table must preserve counts for '.$tab);
             $check($editor->workflowStates([$doneFinding, $next]) === $states, 'A missing table must preserve workflow states for '.$tab);
         } finally {
@@ -1052,6 +1061,18 @@ try {
     $check($work->page('de', 7, '', 1)->total() === 1, 'An open source plan stays visible even if saved records look complete');
     $db->beginTransaction();
     try {
+        $sourcePage = $work->page('de', 7, '', 1)->items();
+        $check($sourcePage[0]['open_source'] === $sourceRun, 'The list must expose the prepared source run');
+        $db->exec('SAVEPOINT source_projection');
+        $check($q('UPDATE translation_workbench_prepared_replacements SET run=? WHERE id=?', [(string) Str::uuid(), $sourceRun])->rowCount() === 1,
+            'Expected the prepared replacement in the projection');
+        $check($work->page('de', 7, '', 1)->items() === $sourcePage, 'An invalid checksum must fall back to the receipt');
+        $q('DELETE FROM translation_workbench_prepared_replacements WHERE id=?', [$sourceRun]);
+        $check($work->page('de', 7, '', 1)->items() === $sourcePage, 'A missing projection row must fall back to the receipt');
+        $db->exec('ALTER TABLE translation_workbench_prepared_replacements RENAME TO unavailable_replacements');
+        $check($work->page('de', 7, '', 1)->items() === $sourcePage, 'A missing projection table must preserve the open source run');
+        $db->exec('ROLLBACK TO SAVEPOINT source_projection');
+
         $batch = (string) Str::uuid();
         $batchFinish = (string) Str::uuid();
         $newestFinish = (string) Str::uuid();
@@ -1106,6 +1127,28 @@ try {
     $check($pageOne->total() === 13 && count($pageTwo->items()) === 3, 'Pagination must cover all unfinished keys');
     $check($work->countOpen('de', 7) === $pageOne->total() && $pageTwo->total() === $pageOne->total(), 'Open count must match both pages');
     $check(array_intersect(array_column($pageOne->items(), 'key_id'), array_column($pageTwo->items(), 'key_id')) === [], 'Pages must not repeat work items');
+    $db->beginTransaction();
+    try {
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+        WorkListStatement::$workPageSql = null;
+        $shared = $work->page('de', null, 'item', 2, 10);
+        $check(str_contains(WorkListStatement::$workPageSql, 'translation_workbench_scan_movements')
+            && str_contains(WorkListStatement::$workPageSql, 'translation_workbench_prepared_replacements'),
+            'The work page must use both available evidence tables');
+        $db->exec('CREATE TEMP VIEW workbench_generation AS SELECT generation, 5 AS version FROM current_generation_v2.workbench_generation');
+        foreach ([$pageOne, $pageTwo] as $page) {
+            $legacyPage = $work->page('de', 7, '', $page->currentPage(), 10);
+            $check($legacyPage->items() === $page->items() && $legacyPage->total() === $page->total(), 'Personal pages must match schema 5');
+        }
+        $legacyShared = $work->page('de', null, 'item', 2, 10);
+        $check($legacyShared->items() === $shared->items() && $legacyShared->total() === $shared->total(), 'Filtered global work must match schema 5');
+        $check(! str_contains(WorkListStatement::$workPageSql, 'translation_workbench_scan_movements')
+            && ! str_contains(WorkListStatement::$workPageSql, 'translation_workbench_prepared_replacements'),
+            'Schema 5 must read the original receipts');
+    } finally {
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+        $db->rollBack();
+    }
     $check($work->page('de', 7, '%', 1)->total() === 0, 'Search wildcards must be literal');
     $check($q('SELECT count(*) FROM public.translation_workbench_findings')->fetchColumn() == 1, 'Legacy table untouched');
 

@@ -3822,4 +3822,24 @@ Variante A ersetzt beide Nachfolgerprüfungen durch `ReviewUsageContinuity::INDE
 
 In allen 54 gewerteten Abfragen stimmten die vollständigen Ergebniszeilen je Filter überein. Variante B sparte gegenüber dem Original rund 31 % bei leerer und 54 % bei gefüllter Liste. Die Zeiten betreffen nur die Abfrage. Die Kopie enthält nur eine offene Aufgabe und deckt damit weder größere Seiten noch die Paginierung ab.
 
-- [ ] P8as.89 · Nach Freigabe Variante B für die Aufgabenliste mit den vorhandenen Schemaprüfungen umsetzen. Ältere Schemata, fehlende Nachweise, persönliche und gemeinsame Aufgaben, Filter und mehrere Seiten isoliert prüfen. Anschließend den Tab-Wechsel im Browser nachmessen.
+- [x] P8as.89 · Nach Freigabe Variante B für die Aufgabenliste mit den vorhandenen Schemaprüfungen umsetzen. Ältere Schemata, fehlende Nachweise, persönliche und gemeinsame Aufgaben, Filter und mehrere Seiten isoliert prüfen. Anschließend den Tab-Wechsel im Browser nachmessen.
+
+## P8as.89 · Indexgestützte Aufgabenliste
+
+Workbench 0.29.75 nutzt in `WorkInProgress::lists` die verfügbaren Verschiebungsnachweise für Review und Freigabe sowie die geprüfte Projektion vorbereiteter Quellcode-Ersetzungen. Die Liste behält ihre eigene Prüfung veröffentlichter Revisionen. Fehlt eine Tabelle oder ein passender Nachweis, liest die Abfrage den ursprünglichen Beleg. Das gilt auch bei abweichender Prüfsumme der Projektion. Das Datenbankschema bleibt unverändert.
+
+### Ergebnisvergleich
+
+Der isolierte PostgreSQL-Test `work-in-progress.php` bestand 573 Prüfungen. Darunter waren verschobene Findings in Review und Publication, fehlende Nachweise und Tabellen, eine fehlerhafte Prüfsumme sowie der Vergleich mit dem simulierten Lesepfad von Schema 5. Die persönliche Liste mit 13 Aufgaben auf zwei Seiten und die gefilterte zweite Seite für alle Benutzer lieferten jeweils identische Zeilen und Gesamtzahlen.
+
+Die Browsermessung verglich den bisherigen Stand aus `7a887d193` mit der neuen Klasse auf derselben isolierten PostgreSQL-18-Kopie von Ticket 72. Beide Fassungen verwendeten die lokalen Ansichtsänderungen und getrennte Cache-Präfixe. Je ein Warmlauf und fünf gewertete Durchgänge in wechselnder Reihenfolge wie bei P8as.87. Der Testbenutzer hatte keine eigenen Aufgaben. Alle zwölf Wechsel von Findings zu In progress lieferten dieselben sichtbaren Texte und 13 Zähler ohne Browserfehler.
+
+| Median in ms | Bisher | Neu |
+| --- | ---: | ---: |
+| Klick bis Darstellung | 702 | 543 |
+| PHP insgesamt | 607 | 445 |
+| PDO-Ausführungszeit der Workbench | 532 | 366 |
+
+Für die gefüllten Listen wurde separat die vollständige Methode `lists` mit deutscher Zielsprache auf der ersten Seite ohne Suchfilter verglichen. Bei jeweils einer offenen Aufgabe sank der Median der fünf Messpaare für alle Benutzer von 1.701 auf 780 ms und für die persönliche Auswahl von 1.665 auf 763 ms. Alle Ergebniszeilen und Gesamtzahlen stimmten überein.
+
+- [ ] P8as.90 · Auf einer isolierten Kopie prüfen, welchen Anteil die JIT-Kompilierung nach der Umstellung hat. Die unveränderte Listenabfrage mit PostgreSQL-Voreinstellung und transaktionslokal deaktiviertem JIT für leere und gefüllte Listen vergleichen.
