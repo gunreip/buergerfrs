@@ -9,7 +9,7 @@ use Throwable;
 /** Explicit installation into a new schema; never registered as an automatic migration. */
 final class WorkingGenerationSchema
 {
-    public const VERSION = 13;
+    public const VERSION = 14;
 
     private const BASE_FILES = [
         'v1/baseline.sql', 'v1/capture-ledger.sql', 'v1/source-roles.sql', 'v1/source-arguments.sql',
@@ -29,6 +29,7 @@ final class WorkingGenerationSchema
         11 => 'v11/prepared-replacements.sql',
         12 => 'v12/source-evidence.sql',
         13 => 'v13/finding-source-file-index.sql',
+        14 => 'v14/publication-actors.sql',
     ];
 
     public static function hasPreparedReplacements(PDO $db): bool
@@ -36,6 +37,15 @@ final class WorkingGenerationSchema
         return (bool) $db->query(<<<'SQL'
             SELECT version >= 11 AND to_regclass('translation_workbench_prepared_replacements')
                 = to_regclass(format('%I.translation_workbench_prepared_replacements', current_schema()))
+            FROM workbench_generation
+            SQL)->fetchColumn();
+    }
+
+    public static function hasPublicationActors(PDO $db): bool
+    {
+        return (bool) $db->query(<<<'SQL'
+            SELECT version >= 14 AND to_regclass('translation_workbench_publication_actors')
+                = to_regclass(format('%I.translation_workbench_publication_actors', current_schema()))
             FROM workbench_generation
             SQL)->fetchColumn();
     }

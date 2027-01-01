@@ -1163,6 +1163,21 @@ try {
         $check(str_contains(WorkListStatement::$workPageSql, 'translation_workbench_scan_movements')
             && str_contains(WorkListStatement::$workPageSql, 'translation_workbench_prepared_replacements'),
             'The work page must use both available evidence tables');
+        $check(str_contains(WorkListStatement::$workPageSql, 'translation_workbench_publication_actors'),
+            'Schema 14 must reuse verified publication actors');
+        foreach ([
+            "UPDATE translation_workbench_publication_actors SET actor='other'",
+            "UPDATE translation_workbench_publication_contexts SET items='{}'",
+            'ALTER TABLE translation_workbench_publication_contexts RENAME TO unavailable',
+        ] as $damage) {
+            $db->exec('SAVEPOINT projection');
+            $db->exec($damage);
+            $fallback = $work->page('de', 7, '', 1, 10);
+            $check($fallback->items() === $pageOne->items() && $fallback->total() === $pageOne->total(),
+                'Invalid or missing publication data must preserve the personal page');
+            $db->exec('ROLLBACK TO SAVEPOINT projection');
+            $db->exec('RELEASE SAVEPOINT projection');
+        }
         $db->exec('CREATE TEMP VIEW workbench_generation AS SELECT generation, 5 AS version FROM current_generation_v2.workbench_generation');
         foreach ([$pageOne, $pageTwo] as $page) {
             $legacyPage = $work->page('de', 7, '', $page->currentPage(), 10);

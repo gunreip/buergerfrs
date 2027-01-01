@@ -23,7 +23,40 @@ final class WorkInProgress
             CROSS JOIN LATERAL (SELECT p.plan::jsonb AS doc OFFSET 0) parsed
             CROSS JOIN LATERAL jsonb_array_elements(parsed.doc->'contexts') item
             WHERE p.state='complete' OR w.id IS NOT NULL
-        ), publication_keys AS MATERIALIZED (
+        )
+        SQL.self::PUBLICATION_KEYS;
+
+    // Reject both projections together so the actor and keys always come from the same plan.
+    private const PROJECTED_PUBLICATIONS = <<<'SQL'
+        verified AS MATERIALIZED (
+            SELECT v.id,v.plan_hash,v.directory,v.items,a.actor
+            FROM translation_workbench_publication_contexts v
+            JOIN translation_workbench_publication_actors a USING (id,plan_hash)
+            WHERE CASE WHEN jsonb_typeof(items)='array' THEN jsonb_array_length(items)=expected ELSE false END
+              AND v.checksum=sha256(convert_to(jsonb_build_array(directory,items)::text,'UTF8'))
+              AND a.checksum=sha256(convert_to(jsonb_build_array(a.id,a.plan_hash,a.actor)::text,'UTF8'))
+        ), publication_contexts AS MATERIALIZED (
+            SELECT p.id,p.state,w.id IS NOT NULL AS wanted,v.directory,v.actor,c
+            FROM translation_workbench_publication_runs p
+            JOIN verified v USING (id,plan_hash)
+            LEFT JOIN wanted_runs w ON w.id=p.id
+            CROSS JOIN LATERAL jsonb_array_elements(v.items) c
+            WHERE p.state='complete' OR w.id IS NOT NULL
+            UNION ALL
+            SELECT f.id,f.state,f.wanted,f.doc->>'directory',f.doc->>'actor',item->'context'
+            FROM (
+                SELECT p.id,p.state,w.id IS NOT NULL AS wanted,p.plan::jsonb AS doc
+                FROM translation_workbench_publication_runs p
+                LEFT JOIN wanted_runs w ON w.id=p.id
+                LEFT JOIN verified v ON v.id=p.id AND v.plan_hash=p.plan_hash
+                WHERE v.id IS NULL AND (p.state='complete' OR w.id IS NOT NULL) OFFSET 0
+            ) f
+            CROSS JOIN LATERAL jsonb_array_elements(f.doc->'contexts') item
+        )
+        SQL.self::PUBLICATION_KEYS;
+
+    private const PUBLICATION_KEYS = <<<'SQL'
+        , publication_keys AS MATERIALIZED (
             SELECT id,actor,c->>'key_id' AS key_id FROM publication_contexts WHERE wanted
         )
         SQL;
@@ -268,7 +301,12 @@ final class WorkInProgress
             $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM requested_keys)';
             $reviewFilter = ' AND s.key_id IN (SELECT key_id FROM requested_keys)';
         }
-        $publicationKeys = $forWorkQueue ? self::SHARED_PUBLICATIONS : self::WORK_PUBLICATIONS;
+        $publicationKeys = match (true) {
+            ! $forWorkQueue => self::WORK_PUBLICATIONS,
+            WorkingGenerationSchema::hasPublicationActors($this->db)
+                && WorkingGenerationSchema::hasPublicationContexts($this->db) => self::PROJECTED_PUBLICATIONS,
+            default => self::SHARED_PUBLICATIONS,
+        };
         $currentPublications = $forWorkQueue ? PublishedWorklist::CURRENT_FROM_CONTEXTS : PublishedWorklist::CURRENT_PUBLICATIONS;
         $indexedReviews = $forWorkQueue && WorkingGenerationSchema::hasScanMovements($this->db);
         $pending = $indexedReviews ? ReviewWorklist::INDEXED_PENDING : ReviewWorklist::PENDING;

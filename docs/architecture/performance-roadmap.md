@@ -3951,4 +3951,26 @@ Gemessen wurde die Listenabfrage über PDO einschließlich Abruf der Zeilen bei 
 - Tabelle mit Fremdschlüssel und Primärschlüssel anlegen, 528 Zuordnungen nachtragen und Trigger einrichten dauerte im Median 186,6 ms. Die Tabelle belegte einschließlich Index 152 KiB, das Upgrade erzeugte rund 199 KiB WAL. Die Sperre SHARE ROW EXCLUSIVE erlaubt normale Lesezugriffe und blockiert Schreibzugriffe auf die Lauftabelle bis zum Transaktionsende.
 - Beide Messungen umfassen sechs gewertete Durchgänge nach einem Warmlauf, ohne konkurrierende Zugriffe und ohne Commit. Wartezeit auf die Sperre, vollständiges Schema-Upgrade und sichtbare Browserzeit bleiben offen.
 
-- [ ] P8as.95 · Nach gesonderter Freigabe Variante B für Schema 14 umsetzen. Upgrade von Schema 13 und Neuinstallation isoliert prüfen, parallele Veröffentlichungen und Rückgriff auf Originalpläne testen und die Browserzeit mit P8as.93 vergleichen.
+- [x] P8as.95 · Nach gesonderter Freigabe Variante B für Schema 14 umsetzen. Upgrade von Schema 13 und Neuinstallation isoliert prüfen, parallele Veröffentlichungen und Rückgriff auf Originalpläne testen und die Browserzeit mit P8as.93 vergleichen.
+
+## P8as.95 · Schema 14 und Aufgabenliste im Browser
+
+Workbench 0.29.78 nutzt Variante B für *In progress* und die gemeinsamen Tab-Zähler. Schema 14 speichert die Benutzerzuordnung je Veröffentlichung neben den Kontexten aus Schema 9. Die Abfrage prüft beide Zuordnungen zusammen und greift bei Abweichungen für den betroffenen Lauf auf den Plan zurück. Ohne die Tabellen bleibt Variante A aktiv.
+
+Das explizite Upgrade einschließlich Vorprüfung von Schema 13 auf 14 benötigte auf der isolierten PostgreSQL-18-Kopie von Ticket 72 einmalig 225 ms ohne Konkurrenz. Die anschließende Katalogprüfung bestätigte Schema 14. Alle 528 Läufe erhielten eine Zuordnung. Der Vergleich mit 0.29.77 bestätigte alle 514 französischen Aufgaben auf sechs Seiten, die Begrenzung auf Seite sechs und die erste Seite der 493 Suchtreffer für `workbench`.
+
+Die PostgreSQL-Integration prüft die Neuinstallation und Upgrades von Version 2 bis 13. Ein konkurrierender Schreibzugriff erzwang einen Sperrtimeout. Das vorherige Schema blieb prüfbar, der erneute Versuch erfasste den inzwischen bestätigten Plan. Auch bei fehlenden oder beschädigten Zuordnungen blieben persönliche Aufgaben und Zähler korrekt.
+
+### Browsermessung
+
+Chromium wie in P8as.93 mit getrennten Cache-Präfixen und lokalen Ansichtsänderungen. Beide Abfragen liefen auf derselben auf Schema 14 aktualisierten Testkopie. Je Auswahl und Fassung ein Warmlauf und fünf gewertete Wechsel in wechselnder Reihenfolge. Alle 24 Wechsel von Findings zu In progress lieferten je Auswahl identische sichtbare Texte und 13 Zähler ohne Browserfehler.
+
+| Median in ms | Persönlich, leer, A | Persönlich, leer, B | Alle, eine Aufgabe, A | Alle, eine Aufgabe, B |
+| --- | ---: | ---: | ---: | ---: |
+| Klick bis Darstellung | 372,4 | 239,6 | 576,1 | 425,4 |
+| PHP insgesamt | 279,7 | 141,8 | 494,2 | 350,2 |
+| PDO-Ausführungszeit der Workbench | 197,3 | 61,0 | 411,1 | 269,4 |
+
+Der Median sank bei der leeren Liste um 36 % und bei der gemeinsamen Liste um 26 %. Bei der leeren Liste war einer von fünf Wechseln mit B langsamer. Die Zeiten erfassen den Tabwechsel nach dem Laden von Findings.
+
+- [ ] P8as.96 · Nach gesonderter Freigabe die Entwicklungsdatenbank in einer Schreibpause von Schema 13 auf 14 aktualisieren. Vorher und nachher Katalog, Findings und Veröffentlichungen vergleichen, Quellcode-Nachweise erneuern und Zähler prüfen.

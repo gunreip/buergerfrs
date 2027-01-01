@@ -82,8 +82,14 @@ try {
         $legacyGeneration = (string) Str::uuid();
         $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP INDEX workbench_findings_source_file');
-        $manifest = "manifest-'v13/finding-source-file-index.sql'";
+        $db->exec('DROP TRIGGER record_publication_actor ON translation_workbench_publication_runs;
+            DROP FUNCTION tw_record_publication_actor(), tw_publication_actor(uuid,text,text);
+            DROP TABLE translation_workbench_publication_actors');
+        $manifest = "manifest-'v14/publication-actors.sql'";
+        if ($version < 13) {
+            $db->exec('DROP INDEX workbench_findings_source_file');
+            $manifest .= "-'v13/finding-source-file-index.sql'";
+        }
         if ($version < 12) {
             $db->exec('DROP TABLE translation_workbench_source_evidence, translation_workbench_evidence_state');
             $manifest .= "-'v12/source-evidence.sql'";
@@ -179,7 +185,7 @@ try {
             INSERT INTO translation_workbench_publication_runs VALUES
                 ('00000000-0000-0000-0000-000000000011','{"contexts":[{"context":{"key_id":1,"locale":"de"}}]}','a','complete',NULL),
                 ('00000000-0000-0000-0000-000000000012','{"contexts":[{"context":{"key_id":1,"locale":"de"}}]}','b','interrupted',NULL),
-                ('00000000-0000-0000-0000-000000000013','{"contexts":[{"context":{"key_id":1,"locale":"en"}},{"context":{"key_id":2,"locale":"de"}}]}','c','prepared',NULL);
+                ('00000000-0000-0000-0000-000000000013','{"actor":77,"contexts":[{"context":{"key_id":1,"locale":"en"}},{"context":{"key_id":2,"locale":"de"}}]}','c','prepared',NULL);
             SQL);
         $insertPlan = "INSERT INTO translation_workbench_publication_runs
             SELECT gen_random_uuid(),plan,encode(sha256(convert_to(plan,'UTF8')),'hex'),'closed',NULL
@@ -190,13 +196,13 @@ try {
                 '{"actor":88,"preview":{"key_id":1},"finish":"00000000-0000-0000-0000-000000000099"}',now())
             SQL;
         $check(WorkingGenerationSchema::hasPreparedReplacements($db) === ($version >= 11), 'Unexpected prepared replacement support');
-        if (in_array($version, [8, 10, 12], true)) {
+        if (in_array($version, [8, 10, 12, 13], true)) {
             // The backfills and the file index build must wait for pending writes.
             $writer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
             $writer->beginTransaction();
             $writer->exec("SET LOCAL search_path TO $schema,pg_catalog");
             $writer->exec(match ($version) {
-                8 => $insertPlan,
+                8, 13 => $insertPlan,
                 10 => $insertPrepared,
                 12 => 'LOCK TABLE translation_workbench_findings IN ROW EXCLUSIVE MODE',
             });
@@ -216,7 +222,7 @@ try {
         if ($version !== 10) {
             $db->exec($insertPrepared);
         }
-        if ($version !== 8) {
+        if (! in_array($version, [8, 13], true)) {
             $db->exec($insertPlan);
         }
         $check(WorkingGenerationSchema::hasPublicationContexts($db) === ($version >= 9), 'Unexpected publication context support');
@@ -278,6 +284,37 @@ try {
         $check(WorkingGenerationSchema::hasPublicationContexts($db)
             && $db->query('SELECT expected FROM translation_workbench_publication_contexts')->fetchAll(PDO::FETCH_COLUMN) === [2],
             'Only plans with matching hashes should be backfilled');
+        $check(WorkingGenerationSchema::hasPublicationActors($db)
+            && $db->query('SELECT actor FROM translation_workbench_publication_actors')->fetchAll(PDO::FETCH_COLUMN) === ['77'],
+            'Backfill must include the committed writer and skip invalid hashes');
+        if ($version === 13) {
+            $work = new WorkInProgress($db);
+            $db->beginTransaction();
+            $db->exec(<<<'SQL'
+                INSERT INTO translation_workbench_operations VALUES
+                    ('00000000-0000-0000-0000-000000000014','publication_prepare',repeat('1',64),'{}',now());
+                INSERT INTO translation_workbench_publication_runs
+                    SELECT '00000000-0000-0000-0000-000000000014',plan,plan_hash,'prepared',NULL
+                    FROM translation_workbench_publication_runs WHERE state='closed'
+                SQL);
+            $check($db->query('SELECT count(*) FROM translation_workbench_publication_actors')->fetchColumn() === 2,
+                'New publication must immediately project the plan actor');
+            $personal = $work->tabCounts('de', 77);
+            $check($personal['in-progress'] > 0 && $work->tabCounts('de', 78)['in-progress'] === 0,
+                'Only the plan actor should receive personal tasks');
+            foreach ([
+                "UPDATE translation_workbench_publication_actors SET actor='78'",
+                'DELETE FROM translation_workbench_publication_actors',
+                'ALTER TABLE translation_workbench_publication_actors RENAME TO unavailable',
+            ] as $damage) {
+                $db->exec($damage);
+                $check($work->tabCounts('de', 77) === $personal && $work->tabCounts('de', 78)['in-progress'] === 0,
+                    'Invalid or missing actor projection must use the original plan');
+            }
+            $db->rollBack();
+            $check($db->query('SELECT count(*) FROM translation_workbench_publication_actors')->fetchColumn() === 1,
+                'Rolling back a publication must undo its projection');
+        }
         $upgradedPage = $legacyEditor->page('', '', 'open', 1, target: 'de');
         $check($legacyPage->items() === $upgradedPage->items() && $legacyPage->workflowStates === $upgradedPage->workflowStates,
             'Upgrading must preserve open findings and workflow states');

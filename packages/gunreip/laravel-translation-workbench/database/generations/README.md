@@ -1,6 +1,6 @@
 # Versionierte Arbeitsgeneration
 
-Neue Arbeitsgenerationen verwenden **Version 13**. Die Dateiprüfsummen der
+Neue Arbeitsgenerationen verwenden **Version 14**. Die Dateiprüfsummen der
 vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata ab
 Version 2 anhand ihrer jeweiligen Manifestdateien. Der explizite Befehl
 `php artisan translation-workbench:upgrade-scan-schema --apply` ergänzt die
@@ -53,6 +53,17 @@ auch frühere Nachbarn einer Fundstelle. Der bestehende eindeutige Index
 Für das explizite Upgrade eine Schreibpause einplanen. Der Indexaufbau
 blockiert Schreibzugriffe auf die Findings bis zum Transaktionsende.
 Die Vorschau funktioniert weiterhin mit Version 12.
+
+Version 14 ergänzt `translation_workbench_publication_actors`. Das Upgrade
+übernimmt den Benutzer aus jedem Veröffentlichungsplan mit gültigem Plan-Hash.
+Ein Trigger ergänzt neue Zuordnungen in derselben Transaktion wie den Plan.
+Während des Upgrades müssen Schreibzugriffe auf die Veröffentlichungsläufe
+warten. Eine Schreibpause vermeidet Konflikte mit laufenden Veröffentlichungen.
+
+Die Aufgabenliste und die Tab-Zähler prüfen Benutzer und Kontexte gemeinsam
+anhand von Lauf-ID, Plan-Hash und Prüfsummen. Fehlt eine Zuordnung oder ist
+sie ungültig, lesen sie den Originalplan dieses Laufs. Bei älteren Schemata
+oder fehlenden Tabellen bleibt die bisherige Abfrage aktiv.
 
 Nach dem Upgrade passen die gespeicherten Quellcode-Nachweise wegen der
 neuen Versionsnummer im Fingerabdruck nicht mehr. Die Workbench prüft dann
