@@ -553,3 +553,26 @@ Im isolierten Chromium-Test mit Livewire-Testantworten wurden beide Tooltip-Zust
 Seit Workbench 0.29.65 verwenden neun Tabellen und drei Dialoge `x-translation-workbench::ui.common.action-button-workflow`. Tabellen zeigen das Symbol, Dialoge mit `with-label` zusätzlich die Beschriftung über `ui.common.action-button`. Der formatierte Tooltip erklärt je nach `context` die Fundstelle, den Schlüssel, die Quellcodeverwendung oder die Vorschau. Die Sammelvorschau verwendet den Schlüsselkontext.
 
 Die aufrufende View bestimmt weiterhin die Livewire-Aktion, die Sperren und die Farbe. Der Link zum Nachfolger im Workflow-Status bleibt eine eigene Aktion.
+
+## Bestandsaufnahme der Icon-Buttons
+
+Stand `caab9534`. Die 277 direkten `flux:button`-Tags im Paket enthalten auch beschriftete Aktionen, Gruppen und die internen Buttons der gemeinsamen Komponenten. Gezählt wird jede aktive Blade-Stelle einmal, unabhängig von Schleifen und Einbindungen. Die folgende Prüfung bezieht sich auf `resources/views/livewire/translation-workbench` und auf den Quelltext. Das tatsächliche Fokusverhalten muss im Browser geprüft werden.
+
+- [x] 32 direkte Buttons gesichtet. Davon haben 13 sichtbaren Text oder eine ID. Vier weitere gehören zu den drei Sondergruppen unten.
+- [x] Von den 15 übrigen Symbol- und Flaggenbuttons nutzen zwölf `ui.common.tooltip-content`. Drei verwenden einfache Flux-Tooltips. Die zwölf umfassen auch den Hinweis für nicht mehr verfügbare Quellen.
+
+### Vorgeschlagene nächste Schritte
+
+- [ ] In `modals/shared-assignment-confirmation` die beiden Spaltenhinweise für Finding-ID und Zielschlüssel formatieren und den Symbolbuttons jeweils einen zugänglichen Namen geben. Öffnen per Klick und Tastatur prüfen.
+- [ ] In `modals/finding-editor` den Hinweis zum Leeren der Sprachvariante formatieren. Bei archivierten Findings soll der Hinweis erreichbar bleiben. Leeren darf weiterhin nur den Entwurf ändern.
+- [ ] In `tabs/findings/table` den fokussierbaren Hinweis auf eine fehlende Quelle aus dem mit `aria-hidden` ausgeblendeten Bereich holen und beschriften. Tastatur und Screenreader prüfen.
+- [ ] Für die Sprachflaggen in Review batch, Work table, Published und Translations einen gemeinsamen Auslöser prüfen. Die jeweiligen Revisionsdetails und Livewire-Keys erhalten.
+- [ ] Vor einer Zusammenführung der Editorlinks in Findings, Source replacement und Publication mit `ui.common.vsc-link` die erzeugten URLs, Positionsangaben und Tooltip-Inhalte vergleichen. Publication öffnet eine Sprachdatei.
+
+### Sondergruppen
+
+- [ ] `tabs/translations/table` enthält vor der Flagge einen leeren Button mit identischem zugänglichem Namen. Prüfen, ob ein einzelner Flaggenbutton mit einem Tabstopp genügt.
+- [ ] In `modals/source-run` öffnen Pfeil und Nachfolger-ID dasselbe Finding. Einen gemeinsamen Auslöser prüfen und die gesperrte Vorgänger-ID erhalten.
+- [ ] In `modals/finding-editor` hat das Kreissymbol vor der Auswahl des Änderungsgrunds keine eigene Aktion. Prüfen, ob ein dekoratives Element genügt.
+
+Für diese Schritte zunächst die bestehenden Komponenten nutzen. Eine zusätzliche allgemeine Button-Komponente würde aktuell sehr unterschiedliche Aufgaben wie Navigation, Bearbeitung und reine Hinweise zusammenfassen.
