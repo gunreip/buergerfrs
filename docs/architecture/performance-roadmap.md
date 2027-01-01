@@ -4623,4 +4623,33 @@ Die beiden Überschreitungen entfielen auf diesen Wechsel. In Runde 2 vergingen 
 
 Alle 66 Wechsel einschließlich der Aufwärmrunde ergaben je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler stimmten mit P8as.116 überein. Alle Paneltexte waren innerhalb der Messreihe stabil. Gegenüber P8as.116 änderte sich nur die Textprüfsumme von Findings. Sie stimmt mit P8as.123 auf demselben Scan überein.
 
-- [ ] P8as.125 · In einer isolierten Variante für Translation files → Findings prüfen, ob der geschlossene Dialogbereich unverändert ist und sicher erhalten bleiben kann. Den Wechsel paarweise messen und bei zusätzlichen Aktionen, offenen Dialogen oder fehlender Hook-Bestätigung die vollständige Ausgabe prüfen.
+- [x] P8as.125 · In einer isolierten Variante für Translation files → Findings prüfen, ob der geschlossene Dialogbereich unverändert ist und sicher erhalten bleiben kann. Den Wechsel paarweise messen und bei zusätzlichen Aktionen, offenen Dialogen oder fehlender Hook-Bestätigung die vollständige Ausgabe prüfen.
+
+## P8as.125 · Dialogvergleich von Translation files zu Findings
+
+Die isolierte PostgreSQL-18-Kopie enthielt Scan 78. Chromium wechselte bei 1.440 × 1.000 Pixeln von Findings zu Translation files und zurück. A verwendete Workbench 0.29.86 auf `67e64a425` mit lokalen Ansichtsänderungen. B erlaubte zusätzlich das Beibehalten der geschlossenen Dialoge auf dem Rückweg. Der Hinweg blieb unverändert. Für diesen Rückweg genügte ein einzelner bestätigter Tab-Commit der Workbench ohne weitere Änderungen oder Parameter. Eine Ausnahme für eine Kindkomponente war nicht erforderlich.
+
+### Rückfall bei geöffneten Dateidetails
+
+Die erste Variante änderte nur die PHP-Prüfung. Bei einem programmgesteuerten Klick auf den Tab mit geöffnetem Dialog `translation-file-details` lieferte sie fälschlich den Platzhalter. Der Hook prüfte nur den gemeinsamen Dialogbereich. Die Dateidetails liegen im Tab selbst. Ein direkter Livewire-Aufruf per `$set` löste diesen Fall nicht aus, da der Hook dafür ohnehin keine Bestätigung sendet.
+
+In der zweiten Variante prüfte der Browser beim Ausgangstab Translation files zusätzlich die gesamte Workbench auf offene Dialoge. Die Teständerung wurde nur in die isolierte Seitenantwort eingefügt.
+
+Alle vier Rückfälle lieferten jeweils 23 Dialoge mit HTTP 200. Geprüft wurden ein fehlendes Bestätigungssignal, eine gleichzeitige Suche, ein zusätzlicher Aufruf von `gotoPage` sowie der Tabwechsel bei geöffneten Dateidetails. In beiden Varianten öffneten Workflow status und Finding edit per Enter den Eintrag #49065. Escape gab den Fokus an den Auslöser zurück. Der bekannte anfängliche Fokus außerhalb des Dialogs bestand in beiden Varianten.
+
+### Messung mit zusätzlicher Dialogprüfung
+
+Nach einem Warmlauf pro Variante folgten acht Paare mit wechselnder Reihenfolge. Die Tabelle zeigt Mediane für die Rückkehr zu Findings vom Klick bis zum zweiten Animationsframe nach dem Update.
+
+| Variante | Gesamt | PHP | Ab Antwortende | Dekodierte Antwort | Unter 500 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A vollständig | 522,3 ms | 363,5 ms | 133,7 ms | 1.403.238 Byte | 2 von 8 |
+| B Dialoge beibehalten | 476,3 ms | 336,4 ms | 117,3 ms | 1.034.122 Byte | 8 von 8 |
+
+B war auf dem Rückweg in allen acht Paaren schneller und sparte jeweils 369.116 Byte. Die 21 gemessenen PDO-Aufrufe benötigten in beiden Varianten rund 171 ms. Der unveränderte Hinweg schwankte zwischen den Messreihen ebenfalls (398,0 und 376,8 ms). Der genaue Zeitgewinn kann daher variieren.
+
+In A war das HTML des gemeinsamen Dialogbereichs innerhalb jeder Sitzung beim Hin- und Rückwechsel bytegleich. Bei allen 36 Wechseln blieben die 23 Dialogelemente verbunden. Die sichtbaren Texte, Zeilenzahlen und Zähler stimmten je Tab überein. Alle Wechsel lieferten jeweils eine Livewire-Antwort ohne HTTP- oder JavaScript-Fehler.
+
+Auch nach dem Öffnen und Schließen der Dateidetails per Escape behielt B die 23 Dialoge beim Rückweg bei. Beide Aktionen öffneten weiterhin #49065 und gaben nach Escape den Fokus zurück.
+
+- [ ] P8as.126 · Nach Abstimmung nur den reinen Wechsel von Translation files zu Findings ergänzen. Beim Ausgangstab Translation files offene Dialoge in der gesamten Workbench berücksichtigen. Rückfälle automatisiert absichern und den eingebauten Code in Chromium prüfen.
