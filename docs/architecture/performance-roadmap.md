@@ -4237,4 +4237,26 @@ Die Browsermediane stiegen von 537 auf 543 ms und von 591 auf 600 ms. Die Änder
 
 Die beiden eingefügten Zeilen in GenerationEditor.php verschieben #48928 und #48929 von 1694 und 1746 auf 1696 und 1748. Die gespeicherten Dateihashes passen nicht mehr. Deshalb zeigen beide Varianten vor dem nächsten Scan 2 Source issues, 5 Source code replacement und 2.896 Completed.
 
-- [ ] P8as.108 · Nach dem nächsten regulären Run new scan die neuen Positionen, Dateihashes und den Abschluss von #48928 und #48929 sowie die Tab-Zähler prüfen.
+- [x] P8as.108 · Nach dem nächsten regulären Run new scan die neuen Positionen, Dateihashes und den Abschluss von #48928 und #48929 sowie die Tab-Zähler prüfen.
+
+## P8as.108 · Scanbestätigung über Nachfolger
+
+Der reguläre Scan `fb2511ed-9186-426c-9543-79664a62f050` hat auf Schema 14 neun aktive Nachfolger in `GenerationEditor.php` angelegt. Für alle neun Paare stimmen Verschiebungsnachweis, Aufruf, Zeile und Spalte mit dem Quellcode überein. Die beiden in P8as.107 beobachteten Findings sind über ihre Nachfolger abgeschlossen.
+
+| Vorgänger (obsolete) | Nachfolger (aktiv) | Zeile vorher | Zeile danach | Spalte | Schlüssel |
+| --- | --- | ---: | ---: | ---: | --- |
+| #48928 | #49002 | 1694 | 1696 | 40 | #1956 |
+| #48929 | #49003 | 1746 | 1748 | 48 | #1956 |
+
+Für beide Nachfolger stimmen die Dateiprüfsumme und die Bestätigung durch den letzten Scan. Die deutsche Completed-Liste lieferte pro Nachfolger genau den erwarteten Treffer und für die Vorgänger keinen. Ticket 75 ist abgeschlossen. Die gespeicherten Nachweise aller 627 Dateigruppen stimmen mit der direkten Quellcodeprüfung überein.
+
+| Tab | Vor dem Scan | Nach dem Scan |
+| --- | ---: | ---: |
+| Findings | 20.243 | 20.241 |
+| Source code replacement | 5 | 3 |
+| Source issues | 2 | 0 |
+| Completed | 2.896 | 2.898 |
+
+Alle übrigen Zähler der deutschen Vergleichsansicht blieben gegenüber P8as.107 gleich.
+
+- [ ] P8as.109 · Auf einer isolierten Kopie von Ticket 75 die beiden weitergehenden SQL-Varianten aus P8as.105 einzeln und gemeinsam gegen Workbench 0.29.81 messen. Die vollständigen Ergebnisse beider Tabs und die weiteren Nutzer der gemeinsamen Review-Bausteine prüfen, bevor über eine Übernahme entschieden wird.
