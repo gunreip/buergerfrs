@@ -972,6 +972,70 @@ class GenerationEditor
         return $this->query($from.self::HAS_PUBLICATION_ROW, [$publicationsJson])->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Build display contexts from one consistent snapshot, never for preparing a write. */
+    private function sourceIssueContexts(array $groups): array
+    {
+        if (! $groups) {
+            return [];
+        }
+        // A caller-owned transaction may use READ COMMITTED. Keep individual checks there.
+        $ownsSnapshot = ! $this->db->inTransaction();
+        if ($ownsSnapshot) {
+            $this->db->beginTransaction();
+        }
+        try {
+            $approved = null;
+            if ($ownsSnapshot) {
+                $this->db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+                $approved = $this->sourceIssueApprovals(array_keys($groups));
+            }
+            $rows = $this->query('SELECT f.*,s.path,l.id AS link_id,l.key_id,n.full_name,n.namespace'.self::FINDINGS.'
+                WHERE f.id IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))',
+                [json_encode(array_merge(...array_values($groups)), JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_ASSOC);
+            $byKey = $contexts = [];
+            foreach ($rows as $row) {
+                $key = $row['key_id'];
+                if (! isset($groups[$key])) {
+                    continue;
+                }
+                if (! isset($byKey[$key])) {
+                    $revision = $this->scalarRevision((int) $key, 'en');
+                    $byKey[$key] = ['revision' => $revision, 'review' => $this->findingRevisionReview($revision, $approved)];
+                }
+                $contexts[$key][$row['id']] = ['finding' => $row] + $byKey[$key];
+            }
+            if ($ownsSnapshot) {
+                $this->db->commit();
+            }
+
+            return $contexts;
+        } catch (\Throwable $error) {
+            if ($ownsSnapshot && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    /** @return array<int, true> Approved revision IDs for the current source issue snapshot. */
+    private function sourceIssueApprovals(array $keys): array
+    {
+        $approvals = WorkingGenerationSchema::hasScanMovements($this->db)
+            ? ReviewWorklist::INDEXED_APPROVED_FOR_FINDINGS
+            : ReviewWorklist::APPROVED_FOR_FINDINGS;
+        $publications = WorkingGenerationSchema::hasPublicationContexts($this->db)
+            ? PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS
+            : PublishedWorklist::CURRENT_PUBLICATIONS;
+        $approved = $this->query('WITH wanted AS (
+                SELECT value::bigint AS key_id FROM jsonb_array_elements_text(?::jsonb)
+            ), current_publications AS MATERIALIZED (
+                SELECT revision,working_state FROM ('.$publications.') p
+            ) SELECT revision FROM ('.$approvals.') approved',
+            [json_encode($keys, JSON_THROW_ON_ERROR)])->fetchAll(PDO::FETCH_COLUMN);
+
+        return array_fill_keys($approved, true);
+    }
+
     private function cachedSourceIssues(WorkflowReadCache $cache, ?Closure $loadPublished = null): array
     {
         return $cache->remember('source-issues', [], function () use ($loadPublished) {
@@ -997,10 +1061,11 @@ class GenerationEditor
                     $groups[$row['key_id']][] = (int) $row['id'];
                 }
             }
+            $contexts = $this->sourceIssueContexts($groups);
             foreach ($groups as $key => $ids) {
                 sort($ids);
                 try {
-                    $preview = $writer->previewBatch($key, $ids);
+                    $preview = $writer->previewBatch($key, $ids, $contexts[$key] ?? []);
                 } catch (RuntimeException $error) {
                     // A concurrent assignment can invalidate this group between reads.
                     $currentIds = $this->remainingSourceGroupIds($key);
@@ -1758,7 +1823,7 @@ class GenerationEditor
         ];
     }
 
-    private function findingRevisionReview(?array $revision): ?array
+    private function findingRevisionReview(?array $revision, ?array $sourceIssueApprovals = null): ?array
     {
         if ($revision === null) {
             return null;
@@ -1766,7 +1831,7 @@ class GenerationEditor
 
         $review = RevisionReviewContext::snapshot($this->db, (int) $revision['id']);
         $review['latest'] = $this->query('SELECT decision,actor_id,reason,occurred_at FROM translation_workbench_reviews WHERE id=?', [$review['latest_decision']])->fetch(PDO::FETCH_ASSOC) ?: null;
-        $review['approved'] = (new BaselineRevisionReviewer($this->db))->approvalIsCurrent((int) $revision['id']);
+        $review['approved'] = (new BaselineRevisionReviewer($this->db))->approvalIsCurrent((int) $revision['id'], $sourceIssueApprovals);
 
         return $review;
     }

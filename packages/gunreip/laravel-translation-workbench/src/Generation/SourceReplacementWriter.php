@@ -95,7 +95,7 @@ class SourceReplacementWriter
         return (new SourceReplacementGroups($this->db, $this->root, $this->languageRoot))->remainingIds($key);
     }
 
-    private function batchDraft(int $key, array $ids, bool $selectedOnly = false): array
+    private function batchDraft(int $key, array $ids, bool $selectedOnly = false, array $issueContexts = []): array
     {
         sort($ids);
         $remaining = $this->remainingIds($key);
@@ -109,7 +109,7 @@ class SourceReplacementWriter
         $keyName = '';
         foreach ($ids as $id) {
             try {
-                $context = $editor->inspectForSourceReplacement($id, 'en');
+                $context = $issueContexts[$id] ?? $editor->inspectForSourceReplacement($id, 'en');
                 if ((int) $context['finding']['key_id'] !== $key) {
                     throw new RuntimeException('The key assignment changed.');
                 }
@@ -196,9 +196,9 @@ class SourceReplacementWriter
         return $id === false ? null : $id;
     }
 
-    public function previewBatch(int $key, array $ids): array
+    public function previewBatch(int $key, array $ids, array $issueContexts = []): array
     {
-        $preview = $this->batchPreview($this->batchDraft($key, $ids));
+        $preview = $this->batchPreview($this->batchDraft($key, $ids, issueContexts: $issueContexts));
         $observations = $this->currentScanObservations($preview['items']);
         foreach ($preview['items'] as &$item) {
             $id = $item['finding'];

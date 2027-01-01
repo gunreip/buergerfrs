@@ -49,6 +49,10 @@ final class WorkListStatement extends PDOStatement
 
     public static int $inventoryReads = 0;
 
+    public static int $issueApprovalReads = 0;
+
+    public static int $individualApprovalReads = 0;
+
     public static ?Closure $beforeCounters = null;
 
     public function execute(?array $params = null): bool
@@ -67,6 +71,12 @@ final class WorkListStatement extends PDOStatement
         }
         if (str_contains($this->queryString, 'scope_snapshot')) {
             self::$inventoryReads++;
+        }
+        if (str_contains($this->queryString, ') SELECT revision FROM (') && str_contains($this->queryString, 'active_links AS MATERIALIZED')) {
+            self::$issueApprovalReads++;
+        }
+        if (str_starts_with($this->queryString, 'SELECT 1 FROM (') && str_contains($this->queryString, 'a WHERE a.revision=?')) {
+            self::$individualApprovalReads++;
         }
         if (self::$beforeCounters && str_contains($this->queryString, 'progressed AS MATERIALIZED')) {
             (self::$beforeCounters)($this->queryString);
@@ -887,7 +897,34 @@ try {
     file_put_contents($sourceFile, str_replace('2fa_done', '2fa_gone', $sourceBytes));
     touch($sourceFile, $mtime);
     $check($openKey('de')->total() === 1, 'Recheck changed source bytes on the next open page');
-    $issues = $lists->sourceIssues('');
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    try {
+        WorkListStatement::$issueApprovalReads = WorkListStatement::$individualApprovalReads = 0;
+        $issues = $lists->sourceIssues('');
+        $check(! $db->inTransaction() && WorkListStatement::$issueApprovalReads === 1
+            && WorkListStatement::$individualApprovalReads === 0, 'Rebuild source issues with one approval query');
+        $check($lists->sourceIssues('') === $issues && WorkListStatement::$issueApprovalReads === 1,
+            'A source issue cache hit must not read approvals again');
+        $db->beginTransaction();
+        try {
+            $check($lists->sourceIssues('individual') === $issues && $db->inTransaction()
+                && WorkListStatement::$issueApprovalReads === 1,
+                'Individual checks in a caller transaction must preserve blockers and affected findings');
+        } finally {
+            $db->rollBack();
+        }
+        foreach (['translation_workbench_scan_movements', 'translation_workbench_publication_contexts'] as $table) {
+            $db->exec("ALTER TABLE {$table} RENAME TO unavailable_for_issues");
+            try {
+                $check($lists->sourceIssues($table) === $issues, 'Preserve source issues without '.$table);
+            } finally {
+                $db->exec("ALTER TABLE unavailable_for_issues RENAME TO {$table}");
+            }
+        }
+        $check(WorkListStatement::$issueApprovalReads === 3, 'A new list must load its own approvals');
+    } finally {
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+    }
     $changedCounts = $lists->tabCounts('de', 7, '');
     $check($changedCounts['completed'] === 0 && count($issues) > 0 && $changedCounts['source-issues'] === count($issues),
         'A same-size source edit with unchanged mtime invalidates both displays immediately');

@@ -3565,4 +3565,26 @@ Alle Messpaare ergaben für 26 Findings mit 22 verschiedenen englischen Revision
 
 In der Testkopie wurde ein bereits verschobenes, ursprünglich geprüftes Finding erneut mit Scanbeleg verschoben. Alle 22 Freigaben blieben erhalten, auch ohne Verschiebungstabelle. Nach der Zuordnung des Nachfolgers zu einem anderen Schlüssel verlor die ursprüngliche Revision in beiden Varianten ihre Freigabe. 21 von 22 blieben gültig. Auch ohne Tabelle für Veröffentlichungskontexte stimmten beide Varianten überein. Alle vier Szenarien verglichen jeweils die vollständigen Vorschauen und Problemlisten für 27 Findings.
 
-- [ ] P8as.78 · Nach Freigabe die gemeinsame Abfrage nur für die Anzeige beim Neuaufbau von Source issues einsetzen. Ergebnisse auf den aktuellen Aufruf beschränken, bei zwischenzeitlichen Änderungen die Gültigkeit absichern und die Einzelprüfung für schreibende Aktionen beibehalten. PostgreSQL-Tests und den Browservergleich aus P8as.76 wiederholen. Die Scanvorschau bei Cache-Treffern bleibt ein eigener Messpunkt.
+- [x] P8as.78 · Nach Freigabe die gemeinsame Abfrage nur für die Anzeige beim Neuaufbau von Source issues einsetzen. Ergebnisse auf den aktuellen Aufruf beschränken, bei zwischenzeitlichen Änderungen die Gültigkeit absichern und die Einzelprüfung für schreibende Aktionen beibehalten. PostgreSQL-Tests und den Browservergleich aus P8as.76 wiederholen. Die Scanvorschau bei Cache-Treffern bleibt ein eigener Messpunkt.
+
+## P8as.78 · Gebündelte Freigaben für Source issues
+
+Workbench 0.29.72 bündelt beim Neuaufbau der Problemliste die Freigabeprüfung für geänderte Verwendungen. Der Editor lädt die Findings gemeinsam und ermittelt Revision und Prüfstand einmal pro Schlüssel. Die Daten gelten nur für diese Vorschau. Die eigene schreibgeschützte Transaktion mit wiederholbarem Lesestand endet vor den Dateiprüfungen. In einer bereits offenen Transaktion bleiben die Freigabeprüfungen einzeln. Die Vorschau prüft die Gruppenzugehörigkeit erneut. Bei einer geänderten Gruppe greift die bisherige Wiederholung mit aktuellen IDs. Schreibende Aktionen behalten ihre Einzelprüfungen.
+
+### Wechsel von Findings zu Source issues
+
+Chromium und die isolierte PostgreSQL-Kopie wie in P8as.76, mit denselben lokalen Ansichtsänderungen in beiden Varianten. Vergleich gegen den Stand vor der Änderung auf Basis von `c56196e4`. Nach dem Warmlauf je fünf Messpaare in wechselnder Reihenfolge. Die Instrumentierung protokollierte Cache-Zugriffe und PDO-Aufrufe.
+
+| Median | Neuaufbau vorher | Neuaufbau jetzt | Cache-Treffer vorher | Cache-Treffer jetzt |
+| --- | ---: | ---: | ---: | ---: |
+| Klick bis Darstellung | 2.043 ms | 1.413 ms | 1.096 ms | 1.062 ms |
+| PHP insgesamt | 1.882 ms | 1.269 ms | 952 ms | 908 ms |
+| Darin gemessene PDO-Zeit | 1.434 ms | 818 ms | 559 ms | 551 ms |
+| PDO-Aufrufe | 274 | 204 | 22 | 22 |
+| Freigabeabfragen für geänderte Verwendungen | 26 | 1 | 0 | 0 |
+
+Beim Neuaufbau dauerte die Darstellung rund 31 % kürzer. Ein zusätzliches Messpaar nach 32 Sekunden Wartezeit bestätigte den Effekt bei regulärem Cache-Ablauf mit 2.143 gegenüber 1.547 ms. Bei Cache-Treffern bleibt der Abfrageumfang gleich. Alle 28 Wechsel lieferten dieselben 25 sichtbaren Zeilen und 13 Tab-Zähler ohne Browserfehler.
+
+Der direkte Vergleich mit Einzelprüfungen ergab identische Freigaben, Vorschauzeilen, Blocker und betroffene IDs für 26 Findings und nach Verschiebung für 27 Findings. Die Verschiebung erhielt alle 22 Freigaben. Die anschließende Neuzuordnung entzog genau eine Freigabe. Auch die Vergleiche ohne Verschiebungstabelle bzw. ohne Veröffentlichungskontexte stimmten überein.
+
+- [ ] P8as.79 · Bei Cache-Treffern die Scanvorschau aus P8as.76 getrennt messen. Welche Daten laden `GenerationDatabase::languageEvidence` und die sechs Aufrufe von `CompleteRescanWriter::findings` mehrfach? Zunächst nur analysieren und die Anforderungen an die Aktualität festhalten.

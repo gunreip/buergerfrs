@@ -74,7 +74,7 @@ final class BaselineRevisionReviewer
     }
 
     /** Diagnostic only, not authorization for a future file write. */
-    public function approvalIsCurrent(int $revision): bool
+    public function approvalIsCurrent(int $revision, ?array $sourceIssueApprovals = null): bool
     {
         $snapshot = RevisionReviewContext::snapshot($this->db, $revision);
         $last = $this->query('SELECT * FROM translation_workbench_reviews WHERE id=?', [$snapshot['latest_decision']])->fetch(PDO::FETCH_ASSOC);
@@ -92,6 +92,10 @@ final class BaselineRevisionReviewer
         // Use the worklist's continuity and publication checks for changed usages.
         // Prepared operations still compare their own complete usage snapshots.
         unset($approved['usages'], $current['usages']);
+
+        if ($sourceIssueApprovals !== null) {
+            return $approved == $current && isset($sourceIssueApprovals[$revision]);
+        }
 
         return $approved == $current && (bool) $this->query(
             'SELECT 1 FROM ('.ReviewWorklist::APPROVED.') a WHERE a.revision=?',
