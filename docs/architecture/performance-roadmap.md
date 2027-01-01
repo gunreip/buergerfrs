@@ -4355,4 +4355,24 @@ Der isolierte PostgreSQL-Test prüft die fehlende Tabelle, einen fehlenden Eintr
 
 In Chromium wechselten wir von Findings zu Translation files mit wechselnder Reihenfolge der beiden Varianten. Nach je einem Aufwärmlauf sank der Median aus je zehn Messungen von 570,9 auf 431,7 ms (rund 24 %). Der PHP-Anteil sank von 392,9 auf 265,6 ms. Alle 22 Wechsel ergaben einen sichtbaren Tab mit gleichen Zählern und je einer Livewire-Anfrage ohne Browserfehler. In den Messläufen waren auch Tabtext und Zeilenzahl identisch. Die Werte gelten für die lokale Testkopie.
 
-- [ ] P8as.114 · Die Abfrage in `TranslationFileInventory::sourceUsage` isoliert messen und Alternativen für die beiden Zugriffswege und die Sortierung vergleichen. Aktive und archivierte Findings getrennt zählen und doppelte Treffer über Zuordnung und Literal ausschließen.
+- [x] P8as.114 · Die Abfrage in `TranslationFileInventory::sourceUsage` isoliert messen und Alternativen für die beiden Zugriffswege und die Sortierung vergleichen. Aktive und archivierte Findings getrennt zählen und doppelte Treffer über Zuordnung und Literal ausschließen.
+
+## P8as.114 · Nutzung der Übersetzungsschlüssel im Dateiinventar
+
+Die schnellste Variante E liest die Findings einmal. Sie verbindet die aktuelle Zuordnung und den aktuellen Schlüsselnamen per LEFT JOIN. PostgreSQL gibt über `unnest` das Literal und nur bei vorhandenem, abweichendem Namen zusätzlich den vollständigen Schlüssel aus. Anschließend genügt `count(*)` je Name und Status. Die partiellen eindeutigen Indizes `current_assignment` und `current_key_identity` sichern höchstens einen aktuellen Treffer pro Finding. Die separate Abfrage für die Tab-Zähler blieb unverändert.
+
+Isolierte PostgreSQL-18-Kopie, Schema 14, Ticket 75, Stand `86f962a28`, 4 MiB work_mem. Die Tabelle enthielt 23.139 aktive und 25.870 archivierte Findings. Bei 3.923 Treffern waren Literal und Schlüssel gleich. Median aus je zehn wechselnd angeordneten Durchläufen nach Warmlauf, einschließlich PDO-Abruf, ohne PHP-Zuordnung und Rendering.
+
+| Variante | Standard (ms) | Ohne parallele Worker (ms) |
+| --- | ---: | ---: |
+| A · UNION und count(DISTINCT id) wie bisher | 81,43 | 84,79 |
+| B · UNION und count(*) | 52,63 | 51,37 |
+| C · UNION ALL und count(DISTINCT id) | 70,89 | 70,76 |
+| D · UNION ALL mit Ausschluss identischer Namen im Zuordnungszweig und count(*) | 40,33 | 39,33 |
+| E · Ein Durchlauf mit LEFT JOIN und unnest | 31,84 | 38,22 |
+
+Bei A sortierte PostgreSQL nach der Deduplizierung nochmals mit 3.760 KiB temporärem Speicher auf Platte. E nutzte zwei parallele Worker und sortierte im Speicher. Ohne Worker genügte eine Hash-Aggregation. Alle Varianten lieferten dieselben 14.590 Gruppen und Zahlen. Ein zusätzlicher SQL-Test mit neun Findings deckte abweichende Namen, Namespaces, historische Zuordnungen und Namen, NULL, Leerstring und beide Status ab. Auch dort stimmten alle acht Gruppen überein.
+
+Die Kopie enthält ein leeres Literal und kein NULL-Literal. PHP bildet NULL und Leerstring auf denselben Array-Schlüssel ab. Bei gleichzeitigem Auftreten könnte die Ergebnisreihenfolge damit den Wert beeinflussen. Bei der Umsetzung explizit prüfen, dass NULL keinen gültigen leeren Namen überschreibt.
+
+- [ ] P8as.115 · Nach Abstimmung Variante E für die PostgreSQL-Detailabfrage umsetzen. Den bisherigen Pfad für SQLite und die Tab-Zähler erhalten. Sonderfälle mit isolierten Tests absichern und vollständiges Inventar sowie Tabwechsel in Chromium vergleichen.
