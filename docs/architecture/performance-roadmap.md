@@ -4544,5 +4544,26 @@ Workbench 0.29.85 auf `e493b44cc` mit lokalen Ansichtsänderungen. Die isolierte
 - Ohne Bestätigung des Hooks und bei gleichzeitiger Suche trotz bestätigtem Hook lieferten beide Richtungen die vollständigen 23 Dialoge. Auch ein programmatischer Wechsel bei geöffnetem Workflow status lieferte die vollständige Ausgabe.
 - In beiden Varianten öffneten Workflow status und Finding edit per Enter den richtigen Eintrag (#35 in Completed und #49009 in Findings). Escape schloss den Dialog und gab den Fokus an den Auslöser zurück. Ein separater Tastaturtest zeigte in beiden Varianten nach 300 und 1.100 ms `document.body` als aktives Element. Erst Tab setzte den Fokus auf einen Button im Dialog. Dieser Befund besteht bereits in A.
 
-- [ ] P8as.122 · Nach Abstimmung die Optimierung auf reine Wechsel zwischen Findings und Completed begrenzen. Den leeren Kindaufruf eng prüfen, alle anderen Kombinationen vollständig rendern und Rückfallfälle durch Tests sichern. Browserzeiten und Bedienung mit dem eingebauten Code erneut prüfen.
+- [x] P8as.122 · Nach Abstimmung die Optimierung auf reine Wechsel zwischen Findings und Completed begrenzen. Den leeren Kindaufruf eng prüfen, alle anderen Kombinationen vollständig rendern und Rückfallfälle durch Tests sichern. Browserzeiten und Bedienung mit dem eingebauten Code erneut prüfen.
 - [ ] Fokus beim Öffnen von Workflow status und Finding edit separat untersuchen und das gewünschte erste Fokusziel abstimmen.
+
+## P8as.122 · Geschlossene Dialoge beim Tabwechsel
+
+Workbench 0.29.86 behält die Dialoge bei reinen Wechseln zwischen Findings und Completed im Browser. Voraussetzung sind die Bestätigung des Browser-Hooks, die passende Workbench-ID und der jeweilige Ausgangstab im Snapshot. Beim Verlassen von Completed darf Livewire zusätzlich genau einen leeren Commit der zugehörigen SourceReplacementTable senden. Eine weitere Aktion, ein offener Dialog oder ein gleichzeitiger Filterwechsel führt zur vollständigen Ausgabe.
+
+### Chromium-Vergleich
+
+Isolierte PostgreSQL-18-Kopie mit Ticket 76, lokale Ansichtsänderungen in beiden Varianten, 25 Zeilen, 1.440 × 1.000 Pixel. Nach einem Warmlauf je Variante folgten acht Paare mit wechselnder Reihenfolge. Die Zeiten sind Mediane bis zum zweiten Bildaufbau nach dem Livewire-Update.
+
+| Ziel | Bisher | 0.29.86 | Unter 500 ms mit 0.29.86 | Eingesparte Antwortgröße vor Kompression |
+| --- | ---: | ---: | ---: | ---: |
+| Completed | 497,1 ms | 459,2 ms | 8 von 8 | 369.116 Byte |
+| Findings | 579,6 ms | 536,4 ms | 1 von 8 | 374.056 Byte |
+
+Alle 36 Wechsel hatten je eine erfolgreiche Antwort, identische Zähler, übereinstimmende Texte und Zeilenzahlen je Tab sowie weiterhin verbundene Dialoge. Ohne Hook-Bestätigung und bei gleichzeitiger Suche lieferten beide Richtungen alle 23 Dialoge. Dasselbe galt bei geöffnetem Workflow status. Workflow status und Finding edit öffneten per Enter #35 in Completed und #49009 in Findings. Escape gab den Fokus zurück. Der bereits bekannte anfängliche Fokus außerhalb des Dialogs bleibt offen.
+
+### Scanstand
+
+Beide Varianten lasen dieselben Dateien nach dem Einbau. 20 vorher bestätigte Fundstellen in TranslationWorkbench.php liegen bei unverändertem Zeileninhalt 40 Zeilen weiter unten. Die Testkopie zeigte 2.881 aktuelle Bestätigungen, 2.878 Completed, 23 Source code replacement und 20 Source issues. Damit ist der Vergleich innerhalb dieser Messreihe aussagekräftig. Für den Vergleich mit P8as.121 ist der Scanstand zu berücksichtigen.
+
+- [ ] P8as.123 · Nach einem neuen regulären Scan die 20 Fundstellen und ihre Nachfolger prüfen, die Zähler abgleichen und die Rückkehr zu Findings erneut messen.

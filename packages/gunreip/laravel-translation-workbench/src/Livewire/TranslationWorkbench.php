@@ -583,14 +583,14 @@ class TranslationWorkbench extends Component
 
     private function canPreserveFindingDialogs(): bool
     {
-        if ($this->tab !== 'findings' || ! request()->hasHeader('X-Livewire')) {
+        if (! in_array($this->tab, ['findings', 'completed'], true) || ! request()->hasHeader('X-Livewire')) {
             return false;
         }
 
         $components = request()->input('components', []);
         $calls = $components[0]['calls'] ?? [];
         $call = $calls[0] ?? [];
-        if (count($components) !== 1 || count($calls) !== 1
+        if (count($calls) !== 1
             || ($call['metadata']['preserveWorkbenchDialogs'] ?? null) !== 'v1') {
             return false;
         }
@@ -604,11 +604,51 @@ class TranslationWorkbench extends Component
 
         $updates = $components[0]['updates'] ?? [];
 
+        if ($updates === ['tab' => $this->tab] && ($call['method'] ?? null) === '$commit'
+            && ($call['params'] ?? []) === []) {
+            return $this->isIsolatedFindingTabSwitch($components);
+        }
+
+        if ($this->tab !== 'findings' || count($components) !== 1) {
+            return false;
+        }
+
         return match ($call['method'] ?? null) {
             'gotoPage' => $updates === [] && ($call['params'][1] ?? null) === 'findingsPage',
             '$commit' => array_keys($updates) === ['search'],
             default => false,
         };
+    }
+
+    private function isIsolatedFindingTabSwitch(array $components): bool
+    {
+        $root = json_decode($components[0]['snapshot'] ?? '', true);
+        $previous = $this->tab === 'findings' ? 'completed' : 'findings';
+        if (($root['memo']['id'] ?? null) !== $this->getId() || ($root['data']['tab'] ?? null) !== $previous) {
+            return false;
+        }
+
+        if (count($components) === 1) {
+            return true;
+        }
+
+        // Leaving Completed can bundle an empty commit from its reactive table.
+        if ($previous !== 'completed' || count($components) !== 2) {
+            return false;
+        }
+
+        $table = $components[1] ?? [];
+        $memo = json_decode($table['snapshot'] ?? '', true)['memo'] ?? [];
+        $calls = $table['calls'] ?? [];
+
+        return ($memo['name'] ?? null) === 'translation-workbench.source-replacement-table'
+            && isset($memo['id'])
+            && in_array($memo['id'], array_column($root['memo']['children'] ?? [], 1), true)
+            && ($table['updates'] ?? null) === []
+            && count($calls) === 1
+            && ($calls[0]['method'] ?? null) === '$commit'
+            && ($calls[0]['params'] ?? []) === []
+            && ($calls[0]['metadata'] ?? []) === [];
     }
 
     private function canOpenEditorSeparately(): bool

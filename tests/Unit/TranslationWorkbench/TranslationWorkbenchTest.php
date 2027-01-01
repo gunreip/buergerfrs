@@ -119,6 +119,55 @@ it('preserves finding dialogs only for an acknowledged single page or search upd
     }
 });
 
+it('preserves closed dialogs only for acknowledged pure switches between findings and completed', function () {
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('sourceReplacementPage')->andReturn(new LengthAwarePaginator([], 0, 25));
+    $editor->shouldReceive('latestWorkingEventId')->andReturn(42);
+    $component = Livewire::test(TranslationWorkbench::class);
+    $commit = ['method' => '$commit', 'params' => [], 'path' => '', 'metadata' => ['preserveWorkbenchDialogs' => 'v1']];
+
+    foreach (['completed', 'findings'] as $tab) {
+        $component->update([$commit], ['tab' => $tab])->assertSet('tab', $tab);
+        expect($component->effects['html'])->toContain('data-workbench-dialogs="keep"')->not->toContain('<ui-modal ');
+    }
+
+    $component->update([$commit], ['tab' => 'completed', 'search' => 'Save']);
+    expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor');
+    $component->set('tab', 'findings');
+    expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor');
+});
+
+it('allows only an empty commit from the completed table belonging to this workbench', function () {
+    $workbench = new TranslationWorkbench;
+    $workbench->setId('workbench');
+    $workbench->tab = 'findings';
+    $root = ['snapshot' => json_encode([
+        'data' => ['tab' => 'completed'],
+        'memo' => ['id' => 'workbench', 'children' => [['div', 'table']]],
+    ])];
+    $snapshot = fn (string $id, string $name) => json_encode(['memo' => compact('id', 'name')]);
+    $commit = ['method' => '$commit', 'params' => [], 'metadata' => []];
+    $table = [
+        'snapshot' => $snapshot('table', 'translation-workbench.source-replacement-table'),
+        'updates' => [],
+        'calls' => [$commit],
+    ];
+    $check = new ReflectionMethod($workbench, 'isIsolatedFindingTabSwitch');
+    expect($check->invoke($workbench, [$root, $table]))->toBeTrue();
+    foreach ([
+        ['snapshot' => $snapshot('other', 'translation-workbench.source-replacement-table')],
+        ['snapshot' => $snapshot('table', 'other')],
+        ['updates' => ['search' => 'Save']],
+        ['calls' => [$commit, $commit]],
+        ['calls' => [['method' => 'open']]],
+        ['calls' => [['params' => [1]] + $commit]],
+        ['calls' => [['metadata' => ['extra' => true]] + $commit]],
+    ] as $change) {
+        expect($check->invoke($workbench, [$root, $change + $table]))->toBeFalse();
+    }
+    expect($check->invoke($workbench, [$root, $table, $table]))->toBeFalse();
+});
+
 it('keeps rendering an open editor even with a dialog preservation hint', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
