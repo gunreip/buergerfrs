@@ -4105,4 +4105,18 @@ Der Wechsel war in allen sechs Messpaaren schneller. Der Median sank um 25 %. F�
 
 Beide Fassungen lasen denselben aktuellen Quellcode. In `GenerationEditor.php` stimmen die Aufrufe für #48928 und #48929 weiterhin mit den gespeicherten Zeilen 1694 und 1746 überein. Die Bestätigungen enthalten noch die bisherige Dateiprüfsumme. Gegenüber P8as.100 stehen daher zwei weitere Findings offen und zwei weniger unter Completed. Source issues bleibt bei null.
 
-- [ ] P8as.102 · Nach dem nächsten gespeicherten regulären Scan die neuen Bestätigungen für #48928 und #48929 sowie Findings, Completed und Source issues prüfen.
+- [x] P8as.102 · Nach dem nächsten gespeicherten regulären Scan die neuen Bestätigungen für #48928 und #48929 sowie Findings, Completed und Source issues prüfen.
+
+## P8as.102 · Scan-Bestätigung für GenerationEditor
+
+Der gespeicherte reguläre Scan `413a6401-c8cb-44fb-bc66-8fdf8d721479` bestätigte #48928 in Zeile 1694 und #48929 in Zeile 1746 von `GenerationEditor.php`. Beide Fundstellen sind weiterhin aktiv und mit Schlüssel #1956 verknüpft. Bei beiden stimmen der erfasste Aufruf und die bestätigte Dateiprüfsumme mit dem aktuellen Quellcode überein. Die deutsche Completed-Liste lieferte je ID genau den erwarteten Eintrag. Der Scan legte keine neuen Findings an.
+
+| Tab | Vor dem Scan | Nach dem Scan |
+| --- | ---: | ---: |
+| Findings | 20.243 | 20.241 |
+| Completed | 2.896 | 2.898 |
+| Source issues | 0 | 0 |
+
+Alle übrigen Tab-Zähler der deutschen Vergleichsansicht blieben gegenüber P8as.101 gleich. Ticket 74 ist abgeschlossen. Die gespeicherten Nachweise aller 627 Dateigruppen stimmen mit der direkten Quellcodeprüfung überein.
+
+- [ ] P8as.103 · Auf einer isolierten Kopie des neuen Scans die Browsermessung aus P8as.87 für alle Tabs wiederholen. Die Verbesserungen bei In progress, Published und Translations im Gesamtlauf prüfen und den nächsten Engpass bestimmen.
