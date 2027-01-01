@@ -4392,4 +4392,30 @@ Der isolierte PostgreSQL-Test prüft aktive und archivierte Findings, identische
 
 Die ersten beiden Messreihen liefen separat mit lokalem Array-Cache. In Chromium wechselte die Reihenfolge der Varianten pro Runde. Der Wechsel von Findings zu Translation files dauerte im Median rund 15 % kürzer. Alle 22 Wechsel im vollständigen Vergleich lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler blieben gleich. In den Messläufen stimmten Textprüfsumme und Zeilenzahl überein. Für die isolierte Umgebung muss der zur Generation gehörende UI-Snapshot vor dem ersten Aufruf vorliegen, damit der Zähler für Source usage vollständig ist.
 
-- [ ] P8as.116 · Alle elf Tabs unter denselben Bedingungen wie in P8as.111 erneut messen. Zähler und sichtbare Inhalte kontrollieren und den nächsten Schwerpunkt anhand von PHP- und Browserzeiten auswählen.
+- [x] P8as.116 · Alle elf Tabs unter denselben Bedingungen wie in P8as.111 erneut messen. Zähler und sichtbare Inhalte kontrollieren und den nächsten Schwerpunkt anhand von PHP- und Browserzeiten auswählen.
+
+## P8as.116 · Vergleich aller elf Tabs nach der Inventaroptimierung
+
+Translation files sank im Median von 542 auf 375 ms (−31 %). Die PHP-Laufzeit sank dort von 423 auf 232 ms. Die Summe der elf Wechsel pro Runde sank im Median von 3.994 auf 3.811 ms (−4,6 %). Nur Findings und Completed lagen in allen fünf Messungen über 500 ms.
+
+Workbench 0.29.84 auf `5e7f5ae83` mit lokalen Ansichtsänderungen, isolierte PostgreSQL-18-Kopie von Ticket 75. Wie bei P8as.111 wechselte Chromium nach einem Warmlauf fünfmal in Menüfolge von Findings durch alle Tabs zurück zu Findings. Alle 66 Wechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler und die Textprüfsummen aller elf Panels stimmten in den Messrunden mit P8as.111 überein.
+
+Die Tabelle zeigt Mediane je Spalte. Gesamt reicht vom Klick bis zum zweiten Animationsframe nach dem Update. PHP enthält die gemessenen Aufrufe von `PDOStatement::execute()` der Workbench-Verbindung. Direkte Aufrufe von `PDO::query()` wie die Nutzungsabfrage fehlen in der PDO-Spalte. Der Vergleich mit den gespeicherten Messungen aus P8as.111 umfasst beide Inventaränderungen und Schwankungen zwischen Läufen. Die Einzelvergleiche stehen in P8as.113 und P8as.115.
+
+| Tab | Zähler | P8as.111 (ms) | Gesamt (ms) | PHP (ms) | PDO (ms) | PDO-Aufrufe | Antwort (kB) | Ab Antwortende (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| In progress | 0 | 222 | 222 | 136 | 59 | 11 | 600 | 66 |
+| Translations | 618 | 400 | 416 | 298 | 189 | 12 | 1013 | 111 |
+| Review | 0 | 191 | 178 | 111 | 35 | 11 | 589 | 53 |
+| Publication | 0 | 291 | 310 | 232 | 157 | 11 | 582 | 71 |
+| Published | 1066 | 325 | 322 | 198 | 62 | 12 | 1324 | 98 |
+| Source code replacement | 3 | 424 | 437 | 335 | 202 | 26 | 715 | 60 |
+| Source issues | 0 | 209 | 226 | 135 | 32 | 10 | 606 | 73 |
+| Completed | 2898 | 511 | 532 | 372 | 192 | 21 | 1321 | 129 |
+| Source usage | 59 | 244 | 251 | 132 | 32 | 10 | 844 | 88 |
+| Translation files | 28 | 542 | 375 | 232 | 36 | 12 | 1284 | 124 |
+| Findings | 20241 | 541 | 537 | 382 | 185 | 21 | 1402 | 120 |
+
+In drei zusätzlichen Diagnosepaaren Completed → Findings benötigte `GenerationEditor::readWorkflowStates` aus `completedSourceFindings` im Median 72 bzw. 78 ms. Die SQL-Texte waren identisch. Ob auch die Eingaben und Nachweise gleich sind, ist offen. Bei Completed war `confirmedIdsInScans` mit 113 ms noch teurer. Angesichts der Schwankungen aus P8as.104 sollte diese Zeit getrennt geprüft werden.
+
+- [ ] P8as.117 · Für Findings und Completed die Eingaben und Ergebnisse von readWorkflowStates vergleichen. Prüfen, welche Zustände completedSourceFindings benötigt und ob eine gezieltere Abfrage dieselben abgeschlossenen IDs liefert. Den Zeitanteil von confirmedIdsInScans separat ausweisen.
