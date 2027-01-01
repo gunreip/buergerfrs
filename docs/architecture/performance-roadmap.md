@@ -3906,4 +3906,28 @@ Alle 54 gewerteten Listenabfragen lieferten je Auswahl identische Zeilen. Der zu
 
 Die Kopie enthielt 527 abgeschlossene und einen geschlossenen Lauf. Drei zusätzliche Läufe eines anderen Benutzers wurden in der Abfrage für `prepared`, `writing` und `interrupted` simuliert. Alle Varianten ordneten den drei betroffenen Aufgaben jeweils denselben offenen Lauf zu. Die persönliche Liste ohne Bearbeitungen blieb leer. Bei B ergaben eine fehlende Zuordnung, eine ungültige Prüfsumme, ein abweichender Plan-Hash und eine vollständig leere Zusatztabelle jeweils die Originalergebnisse für den Benutzer mit Bearbeitungen.
 
-- [ ] P8as.93 · Nach Freigabe A für die Aufgabenliste umsetzen. Den Rückfall für ältere Schemata, die Freigabeprüfung, offene Läufe und die Seiteninhalte isoliert prüfen. Den Tab-Wechsel im Browser nachmessen. B separat anhand von Lesegewinn, Schreibkosten und Upgrade-Aufwand bewerten.
+- [x] P8as.93 · Nach Freigabe A für die Aufgabenliste umsetzen. Den Rückfall für ältere Schemata, die Freigabeprüfung, offene Läufe und die Seiteninhalte isoliert prüfen. Den Tab-Wechsel im Browser nachmessen. B separat anhand von Lesegewinn, Schreibkosten und Upgrade-Aufwand bewerten.
+
+## P8as.93 · Gemeinsame Auswertung der Veröffentlichungspläne
+
+Workbench 0.29.77 verwendet für die Aufgabenliste und die Workflow-Zähler dieselbe SQL-Auswahl. Innerhalb einer Listenabfrage werden die Veröffentlichungskontexte einmal aufbereitet. Die Bearbeitungshistorie berücksichtigt die ausgewählten Läufe. Für den aktuellen Veröffentlichungsstand und die Freigabeprüfung stehen alle abgeschlossenen Läufe zur Verfügung. Beide Prüfungen verwenden dieselben aktuellen Veröffentlichungen. Einzelabfragen und Datenbankschema bleiben unverändert.
+
+### Gegenprüfungen
+
+Die 629 Prüfungen von `work-in-progress.php` umfassen unter anderem den simulierten Lesepfad von Schema 5, fehlende Verschiebungsnachweise sowie offene Veröffentlichungen. Ein vorbereiteter, laufender oder unterbrochener Vorgang blieb für den ursprünglichen Bearbeiter, den Vorbereiter und die gemeinsame Ansicht sichtbar. Eine unbeteiligte Person erhielt dadurch keine persönliche Aufgabe.
+
+Auf der isolierten PostgreSQL-18-Kopie von Ticket 72 stimmten gegenüber `51900a3da` alle 514 französischen Aufgaben über sechs Seiten, die Begrenzung auf die letzte Seite und die erste Seite der 493 Treffer für `workbench` überein. Für die deutsche Auswahl wurden die Zwischenergebnisse auch mit drei simulierten offenen Läufen verglichen. Identisch waren 1.070 Schlüsselzuordnungen, 1.066 aktuelle Veröffentlichungen, 1.029 Freigaben und je nach Benutzerfilter 537 oder null Aufgaben vor der Einschränkung auf offene Vorgänge.
+
+### Browsermessung
+
+Chromium unter den Bedingungen aus P8as.91 mit den lokalen Ansichtsänderungen und getrennten Cache-Präfixen. Je Auswahl und Fassung ein Warmlauf und fünf gewertete Wechsel in wechselnder Reihenfolge. Alle 24 Wechsel von Findings zu In progress lieferten je Auswahl identische sichtbare Texte und 13 Zähler ohne Browserfehler.
+
+| Median in ms | Persönlich, leer, bisher | Persönlich, leer, neu | Alle, eine Aufgabe, bisher | Alle, eine Aufgabe, neu |
+| --- | ---: | ---: | ---: | ---: |
+| Klick bis Darstellung | 365,6 | 371,3 | 877,6 | 589,4 |
+| PHP insgesamt | 280,4 | 278,7 | 790,1 | 493,2 |
+| PDO-Ausführungszeit der Workbench | 201,6 | 199,8 | 708,7 | 408,8 |
+
+Die gemeinsame Ansicht war in allen fünf Messpaaren schneller. Der Median sank um 33 %. Bei der leeren Liste entfielen schon vorher die beiden zusätzlichen Auswertungen. Hier lag der Median um 5,7 ms höher.
+
+- [ ] P8as.94 · Variante B auf einer isolierten Kopie bewerten. Den zusätzlichen Lesegewinn gegenüber A den Schreibkosten je Veröffentlichung und dem Aufwand für das Nachtragen der Benutzerzuordnung gegenüberstellen. Vor einer Schemaänderung gesondert abstimmen.

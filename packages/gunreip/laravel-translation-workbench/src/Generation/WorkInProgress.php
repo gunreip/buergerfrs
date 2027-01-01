@@ -13,8 +13,8 @@ final class WorkInProgress
 
     private const OPEN = " WHERE (step NOT IN ('complete','archived') OR open_publication IS NOT NULL OR open_source IS NOT NULL)";
 
-    // Only the counters need both the complete history and the runs selected for personal work.
-    private const COUNTER_PUBLICATIONS = <<<'SQL'
+    // Lists and counters share completed publications. Only wanted runs contribute to personal work.
+    private const SHARED_PUBLICATIONS = <<<'SQL'
         publication_contexts AS MATERIALIZED (
             SELECT p.id,p.state,w.id IS NOT NULL AS wanted,parsed.doc->>'directory' AS directory,
                 parsed.doc->>'actor' AS actor,item->'context' AS c
@@ -48,7 +48,7 @@ final class WorkInProgress
     /** Share the review and publication rows across tabs. Only tasks are actor-specific. */
     public function tabCounts(string $target, ?int $actor): array
     {
-        [$sql, $params] = $this->tasks($target, $actor, forTabCounts: true);
+        [$sql, $params] = $this->tasks($target, $actor, forWorkQueue: true);
 
         $counts = $this->readWithoutJit($sql.', progressed AS MATERIALIZED (
                 SELECT revision FROM pending UNION SELECT revision FROM approved
@@ -142,7 +142,7 @@ final class WorkInProgress
                 'recent' => $includeRecent ? $this->recent($target, $actor) : [],
             ];
         }
-        [$sql, $params] = $this->tasks($target, $actor, $includeRecent || $keyId === '' ? null : (int) $keyId, forLists: true);
+        [$sql, $params] = $this->tasks($target, $actor, $includeRecent || $keyId === '' ? null : (int) $keyId, forWorkQueue: true);
         $where = self::OPEN;
         // A key filter belongs only to the page when the overview shares the tasks CTE.
         if ($includeRecent && $keyId !== '') {
@@ -226,7 +226,7 @@ final class WorkInProgress
         return array_column($this->query($sql.' SELECT * FROM tasks', $params)->fetchAll(PDO::FETCH_ASSOC), null, 'key_id');
     }
 
-    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = [], bool $forTabCounts = false, bool $forLists = false): array
+    private function tasks(string $target, ?int $actor, int|array|null $key = null, array $migrationSourceKeys = [], array $findingIds = [], bool $forWorkQueue = false): array
     {
         $params = [$target, $actor];
         $keyInput = $migrationCandidates = $requestedFindings = $lastWorkFilter = $reviewFilter = '';
@@ -268,15 +268,13 @@ final class WorkInProgress
             $lastWorkFilter = ' WHERE key_id IN (SELECT key_id FROM requested_keys)';
             $reviewFilter = ' AND s.key_id IN (SELECT key_id FROM requested_keys)';
         }
-        $publicationKeys = $forTabCounts ? self::COUNTER_PUBLICATIONS : self::WORK_PUBLICATIONS;
-        $currentPublications = $forTabCounts ? PublishedWorklist::CURRENT_FROM_CONTEXTS : PublishedWorklist::CURRENT_PUBLICATIONS;
-        $useIndexes = $forTabCounts || $forLists;
-        $indexedReviews = $useIndexes && WorkingGenerationSchema::hasScanMovements($this->db);
+        $publicationKeys = $forWorkQueue ? self::SHARED_PUBLICATIONS : self::WORK_PUBLICATIONS;
+        $currentPublications = $forWorkQueue ? PublishedWorklist::CURRENT_FROM_CONTEXTS : PublishedWorklist::CURRENT_PUBLICATIONS;
+        $indexedReviews = $forWorkQueue && WorkingGenerationSchema::hasScanMovements($this->db);
         $pending = $indexedReviews ? ReviewWorklist::INDEXED_PENDING : ReviewWorklist::PENDING;
         $approved = match (true) {
-            $indexedReviews && $forTabCounts => ReviewWorklist::INDEXED_APPROVED_FOR_WORKFLOW,
-            $indexedReviews => ReviewWorklist::INDEXED_APPROVED,
-            $forTabCounts => ReviewWorklist::APPROVED_FOR_WORKFLOW,
+            $indexedReviews => ReviewWorklist::INDEXED_APPROVED_FOR_WORKFLOW,
+            $forWorkQueue => ReviewWorklist::APPROVED_FOR_WORKFLOW,
             default => ReviewWorklist::APPROVED,
         };
         $scanned = WorkingGenerationSchema::hasFindingConfirmations($this->db)
@@ -288,7 +286,7 @@ final class WorkInProgress
                         AND op.kind IN ('complete_rescan','automatic_source_confirmation')
                     WHERE sf.finding_id=f.id)
                 SQL;
-        $preparedSource = $this->preparedSource($useIndexes && WorkingGenerationSchema::hasPreparedReplacements($this->db));
+        $preparedSource = $this->preparedSource($forWorkQueue && WorkingGenerationSchema::hasPreparedReplacements($this->db));
         $sql = <<<'SQL'
             WITH input AS (SELECT ?::text AS target, ?::bigint AS actor
             SQL.$keyInput.<<<'SQL'

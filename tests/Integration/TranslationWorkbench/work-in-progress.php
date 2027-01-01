@@ -519,15 +519,15 @@ try {
     $contexts = $q('SELECT items FROM translation_workbench_publication_contexts WHERE id=?', [$publication])->fetchColumn();
     $check(json_decode($contexts, true, flags: JSON_THROW_ON_ERROR) == array_column($prepared['contexts'], 'context'),
         'Preparing a real publication stores all contexts in order');
+    $insertRun = static function (array $contexts, string $state, int $actor) use ($prepared, $q): string {
+        $id = (string) Str::uuid();
+        $json = json_encode(['run' => $id, 'actor' => $actor, 'contexts' => $contexts] + $prepared, JSON_THROW_ON_ERROR);
+        $q('INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,?)', [$id, $json, hash('sha256', $json), $state]);
+
+        return $id;
+    };
     $db->beginTransaction();
     try {
-        $insertRun = static function (array $contexts, string $state, int $actor) use ($prepared, $q): string {
-            $id = (string) Str::uuid();
-            $json = json_encode(['run' => $id, 'actor' => $actor, 'contexts' => $contexts] + $prepared, JSON_THROW_ON_ERROR);
-            $q('INSERT INTO translation_workbench_publication_runs(id,plan,plan_hash,state) VALUES(?,?,?,?)', [$id, $json, hash('sha256', $json), $state]);
-
-            return $id;
-        };
         $emptyRun = $insertRun([], 'prepared', 7);
         $check($q('SELECT items FROM translation_workbench_publication_contexts WHERE id=?', [$emptyRun])->fetchColumn() === '[]',
             'Empty plans have an empty context array');
@@ -1058,6 +1058,22 @@ try {
     $check($work->recent('de', 7)[0]['step'] === 'complete', 'Completed task stays in recent work');
     $check($work->find($done['key'], 'fr')['step'] === 'translations', 'An untranslated target language must remain visible');
 
+    foreach (['prepared', 'writing', 'interrupted'] as $state) {
+        $db->beginTransaction();
+        try {
+            $runId = $insertRun([$firstContext], $state, 95);
+            $q("INSERT INTO translation_workbench_operations VALUES(?, 'publication_prepare', ?, '{}',now())", [$runId, hash('sha256', $runId)]);
+            foreach ([7, 95, null] as $actor) {
+                $page = $work->page('de', $actor, '', 1, keyId: (string) $done['key']);
+                $check($page->total() === 1 && $page->items()[0]['open_publication'] === $runId
+                    && $page->items()[0]['step'] === 'complete', 'An open '.$state.' run must remain visible alongside the completed publication');
+            }
+            $check($work->page('de', 96, '', 1)->total() === 0, 'An unrelated actor must not inherit personal work');
+        } finally {
+            $db->rollBack();
+        }
+    }
+
     $sourceRun = (string) Str::uuid();
     $sourceFinish = (string) Str::uuid();
     $q("INSERT INTO translation_workbench_operations VALUES(?, 'source_replacement_prepared', ?, ?::jsonb,now())", [
@@ -1137,7 +1153,13 @@ try {
     try {
         $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
         WorkListStatement::$workPageSql = null;
+        $checkSharedPublications = static function () use ($check) {
+            $check(substr_count(WorkListStatement::$workPageSql, 'publication_contexts AS MATERIALIZED') === 1
+                && ! str_contains(WorkListStatement::$workPageSql, PublishedWorklist::CURRENT_PUBLICATIONS),
+                'Reuse publication contexts for history, current destinations and approvals');
+        };
         $shared = $work->page('de', null, 'item', 2, 10);
+        $checkSharedPublications();
         $check(str_contains(WorkListStatement::$workPageSql, 'translation_workbench_scan_movements')
             && str_contains(WorkListStatement::$workPageSql, 'translation_workbench_prepared_replacements'),
             'The work page must use both available evidence tables');
@@ -1147,6 +1169,7 @@ try {
             $check($legacyPage->items() === $page->items() && $legacyPage->total() === $page->total(), 'Personal pages must match schema 5');
         }
         $legacyShared = $work->page('de', null, 'item', 2, 10);
+        $checkSharedPublications();
         $check($legacyShared->items() === $shared->items() && $legacyShared->total() === $shared->total(), 'Filtered global work must match schema 5');
         $check(! str_contains(WorkListStatement::$workPageSql, 'translation_workbench_scan_movements')
             && ! str_contains(WorkListStatement::$workPageSql, 'translation_workbench_prepared_replacements'),
