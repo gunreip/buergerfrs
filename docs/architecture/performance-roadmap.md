@@ -3469,4 +3469,27 @@ Die teuerste gemeinsame Einzelabfrage ist `readWorkflowStates`. Im separaten Pos
 
 In beiden Tabs verarbeiten vier Abfragen jeweils dieselben 527 Veröffentlichungspläne. Das betrifft Kandidaten, Workflow-Status, Seitenauswahl und entweder die Gesamtzahl oder die Übersetzungen. Allein das Umwandeln der Pläne in JSONB benötigte laut Einzelplänen jeweils rund 100 ms. Die vorhandene Variante `PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS` lieferte beim beidseitigen Vergleich mit `CURRENT_PUBLICATIONS` per `EXCEPT ALL` auf dieser Kopie keine Abweichung.
 
-- [ ] P8as.74 · Auf der isolierten Kopie die bisherigen vier Abfragen mit einer einmaligen Ermittlung der Veröffentlichungen pro Tabellenaufruf vergleichen. Für Completed auch Namen, Namensräume und Werte für Suche und Anzeige berücksichtigen. Gleiche Ergebnisse für Filter, Seitengrenzen, fehlende oder ungültige Kontexte und zwischenzeitlich geänderte Schlüssel prüfen. Den zusätzlichen Speicherbedarf messen.
+- [x] P8as.74 · Auf der isolierten Kopie die bisherigen vier Abfragen mit einer einmaligen Ermittlung der Veröffentlichungen pro Tabellenaufruf vergleichen. Für Completed auch Namen, Namensräume und Werte für Suche und Anzeige berücksichtigen. Gleiche Ergebnisse für Filter, Seitengrenzen, fehlende oder ungültige Kontexte und zwischenzeitlich geänderte Schlüssel prüfen. Den zusätzlichen Speicherbedarf messen.
+
+## P8as.74 · Veröffentlichungsstand pro Tabellenaufruf
+
+Verglichen wurden Workbench 0.29.70 auf Basis von `c054df22` und eine temporäre Kopie von `GenerationEditor` außerhalb des Projekts. Die Kopie ermittelt die aktuellen Veröffentlichungen einmal über `CURRENT_WITH_VERIFIED_CONTEXTS` mit Rückfall auf die ursprünglichen Pläne. PostgreSQL liefert die benötigten Felder als JSON. Die nachfolgenden Abfragen lesen diese Daten über `jsonb_to_recordset`. Source code replacement benötigt Schlüssel-ID, Sprache, Revision und Arbeitsstatus. Completed benötigt zusätzlich den veröffentlichten und den aktuellen Namen mit Namensraum sowie den Wert. Separate Freigabeprüfungen für die Vorschau bleiben unverändert.
+
+### Erste Seite ohne Filter
+
+Isolierte PostgreSQL-18-Kopie, Schema 12, 25 Zeilen, Finding-ID aufsteigend, Ziel de. Ein Warmlauf und fünf Messpaare mit wechselnder Reihenfolge pro Tab in einer Transaktion mit Repeatable Read. Die Mediane beziehen sich auf die PHP-Methode `sourceReplacementPage` im CLI-Prozess. Die PDO-Zeit ist in der Methodenzeit enthalten. Der PHP-Spitzenbedarf ist der Anstieg ab Methodenstart nach Zurücksetzen des Spitzenwerts. PostgreSQL-Speicher und Browserzeiten sind hier nicht erfasst.
+
+| Tab | Methode bisher | Vergleich | PDO bisher | Vergleich PDO | Zusätzlicher PHP-Spitzenbedarf |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source code replacement | 1.518 ms | 990 ms | 799 ms | 269 ms | 70.144 Bytes |
+| Completed | 1.507 ms | 976 ms | 794 ms | 260 ms | 332.416 Bytes |
+
+Die vier Abfragen der Tabellen nutzen dieselbe Momentaufnahme. Auf der ersten Seite von Source code replacement blieb ein weiterer Zugriff für die Freigabeprüfung bestehen. Der zusätzliche PHP-Speicher hängt von Anzahl und Länge der Veröffentlichungen ab. Die Momentaufnahmen waren 70.295 und 333.034 Bytes groß.
+
+### Ergebnisgleichheit und Grenzen
+
+Alle 29 zusätzlichen Vergleichspaare stimmten bei vollständigen Zeilen, Gesamtzahl, Seitenangaben und den Angaben zum Scanbedarf überein. Geprüft wurden unter anderem zweite und letzte Seite, leere Trefferlisten, kombinierte ID-Filter, Quell- und Übersetzungssuche mit Großschreibung und ganzen Wörtern sowie ausstehende Scanbestätigungen. Bei fehlender Kontexttabelle, gelöschten Kontexten, ungültiger Struktur und falscher Prüfsumme blieb das ursprüngliche Ergebnis erhalten. Geänderte Namen und Namensräume änderten die Listen in beiden Varianten gleich. Alle simulierten Änderungen in der Testkopie wurden zurückgerollt.
+
+Bei syntaktisch ungültiger Finding-ID stieg die Laufzeit im Einzelversuch von rund 3 auf 13 bzw. 15 ms, weil die Vergleichsfassung die Veröffentlichungen vor der Filterprüfung lädt. Die Transaktion simulierte keine parallele Veröffentlichung während eines Seitenaufrufs.
+
+- [ ] P8as.75 · Nach Freigabe den Veröffentlichungsstand pro Tabellenaufruf einmal laden, ungültige IDs vorher abfangen und die bisherigen Freigabeprüfungen beibehalten. Die Rückfälle und Filter im PostgreSQL-Integrationstest absichern und beide Tab-Wechsel im Browser vergleichen.
