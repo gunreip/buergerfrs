@@ -1083,6 +1083,29 @@ try {
         $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
     }
     $check($listCount(true, 'fr') === 0, 'Missing target translation must keep a finding out of Completed');
+    $db->beginTransaction();
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    try {
+        $checkConfirmation = static function (bool $fallback) use ($listCount, $check) {
+            foreach ([true, false] as $completed) {
+                WorkListStatement::$inventoryReads = 0;
+                $check($listCount($completed) === (int) $completed, 'Confirmed finding must stay in Completed only');
+                $check((WorkListStatement::$inventoryReads > 0) === $fallback,
+                    'Both source lists must read scan inventories only when the current hash is unconfirmed');
+            }
+        };
+        $q('DELETE FROM translation_workbench_finding_confirmations WHERE finding_id=?', [$doneFinding]);
+        $checkConfirmation(true);
+        $q('INSERT INTO translation_workbench_finding_confirmations VALUES (?,1,?,now(),?)',
+            [$doneFinding, $scan, hash('sha256', $sourceBytes)]);
+        $checkConfirmation(false);
+        $q('UPDATE translation_workbench_finding_confirmations SET source_sha256=? WHERE finding_id=?',
+            [hash('sha256', 'newer file version'), $doneFinding]);
+        $checkConfirmation(true);
+    } finally {
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+        $db->rollBack();
+    }
     $requiresScan = fn (string $target) => $lists->sourceReplacementPage('', 1, keyId: (string) $done['key'], target: $target, includeAwaitingScan: true)->items()[0]['needs_scan'];
     $selection = fn (string $target) => $lists->sourceReplacementPage('', 1, keyId: (string) $done['key'], target: $target);
     $check($selection('fr')->allAssigned && $selection('fr')->awaitingScan === 0, 'Already confirmed positions do not offer a new scan');

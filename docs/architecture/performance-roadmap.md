@@ -4449,4 +4449,21 @@ Eine temporäre PHP-Kopie nutzte für beide Listen die bereits vorhandene Option
 
 Alle 24 Wechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die Zähler blieben gleich. Textprüfsummen und Zeilenzahlen stimmten je Tab in allen Messrunden überein. Alle Kandidaten hatten hier eine Bestätigung. Der Rückfall bei fehlendem oder abweichendem Nachweis erfordert eigene Tests.
 
-- [ ] P8as.118 · Nach Abstimmung die bestehende Prüfung der aktuellen Bestätigung in sourceReplacementPage für beide Listen nutzen. Fehlende Bestätigung, abweichenden Hash, Rückkehr zu einer früheren Dateifassung und ältere Schemas isoliert prüfen. Zähler, wartende und abgeschlossene IDs sowie Browserzeiten vergleichen.
+- [x] P8as.118 · Nach Abstimmung die bestehende Prüfung der aktuellen Bestätigung in sourceReplacementPage für beide Listen nutzen. Fehlende Bestätigung, abweichenden Hash, Rückkehr zu einer früheren Dateifassung und ältere Schemas isoliert prüfen. Zähler, wartende und abgeschlossene IDs sowie Browserzeiten vergleichen.
+
+## P8as.118 · Aktuelle Scanbestätigungen für beide Quellcodelisten
+
+Workbench 0.29.85 prüft in Source code replacement und Completed zunächst Finding-ID und Dateihash wie in Findings und den Tab-Zählern. Alle Aufrufer der gemeinsamen Listenlogik nutzen damit denselben Weg. Der private Schalter entfällt. Nur für verbleibende Vorkommen wird die Historie geprüft. Vor Schema 5 übernimmt sie die gesamte Prüfung.
+
+Die isolierten Integrationstests prüfen für beide Listen die Inventarzugriffe bei passender, fehlender und abweichender Bestätigung. Sie decken auch frühere Dateifassungen, nie gescannte Inhalte und ältere Schemas ohne Bestätigungstabelle ab. Beide PostgreSQL-Skripte bestanden mit 675 und 926 Prüfungen.
+
+Vergleich mit `16a94085f` auf derselben isolierten PostgreSQL-18-Kopie von Ticket 75 und demselben geänderten Quellbaum. Beide Fassungen lieferten dieselben 2.899 bestätigten, 2.896 abgeschlossenen, drei offenen und zwei wartenden IDs. In Chromium wechselte die Reihenfolge der Varianten nach jeder Runde. Alle 24 Wechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die Zähler stimmten überein, ebenso die Textprüfsummen und Zeilenzahlen je Tab in den Messrunden.
+
+| Median aus je fünf Messungen nach Warmlauf | Bisher (ms) | Neu (ms) | PHP bisher (ms) | PHP neu (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Source code replacement | 494 | 450 | 374 | 350 |
+| Completed | 553 | 546 | 409 | 397 |
+
+Anders als in P8as.117 müssen beide Listen bei #49002 und #49003 auf die Historie zurückgreifen. Die Aufrufe in `GenerationEditor.php` stehen weiterhin in Zeile 1696 und 1748, der neue Dateihash ist noch unbestätigt. Die Messbereiche überlappen sich. Für Completed ist hier kein belastbarer Zeitgewinn erkennbar.
+
+- [ ] P8as.119 · Nach dem nächsten gespeicherten regulären Scan die Bestätigungen für #49002 und #49003, die Zähler und die wartenden IDs prüfen. Den Browservergleich für beide Listen mit vollständigen Bestätigungen wiederholen.

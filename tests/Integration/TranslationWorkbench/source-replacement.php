@@ -170,6 +170,12 @@ try {
                 ('00000000-0000-0000-0000-000000000003','automatic_source_confirmation',repeat('c',64),'{}','2026-01-03');
             SQL);
         $check(WorkingGenerationSchema::hasScanMovements($db) === ($version >= 6), 'Unexpected movement support');
+        if ($version < 5) {
+            $legacyConfirmations = new ReflectionMethod(GenerationEditor::class, 'currentScanConfirmedFindingIds');
+            $check($legacyConfirmations->invoke(new GenerationEditor($db), [
+                ['id' => 3, 'path' => 'upgrade.php', 'hash' => 'latest-bytes'],
+            ]) === [3], 'Older schemas must confirm findings from scan inventories without a confirmation table');
+        }
         $check((new GenerationEditor($db))->workflowStates([1], false) === [],
             'Legacy findings must work without the movement table');
         $check(array_sum((new WorkInProgress($db))->tabCounts('de', null)) === 0, 'Legacy workflow counters must work without the movement table');
@@ -1506,6 +1512,7 @@ try {
     $check($confirmations->invoke($editor, [$peerCandidate, $unlinked]) === [$peer], 'A matching file hash alone cannot confirm a finding');
     $candidate['hash'] = hash('sha256', 'unscanned bytes');
     $check($confirmations->invoke($editor, [$candidate]) === [], 'Changed file was confirmed by a different hash');
+    $check($compact->invoke($editor, [$candidate]) === [], 'Neither current nor historical evidence may confirm unscanned bytes');
 
     // The latest 50 entries span both scan receipts and manual events.
     $scanIds = $q("WITH receipts AS (

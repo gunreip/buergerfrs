@@ -189,7 +189,7 @@ class GenerationEditor
             $publicationsJson = trim($id) === '' ? $this->currentPublicationsJson() : null;
             $published = $publicationsJson === null ? self::HAS_PUBLICATION : self::HAS_PUBLICATION_ROW;
             $completionParams = $publicationsJson === null ? $parameters : [...$parameters, $publicationsJson];
-            $completion = $this->sourceCompletion($sql.' AND '.$published, $completionParams, $target, compactConfirmations: true, publicationsJson: $publicationsJson);
+            $completion = $this->sourceCompletion($sql.' AND '.$published, $completionParams, $target, $publicationsJson);
             if ($completion['finished']) {
                 $sql .= ' AND f.id NOT IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))';
                 $parameters[] = json_encode($completion['finished'], JSON_THROW_ON_ERROR);
@@ -1406,7 +1406,7 @@ class GenerationEditor
             };
             $issueCount = count($this->cachedSourceIssues($cache, $loadPublished));
             $published = $loadPublished();
-            $completion = $this->sourceCompletionForRows($published, $target, compactConfirmations: true, publicationsJson: $publicationsJson);
+            $completion = $this->sourceCompletionForRows($published, $target, $publicationsJson);
             $complete = count($completion['finished']);
             $awaitingScan = count($completion['verified']) - count($completion['confirmed']);
             $active = (int) $this->db->query("SELECT count(*) FROM translation_workbench_findings WHERE status='active'")->fetchColumn();
@@ -2335,20 +2335,20 @@ class GenerationEditor
     private const SOURCE_FIELDS = 'SELECT f.id,f.status,s.path,f.source_line,f.source_column,f.raw_expression,
             f.raw_source_code_literal,l.key_id,l.id AS link_id,n.namespace,n.full_name';
 
-    private function sourceCompletion(string $from, array $params, string $target, bool $compactConfirmations = false, ?string $publicationsJson = null): array
+    private function sourceCompletion(string $from, array $params, string $target, ?string $publicationsJson): array
     {
         $candidates = $this->query(self::SOURCE_FIELDS.$from." AND f.raw_source_code_literal=n.full_name AND n.namespace=''", $params)->fetchAll(PDO::FETCH_ASSOC);
 
-        return $this->sourceCompletionForRows($candidates, $target, $compactConfirmations, $publicationsJson);
+        return $this->sourceCompletionForRows($candidates, $target, $publicationsJson);
     }
 
-    private function sourceCompletionForRows(array $candidates, string $target, bool $compactConfirmations, ?string $publicationsJson = null): array
+    private function sourceCompletionForRows(array $candidates, string $target, ?string $publicationsJson): array
     {
         // verifiedAssignedOccurrences already checks the literal and the empty namespace.
         $verified = $this->sourceReplacementGroups()->verifiedAssignedOccurrences($candidates);
-        $confirmed = $compactConfirmations
-            ? $this->currentScanConfirmedFindingIds($verified)
-            : $this->scanConfirmedFindingIds($verified);
+
+        // Lists and counters share the same hash check and historical fallback.
+        $confirmed = $this->currentScanConfirmedFindingIds($verified);
         $finished = $this->completedSourceFindings($candidates, $target, $confirmed, $publicationsJson);
 
         return compact('verified', 'confirmed', 'finished');
@@ -2434,7 +2434,7 @@ class GenerationEditor
         $publicationsJson = $this->currentPublicationsJson(withTranslations: $completed);
         array_unshift($params, $publicationsJson);
         $from = self::FINDINGS.$where;
-        ['verified' => $verified, 'confirmed' => $confirmed, 'finished' => $finished] = $this->sourceCompletion($from, $params, $target, publicationsJson: $publicationsJson);
+        ['verified' => $verified, 'confirmed' => $confirmed, 'finished' => $finished] = $this->sourceCompletion($from, $params, $target, $publicationsJson);
         $waiting = array_diff(array_column($verified, 'id'), $confirmed);
         $excluded = $includeAwaitingScan ? $finished : array_merge($finished, $waiting);
         $from .= $completed ? ' AND f.id IN' : ' AND f.id NOT IN';
