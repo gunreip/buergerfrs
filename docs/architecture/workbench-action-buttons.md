@@ -583,4 +583,10 @@ Seit 0.29.66 bietet `ui.common.language-flag` pro Sprache einen fokussierbaren A
 
 Die beiden Spaltenhinweise der gemeinsamen Zuordnung sowie der Löschhinweis für Sprachvarianten sind formatiert. Der Hinweis bei fehlender Quelle hat einen zugänglichen Namen und liegt außerhalb von `aria-hidden`.
 
-Der isolierte Chromium-Test bestätigte beide Revisionshinweise und den Fokuswechsel nach 500 ms Lesezeit. Bei Tab unmittelbar nach dem Einblenden trat der bekannte Fokuswechsel aus P8as.60 erneut auf. Als Nächstes den Fokus beim Öffnen und Schließen der Flux-Popover mit beiden Zeitabständen verfolgen. Eine Prüfung mit Screenreader steht aus.
+Der isolierte Chromium-Test bestätigte beide Revisionshinweise und den Fokuswechsel nach 500 ms Lesezeit. Bei Tab unmittelbar nach dem Einblenden trat der bekannte Fokuswechsel aus P8as.60 erneut auf. Eine Prüfung mit Screenreader steht aus.
+
+## Fokuswechsel bei passiven Tooltips
+
+BuergerFRS 0.6.2 behebt den schnellen Tab-Wechsel aus P8as.60 in der zentralen Flux-View. Bei sofortigem Tab konnte Flux beim Schließen eines Tooltips den Fokus auf den alten Auslöser zurücksetzen, bevor der verzögert registrierte Fokus-Listener aktiv war. Passive Hinweise schließen jetzt vor dem nativen Fokuswechsel. Tab, Umschalt+Tab, Escape und Fokusverlust brechen ausstehende Timer ab. Klickbare und interaktive Popover behalten ihre Fokussteuerung.
+
+Der isolierte Chromium-Test `node tests/Js/tooltip-focus.browser.cjs` hält die Browseruhr während des ersten Wechsels an. Er prüft beide Richtungen, 500 ms Lesezeit, das Verlassen während der Verzögerung, Hover und das Schließen des klickbaren Hinweises mit Escape. Auch in der isolierten Translations-Tabelle erreichte Tab sofort die zweite Flagge und anschließend den Workflow-Button.

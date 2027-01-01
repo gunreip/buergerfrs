@@ -43,7 +43,24 @@
         delay: {{ (int) $delay }},
         init() {
             const content = this.$el.querySelector('[data-flux-tooltip-content]');
-            if (!content || this.delay <= 0) return;
+            if (!content) return;
+
+            const cancelDelay = () => {
+                clearTimeout(this.timer);
+                this._ready = false;
+            };
+
+            if (!this.$el.hasAttribute('interactive')) {
+                // Close before Tab moves focus, or Flux can restore the old trigger.
+                this.$el.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Tab' && event.key !== 'Escape') return;
+                    cancelDelay();
+                    if (event.key === 'Tab' && content.matches(':popover-open')) content.hidePopover();
+                });
+                this.$el.addEventListener('focusout', cancelDelay);
+            }
+
+            if (this.delay <= 0) return;
 
             // Verhindert das sofortige Öffnen des Popovers durch <ui-tooltip>
             content.addEventListener('beforetoggle', (e) => {
@@ -51,6 +68,7 @@
                     e.preventDefault();
                     clearTimeout(this.timer);
                     this.timer = setTimeout(() => {
+                        if (!content.isConnected) return;
                         this._ready = true;
                         content.showPopover();
                     }, this.delay);
@@ -59,8 +77,7 @@
 
             this.$el.addEventListener('pointerleave', (e) => {
                 if (this.$el.contains(e.relatedTarget)) return;
-                clearTimeout(this.timer);
-                this._ready = false;
+                cancelDelay();
             });
         }
     }"
