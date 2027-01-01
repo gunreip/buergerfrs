@@ -3306,3 +3306,46 @@ Pest prüfte beide Varianten mit je zwölf Assertions. Chromium spielte die aufg
 In beiden Abläufen entsprachen die Livewire-Ziele der Referenz. Alle 23 ursprünglichen Dialogelemente blieben verbunden. Die abschließenden Browserprüfungen meldeten keine JavaScript-Fehler.
 
 - [ ] P8as.68 · Vor einer Übernahme den Ausfall des Hooks absichern. Nur bei bestätigter Unterstützung im Browser darf die Antwort Dialoge auslassen. Ohne Bestätigung muss die vollständige Ausgabe erhalten bleiben. Die Alternative mit und ohne Hook sowie nach Navigation und bei kombinierten Updates prüfen und ihre Render- und Browserzeiten separat messen.
+
+## P8as.68 · Dialoge nur bei bestätigter Browserunterstützung auslassen
+
+- [x] Fehlende, veraltete und ungültige Bestätigungen sowie kombinierte Änderungen prüfen.
+- [x] Livewire-Navigation mit und ohne Hook im isolierten Browser prüfen.
+- [x] Renderzeit und Browserzeit der Alternative aus P8as.67 getrennt messen.
+
+### Rückfall auf die vollständige Ausgabe
+
+Die Testvariante registriert zuerst den Hook für `morph.updating`. Erst danach ergänzt sie über `Livewire.interceptAction` die Metadaten von `gotoPage` und `$commit` um `preserveWorkbenchDialogs: v1`. Sie prüft dabei, ob die Komponente mit dem Dokument verbunden ist, der markierte Bereich Dialoge enthält und darin kein Dialog geöffnet ist. Die Bestätigung gilt für den einzelnen Aufruf und wird weder in der Sitzung noch im Komponentenstatus gespeichert.
+
+Der Server prüft zusätzlich die Bedingungen aus P8as.66. Nur ein einzelner Seitenwechsel über `gotoPage` für `findingsPage` ohne andere Änderungen oder ein einzelner Suchauftrag ausschließlich mit `search` im Tab Findings darf bei geschlossenen Dialogen die Ausgabe auslassen. Der Browser behält dann den bestehenden Bereich per `skip()`. Die Bestätigung dient ausschließlich der Darstellung.
+
+Ohne Bestätigung, mit `v0` oder einem booleschen Wert lieferte der Server alle 23 Dialoge. Dasselbe galt bei zwei Seitenwechseln in einer Anfrage, gleichzeitigem Seitenwechsel und Suchen, offenem Editor, offenem Workflow status sowie beim Tabwechsel und der Rückkehr. Der nächste erlaubte Einzelaufruf mit `v1` konnte den Bereich wieder auslassen.
+
+### Servermessung
+
+Arbeitsbaum zu `11c16057`, gleicher synthetischer Bestand wie in P8as.64, eigener PostgreSQL-18-Cluster je Variante und aktiver CLI-OPcache. Referenz und bestätigte Variante liefen nacheinander mit je einem Warmlauf und zehn gewerteten Durchgängen. Die Variante ohne Hook diente der Funktionsprüfung. Die drei Pest-Läufe bestanden mit insgesamt 173 Assertions.
+
+| Aktion | Render-Hook der Referenz | Mit Bestätigung | HTML der Referenz | Mit Bestätigung | Ohne Bestätigung |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seite 2 | 90,2 ms | 69,1 ms | 1.256.733 Byte | 898.538 Byte | 1.256.887 Byte |
+| Suche nach Save | 92,6 ms | 71,4 ms | 1.257.211 Byte | 899.016 Byte | 1.257.365 Byte |
+
+Die bestätigte Variante sparte in beiden Fällen 358.195 Byte HTML. Die vollständige Ausgabe mit Container kostete 154 Byte zusätzlich. Alle Varianten benötigten für jede der beiden Listenaktionen neun SQL-Aufrufe. Im Vergleich von zwölf aufgezeichneten Antworten stimmten die Reihenfolge der Finding-IDs sowie Tab, Suche, Pagination, ausgewähltes Finding und Öffnungszustände von Editor und Workflow status überein.
+
+### Browsermessung
+
+Chromium spielte lokal die passenden Serverantworten ab. Die Probe kontrollierte die Bestätigung in den ausgehenden Listenaufrufen. Nach einem Wechsel per Livewire-Navigation auf eine andere Seite und zurück funktionierten beide Fälle. Mit Hook blieb der Dialogbereich beim Blättern und Suchen zweimal erhalten, ohne Hook wurde er zweimal vollständig aktualisiert. Alle 23 ursprünglichen Dialogelemente blieben verbunden.
+
+Die separate Zeitmessung umfasste ein Warmpaar und zehn Messpaare mit wechselnder Reihenfolge. Gemessen wurde ab lokaler Antwortfreigabe bis zwei Animationsframes nach dem erwarteten DOM-Wechsel. Netz, Server, Suchverzögerung und das separate Nachladen der Tab-Zähler sind ausgeklammert.
+
+| Aktion | Median Referenz | Median mit Hook | Median der paarweisen Ersparnis | Mit Hook schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 2 | 159,9 ms | 148,3 ms | 6,6 ms | 7/10 |
+| Suche nach Save | 146,4 ms | 143,2 ms | 3,8 ms | 8/10 |
+| Editor | 64,7 ms | 65,5 ms | −0,5 ms | 2/10 |
+
+Alle 20 gewerteten Durchgänge bestätigten 25 Suchergebnisse, Editor und Workflow status für #19999, die Fokusrückgabe nach Escape und 23 verbundene Dialogelemente. Die abschließenden Läufe meldeten keine JavaScript- oder ResizeObserver-Fehler.
+
+Die zuverlässigsten Vorteile der Probe liegen im HTML-Umfang und in der serverseitigen Renderzeit. Der Browsergewinn fällt kleiner aus und schwankt. Die Probe prüft einen fehlenden Hook beim Start. Sie simuliert keinen Ausfall zwischen Anforderung und Verarbeitung derselben Antwort.
+
+- [ ] P8as.69 · Nach Abstimmung die Optimierung auf die beiden geprüften Einzelaktionen der Workbench begrenzen. Die Registrierung und deren Lebensdauer zusammenhalten, bei fehlender Unterstützung vollständig rendern und die Rückfallfälle mit dauerhaften Tests absichern.
