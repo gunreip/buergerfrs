@@ -4493,4 +4493,36 @@ Chromium verglich `16a94085f` und `d735c6a64` mit identischem Quellbaum und loka
 
 Source code replacement blieb in allen fünf Messungen unter 500 ms. Completed erreichte das Ziel einmal (478 bis 575 ms). Die Zeit ab Antwortende betrug dort im Median 125 ms bei rund 1,32 MB unkomprimierter Livewire-Antwort. Die Messung zeigt noch nicht, welche Teile der Antwort die Darstellung verzögern.
 
-- [ ] P8as.120 · Bei Completed und Findings die Livewire-Antwort nach Tabelle, Dialogen und übrigen Inhalten aufschlüsseln. Die Zeit nach Antwortende bis zur Darstellung getrennt nach DOM-Aktualisierung und den folgenden Animationsframes messen. Mit den bisherigen Messungen für Filter und Pagination vergleichen.
+- [x] P8as.120 · Bei Completed und Findings die Livewire-Antwort nach Tabelle, Dialogen und übrigen Inhalten aufschlüsseln. Die Zeit nach Antwortende bis zur Darstellung getrennt nach DOM-Aktualisierung und den folgenden Animationsframes messen. Mit den bisherigen Messungen für Filter und Pagination vergleichen.
+
+## P8as.120 · Livewire-Antworten und Darstellung
+
+In der isolierten PostgreSQL-18-Kopie blieb der letzte gespeicherte reguläre Scan Ticket 76 vom 1. Januar 2027, 20:52:59 Uhr. Alle 2.901 aktuellen Bestätigungen passten, darunter #49002 und #49003. Keine ID wartete auf Scanbestätigung. Workbench 0.29.85 auf `c0fc26891` mit lokalen Ansichtsänderungen, Chromium bei 1.440 × 1.000 Pixeln und 25 Zeilen je Seite. Nach einer Aufwärmrunde folgten fünf Messrunden mit je einem neuen Browserkontext und warmem Servercache. Ausgehend von Findings folgten Completed, Findings, Seite 2 und die Suche nach Save. Jede der 24 Aktionen ergab eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler beim Einstieg und die Textprüfsummen je Aktion waren stabil.
+
+### Umfang in Byte
+
+Die Tabelle zeigt die erste gewertete Runde. Die drei rechten Spalten zerlegen das entpackte HTML der Komponenten. Die dekodierte HTTP-Antwort enthält zusätzlich JSON-Escaping, Snapshots und weitere Livewire-Daten.
+
+| Aktion | HTTP | HTML | Tabelle | Dialogbereich | Übriges HTML |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Completed | 1.320.502 | 1.267.001 | 700.015 | 358.518 | 208.468 |
+| Findings | 1.402.708 | 1.342.848 | 739.012 | 358.518 | 245.318 |
+| Seite 2 | 1.030.460 | 982.701 | 736.965 | 157 | 245.579 |
+| Suche nach Save | 1.040.221 | 991.943 | 746.479 | 157 | 245.307 |
+
+Die 23 Dialoge im markierten Bereich waren zwischen den Tabwechseln bytegleich. Blättern und Suche erhielten wie in P8as.69 nur den Platzhalter. Die Aktionszellen beanspruchten 417.996 Byte bei Completed und 310.550 Byte bei Findings. Darin steckten jeweils 50 identische Alpine-Definitionen für Tooltips mit zusammen 82.250 Byte. P8as.63 zeigte beim Auslagern solcher Definitionen nur wechselhafte Zeitgewinne.
+
+### Zeiten in Millisekunden
+
+Mediane pro Spalte sind nicht exakt addierbar. Gesamt beginnt mit Klick oder Eingabe. Die Suche enthält 500 ms Verzögerung und dauerte ab Anfragebeginn 423 ms. Nach dem Antwortende folgen die Zeit bis zum Livewire-Hook `morph`, die DOM-Aktualisierung bis `morphed` und die Abstände zu den nächsten zwei Animationsframes. Der zweite Frame ist ein Näherungswert für die Darstellung.
+
+| Aktion | Gesamt | PHP | Ab Antwortende | Bis morph | DOM | Zum 1. Frame | 1. bis 2. Frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Completed | 480 | 320 | 132 | 19 | 66 | 33 | 14 |
+| Findings | 524 | 384 | 125 | 20 | 65 | 32 | 6 |
+| Seite 2 | 482 | 332 | 126 | 17 | 55 | 31 | 21 |
+| Suche nach Save | 931 | 309 | 110 | 17 | 51 | 30 | 10 |
+
+P8as.70 maß für Seite 2 insgesamt 572 ms und ab Antwortende 134 ms, für die Suche 935 und 115 ms. Die frühere Messung verwendete einen anderen Scan und eine andere Version. Die geringere Gesamtzeit für Seite 2 fällt überwiegend auf PHP. Auch ohne Dialogausgabe bleibt die Browserzeit beim Blättern ähnlich hoch wie beim Tabwechsel. Ob das Beibehalten der Dialoge bei reinen Tabwechseln Zeit spart, lässt sich nur im direkten Vergleich derselben Aktion prüfen.
+
+- [ ] P8as.121 · Auf einer isolierten Kopie reine Wechsel zwischen Findings und Completed mit vollständiger und ausgelassener Dialogausgabe vergleichen. Nur bei geschlossenen Dialogen und bestätigtem Hook testen. Dialogzustand, Editor, Workflow status und Fokus nach dem Wechsel prüfen. Für offene Dialoge, kombinierte Aktionen und fehlende Hook-Bestätigung die vollständige Ausgabe kontrollieren.
