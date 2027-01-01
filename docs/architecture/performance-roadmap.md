@@ -3861,4 +3861,24 @@ Die Tabelle zeigt Mediane für den Datenabruf. In allen 32 Paaren war die Varian
 
 Separate Ausführungspläne mit `EXPLAIN (ANALYZE, BUFFERS)` zeigten geschätzte Kosten von über 410.000 und damit deutlich über der JIT-Schwelle. Bei der leeren Liste entfielen 137 von 274 ms auf die Kompilierung, bei den gefüllten Listen 144 bis 151 von 779 bis 818 ms. Die Anwendung und die PostgreSQL-Konfiguration blieben unverändert.
 
-- [ ] P8as.91 · Nach Freigabe JIT für die Listenabfrage lokal aussetzen. Die Transaktionslogik der Workflow-Zähler gemeinsam nutzen. Bestehende Transaktionen und JIT-Einstellungen auch bei Fehlern erhalten, Filter und Seitenwechsel prüfen und die Wirkung im Browser messen.
+- [x] P8as.91 · Nach Freigabe JIT für die Listenabfrage lokal aussetzen. Die Transaktionslogik der Workflow-Zähler gemeinsam nutzen. Bestehende Transaktionen und JIT-Einstellungen auch bei Fehlern erhalten, Filter und Seitenwechsel prüfen und die Wirkung im Browser messen.
+
+## P8as.91 · Lokale JIT-Einstellung für Aufgaben und Zähler
+
+Workbench 0.29.76 verwendet in `WorkInProgress` für die paginierte Liste und die gemeinsame Zählerabfrage dieselbe Methode `readWithoutJit`. Sie liest das Ergebnis vollständig, bevor sie die eigene Transaktion zurücknimmt. Innerhalb einer bestehenden Transaktion setzt sie einen Savepoint und kehrt nach der Abfrage zu ihm zurück. Dadurch bleiben frühere Änderungen des Aufrufers und dessen JIT-Einstellung erhalten. Die SQL-Auswahl der Aufgaben bleibt gleich.
+
+Die 615 Prüfungen von `work-in-progress.php` decken für beide Abfragen Erfolg, SQL-Fehler und PHP-Ausnahmen mit anfänglich ein- und ausgeschaltetem JIT ab, jeweils mit und ohne äußere Transaktion.
+
+Auf der isolierten PostgreSQL-18-Kopie von Ticket 72 stimmten beim Vergleich mit `05bed7691` alle 514 französischen Aufgaben über sechs Seiten einschließlich ihrer Reihenfolge überein. Jede Schlüssel-ID erschien genau einmal. Seite 99 führte in beiden Fassungen auf Seite 6 mit 14 Aufgaben. Die Suche nach `workbench` ergab dieselben 493 Treffer und eine identische erste Seite.
+
+### Wechsel von Findings zu In progress
+
+Chromium wie in P8as.89 mit den lokalen Ansichtsänderungen, getrennten Cache-Präfixen und wechselnder Reihenfolge. Je Auswahl und Fassung ein Warmlauf und fünf gewertete Wechsel. Die Auswahl aller Benutzer erfolgte über Livewire vor dem gemessenen Klick. Alle 24 Wechsel zeigten je Auswahl identische Texte und 13 übereinstimmende Zähler ohne Browserfehler.
+
+| Median in ms | Persönlich, leer, bisher | Persönlich, leer, neu | Alle, eine Aufgabe, bisher | Alle, eine Aufgabe, neu |
+| --- | ---: | ---: | ---: | ---: |
+| Klick bis Darstellung | 525,5 | 359,0 | 1.054,0 | 874,5 |
+| PHP insgesamt | 445,6 | 276,2 | 967,1 | 790,6 |
+| PDO-Ausführungszeit der Workbench | 368,0 | 195,8 | 877,8 | 697,9 |
+
+- [ ] P8as.92 · Den Ausführungsplan nach der JIT-Umstellung erneut messen und prüfen, ob sich die Auswertung der Veröffentlichungskontexte in der Aufgabenliste beschleunigen lässt. Persönliche und gemeinsame Auswahl sowie offene Veröffentlichungsvorgänge vergleichen.

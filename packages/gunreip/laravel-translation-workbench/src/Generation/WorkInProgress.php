@@ -50,7 +50,7 @@ final class WorkInProgress
     {
         [$sql, $params] = $this->tasks($target, $actor, forTabCounts: true);
 
-        return $this->readTabCounts($sql.', progressed AS MATERIALIZED (
+        $counts = $this->readWithoutJit($sql.', progressed AS MATERIALIZED (
                 SELECT revision FROM pending UNION SELECT revision FROM approved
             )
             SELECT (SELECT count(*) FROM tasks'.self::OPEN.') AS "in-progress",
@@ -58,12 +58,14 @@ final class WorkInProgress
                 (SELECT count(*) FROM pending) AS review,
                 (SELECT count(*) FROM approved a WHERE '.ReviewWorklist::UNPUBLISHED_FROM_CONTEXTS.') AS publication,
                 (SELECT count(*) FROM current_publications) AS published', $params);
+
+        return array_map('intval', $counts[0]);
     }
 
-    private function readTabCounts(string $sql, array $params): array
+    private function readWithoutJit(string $sql, array $params): array
     {
-        // JIT compilation costs more than it saves for this query. Scope SET LOCAL to this read.
-        $savepoint = $this->db->inTransaction() ? 'tw_counts_'.bin2hex(random_bytes(8)) : null;
+        // Limit SET LOCAL to the counter or page query, including when the caller owns the transaction.
+        $savepoint = $this->db->inTransaction() ? 'tw_work_'.bin2hex(random_bytes(8)) : null;
         if ($savepoint !== null) {
             $this->db->exec('SAVEPOINT '.$savepoint);
         } else {
@@ -73,7 +75,7 @@ final class WorkInProgress
         try {
             $this->db->exec('SET LOCAL jit=off');
 
-            return array_map('intval', $this->query($sql, $params)->fetch(PDO::FETCH_ASSOC));
+            return $this->query($sql, $params)->fetchAll(PDO::FETCH_ASSOC);
         } finally {
             // Releasing a savepoint alone would leave JIT disabled in the caller's transaction.
             if ($savepoint !== null) {
@@ -176,10 +178,10 @@ final class WorkInProgress
             $sql .= ' UNION ALL (SELECT tasks.*, NULL AS filtered_total FROM tasks'.self::RECENT.')
                 ORDER BY occurred_at DESC,event_id DESC,key_id DESC';
         }
-        $result = $this->query($sql, [...$params, $perPage, max(1, $page) - 1, $perPage, $perPage]);
+        $result = $this->readWithoutJit($sql, [...$params, $perPage, max(1, $page) - 1, $perPage, $perPage]);
         $rows = $recent = [];
         $total = 0;
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
+        foreach ($result as $row) {
             $count = $row['filtered_total'];
             unset($row['filtered_total']);
             if ($count === null) {

@@ -55,7 +55,7 @@ final class WorkListStatement extends PDOStatement
 
     public static ?string $workPageSql = null;
 
-    public static ?Closure $beforeCounters = null;
+    public static ?Closure $beforeWorkflowRead = null;
 
     public function execute(?array $params = null): bool
     {
@@ -83,8 +83,9 @@ final class WorkListStatement extends PDOStatement
         if (str_contains($this->queryString, 'AS filtered_total')) {
             self::$workPageSql = $this->queryString;
         }
-        if (self::$beforeCounters && str_contains($this->queryString, 'progressed AS MATERIALIZED')) {
-            (self::$beforeCounters)($this->queryString);
+        if (self::$beforeWorkflowRead && (str_contains($this->queryString, 'progressed AS MATERIALIZED')
+            || str_contains($this->queryString, 'AS filtered_total'))) {
+            (self::$beforeWorkflowRead)($this->queryString);
         }
 
         return parent::execute($params);
@@ -334,30 +335,35 @@ try {
             } else {
                 $db->exec('SET jit='.$mode);
             }
-            foreach (['success', 'sql', 'php'] as $case) {
-                $observed = null;
-                WorkListStatement::$beforeCounters = static function () use ($db, $jit, $case, &$observed) {
-                    $observed = $jit();
-                    if ($case === 'sql') {
-                        $db->query('SELECT 1 / 0');
-                    } elseif ($case === 'php') {
-                        throw new LogicException('Counter probe');
+            foreach ([
+                fn () => $work->tabCounts('de', null)['in-progress'],
+                fn () => $work->page('de', null, '', 1)->total(),
+            ] as $read) {
+                foreach (['success', 'sql', 'php'] as $case) {
+                    $observed = null;
+                    WorkListStatement::$beforeWorkflowRead = static function () use ($db, $jit, $case, &$observed) {
+                        $observed = $jit();
+                        if ($case === 'sql') {
+                            $db->query('SELECT 1 / 0');
+                        } elseif ($case === 'php') {
+                            throw new LogicException('Workflow read probe');
+                        }
+                    };
+                    try {
+                        $total = $read();
+                        $check($case === 'success' && $total === 2, 'Only the successful read returns both tasks');
+                    } catch (PDOException $error) {
+                        $check($case === 'sql' && $error->getCode() === '22012', 'Preserve the SQL error');
+                    } catch (LogicException $error) {
+                        $check($case === 'php' && $error->getMessage() === 'Workflow read probe', 'Preserve the PHP error');
+                    } finally {
+                        WorkListStatement::$beforeWorkflowRead = null;
                     }
-                };
-                try {
-                    $result = $work->tabCounts('de', null);
-                    $check($case === 'success' && $result['in-progress'] === 2, 'Only the successful read returns both tasks');
-                } catch (PDOException $error) {
-                    $check($case === 'sql' && $error->getCode() === '22012', 'Preserve the SQL error');
-                } catch (LogicException $error) {
-                    $check($case === 'php' && $error->getMessage() === 'Counter probe', 'Preserve the PHP error');
-                } finally {
-                    WorkListStatement::$beforeCounters = null;
-                }
-                $check($observed === 'off' && $jit() === $mode, 'Disable JIT only during the counter query');
-                $check($db->inTransaction() === $nested, 'Respect the transaction boundary');
-                if ($nested) {
-                    $check((int) $db->query('SELECT count(*) FROM caller_changes')->fetchColumn() === 1, 'Keep earlier writes in the outer transaction');
+                    $check($observed === 'off' && $jit() === $mode, 'Disable JIT only during the workflow read');
+                    $check($db->inTransaction() === $nested, 'Respect the transaction boundary');
+                    if ($nested) {
+                        $check((int) $db->query('SELECT count(*) FROM caller_changes')->fetchColumn() === 1, 'Keep earlier writes in the outer transaction');
+                    }
                 }
             }
             if ($nested) {
@@ -458,7 +464,7 @@ try {
             $translationRows = static function (bool $indexed) use ($db, $editor, $check, $counts, $tab) {
                 $observed = null;
                 $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
-                WorkListStatement::$beforeCounters = static function (string $sql) use (&$observed) {
+                WorkListStatement::$beforeWorkflowRead = static function (string $sql) use (&$observed) {
                     $observed = str_contains($sql, 'translation_workbench_scan_movements');
                 };
                 try {
@@ -468,7 +474,7 @@ try {
 
                     return $page->items();
                 } finally {
-                    WorkListStatement::$beforeCounters = null;
+                    WorkListStatement::$beforeWorkflowRead = null;
                     $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
                 }
             };
