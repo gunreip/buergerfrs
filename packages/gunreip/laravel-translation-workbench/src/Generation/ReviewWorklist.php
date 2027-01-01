@@ -138,6 +138,8 @@ final class ReviewWorklist
 
     public const INDEXED_APPROVED_FOR_FINDINGS = self::FINDING_REVIEWS.ReviewUsageContinuity::INDEXED_RESOLVED.self::FINDING_APPROVALS;
 
+    public const INDEXED_PROGRESSED = self::INDEXED_PENDING.' UNION '.self::INDEXED_APPROVED;
+
     public const PROGRESSED = self::PENDING.' UNION '.self::APPROVED;
 
     public const PUBLICATION_PENDING = 'SELECT a.* FROM ('.self::APPROVED.') a WHERE '.self::UNPUBLISHED;

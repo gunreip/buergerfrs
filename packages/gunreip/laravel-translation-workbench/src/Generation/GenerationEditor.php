@@ -282,8 +282,6 @@ class GenerationEditor
 
     public const TRANSLATION_SORTS = ['key', 'namespace', 'findings'];
 
-    private const TRANSLATION_PROGRESS = 'WITH progressed AS MATERIALIZED ('.ReviewWorklist::PROGRESSED.') ';
-
     public const TRANSLATION_TASKS = " FROM translation_workbench_key_names n
             JOIN translation_workbench_key_findings l ON l.key_id=n.key_id AND l.valid_to IS NULL
             JOIN translation_workbench_findings f ON f.id=l.finding_id AND f.status='active'
@@ -292,6 +290,15 @@ class GenerationEditor
                 OR EXISTS (SELECT 1 FROM translation_workbench_value_slots vs WHERE vs.key_id=n.key_id AND vs.kind='scalar' AND vs.current_revision_id IS NOT NULL
                     AND NOT EXISTS (SELECT 1 FROM progressed WHERE progressed.revision=vs.current_revision_id))
             )";
+
+    private function translationProgress(): string
+    {
+        $progressed = WorkingGenerationSchema::hasScanMovements($this->db)
+            ? ReviewWorklist::INDEXED_PROGRESSED
+            : ReviewWorklist::PROGRESSED;
+
+        return 'WITH progressed AS MATERIALIZED ('.$progressed.') ';
+    }
 
     /** One task per assigned key, regardless of the number of active source occurrences. */
     public function translationTasks(string $search, int $page, int $perPage = 25, string $sort = 'key', string $direction = 'desc', string $keyId = '', bool $caseSensitive = false, bool $wholeWord = false): LengthAwarePaginator
@@ -309,7 +316,7 @@ class GenerationEditor
         $where = $condition === '' ? '' : ' AND '.$condition;
         $from = self::TRANSLATION_TASKS.$where;
         // Share the eligibility calculation between the total and the requested page.
-        $rows = $this->query(self::TRANSLATION_PROGRESS.', eligible AS MATERIALIZED (
+        $rows = $this->query($this->translationProgress().', eligible AS MATERIALIZED (
                 SELECT n.key_id,n.namespace,n.full_name,count(*) AS findings_count,min(f.id) AS finding_id'.$from.
                 ' GROUP BY n.key_id,n.namespace,n.full_name), totals AS (SELECT count(*) AS total FROM eligible)
             SELECT n.*,totals.total AS filtered_total FROM eligible n CROSS JOIN totals
@@ -1201,7 +1208,7 @@ class GenerationEditor
     public function workflowQueueCounts(): array
     {
         return [
-            'translations' => (int) $this->db->query(self::TRANSLATION_PROGRESS.'SELECT count(DISTINCT n.key_id)'.self::TRANSLATION_TASKS)->fetchColumn(),
+            'translations' => (int) $this->db->query($this->translationProgress().'SELECT count(DISTINCT n.key_id)'.self::TRANSLATION_TASKS)->fetchColumn(),
             'review' => (int) $this->db->query('SELECT count(*) FROM ('.ReviewWorklist::PENDING.') eligible')->fetchColumn(),
             'publication' => (int) $this->db->query('SELECT count(*) FROM ('.ReviewWorklist::PUBLICATION_PENDING.') eligible')->fetchColumn(),
         ];

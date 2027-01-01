@@ -69,7 +69,7 @@ final class WorkListStatement extends PDOStatement
             self::$inventoryReads++;
         }
         if (self::$beforeCounters && str_contains($this->queryString, 'progressed AS MATERIALIZED')) {
-            (self::$beforeCounters)();
+            (self::$beforeCounters)($this->queryString);
         }
 
         return parent::execute($params);
@@ -440,13 +440,33 @@ try {
             foreach ([7, 8, null] as $actor) {
                 $checkTabCounts($actor);
             }
+            $translationRows = static function (bool $indexed) use ($db, $editor, $check, $counts, $tab) {
+                $observed = null;
+                $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+                WorkListStatement::$beforeCounters = static function (string $sql) use (&$observed) {
+                    $observed = str_contains($sql, 'translation_workbench_scan_movements');
+                };
+                try {
+                    $page = $editor->translationTasks('', 1, 100);
+                    $check($observed === $indexed, 'Unexpected translation successor lookup for '.$tab);
+                    $check($page->total() === $counts['translations'], 'Translation total differs from counter for '.$tab);
+
+                    return $page->items();
+                } finally {
+                    WorkListStatement::$beforeCounters = null;
+                    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+                }
+            };
+            $indexedRows = $translationRows(true);
             $db->exec('ALTER TABLE translation_workbench_scan_movements DISABLE TRIGGER immutable_scan_movements');
             $check($q('DELETE FROM translation_workbench_scan_movements WHERE scan_id=?', [$move])->rowCount() === 1,
                 'The scan must have recorded the movement');
             $db->exec('ALTER TABLE translation_workbench_scan_movements ENABLE TRIGGER immutable_scan_movements');
+            $check($translationRows(true) === $indexedRows, 'A missing pair must preserve translation rows for '.$tab);
             $check($work->tabCounts('de', 7) === $counts, 'A missing pair must use the original receipt for '.$tab);
             $check($editor->workflowStates([$doneFinding, $next]) === $states, 'A missing pair must preserve workflow states for '.$tab);
             $db->exec('ALTER TABLE translation_workbench_scan_movements RENAME TO unavailable_movements');
+            $check($translationRows(false) === $indexedRows, 'A missing table must preserve translation rows for '.$tab);
             $check($work->tabCounts('de', 7) === $counts, 'A missing table must preserve counts for '.$tab);
             $check($editor->workflowStates([$doneFinding, $next]) === $states, 'A missing table must preserve workflow states for '.$tab);
         } finally {

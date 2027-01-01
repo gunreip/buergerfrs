@@ -3421,4 +3421,23 @@ Die Zwischenmenge `progressed` enthielt jeweils 1.029 Revisionen. Der beidseitig
 
 Alle 618 Schlüssel über 25 Seiten stimmten einschließlich Reihenfolge, Finding-Anzahl, repräsentativer Finding-ID, Sprachrevisionen und Paginierung überein. Weitere Vergleichspaare deckten alle drei Sortierungen in beiden Richtungen auf Seite 2, Seitengrößen von 10 bis 100, Seiten außerhalb des gültigen Bereichs, Textsuche, Großschreibung, ganze Wörter, Schlüssel-ID und kombinierte Filter ab. Bei vorübergehend umbenannter Verschiebungstabelle verwendete der Adapter erfolgreich die bisherige Abfrage. Die Änderung in der Kopie wurde zurückgerollt.
 
-- [ ] P8as.72 · Nach Freigabe die indexgestützte Variante mit Rückfall in `translationTasks` übernehmen, die Gleichheit im PostgreSQL-Integrationstest absichern und den Wechsel zu Translations unter den Bedingungen von P8as.70 nachmessen.
+- [x] P8as.72 · Nach Freigabe die indexgestützte Variante mit Rückfall in `translationTasks` übernehmen, die Gleichheit im PostgreSQL-Integrationstest absichern und den Wechsel zu Translations unter den Bedingungen von P8as.70 nachmessen.
+
+## P8as.72 · Translations mit Verschiebungsindex
+
+Workbench 0.29.70 verwendet für die Aufgabenliste und den Translations-Zähler in `workflowQueueCounts` dieselbe Auswahl zwischen `INDEXED_PROGRESSED` und `PROGRESSED`. Fehlt die Verschiebungstabelle, greift die bisherige Abfrage. Fehlt nur ein Paar, prüft die indexgestützte Abfrage weiterhin den Scanbeleg. Der PostgreSQL-Test `work-in-progress.php` vergleicht die Zeilen und Zähler in allen drei Fällen für verschobene Findings in Review und Publication.
+
+### Browsermessung
+
+Für den direkten Vergleich liefen beide Fassungen von `GenerationEditor` auf derselben isolierten Kopie von Ticket 66 mit den lokalen Ansichtsänderungen. Gegenüber P8as.70 hatten sich einzelne Zähler verändert, darunter Findings von 20.266 auf 20.268. Deshalb wurde auch der bisherige Editor aus `0d762692` erneut gemessen. Je ein Warmlauf und fünf gewertete Chromium-Durchgänge unter den Bedingungen von P8as.70 mit dem Weg Findings → In progress → Translations.
+
+| Median beim Wechsel zu Translations | Bisher | Mit Index |
+| --- | ---: | ---: |
+| Klick bis Darstellung | 1.431 ms | 611 ms |
+| PHP insgesamt | 1.322 ms | 485 ms |
+| Darin gemessene PDO-Zeit | 1.215 ms | 378 ms |
+| Ab Antwortende | 86 ms | 96 ms |
+
+Der Tab-Wechsel dauerte rund 57 % weniger lang. Die 13 Zähler stimmten in beiden Serien überein. Translations zeigte jeweils 25 Zeilen bei 618 Aufgaben. Die Antwort umfasste jeweils 1.031.780 Bytes. Es traten keine Browser- oder HTTP-Fehler auf.
+
+- [ ] P8as.73 · Die gemeinsamen Abfragen von Source code replacement und Completed auf einer isolierten Kopie einzeln messen. Für den teuersten gemeinsamen Aufruf den PostgreSQL-Plan und die erforderliche Ergebnismenge prüfen.
