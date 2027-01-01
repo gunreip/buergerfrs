@@ -142,23 +142,17 @@
                 </flux:table.cell>
                 {{-- Column Language --}}
                 <flux:table.cell>
-                    <flux:tooltip toggleable>
-                        <flux:button
-                            variant="ghost"
-                            size="xs"
-                            :aria-label="__('Show published revision for :locale', ['locale' => $task['locale']])"
-                        >
-                            <flux:flag
-                                circle
-                                :country="$translationFlagCountries[$task['locale']] ?? null"
-                            />
-                        </flux:button>
+                    <x-translation-workbench::ui.common.language-flag
+                        :locale="$task['locale']"
+                        :country="$translationFlagCountries[$task['locale']] ?? null"
+                        size="sm"
+                    >
                         <x-translation-workbench::ui.common.tooltip-content-tabular :rows="[
                             ['label' => __('admin.translation_list.meta.language'), 'value' => $task['locale']],
                             ['label' => __('Published revision'), 'value' => '#' . $task['revision']],
                             ['label' => __('Published text'), 'value' => $task['value']],
                         ]" />
-                    </flux:tooltip>
+                    </x-translation-workbench::ui.common.language-flag>
                 </flux:table.cell>
                 {{-- Column Working revision --}}
                 <flux:table.cell>

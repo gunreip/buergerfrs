@@ -199,25 +199,10 @@
                 <flux:table.cell>
                     <div class="flex flex-wrap items-center gap-1">
                         @foreach (array_filter(array_map('trim', explode(',', $work['locales'] ?? ''))) as $workLocale)
-                            <flux:tooltip toggleable>
-                                <flux:button
-                                    type="button"
-                                    square
-                                    variant="ghost"
-                                    size="xs"
-                                    :aria-label="$workLocale"
-                                >
-                                    <flux:flag
-                                        size="xs"
-                                        circle
-                                        :country="$translationFlagCountries[$workLocale] ?? null"
-                                    />
-                                </flux:button>
-                                <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('admin.translation_list.meta.language')"
-                                    :text="$workLocale"
-                                />
-                            </flux:tooltip>
+                            <x-translation-workbench::ui.common.language-flag
+                                :locale="$workLocale"
+                                :country="$translationFlagCountries[$workLocale] ?? null"
+                            />
                         @endforeach
                     </div>
                 </flux:table.cell>

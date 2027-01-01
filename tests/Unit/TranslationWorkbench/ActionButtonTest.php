@@ -450,3 +450,22 @@ it('keeps the workflow action and formatted tooltip together in both layouts', f
         ->and($html)->toContain(__('translation-workbench.workflow.view_the_workflow_status_for_this_finding'))
         ->not->toContain('data-orientation="vertical"');
 });
+
+it('shows each saved language revision on one focusable flag without buttons', function () {
+    $html = view('translation-workbench::livewire.translation-workbench.tabs.translations.table', [
+        'translationTasks' => new LengthAwarePaginator([[
+            'key_id' => 17, 'finding_id' => 11, 'namespace' => '', 'full_name' => 'ui.test', 'findings_count' => 1,
+            'locales' => [['locale' => 'de', 'revision' => 42], ['locale' => 'en', 'revision' => 73]],
+        ]], 1, 25),
+        'translationFlagCountries' => ['de' => 'DE', 'en' => 'GB'],
+        'translationSort' => 'key', 'translationDirection' => 'desc', 'translationSearch' => '',
+    ])->render();
+
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    foreach (['de' => 42, 'en' => 73] as $locale => $revision) {
+        $tooltip = $document->querySelector('ui-tooltip[wire\\:key="translation-revision-17-'.$locale.'-'.$revision.'"]');
+        expect($tooltip->querySelectorAll('[tabindex="0"] [data-flux-flag]')->length)->toBe(1)
+            ->and($tooltip->querySelector('button'))->toBeNull()
+            ->and($tooltip->querySelector('[data-flux-tooltip-content]')->textContent)->toContain($locale, '#'.$revision);
+    }
+});

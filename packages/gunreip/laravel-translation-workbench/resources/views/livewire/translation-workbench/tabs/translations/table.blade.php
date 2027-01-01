@@ -167,39 +167,16 @@
                 <flux:table.cell>
                     <div class="flex flex-wrap gap-2">
                         @forelse ($task['locales'] as $language)
-                            <flux:tooltip
-                                toggleable
+                            <x-translation-workbench::ui.common.language-flag
+                                :locale="$language['locale']"
+                                :country="$translationFlagCountries[$language['locale']] ?? null"
                                 wire:key="translation-revision-{{ $task['key_id'] }}-{{ $language['locale'] }}-{{ $language['revision'] }}"
                             >
-                                <flux:button.group>
-                                    <flux:button
-                                        type="button"
-                                        variant="ghost"
-                                        square
-                                        size="xs"
-                                        :aria-label="__('Show saved revision for :locale', ['locale' => $language['locale']])"
-                                    />
-                                    <flux:button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        :aria-label="__('Show saved revision for :locale', ['locale' => $language['locale']])"
-                                    >
-                                        <flux:flag
-                                            :country="$translationFlagCountries[$language['locale']] ?? null"
-                                            size="xs"
-                                            circle
-                                        />
-                                    </flux:button>
-                                    <x-translation-workbench::ui.common.tooltip-content
-                                        :heading="__('Language Information')"
-                                        :text="__('Locale: :locale, Revision: :revision', [
-                                            'locale' => $language['locale'],
-                                            'revision' => $language['revision'],
-                                        ])"
-                                    />
-                                </flux:button.group>
-                            </flux:tooltip>
+                                <x-translation-workbench::ui.common.tooltip-content-tabular :rows="[
+                                    ['label' => __('admin.translation_list.meta.language'), 'value' => $language['locale']],
+                                    ['label' => __('Saved revision'), 'value' => '#' . $language['revision']],
+                                ]" />
+                            </x-translation-workbench::ui.common.language-flag>
                         @empty
                             {{-- No Saved Language Revisions --}}
                             <flux:badge

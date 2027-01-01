@@ -1038,17 +1038,28 @@
                                                             </flux:badge>
                                                         </flux:tooltip>
                                                     </span>
-                                                    <flux:button
-                                                        type="button"
-                                                        size="xs"
-                                                        variant="ghost"
-                                                        icon="x-mark"
-                                                        color="red"
-                                                        x-on:click="$wire.$set({{ \Illuminate\Support\Js::from('subLanguageValues.' . $code) }}, '', false)"
-                                                        :disabled="$finding['status'] !== 'active'"
-                                                        :tooltip="__('Clear this language variant. This does not save changes.')"
-                                                        :aria-label="__('Clear language variant :locale', ['locale' => $code])"
-                                                    />
+                                                    <flux:tooltip>
+                                                        @if ($finding['status'] !== 'active')
+                                                            <span class="inline-flex" role="group" tabindex="0" aria-label="{{ __('Clear language variant :locale', ['locale' => $code]) }}">
+                                                        @endif
+                                                        <flux:button
+                                                            type="button"
+                                                            size="xs"
+                                                            variant="ghost"
+                                                            icon="x-mark"
+                                                            color="red"
+                                                            x-on:click="$wire.$set({{ \Illuminate\Support\Js::from('subLanguageValues.' . $code) }}, '', false)"
+                                                            :disabled="$finding['status'] !== 'active'"
+                                                            :aria-label="__('Clear language variant :locale', ['locale' => $code])"
+                                                        />
+                                                        @if ($finding['status'] !== 'active')
+                                                            </span>
+                                                        @endif
+                                                        <x-translation-workbench::ui.common.tooltip-content
+                                                            :heading="__('Clear language variant :locale', ['locale' => $code])"
+                                                            :text="__('Clear this language variant. This does not save changes.')"
+                                                        />
+                                                    </flux:tooltip>
                                                 </div>
                                             </div>
                                             <flux:textarea

@@ -85,25 +85,10 @@
                                 </flux:table.cell>
                                 {{-- Table Body Row Column Language --}}
                                 <flux:table.cell>
-                                    <flux:tooltip toggleable>
-                                        <flux:button
-                                            type="button"
-                                            square
-                                            variant="ghost"
-                                            size="xs"
-                                            :aria-label="$task['context']['locale']"
-                                        >
-                                            <flux:flag
-                                                :country="$translationFlagCountries[$task['context']['locale']] ?? null"
-                                                size="xs"
-                                                circle
-                                            />
-                                        </flux:button>
-                                        <x-translation-workbench::ui.common.tooltip-content
-                                            :heading="__('admin.translation_list.meta.language')"
-                                            :text="$task['context']['locale']"
-                                        />
-                                    </flux:tooltip>
+                                    <x-translation-workbench::ui.common.language-flag
+                                        :locale="$task['context']['locale']"
+                                        :country="$translationFlagCountries[$task['context']['locale']] ?? null"
+                                    />
                                 </flux:table.cell>
                                 {{-- Table Body Row Column Saved text --}}
                                 <flux:table.cell class="max-w-lg whitespace-normal">

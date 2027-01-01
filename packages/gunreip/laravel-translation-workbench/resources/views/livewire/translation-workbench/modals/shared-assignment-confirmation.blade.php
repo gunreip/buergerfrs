@@ -44,29 +44,35 @@
                     <flux:table.columns class="app-table-header-rounded">
                         {{-- Column Finding --}}
                         <flux:table.column align="center">
-                            <flux:tooltip
-                                content="{{ __('translation-workbench.finding.finding_id') }}"
-                                toggleable
-                            >
+                            <flux:tooltip toggleable>
                                 <flux:button
+                                    type="button"
                                     size="xs"
                                     color="green"
                                     variant="ghost"
                                     icon="search-code"
+                                    :aria-label="__('translation-workbench.finding.finding_id')"
+                                />
+                                <x-translation-workbench::ui.common.tooltip-content
+                                    :heading="__('translation-workbench.finding.finding_id')"
+                                    :text="__('The ID of the finding included in this assignment.')"
                                 />
                             </flux:tooltip>
                         </flux:table.column>
                         {{-- Column Translation key to assign --}}
                         <flux:table.column align="center">
-                            <flux:tooltip
-                                content="{{ __('Assigned translation key') }}"
-                                toggleable
-                            >
+                            <flux:tooltip toggleable>
                                 <flux:button
+                                    type="button"
                                     size="xs"
                                     color="green"
                                     variant="ghost"
                                     icon="globe-code"
+                                    :aria-label="__('Assigned translation key')"
+                                />
+                                <x-translation-workbench::ui.common.tooltip-content
+                                    :heading="__('Assigned translation key')"
+                                    :text="__('The ID of the translation key these findings will share.')"
                                 />
                             </flux:tooltip>
                         </flux:table.column>

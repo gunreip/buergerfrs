@@ -563,16 +563,24 @@ Stand `caab9534`. Die 277 direkten `flux:button`-Tags im Paket enthalten auch be
 
 ### Vorgeschlagene nächste Schritte
 
-- [ ] In `modals/shared-assignment-confirmation` die beiden Spaltenhinweise für Finding-ID und Zielschlüssel formatieren und den Symbolbuttons jeweils einen zugänglichen Namen geben. Öffnen per Klick und Tastatur prüfen.
-- [ ] In `modals/finding-editor` den Hinweis zum Leeren der Sprachvariante formatieren. Bei archivierten Findings soll der Hinweis erreichbar bleiben. Leeren darf weiterhin nur den Entwurf ändern.
-- [ ] In `tabs/findings/table` den fokussierbaren Hinweis auf eine fehlende Quelle aus dem mit `aria-hidden` ausgeblendeten Bereich holen und beschriften. Tastatur und Screenreader prüfen.
-- [ ] Für die Sprachflaggen in Review batch, Work table, Published und Translations einen gemeinsamen Auslöser prüfen. Die jeweiligen Revisionsdetails und Livewire-Keys erhalten.
+- [x] In `modals/shared-assignment-confirmation` die beiden Spaltenhinweise für Finding-ID und Zielschlüssel formatieren und den Symbolbuttons jeweils einen zugänglichen Namen geben. Öffnen per Klick und Tastatur prüfen.
+- [x] In `modals/finding-editor` den Hinweis zum Leeren der Sprachvariante formatieren. Bei archivierten Findings soll der Hinweis erreichbar bleiben. Leeren darf weiterhin nur den Entwurf ändern.
+- [x] In `tabs/findings/table` den fokussierbaren Hinweis auf eine fehlende Quelle aus dem mit `aria-hidden` ausgeblendeten Bereich holen und beschriften. Tastatur und Screenreader prüfen.
+- [x] Für die Sprachflaggen in Review batch, Work table, Published und Translations einen gemeinsamen Auslöser prüfen. Die jeweiligen Revisionsdetails und Livewire-Keys erhalten.
 - [ ] Vor einer Zusammenführung der Editorlinks in Findings, Source replacement und Publication mit `ui.common.vsc-link` die erzeugten URLs, Positionsangaben und Tooltip-Inhalte vergleichen. Publication öffnet eine Sprachdatei.
 
 ### Sondergruppen
 
-- [ ] `tabs/translations/table` enthält vor der Flagge einen leeren Button mit identischem zugänglichem Namen. Prüfen, ob ein einzelner Flaggenbutton mit einem Tabstopp genügt.
+- [x] `tabs/translations/table` enthält vor der Flagge einen leeren Button mit identischem zugänglichem Namen. Prüfen, ob ein einzelner Flaggenbutton mit einem Tabstopp genügt.
 - [ ] In `modals/source-run` öffnen Pfeil und Nachfolger-ID dasselbe Finding. Einen gemeinsamen Auslöser prüfen und die gesperrte Vorgänger-ID erhalten.
 - [ ] In `modals/finding-editor` hat das Kreissymbol vor der Auswahl des Änderungsgrunds keine eigene Aktion. Prüfen, ob ein dekoratives Element genügt.
 
 Für diese Schritte zunächst die bestehenden Komponenten nutzen. Eine zusätzliche allgemeine Button-Komponente würde aktuell sehr unterschiedliche Aufgaben wie Navigation, Bearbeitung und reine Hinweise zusammenfassen.
+
+## Sprachflaggen und Icon-Hinweise
+
+Seit 0.29.66 bietet `ui.common.language-flag` pro Sprache einen fokussierbaren Auslöser ohne Button. Hover und Fokus öffnen den Hinweis ohne zusätzlichen Verzögerungstimer. Translations zeigt Sprache und gespeicherte Revisions-ID, Published zusätzlich den veröffentlichten Text. Review batch und Work table zeigen die Sprache. Die Datenabfragen bleiben unverändert.
+
+Die beiden Spaltenhinweise der gemeinsamen Zuordnung sowie der Löschhinweis für Sprachvarianten sind formatiert. Der Hinweis bei fehlender Quelle hat einen zugänglichen Namen und liegt außerhalb von `aria-hidden`.
+
+Der isolierte Chromium-Test bestätigte beide Revisionshinweise und den Fokuswechsel nach 500 ms Lesezeit. Bei Tab unmittelbar nach dem Einblenden trat der bekannte Fokuswechsel aus P8as.60 erneut auf. Als Nächstes den Fokus beim Öffnen und Schließen der Flux-Popover mit beiden Zeitabständen verfolgen. Eine Prüfung mit Screenreader steht aus.

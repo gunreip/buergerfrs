@@ -236,25 +236,22 @@
                             </x-translation-workbench::ui.common.tooltip-content>
                         </flux:tooltip>
                     @else
-                        <span
-                            class="inline-block items-center justify-center"
-                            aria-hidden="true"
-                        >
-                            <flux:tooltip toggleable>
-                                <flux:button
-                                    variant="subtle"
-                                    color="red"
-                                    size="xs"
-                                    square
-                                >
-                                    <flux:icon.x class="size-5" />
-                                </flux:button>
-                                <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('Source not available anymore')"
-                                    :text="[__('This source code has been deleted and is no longer available.')]"
-                                />
-                            </flux:tooltip>
-                        </span>
+                        <flux:tooltip toggleable>
+                            <flux:button
+                                type="button"
+                                :aria-label="__('Source not available anymore')"
+                                variant="subtle"
+                                color="red"
+                                size="xs"
+                                square
+                            >
+                                <flux:icon.x class="size-5" />
+                            </flux:button>
+                            <x-translation-workbench::ui.common.tooltip-content
+                                :heading="__('Source not available anymore')"
+                                :text="[__('This source code has been deleted and is no longer available.')]"
+                            />
+                        </flux:tooltip>
                     @endif
                 </flux:table.cell>
                 {{-- Table Row Column Captured Expression --}}
