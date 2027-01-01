@@ -721,6 +721,23 @@ it('reports a failed publication through a contextual error toast', function () 
             && $params['slots']['text'] === 'Language file is not writable.');
 });
 
+it('links publication files to the active test workspace in VS Code', function () {
+    [, $plan] = generationPublicationFixture();
+    $environment = Mockery::mock(WorkbenchTestEnvironment::class);
+    $environment->shouldReceive('root')->andReturn('/tmp/Workbench #1');
+    app()->instance(WorkbenchTestEnvironment::class, $environment);
+    config(['translation-workbench.editor.vscode_wsl_distro' => 'Test WSL']);
+
+    $html = view('translation-workbench::livewire.translation-workbench.modals.publication', [
+        'publication' => $plan, 'publicationActor' => null, 'closure' => null,
+        'testToken' => 'test', 'translationFlagCountries' => ['en' => 'GB'],
+    ])->render();
+
+    $link = HTMLDocument::createFromString($html, LIBXML_NOERROR)
+        ->querySelector('ui-tooltip > a[aria-label="Open language file in VS Code"]');
+    expect($link->getAttribute('href'))->toBe('vscode://vscode-remote/wsl+Test%20WSL/tmp/Workbench%20%231/lang/en/ui.php:1:1');
+});
+
 it('renders a distinct VSC tooltip for the first and subsequent publication entries after reopening', function () {
     [$publisher, $plan] = generationPublicationFixture();
     $plan['changes'][] = array_replace($plan['changes'][0], ['path' => 'de/ui.php', 'locale' => 'de', 'revision' => 20]);
@@ -1310,16 +1327,20 @@ it('toggles finding sorts, preserves filters and resets only the findings page',
         ->call('sortFindings', 'id')->assertSet('findingsDirection', 'asc');
 });
 
-it('links findings to their source position in the configured VS Code WSL workspace', function () {
+it('links findings to their source position in the configured VS Code WSL workspace', function (?int $line, ?int $column, string $suffix) {
     [$editor, $context] = translationWorkbenchFixture();
     config(['translation-workbench.editor.vscode_wsl_distro' => 'Ubuntu-24.04']);
-    $row = [...$context['finding'], 'path' => 'resources/views/example #1.blade.php'];
+    $row = [...$context['finding'], 'path' => 'resources/views/example #1.blade.php', 'source_line' => $line, 'source_column' => $column];
     $editor->shouldReceive('page')->andReturn(new LengthAwarePaginator([$row], 1, 25));
     $path = str_replace('%2F', '/', rawurlencode(str_replace('\\', '/', base_path($row['path']))));
     Livewire::test(TranslationWorkbench::class)
-        ->assertSeeHtml('href="vscode://vscode-remote/wsl+Ubuntu-24.04'.$path.':2:3"')
+        ->assertSeeHtml('href="vscode://vscode-remote/wsl+Ubuntu-24.04'.$path.$suffix.'"')
         ->assertSee('Open source in VS Code');
-});
+})->with([
+    'file' => [null, null, ''],
+    'line' => [2, null, ':2'],
+    'line and column' => [2, 3, ':2:3'],
+]);
 
 it('changes the findings page size without losing filters or sorting', function () {
     translationWorkbenchFixture();
@@ -2770,6 +2791,8 @@ it('shows source replacement inspection with disabled actions and separate findi
     app()->instance(WorkingScanService::class, $service);
     $panel = Livewire::test(TranslationWorkbench::class)->set('tab', 'source-replacement')
         ->assertSee('Source occurrence matches')->assertDontSee('Needs attention')->assertSee('Approve source-language revision')
+        ->assertSeeHtml('example.blade.php:2:3"')
+        ->assertSee('Open the captured file, line and column. If the occurrence has moved, this scan position may be outdated.')
         ->assertSee('Move detected — save scan')->assertSee('12:16')->assertDontSee('Ambiguous matches')
         ->assertSee('Assigned key already in source')->assertSee('#101')->assertSee('#102')
         ->assertDontSeeHtml('wire:click="previewSource"')->assertSeeHtml('wire:click="$parent.previewSelectedSource(101)"');
@@ -2864,6 +2887,8 @@ it('uses the cached scan result in the replacement table without running reconci
     );
 
     Livewire::test(SourceReplacementTable::class)
+        ->assertSeeHtml('example.blade.php:2:3"')
+        ->assertSee('Open the captured file, line and column. If the occurrence has moved, this scan position may be outdated.')
         ->assertSee('Move detected — save scan')->assertSee('12:16')->assertDontSee('Source position changed');
     Livewire::test(SourceReplacementTable::class, ['keyId' => '104'])
         ->assertSee('Source position changed')->assertSee('Run new scan')

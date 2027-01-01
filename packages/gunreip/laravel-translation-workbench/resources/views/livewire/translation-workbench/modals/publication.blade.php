@@ -302,48 +302,25 @@
                                 {{-- Table Body Row Column Open in VSC --}}
                                 <flux:table.cell align="center">
                                     @php
-                                        $languageRoot =
-                                            $testToken !== ''
-                                                ? app(
-                                                        \Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment::class,
-                                                    )->root() . '/lang'
-                                                : lang_path();
+                                        $languageRoot = $testToken !== ''
+                                            ? app(\Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment::class)->root() . '/lang'
+                                            : lang_path();
                                         $languageFile = $languageRoot . '/' . $change['path'];
-                                        $editorPath = str_replace(
-                                            '%2F',
-                                            '/',
-                                            rawurlencode(str_replace('\\', '/', $languageFile)),
-                                        );
-                                        $editorUrl =
-                                            'vscode://vscode-remote/wsl+' .
-                                            rawurlencode(
-                                                (string) config('translation-workbench.editor.vscode_wsl_distro'),
-                                            ) .
-                                            $editorPath .
-                                            ':1:1';
                                     @endphp
-                                    <flux:tooltip
+                                    <x-translation-workbench::ui.common.vsc-link
                                         wire:key="publication-vsc-{{ $publication['run'] }}-{{ $change['revision'] }}"
+                                        :path="$languageFile"
+                                        color="sky"
+                                        :heading="__('Open language file in VS Code')"
                                     >
-                                        <flux:button
-                                            type="button"
-                                            size="xs"
-                                            color="sky"
-                                            variant="ghost"
-                                            icon="external-link"
-                                            :href="$editorUrl"
-                                            :aria-label="__('Open language file in VS Code')"
+                                        <x-translation-workbench::ui.common.path-preview
+                                            :vsc="false"
+                                            :path="$languageFile"
+                                            :tooltip="false"
+                                            :length="60"
+                                            side="center"
                                         />
-                                        <x-translation-workbench::ui.common.tooltip-content :heading="__('Open language file in VS Code')">
-                                            <x-translation-workbench::ui.common.path-preview
-                                                :vsc="false"
-                                                :path="$languageFile"
-                                                :tooltip="false"
-                                                :length="60"
-                                                side="center"
-                                            />
-                                        </x-translation-workbench::ui.common.tooltip-content>
-                                    </flux:tooltip>
+                                    </x-translation-workbench::ui.common.vsc-link>
                                 </flux:table.cell>
                                 {{-- Table Body Row Column File / Translation Key --}}
                                 <flux:table.cell class="flex flex-col gap-1">

@@ -183,58 +183,20 @@
                 {{-- Table Row Column Open in VSC --}}
                 <flux:table.cell align="center">
                     @if ($row['status'] === 'active' && $row['path'] !== '')
-                        @php
-                            $editorPath = str_replace(
-                                '%2F',
-                                '/',
-                                rawurlencode(
-                                    str_replace(
-                                        '\\',
-                                        '/',
-                                        app(
-                                            \Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment::class,
-                                        )->root() .
-                                            '/' .
-                                            $row['path'],
-                                    ),
-                                ),
-                            );
-                            $editorUrl =
-                                'vscode://vscode-remote/wsl+' .
-                                rawurlencode((string) config('translation-workbench.editor.vscode_wsl_distro')) .
-                                $editorPath;
-                            if ($row['source_line']) {
-                                $editorUrl .= ':' . (int) $row['source_line'];
-                                if ($row['source_column']) {
-                                    $editorUrl .= ':' . (int) $row['source_column'];
-                                }
-                            }
-                        @endphp
-                        <flux:tooltip>
-                            <flux:button
-                                type="button"
-                                size="xs"
-                                color="sky"
-                                variant="ghost"
-                                square
-                                :href="$editorUrl"
-                                :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
-                            >
+                        <x-translation-workbench::ui.common.vsc-link
+                            :path="$row['path']"
+                            :line="$row['source_line']"
+                            :column="$row['source_column']"
+                            optional-position
+                            preview-url
+                            color="sky"
+                            :heading="__('translation-workbench.source.open_source_in_vs_code')"
+                            :description="__('Open the source file in VS Code using the configured editor.')"
+                        >
+                            <x-slot:icon>
                                 <flux:icon.external-link class="size-5" />
-                            </flux:button>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('translation-workbench.source.open_source_in_vs_code')"
-                                :text="[__('Open the source file in VS Code using the configured editor.')]"
-                            >
-                                <x-translation-workbench::ui.common.path-preview
-                                    :vsc="false"
-                                    :path="$editorUrl"
-                                    :tooltip="false"
-                                    :length="60"
-                                    side="center"
-                                />
-                            </x-translation-workbench::ui.common.tooltip-content>
-                        </flux:tooltip>
+                            </x-slot:icon>
+                        </x-translation-workbench::ui.common.vsc-link>
                     @else
                         <flux:tooltip toggleable>
                             <flux:button

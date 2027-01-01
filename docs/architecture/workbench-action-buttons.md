@@ -601,4 +601,8 @@ Am Stand `2a1dffc6` verwenden sieben Stellen in den aktuellen Workbench-Views so
 | Source replacement | Alle drei Positionen stimmen überein. Fehlende Angaben werden auf 1 gesetzt. | Warnung vor veralteter Scanposition und Pfadvorschau mit Suchmarkierungen erhalten. |
 | Publication | Der absolute Sprachdateipfad aus `lang_path()` mit `:1:1` stimmt überein. Im Testbetrieb bestimmt die View den Sprachordner unter der Testwurzel. | Sprachdatei im Tooltip benennen und den Livewire-Key aus Lauf und Revision erhalten. |
 
-- [ ] Nach Abstimmung die drei Stellen auf `ui.common.vsc-link` umstellen. Den bisherigen Positionsstandard für bestehende Aufrufe beibehalten und für Findings die Ausgabe unvollständiger Positionen unterstützen. Den Tooltip-Inhalt pro Aufruf anpassbar machen. Die Testwurzel und das erneute Öffnen der Publication separat prüfen.
+- [x] Findings, Source replacement und Publication verwenden jetzt `ui.common.vsc-link`. Alle zehn direkten Aufrufe in `livewire/translation-workbench` nutzen damit dieselbe URL-Erzeugung.
+
+Mit `optional-position` lässt Findings fehlende Positionsangaben weg. Ohne diese Option bleibt die Mindestposition `1:1`. Mit `preview-url` zeigt der Tooltip die gekürzte Zieladresse. Für eigene Pfadvorschauen steht der Standardslot zur Verfügung. Darin verhindern `:vsc="false"` und `:tooltip="false"` verschachtelte Links und Tooltips. Die aufrufende View bestimmt weiterhin, welche Sprachdatei geöffnet wird.
+
+Zehn isoliert gerenderte Vergleichsfälle mit regulärer und separater Testwurzel bestätigten unveränderte Zieladressen, zugängliche Namen, Tooltip-Texte, Suchmarkierungen und Livewire-Keys. Die Tests prüfen außerdem das erneute Öffnen der Publication. Die interne Umstellung ändert das Produktverhalten nicht.

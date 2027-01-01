@@ -240,60 +240,28 @@
                     </flux:table.cell>
                     {{-- Table Row Column VS Code Link --}}
                     <flux:table.cell>
-                        @php
-                            $editorPath = str_replace(
-                                '%2F',
-                                '/',
-                                rawurlencode(
-                                    str_replace(
-                                        '\\',
-                                        '/',
-                                        app(
-                                            \Gunreip\TranslationWorkbench\Support\WorkbenchTestEnvironment::class,
-                                        )->root() .
-                                            '/' .
-                                            $task['path'],
-                                    ),
-                                ),
-                            );
-                            $editorUrl =
-                                'vscode://vscode-remote/wsl+' .
-                                rawurlencode((string) config('translation-workbench.editor.vscode_wsl_distro')) .
-                                $editorPath .
-                                ':' .
-                                max(1, (int) $task['source_line']) .
-                                ':' .
-                                max(1, (int) $task['source_column']);
-                        @endphp
-                        <flux:tooltip>
-                            <flux:button
-                                type="button"
-                                size="xs"
-                                variant="ghost"
-                                icon="external-link"
-                                :href="$editorUrl"
-                                :aria-label="__('translation-workbench.source.open_source_in_vs_code')"
+                        <x-translation-workbench::ui.common.vsc-link
+                            :path="$task['path']"
+                            :line="$task['source_line']"
+                            :column="$task['source_column']"
+                            :heading="__('translation-workbench.source.open_source_in_vs_code')"
+                            :description="__(
+                                'Open the captured file, line and column. If the occurrence has moved, this scan position may be outdated.',
+                            )"
+                        >
+                            <x-translation-workbench::ui.common.path-preview
+                                :search="$search"
+                                :case-sensitive="$caseSensitive"
+                                :whole-word="$wholeWord"
+                                :vsc="false"
+                                :path="$task['path']"
+                                :line="$task['source_line']"
+                                :column="$task['source_column']"
+                                :length="60"
+                                side="center"
+                                :tooltip="false"
                             />
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('translation-workbench.source.open_source_in_vs_code')"
-                                :text="__(
-                                    'Open the captured file, line and column. If the occurrence has moved, this scan position may be outdated.',
-                                )"
-                            >
-                                <x-translation-workbench::ui.common.path-preview
-                                    :search="$search"
-                                    :case-sensitive="$caseSensitive"
-                                    :whole-word="$wholeWord"
-                                    :vsc="false"
-                                    :path="$task['path']"
-                                    :line="$task['source_line']"
-                                    :column="$task['source_column']"
-                                    :length="60"
-                                    side="center"
-                                    :tooltip="false"
-                                />
-                            </x-translation-workbench::ui.common.tooltip-content>
-                        </flux:tooltip>
+                        </x-translation-workbench::ui.common.vsc-link>
                     </flux:table.cell>
                     {{-- Table Row Column Captured Source Path --}}
                     <flux:table.cell class="max-w-xs whitespace-normal">
