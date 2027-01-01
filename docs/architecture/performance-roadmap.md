@@ -3440,4 +3440,33 @@ Für den direkten Vergleich liefen beide Fassungen von `GenerationEditor` auf de
 
 Der Tab-Wechsel dauerte rund 57 % weniger lang. Die 13 Zähler stimmten in beiden Serien überein. Translations zeigte jeweils 25 Zeilen bei 618 Aufgaben. Die Antwort umfasste jeweils 1.031.780 Bytes. Es traten keine Browser- oder HTTP-Fehler auf.
 
-- [ ] P8as.73 · Die gemeinsamen Abfragen von Source code replacement und Completed auf einer isolierten Kopie einzeln messen. Für den teuersten gemeinsamen Aufruf den PostgreSQL-Plan und die erforderliche Ergebnismenge prüfen.
+- [x] P8as.73 · Die gemeinsamen Abfragen von Source code replacement und Completed auf einer isolierten Kopie einzeln messen. Für den teuersten gemeinsamen Aufruf den PostgreSQL-Plan und die erforderliche Ergebnismenge prüfen.
+
+## P8as.73 · Gemeinsame Abfragen für Source code replacement und Completed
+
+Workbench 0.29.70 auf Basis von `b30f96b2` mit lokalen Änderungen im Arbeitsbaum. Die Messung verwendete eine isolierte PostgreSQL-18-Kopie, Schema 12, Scan `e9c965e5-d584-4579-b86a-9c268787f63c`. Beide Aufrufe von `GenerationEditor::sourceReplacementPage` liefen in einer gemeinsamen schreibgeschützten Transaktion mit Repeatable Read. Erste Seite, 25 Zeilen, Finding-ID aufsteigend, Ziel de, keine Filter. Nach einem Warmlauf je Tab folgten fünf Messpaare mit wechselnder Reihenfolge. Die erste Seite blieb je Tab vollständig identisch. Die Gesamtzahlen betrugen 29 und 2.871.
+
+### Mediane in Millisekunden
+
+| Messung | Source code replacement | Completed |
+| --- | ---: | ---: |
+| Tabellenmethode insgesamt | 1.476 | 1.448 |
+| Darin gemessene PDO-execute-Aufrufe | 785 | 775 |
+| Kandidaten ermitteln | 138 | 138 |
+| Scanläufe auswählen | 6 | 6 |
+| Bestätigungen in drei Abfragen prüfen | 141 | 143 |
+| Workflow-Status ermitteln | 206 | 206 |
+| Verknüpfte Sprachnachweise lesen | 1 | 1 |
+| Gesamtzahl separat ermitteln | 138 | entfällt |
+| Seite laden | 138 | 145 |
+| Veröffentlichte Übersetzungen der Seite laden | entfällt | 131 |
+
+Die einzelnen Zeilen zeigen ausgewählte SQL-Aufrufe. Die Methodenzeit enthält auch Dateiprüfungen und PHP-Verarbeitung im CLI-Prozess. Sie ist keine Browserzeit. Die getrennten Ausführungspläne sind in den Medianen nicht enthalten.
+
+### Wo sich Arbeit wiederholt
+
+Die teuerste gemeinsame Einzelabfrage ist `readWorkflowStates`. Im separaten PostgreSQL-Plan entfielen von 209 ms rund 132 ms auf `current_publications`. Von 1.066 aktuellen Veröffentlichungszeilen gehörten 1.005 zu den 501 angefragten Schlüsseln. Die Methode prüft bereits nur ein repräsentatives Finding pro Schlüssel. Die 25 sichtbaren Zeilen stehen erst nach der Abschlussprüfung fest.
+
+In beiden Tabs verarbeiten vier Abfragen jeweils dieselben 527 Veröffentlichungspläne. Das betrifft Kandidaten, Workflow-Status, Seitenauswahl und entweder die Gesamtzahl oder die Übersetzungen. Allein das Umwandeln der Pläne in JSONB benötigte laut Einzelplänen jeweils rund 100 ms. Die vorhandene Variante `PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS` lieferte beim beidseitigen Vergleich mit `CURRENT_PUBLICATIONS` per `EXCEPT ALL` auf dieser Kopie keine Abweichung.
+
+- [ ] P8as.74 · Auf der isolierten Kopie die bisherigen vier Abfragen mit einer einmaligen Ermittlung der Veröffentlichungen pro Tabellenaufruf vergleichen. Für Completed auch Namen, Namensräume und Werte für Suche und Anzeige berücksichtigen. Gleiche Ergebnisse für Filter, Seitengrenzen, fehlende oder ungültige Kontexte und zwischenzeitlich geänderte Schlüssel prüfen. Den zusätzlichen Speicherbedarf messen.
