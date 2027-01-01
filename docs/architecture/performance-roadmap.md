@@ -3984,4 +3984,20 @@ Die Vorprüfung ergab keine konkurrierenden Schreibsperren und keine offenen Ver
 - `translation-workbench:renew-source-evidence` schloss Ticket 73 ab. Wie bei Ticket 72 entsprechen die gespeicherten Nachweise für alle 627 Dateigruppen der direkten Quellcodeprüfung.
 - Für Deutsch blieben alle 13 Tab-Zähler bei jeder der drei Auswahlen gleich. *In progress* zeigt eine gemeinsame Aufgabe, eine Aufgabe beim geprüften Benutzer und keine beim leeren Benutzerfilter. *Findings* zeigt 20.241 Einträge, *Source issues* steht auf null.
 
-- [ ] P8as.97 · Auf einer isolierten Kopie mit Schema 14 die Tab-Zähler mit kaltem und warmem Cache gegen die P8-Ziele von 1.000 und 100 ms prüfen.
+- [x] P8as.97 · Auf einer isolierten Kopie mit Schema 14 die Tab-Zähler mit kaltem und warmem Cache gegen die P8-Ziele von 1.000 und 100 ms prüfen.
+
+## P8as.97 · Tab-Zähler mit Schema 14
+
+Alle 60 gewerteten Aufrufe von `GenerationEditor::tabCounts` blieben unter den P8-Zielen von 1.000 ms bei leerem und 100 ms bei gefülltem Anwendungscache. Alle 13 Zähler stimmten einschließlich der Aufwärmläufe bei allen 66 Aufrufen mit den Vergleichswerten der jeweiligen Auswahl aus P8as.96 überein.
+
+| Auswahl für Deutsch | Leer, Median (ms) | Leer, Maximum (ms) | Gefüllt, Median (ms) | Gefüllt, Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Alle, eine Aufgabe | 578,6 | 695,5 | 61,7 | 68,5 |
+| Persönlich, eine Aufgabe | 594,1 | 693,9 | 63,9 | 71,7 |
+| Persönlich, keine Aufgabe | 525,4 | 625,5 | 62,6 | 77,8 |
+
+Workbench 0.29.78 auf einer isolierten PostgreSQL-18-Kopie mit Schema 14 und Ticket 73. Pro Auswahl ein Aufwärmpaar und zehn gewertete Paare in rotierender Reihenfolge. Jeder Aufruf lief in einem eigenen PHP-Prozess. Jedes Paar begann mit einem eigenen leeren Bereich im Laravel-Datenbankcache. Laravel bestätigte für Pfadliste, Tab-Zähler und Quellcode-Probleme jeweils den ersten Fehlzugriff und den anschließenden Treffer.
+
+Die dauerhaften Quellcode-Nachweise, PostgreSQL-Puffer und der Dateisystem-Cache blieben erhalten. Die Zeiten umfassen die Berechnung oder den Abruf aller Zähler ohne Anwendungsstart, HTTP, Livewire und Browserdarstellung.
+
+- [ ] P8as.98 · Den Tab *Published* auf einer isolierten Kopie erneut messen. In P8as.87 dauerte der Wechsel 631 ms. SQL, PHP und Browser getrennt betrachten und den größten Zeitanteil vor einer Änderung eingrenzen.
