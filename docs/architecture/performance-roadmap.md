@@ -4593,4 +4593,34 @@ Beide Varianten nutzten denselben Scan und die lokalen Ansichtsänderungen. Für
 
 Alle 36 Wechsel einschließlich der Warmläufe lieferten jeweils eine Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Die Zähler, die sichtbaren Texte je Tab und die Zeilenzahlen stimmten überein. Alle 23 Dialogelemente blieben verbunden. Variante B sparte je Richtung im Median 369.116 Byte der dekodierten Antwort. Für Findings benötigte PHP 337,2 ms, nach Antwortende vergingen 113,3 ms. Der Vergleich mit den 536,4 ms aus P8as.122 enthält auch Änderungen am Scanbestand. Nur der Vergleich von A und B innerhalb dieser Messreihe isoliert den Effekt der Dialogausgabe.
 
-- [ ] P8as.124 · Die elf Tabs wie in P8as.116 mit dem aktuellen Scan erneut messen und die verbleibenden Überschreitungen von 500 ms nach Server- und Browserzeit aufteilen.
+- [x] P8as.124 · Die elf Tabs wie in P8as.116 mit dem aktuellen Scan erneut messen und die verbleibenden Überschreitungen von 500 ms nach Server- und Browserzeit aufteilen.
+
+## P8as.124 · Elf Tabs in Menüfolge nach Scan 78
+
+Workbench 0.29.86 auf `9fe769e7f` mit lokalen Ansichtsänderungen. Chromium durchlief auf einer isolierten PostgreSQL-18-Kopie die Menüfolge aus P8as.116 bei 1.440 × 1.000 Pixeln. Nach einer Aufwärmrunde folgten fünf Messrunden. Die beiden direkten Wechsel aus P8as.123 kommen in dieser Reihenfolge nicht vor. Completed folgt auf Source issues und Findings auf Translation files.
+
+Die Tabelle zeigt Mediane. Gesamt reicht vom Klick bis zum zweiten Animationsframe nach dem Update. PHP enthält die gemessenen `PDOStatement::execute()`-Aufrufe der Workbench-Verbindung. Direkte `PDO::query()`-Aufrufe fehlen in der PDO-Spalte. Die letzte Spalte misst die Zeit im Browser ab Antwortende. Anforderungsstart und Übertragung sind nur in der Gesamtzeit enthalten.
+
+| Tab | Zähler | P8as.116 (ms) | Gesamt (ms) | PHP (ms) | PDO (ms) | PDO-Aufrufe | Antwort (kB) | Ab Antwortende (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| In progress | 0 | 222 | 224 | 134 | 54 | 11 | 600 | 73 |
+| Translations | 618 | 416 | 398 | 274 | 179 | 12 | 1013 | 116 |
+| Review | 0 | 178 | 176 | 109 | 33 | 11 | 589 | 52 |
+| Publication | 0 | 310 | 283 | 213 | 142 | 11 | 582 | 52 |
+| Published | 1066 | 322 | 325 | 182 | 56 | 12 | 1324 | 120 |
+| Source code replacement | 3 | 437 | 379 | 282 | 162 | 25 | 715 | 63 |
+| Source issues | 0 | 226 | 206 | 119 | 25 | 10 | 606 | 72 |
+| Completed | 2898 | 532 | 465 | 314 | 152 | 20 | 1321 | 123 |
+| Source usage | 59 | 251 | 240 | 125 | 28 | 10 | 844 | 79 |
+| Translation files | 28 | 375 | 333 | 204 | 31 | 12 | 1284 | 111 |
+| Findings | 20241 | 537 | 493 | 349 | 177 | 21 | 1403 | 117 |
+
+Alle elf Mediane blieben unter 500 ms. Von 55 gemessenen Wechseln lagen 53 unter dieser Marke. Der Median der summierten Wechselzeiten pro Runde sank gegenüber P8as.116 von 3.811 auf 3.640 ms (−4,5 %). Die PHP-Summe sank von 2.568 auf 2.414 ms, die Zeit ab Antwortende lag bei 974 statt 969 ms. Der Vergleich umfasst unterschiedliche Scans und Laufzeitschwankungen.
+
+### Rückkehr von Translation files zu Findings
+
+Die beiden Überschreitungen entfielen auf diesen Wechsel. In Runde 2 vergingen 500,5 ms, davon 349,5 ms in PHP und 116,3 ms ab Antwortende. In Runde 5 waren es 570,6 ms, davon 391,9 ms in PHP und 144,0 ms ab Antwortende. Die 21 gemessenen PDO-Aufrufe benötigten in Runde 5 zusammen 181,4 ms gegenüber 176,9 ms im Median. Der zusätzliche Zeitbedarf verteilt sich damit auf mehrere Anteile. Alle fünf Antworten umfassten jeweils 1.403.357 Byte.
+
+Alle 66 Wechsel einschließlich der Aufwärmrunde ergaben je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler stimmten mit P8as.116 überein. Alle Paneltexte waren innerhalb der Messreihe stabil. Gegenüber P8as.116 änderte sich nur die Textprüfsumme von Findings. Sie stimmt mit P8as.123 auf demselben Scan überein.
+
+- [ ] P8as.125 · In einer isolierten Variante für Translation files → Findings prüfen, ob der geschlossene Dialogbereich unverändert ist und sicher erhalten bleiben kann. Den Wechsel paarweise messen und bei zusätzlichen Aktionen, offenen Dialogen oder fehlender Hook-Bestätigung die vollständige Ausgabe prüfen.
