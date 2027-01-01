@@ -4145,4 +4145,27 @@ Vom Navigationsbeginn bis zur Livewire-Initialisierung vergingen 661 ms, bis zu 
 
 Completed stieg um 94 ms, Source code replacement um 64 ms. Die PDO-Zeit stieg dort von 199 auf 280 bzw. von 218 auf 295 ms. In drei separaten Diagnosedurchgängen mit Aufrufprotokoll waren dieselben zwei Abfragen im Pfad `GenerationEditor::sourceCompletionForRows` am teuersten. `confirmedIdsInScans` benötigte im Median 112 bzw. 109 ms, `readWorkflowStates` 93 bzw. 81 ms. Diese Zeiten zeigen, wo sich eine Plananalyse lohnt. Die Ursache des Anstiegs bleibt offen.
 
-- [ ] P8as.104 · Für Completed und Source code replacement die Eingabemengen und PostgreSQL-Ausführungspläne von `confirmedIdsInScans` und `readWorkflowStates` auf der isolierten Kopie vergleichen. Prüfen, welcher Aufwand von der Anzahl der Scans oder Kandidaten abhängt.
+- [x] P8as.104 · Für Completed und Source code replacement die Eingabemengen und PostgreSQL-Ausführungspläne von `confirmedIdsInScans` und `readWorkflowStates` auf der isolierten Kopie vergleichen. Prüfen, welcher Aufwand von der Anzahl der Scans oder Kandidaten abhängt.
+
+## P8as.104 · Scanblöcke und Workflow-Zustände
+
+Auf Stand `f0d713dde` mit lokalen Ansichtsänderungen lief derselbe Chromium-Ablauf wie in P8as.103 gegen eine eigene PostgreSQL-18-Kopie von Ticket 74. Completed und Source code replacement übergaben trotz unterschiedlicher Tab-Zähler dieselben 2.901 Kandidaten aus 627 Dateien und dieselben acht Scan-IDs. Beide prüften danach je einen Vertreter für 514 Schlüssel mit 1.066 Publikationszeilen. Die Tabellen zeigen Mediane in ms aus fünf Ausführungen nach Warmlauf mit `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)`. Die Teilmengen sind jeweils die ersten Einträge der erfassten Parameter. Bei den Workflow-Zuständen blieb die Publikationsmenge vollständig.
+
+| confirmedIdsInScans · Completed | 1 Scan | 2 Scans | 4 Scans | 8 Scans |
+| --- | ---: | ---: | ---: | ---: |
+| 1 Kandidat | 1,75 | 3,20 | 6,55 | 6,20 |
+| 25 Kandidaten | 1,65 | 3,41 | 6,93 | 6,84 |
+| 2.901 Kandidaten | 8,27 | 14,42 | 23,50 | 24,50 |
+
+Von 2.641 abgeschlossenen Läufen reichte der erste Achterblock. Vier Läufe waren reguläre Scans, vier reine Verschiebungsbestätigungen. PostgreSQL entfaltete vier Inventare mit jeweils 2.100 Einträgen und prüfte den Index der Scan-Findings 11.538-mal. Der jüngste Scan allein lieferte dieselben 2.901 IDs. Bei sechs zusätzlichen PDO-Messungen in wechselnder Reihenfolge sank der Median einschließlich Abruf von 27,4 auf 11,3 ms. Der ältere Suchpfad wurde hier nie benötigt. Wie teuer er bei fehlenden Bestätigungen wird, bleibt offen.
+
+| readWorkflowStates | 1 Schlüssel | 25 Schlüssel | 514 Schlüssel |
+| --- | ---: | ---: | ---: |
+| Completed | 1,02 | 13,77 | 83,04 |
+| Source code replacement | 1,05 | 13,54 | 82,98 |
+
+Bei 514 Schlüsseln kamen jeweils 1.031 Zustandszeilen zurück. Im Completed-Plan verwarf der Join für die Reviews 548.435 Kombinationen. Die rekursive Prüfung untersuchte 5.755 Verknüpfungen mit Vorgängern. Der jeweilige Zeitanteil ist noch offen.
+
+Im Browserdurchgang dauerte die Scan-Abfrage 32 ms bei Completed und 49 ms bei Source code replacement. Die 112 bzw. 109 ms aus P8as.103 ließen sich nicht reproduzieren. Die frühere Verlangsamung lässt sich damit nicht allein durch die Länge der Historie erklären.
+
+- [ ] P8as.105 · Auf der isolierten Kopie die Kosten von Review-Join und rekursiver Prüfung in readWorkflowStates getrennt messen. Eine Abfragevariante am teuersten Teil mit vollständigem Zeilenvergleich für beide Tabs prüfen.
