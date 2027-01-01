@@ -4301,4 +4301,27 @@ Die in Chromium erfassten SELECTs liefen mit identischen Bindungen in einer schr
 
 Chromium wechselte aus Findings über Source code replacement zu Completed. Pro Version gab es einen Warmlauf und zehn gewertete Durchgänge in frischen Browserkontexten mit wechselnder Versionsreihenfolge. Alle 44 Wechsel hatten genau eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler und die Paneltexte der gewerteten Läufe stimmten überein. Source issues blieb auf null. Die Browserwerte streuen stärker als die Differenz der Mediane, insbesondere bei Source code replacement.
 
-- [ ] P8as.111 · Im Tab Translation files die Inventarabfrage und die PHP-Verarbeitung getrennt messen. Mit P8as.103 vergleichen und prüfen, welcher Teil des Tabwechsels den größten Aufwand verursacht.
+- [x] P8as.111 · Im Tab Translation files die Inventarabfrage und die PHP-Verarbeitung getrennt messen. Mit P8as.103 vergleichen und prüfen, welcher Teil des Tabwechsels den größten Aufwand verursacht.
+
+## P8as.111 · Ladezeit von Translation files
+
+Der Wechsel zu Translation files dauerte im Median 542 ms gegenüber 544 ms in P8as.103. Das Inventar beanspruchte 254 ms. Davon entfielen im Median 239 ms auf zwei Datenbankaufrufe zusammen. Diese Zeit ist in der PHP-Laufzeit enthalten.
+
+Workbench 0.29.82 auf `f70e98d9d` mit lokalen Ansichtsänderungen, isolierte PostgreSQL-18-Kopie von Ticket 75. Wie in P8as.103 durchlief Chromium nach einem Warmlauf fünfmal alle elf Tabs in Menüfolge. Alle 66 Wechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler blieben stabil und die Textprüfsummen von Translation files stimmten in den fünf Messungen überein.
+
+| Abschnitt | P8as.103 (ms) | P8as.111 (ms) |
+| --- | ---: | ---: |
+| Klick bis zur Darstellung | 544 | 542 |
+| PHP insgesamt | 416 | 423 |
+| Davon 12 vorbereitete Workbench-Statements | 158 | 160 |
+| Ab Antwortende bis zur Darstellung | 112 | 114 |
+
+Die bisherige PDO-Messung umfasst nur `PDOStatement::execute()`. Die direkte Abfrage in `sourceUsage()` über `PDO::query()` war darin nicht enthalten. Die neue Messung erfasst sie separat. Alle Mediane sind je Abschnitt berechnet und daher nicht exakt addierbar.
+
+### Inventar und Ausführungspläne
+
+- `recordedFileStates()` benötigte 130,6 ms für die Abfrage der Publikations- und Dateivorgänge. Die Verarbeitung der 1.112 Zeilen in PHP dauerte 0,5 ms. Ein separater PostgreSQL-Plan zeigte 114,4 von 117,8 ms beim Lesen der 528 Publikationsläufe mit dem Filter auf `plan::jsonb->>'directory'`. Für alle 528 Läufe stimmten Plan-Hash, Kontextprüfung und Verzeichnis mit dem gespeicherten Plan überein.
+- `sourceUsage()` benötigte 112,4 ms einschließlich Abruf von 14.590 Gruppen und weitere 2,6 ms für deren Zuordnung in PHP. PostgreSQL las die Findings zweimal. Nach der Deduplizierung sortierte es 49.009 Zeilen mit temporären Dateien. Ein separater PDO-Vergleich über acht Läufe nach Warmlauf ergab 87,6 ms für die Abfrage und 1,0 ms für `fetchAll()`.
+- Dateiprüfung, Cache und Aufbau der Schlüsseleinträge zusammen dauerten 10,6 ms mit 28 Cache-Treffern je Lauf. Die übrige Aufbereitung nach dem Inventar benötigte 1,2 ms. Außerhalb von `translationFileData()` verbrachte der Server 166 ms einschließlich weiterer Abfragen und Rendering.
+
+- [ ] P8as.112 · In einer isolierten Kopie prüfen, ob recordedFileStates die Verzeichnisse aus verifizierten Publikationskontexten schneller liest. Bei fehlenden oder ungültigen Kontexten auf den Plan zurückgreifen. Die Reihenfolge sämtlicher Vorgänge, Dateihashes, Sortierzeitpunkte und Inventarergebnisse mit dem Ausgangsstand vergleichen.
