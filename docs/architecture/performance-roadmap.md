@@ -3842,4 +3842,23 @@ Die Browsermessung verglich den bisherigen Stand aus `7a887d193` mit der neuen K
 
 Für die gefüllten Listen wurde separat die vollständige Methode `lists` mit deutscher Zielsprache auf der ersten Seite ohne Suchfilter verglichen. Bei jeweils einer offenen Aufgabe sank der Median der fünf Messpaare für alle Benutzer von 1.701 auf 780 ms und für die persönliche Auswahl von 1.665 auf 763 ms. Alle Ergebniszeilen und Gesamtzahlen stimmten überein.
 
-- [ ] P8as.90 · Auf einer isolierten Kopie prüfen, welchen Anteil die JIT-Kompilierung nach der Umstellung hat. Die unveränderte Listenabfrage mit PostgreSQL-Voreinstellung und transaktionslokal deaktiviertem JIT für leere und gefüllte Listen vergleichen.
+- [x] P8as.90 · Auf einer isolierten Kopie prüfen, welchen Anteil die JIT-Kompilierung nach der Umstellung hat. Die unveränderte Listenabfrage mit PostgreSQL-Voreinstellung und transaktionslokal deaktiviertem JIT für leere und gefüllte Listen vergleichen.
+
+## P8as.90 · JIT-Kosten der Aufgabenliste
+
+Workbench 0.29.75 auf Stand `08758e376`, isolierte PostgreSQL-18.7-Kopie mit Schema 13 und Ticket 72 aus P8as.89. Die Sitzung war schreibgeschützt. JIT war verfügbar und mit `jit_above_cost = 100000` eingeschaltet.
+
+Je Auswahl ein Warmlauf pro Variante und acht Messpaare mit wechselnder Reihenfolge. Gemessen wurde die unveränderte Methode `WorkInProgress::lists` für die erste Seite mit bis zu 25 Aufgaben ohne Suchfilter und ohne letzte Bearbeitungen. Die Vergleichszeit enthält auch Beginn und Rücknahme der eigenen Transaktion mit `SET LOCAL jit=off`. Nach jedem Aufruf wurde geprüft, dass keine Transaktion offen und JIT wieder eingeschaltet war.
+
+| Auswahl | Offene Aufgaben | Mit JIT (ms) | Ohne JIT (ms) | Ersparnis |
+| --- | ---: | ---: | ---: | ---: |
+| Deutsch, persönlich ohne Bearbeitungen | 0 | 280,6 | 147,3 | 47,5 % |
+| Deutsch, alle | 1 | 733,1 | 595,4 | 18,8 % |
+| Deutsch, persönlich mit Bearbeitungen | 1 | 753,7 | 596,6 | 20,8 % |
+| Französisch, alle | 514 | 742,0 | 596,9 | 19,5 % |
+
+Die Tabelle zeigt Mediane für den Datenabruf. In allen 32 Paaren war die Variante ohne JIT schneller. Je Auswahl stimmten SQL, Parameter, Gesamtzahl, Seitenzahl und die zurückgegebenen Zeilen samt Reihenfolge überein. Bei Französisch wurden die ersten 25 von 514 Aufgaben verglichen.
+
+Separate Ausführungspläne mit `EXPLAIN (ANALYZE, BUFFERS)` zeigten geschätzte Kosten von über 410.000 und damit deutlich über der JIT-Schwelle. Bei der leeren Liste entfielen 137 von 274 ms auf die Kompilierung, bei den gefüllten Listen 144 bis 151 von 779 bis 818 ms. Die Anwendung und die PostgreSQL-Konfiguration blieben unverändert.
+
+- [ ] P8as.91 · Nach Freigabe JIT für die Listenabfrage lokal aussetzen. Die Transaktionslogik der Workflow-Zähler gemeinsam nutzen. Bestehende Transaktionen und JIT-Einstellungen auch bei Fehlern erhalten, Filter und Seitenwechsel prüfen und die Wirkung im Browser messen.
