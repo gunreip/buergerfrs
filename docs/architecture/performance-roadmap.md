@@ -3731,4 +3731,12 @@ Der Fingerabdruck der Quellcode-Nachweise enthält die Schema-Version. Vor der E
 
 Alle 52 Wechsel aus beiden Messreihen lieferten dieselben 25 sichtbaren Zeilen und 13 Tab-Zähler ohne Browserfehler. Vor und nach der Erneuerung stimmten die vollständigen Vorschaupläne der drei Quelldateien zwischen den Schemata überein.
 
-- [ ] P8as.84 · Die Entwicklungsdatenbank blieb auf Schema 12. Nach separater Freigabe den [Upgrade-Befehl](../../packages/gunreip/laravel-translation-workbench/database/generations/README.md) in einer Schreibpause anwenden, direkt danach die Quellcode-Nachweise mit `translation-workbench:renew-source-evidence` erneuern und Katalog, Index und Nachweise prüfen.
+- [x] P8as.84 · Entwicklungsdatenbank mit dem [Upgrade-Befehl](../../packages/gunreip/laravel-translation-workbench/database/generations/README.md) auf Schema 13 aktualisiert, Quellcode-Nachweise erneuert und Ergebnis geprüft.
+
+## P8as.84 · Schema 13 in der Entwicklungsdatenbank
+
+Nach der Freigabe zeigte die Vorprüfung keine konkurrierenden Schreibsperren. Der Upgrade-Befehl aktualisierte `buergerfrs / current_generation_v2` von Schema 12 auf 13. Direkt danach erneuerte `translation-workbench:renew-source-evidence` die Quellcode-Nachweise.
+
+- Die Katalogprüfung bestätigte Schema 13. Der B-Baum-Index `workbench_findings_source_file` auf `source_file_id` ist gültig und einsatzbereit (376 KiB).
+- Generation, letzter abgeschlossener Scan und Prüfsumme über alle 48.919 Findings blieben gleich. Davon sind 23.139 aktiv.
+- Die gespeicherten Nachweise stimmten vor und nach dem Upgrade exakt mit der Prüfung am Quellcode überein. Ticket 70 ist abgeschlossen. 624 von 627 Dateigruppen sind vollständig bestätigt. Für `translation-workbench.blade.php`, `GenerationEditor.php` und `TranslationWorkbench.php` bleibt wie zuvor die Einzelprüfung erforderlich.
