@@ -4000,4 +4000,33 @@ Workbench 0.29.78 auf einer isolierten PostgreSQL-18-Kopie mit Schema 14 und Tic
 
 Die dauerhaften Quellcode-Nachweise, PostgreSQL-Puffer und der Dateisystem-Cache blieben erhalten. Die Zeiten umfassen die Berechnung oder den Abruf aller Zähler ohne Anwendungsstart, HTTP, Livewire und Browserdarstellung.
 
-- [ ] P8as.98 · Den Tab *Published* auf einer isolierten Kopie erneut messen. In P8as.87 dauerte der Wechsel 631 ms. SQL, PHP und Browser getrennt betrachten und den größten Zeitanteil vor einer Änderung eingrenzen.
+- [x] P8as.98 · Den Tab *Published* auf einer isolierten Kopie erneut messen. In P8as.87 dauerte der Wechsel 631 ms. SQL, PHP und Browser getrennt betrachten und den größten Zeitanteil vor einer Änderung eingrenzen.
+
+## P8as.98 · Zeitanteile im Tab Published
+
+Der Wechsel von *Publication* zu *Published* dauerte im Median 649,8 ms (623,6 bis 663,0 ms). In `PublishedWorklist::page` ermitteln die Trefferzählung und der Seitenabruf jeweils aus den vollständigen Plänen die letzte Veröffentlichung je Ziel. Zusammen beanspruchten sie im Median 92,2 % der gemessenen PDO-Zeit.
+
+| Messbereich | Median in ms |
+| --- | ---: |
+| PHP insgesamt | 485,9 |
+| Davon PDO-Ausführung auf der Workbench-Verbindung | 349,1 |
+| Davon Trefferzählung | 159,8 |
+| Davon Abruf der ersten 25 Zeilen | 162,0 |
+| PHP ohne gemessene PDO-Ausführung | 137,6 |
+| Antwortende bis Darstellung | 135,8 |
+
+Die Mediane wurden je Messbereich einzeln berechnet. Die Browserzeit umfasst auch die Anforderung und Übertragung der Antwort (1.324 kB unkomprimiert). Der Messaufbau entspricht P8as.87 mit Workbench 0.29.78 und den lokalen Ansichtsänderungen auf einer isolierten PostgreSQL-18-Kopie mit Schema 14 und Ticket 73. Jeder neue Chromium-Kontext startete auf Findings und wechselte über Publication zu Published. Nach einem Warmlauf folgten sechs gewertete Durchgänge. Alle sieben zeigten dieselben 25 Zeilen, denselben sichtbaren Text und dieselben 13 Zähler bei 1.066 Veröffentlichungen, ohne HTTP- oder JavaScript-Fehler.
+
+### Vergleich der beiden SQL-Abfragen
+
+Eine temporäre Kopie von `PublishedWorklist` verwendete für beide Abfragen `CURRENT_WITH_VERIFIED_CONTEXTS` statt `CURRENT_PUBLICATIONS`. Gemessen wurde nur die PDO-Ausführung der beiden Statements für Seite eins mit 25 Zeilen, ohne Livewire und Browser. Nach einem Warmpaar folgten acht Paare mit wechselnder Reihenfolge in derselben schreibgeschützten Transaktion.
+
+| Median in ms | Vollständige Pläne | Geprüfte Kontexte |
+| --- | ---: | ---: |
+| Trefferzählung | 136,1 | 7,4 |
+| Seitenabruf | 142,5 | 14,5 |
+| Summe je Durchgang | 277,3 | 21,8 |
+
+Die SQL-Zeit sank um 92 %. Gesamtzahl, Seitenzahl und vollständige Zeilen einschließlich Reihenfolge stimmten überein. 16 weitere Vergleiche deckten alle 1.066 Einträge auf elf Seiten, eine zu hohe Seitenzahl, Textsuche, leere Trefferliste und zwei Sprachfilter mit anderer Sortierung ab. Die Browserwirkung der Alternative ist offen.
+
+- [ ] P8as.99 · Nach Freigabe die geprüften Kontexte für Trefferzahl und Seitenabruf in Published verwenden. Den bisherigen Weg für ältere Schemata und fehlende Tabellen erhalten, den Rückgriff bei ungültigen Kontexten testen und den Tabwechsel erneut in Chromium messen.
