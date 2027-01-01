@@ -4566,4 +4566,31 @@ Alle 36 Wechsel hatten je eine erfolgreiche Antwort, identische Zähler, überei
 
 Beide Varianten lasen dieselben Dateien nach dem Einbau. 20 vorher bestätigte Fundstellen in TranslationWorkbench.php liegen bei unverändertem Zeileninhalt 40 Zeilen weiter unten. Die Testkopie zeigte 2.881 aktuelle Bestätigungen, 2.878 Completed, 23 Source code replacement und 20 Source issues. Damit ist der Vergleich innerhalb dieser Messreihe aussagekräftig. Für den Vergleich mit P8as.121 ist der Scanstand zu berücksichtigen.
 
-- [ ] P8as.123 · Nach einem neuen regulären Scan die 20 Fundstellen und ihre Nachfolger prüfen, die Zähler abgleichen und die Rückkehr zu Findings erneut messen.
+- [x] P8as.123 · Nach einem neuen regulären Scan die 20 Fundstellen und ihre Nachfolger prüfen, die Zähler abgleichen und die Rückkehr zu Findings erneut messen.
+
+## P8as.123 · Nachfolger und Tabwechsel nach Scan 78
+
+Der reguläre Scan 78 (`4c3a669f-10d7-43b7-9346-1b9432dd4e03`) ist abgeschlossen. In der isolierten PostgreSQL-18-Kopie hatten alle 20 verschobenen Fundstellen aus P8as.122 in `TranslationWorkbench.php` genau einen aktiven direkten Nachfolger. Jeder Vorgänger war als `obsolete` markiert. Alle Nachfolger behielten Ausdruck, Spalte und Schlüssel. Die Zeilennummer stieg jeweils um 40. Dateihash, aktuelle Position und Scanbestätigung stimmten überein. Alle 20 Nachfolger erschienen unter Completed.
+
+| Zähler | Nach Einbau vor dem Scan | Nach Scan 78 |
+| --- | ---: | ---: |
+| Findings | 20.261 | 20.241 |
+| Completed | 2.878 | 2.898 |
+| Source code replacement | 23 | 3 |
+| Source issues | 20 | 0 |
+| Aktuelle Bestätigungen | 2.881 | 2.901 |
+
+Keine ID wartet auf Scanbestätigung. Die drei übrigen offenen Ersetzungen betreffen #35835 in `workflow-status.blade.php`, #45333 in `PlaywrightGallery.php` und #48598 in `work-table.blade.php`.
+
+### Wiederholungsmessung in Chromium
+
+Beide Varianten nutzten denselben Scan und die lokalen Ansichtsänderungen. Für A wurde die Livewire-Klasse vor P8as.122 geladen, für B die Klasse aus Workbench 0.29.86. Je Variante ein Warmlauf, anschließend acht Messpaare mit wechselnder Reihenfolge bei 1.440 × 1.000 Pixeln und 25 Zeilen. Die Zeiten sind Mediane vom Klick bis zum zweiten Animationsframe nach der DOM-Aktualisierung.
+
+| Ziel | A vollständig | B Dialoge beibehalten | B unter 500 ms | B schneller als A |
+| --- | ---: | ---: | ---: | ---: |
+| Completed | 465,9 ms | 447,1 ms | 8 von 8 | 6 von 8 |
+| Findings | 525,0 ms | 476,2 ms | 8 von 8 | 8 von 8 |
+
+Alle 36 Wechsel einschließlich der Warmläufe lieferten jeweils eine Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Die Zähler, die sichtbaren Texte je Tab und die Zeilenzahlen stimmten überein. Alle 23 Dialogelemente blieben verbunden. Variante B sparte je Richtung im Median 369.116 Byte der dekodierten Antwort. Für Findings benötigte PHP 337,2 ms, nach Antwortende vergingen 113,3 ms. Der Vergleich mit den 536,4 ms aus P8as.122 enthält auch Änderungen am Scanbestand. Nur der Vergleich von A und B innerhalb dieser Messreihe isoliert den Effekt der Dialogausgabe.
+
+- [ ] P8as.124 · Die elf Tabs wie in P8as.116 mit dem aktuellen Scan erneut messen und die verbleibenden Überschreitungen von 500 ms nach Server- und Browserzeit aufteilen.
