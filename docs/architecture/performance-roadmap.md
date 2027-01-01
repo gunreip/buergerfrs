@@ -4324,4 +4324,25 @@ Die bisherige PDO-Messung umfasst nur `PDOStatement::execute()`. Die direkte Abf
 - `sourceUsage()` benötigte 112,4 ms einschließlich Abruf von 14.590 Gruppen und weitere 2,6 ms für deren Zuordnung in PHP. PostgreSQL las die Findings zweimal. Nach der Deduplizierung sortierte es 49.009 Zeilen mit temporären Dateien. Ein separater PDO-Vergleich über acht Läufe nach Warmlauf ergab 87,6 ms für die Abfrage und 1,0 ms für `fetchAll()`.
 - Dateiprüfung, Cache und Aufbau der Schlüsseleinträge zusammen dauerten 10,6 ms mit 28 Cache-Treffern je Lauf. Die übrige Aufbereitung nach dem Inventar benötigte 1,2 ms. Außerhalb von `translationFileData()` verbrachte der Server 166 ms einschließlich weiterer Abfragen und Rendering.
 
-- [ ] P8as.112 · In einer isolierten Kopie prüfen, ob recordedFileStates die Verzeichnisse aus verifizierten Publikationskontexten schneller liest. Bei fehlenden oder ungültigen Kontexten auf den Plan zurückgreifen. Die Reihenfolge sämtlicher Vorgänge, Dateihashes, Sortierzeitpunkte und Inventarergebnisse mit dem Ausgangsstand vergleichen.
+- [x] P8as.112 · In einer isolierten Kopie prüfen, ob recordedFileStates die Verzeichnisse aus verifizierten Publikationskontexten schneller liest. Bei fehlenden oder ungültigen Kontexten auf den Plan zurückgreifen. Die Reihenfolge sämtlicher Vorgänge, Dateihashes, Sortierzeitpunkte und Inventarergebnisse mit dem Ausgangsstand vergleichen.
+
+## P8as.112 · Publikationsverzeichnisse aus verifizierten Kontexten
+
+Die isolierte SQL-Variante halbierte die Zeit für das vollständige Inventar. Ausgangsstand `a94acfc58`, Workbench 0.29.82, PostgreSQL 18 mit Schema 14 und Ticket 75. Die Messung lief schreibgeschützt außerhalb von Livewire mit lokalem Array-Cache. Die Werte sind keine Browserzeiten und nur innerhalb dieser Messreihe direkt vergleichbar.
+
+| Abschnitt | Bisher (ms) | Variante (ms) |
+| --- | ---: | ---: |
+| Datei- und Publikationsvorgänge einschließlich Abruf | 103,15 | 6,82 |
+| Gesamtes Inventar einschließlich dieser Abfrage | 189,74 | 94,23 |
+
+Mediane aus zehn Messungen nach Warmlauf mit wechselnder Reihenfolge. Die Variante enthält jeweils die Prüfung mit `WorkingGenerationSchema::hasPublicationContexts()`. Das vollständige Inventar benötigte bisher 184,5–193,0 ms und mit der Variante 88,5–98,2 ms.
+
+### Prüfung der Rückfalllogik
+
+Die Variante übernimmt die Kontextprüfung aus `PublishedWorklist`. Sie prüft Arraytyp, Anzahl und Prüfsumme über Verzeichnis und Einträge. Ein LEFT JOIN verbindet den verifizierten Kontext über Lauf-ID und Plan-Hash. Nur bei fehlendem Treffer liest CASE das Verzeichnis aus dem ursprünglichen Plan. Die Prüfung auf den Treffer erfolgt über die ID, da das Verzeichnis selbst null sein darf. Die übrigen Dateivorgänge und die Sortierung nach Abschlusszeit und ID bleiben unverändert.
+
+- Alle 1.112 Vorgänge einschließlich Reihenfolge, die 58 Dateihashes, die zwei gespeicherten Sortiernachweise und alle Felder der 28 Inventareinträge stimmten überein.
+- Das galt auch mit einem fehlenden Kontext, leerer Kontextmenge, geändertem Verzeichnis mit alter Prüfsumme, abweichendem Plan-Hash, falscher Eintragszahl und einem Objekt anstelle des Arrays. Die Testabfragen simulierten diese Fälle ohne Datenänderungen.
+- Im aktuellen Inventar war kein Sortierzeitpunkt sichtbar. Zwei zusätzliche Vergleiche mit jeweils einem simulierten Sortiervorgang bestätigten die Anzeige bei passendem Dateihash und das Ausblenden bei veraltetem Hash.
+
+- [ ] P8as.113 · Nach Abstimmung die Variante in TranslationFileInventory::recordedFileStates übernehmen. Bei fehlender Kontexttabelle oder älterem Schema die bisherige Abfrage beibehalten. Rückfallfälle mit isolierten Integrationstests absichern und den Tabwechsel in Chromium direkt vergleichen.
