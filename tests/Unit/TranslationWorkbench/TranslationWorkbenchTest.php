@@ -93,6 +93,42 @@ function translationWorkbenchFixture(): array
     return [$editor, $context];
 }
 
+it('preserves finding dialogs only for an acknowledged single page or search update', function () {
+    translationWorkbenchFixture();
+    $component = Livewire::test(TranslationWorkbench::class);
+    $component->assertSeeHtml('data-workbench-dialogs="render"')->assertSeeHtml('generation-finding-editor');
+    $metadata = ['preserveWorkbenchDialogs' => 'v1'];
+    $page = ['method' => 'gotoPage', 'params' => [2, 'findingsPage'], 'path' => '', 'metadata' => $metadata];
+    $search = ['method' => '$commit', 'params' => [], 'path' => '', 'metadata' => $metadata];
+
+    $component->update([$page])->assertSet('paginators.findingsPage', 2);
+    expect($component->effects['html'])->toContain('data-workbench-dialogs="keep"')->not->toContain('<ui-modal ');
+    $component->update([$search], ['search' => 'Save'])->assertSet('search', 'Save')->assertSet('paginators.findingsPage', 1);
+    expect($component->effects['html'])->toContain('data-workbench-dialogs="keep"')->not->toContain('<ui-modal ');
+
+    foreach ([
+        [[$page], ['search' => 'Other']],
+        [[$page, $page], []],
+        [[$search], ['search' => 'Save', 'findingId' => '11']],
+        [[array_replace($page, ['params' => [2, 'linkedFindingsPage']])], []],
+        [[array_replace($search, ['metadata' => ['preserveWorkbenchDialogs' => 'v0']])], ['search' => 'Next']],
+        [[array_diff_key($page, ['metadata' => true])], []],
+    ] as [$calls, $updates]) {
+        $component->update($calls, $updates);
+        expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor');
+    }
+});
+
+it('keeps rendering an open editor even with a dialog preservation hint', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $editor->shouldReceive('inspectForEditor')->with(11, 'de')->andReturn($context);
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11, true);
+    $component->update([[
+        'method' => '$commit', 'params' => [], 'path' => '', 'metadata' => ['preserveWorkbenchDialogs' => 'v1'],
+    ]], ['search' => 'Save'])->assertSet('editorOpen', true);
+    expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor', 'ui.button.save');
+});
+
 it('renders only the editor for a direct findings table click', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('page')->once()->andReturn(new LengthAwarePaginator([$context['finding']], 1, 25));

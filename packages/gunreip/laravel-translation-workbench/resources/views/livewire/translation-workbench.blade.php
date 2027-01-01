@@ -28,8 +28,19 @@
 ]),
             init() {
                 const root = this.$root.parentElement;
+                this.stopDialogMorph = Livewire.hook?.('morph.updating', ({ el, toEl, skip }) => {
+                    if (el.parentElement === root && el.hasAttribute('data-workbench-dialogs')
+                        && toEl.dataset.workbenchDialogs === 'keep') skip();
+                });
                 this.stopActions = Livewire.interceptAction(({ action, onFinish }) => {
                     if (!root.contains(action.component.el)) return;
+                    if (this.stopDialogMorph && action.component.el === root && root.isConnected
+                        && ['gotoPage', '$commit'].includes(action.name)) {
+                        const dialogs = root.querySelector(':scope > [data-workbench-dialogs]');
+                        if (dialogs?.querySelector('ui-modal') && !dialogs.querySelector('dialog[open]')) {
+                            action.mergeMetadata({ preserveWorkbenchDialogs: 'v1' });
+                        }
+                    }
                     if ((action.name === 'refreshScanFreshness' && document.querySelector('dialog:modal'))
                         || (action.metadata?.type === 'poll' && document.querySelector('dialog#livewire-error[open]'))) action.cancel();
                     if (action.name === 'prepareSourceIssueArchive' && !action.isCancelled()) {
@@ -98,6 +109,7 @@
             },
             destroy() {
                 this.stopActions?.();
+                this.stopDialogMorph?.();
                 this.stopResponseGuard?.();
                 this.unsubscribe?.()
             }
@@ -139,5 +151,9 @@
 
     @include('translation-workbench::livewire.translation-workbench.tabs.index')
 
-    @include('translation-workbench::livewire.translation-workbench.modals.index')
+    <div class="contents" wire:key="workbench-dialogs" data-workbench-dialogs="{{ $preserveFindingDialogs ? 'keep' : 'render' }}">
+        @unless ($preserveFindingDialogs)
+            @include('translation-workbench::livewire.translation-workbench.modals.index')
+        @endunless
+    </div>
 </div>

@@ -111,7 +111,8 @@
 - [P8as.65](../architecture/performance-roadmap.md#p8as65--unveränderte-bereiche-der-findings-antwort) ermittelt 468.341 unveränderte Byte außerhalb des Findings-Panels. P8as.66 prüft gezielt die 23 Dialoge und das Zusammenspiel mit dem separaten Editor.
 - [P8as.66](../architecture/performance-roadmap.md#p8as66--dialogausgabe-bei-einzelnen-listenaktionen) spart in der Probe 358.162 Byte HTML und rund 20 ms Renderzeit je Listenaktion. P8as.67 prüft das geänderte Livewire-Ziel bei Dialogaktionen mit Auswirkungen auf Tab oder Tabelle.
 - [P8as.67](../architecture/performance-roadmap.md#p8as67--dialogaktionen-mit-tabwechsel-und-schlüsselzuweisung) verwirft die zusätzliche Dialog-Island wegen eines Renderfehlers nach erfolgreichem Speichern. Die isolierte Alternative erhält die Aktionsziele. P8as.68 prüft die Rückfalllösung ohne Browser-Hook und die Laufzeiten.
-- [P8as.68](../architecture/performance-roadmap.md#p8as68--dialoge-nur-bei-bestätigter-browserunterstützung-auslassen) bestätigt die vollständige Ausgabe ohne Browser-Hook. Mit Bestätigung sparte die Probe rund 358 KB HTML und 21 ms Renderzeit je Listenaktion. Die Übernahme in die Workbench steht zur Abstimmung.
+- [P8as.68](../architecture/performance-roadmap.md#p8as68--dialoge-nur-bei-bestätigter-browserunterstützung-auslassen) bestätigt die vollständige Ausgabe ohne Browser-Hook. Mit Bestätigung sparte die Probe rund 358 KB HTML und 21 ms Renderzeit je Listenaktion.
+- [P8as.69](../architecture/performance-roadmap.md#p8as69--dialoge-bei-findings-listenaktionen-erhalten) übernimmt die Optimierung in Workbench 0.29.69 für einzelne Seitenwechsel und Suchanfragen. Bei fehlender Bestätigung oder weiteren Änderungen werden die Dialoge vollständig ausgegeben.
 
 ## Scanprüfung vom 22. Dezember 2026
 

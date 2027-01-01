@@ -581,6 +581,36 @@ class TranslationWorkbench extends Component
         ];
     }
 
+    private function canPreserveFindingDialogs(): bool
+    {
+        if ($this->tab !== 'findings' || ! request()->hasHeader('X-Livewire')) {
+            return false;
+        }
+
+        $components = request()->input('components', []);
+        $calls = $components[0]['calls'] ?? [];
+        $call = $calls[0] ?? [];
+        if (count($components) !== 1 || count($calls) !== 1
+            || ($call['metadata']['preserveWorkbenchDialogs'] ?? null) !== 'v1') {
+            return false;
+        }
+
+        // Modal bindings end in Open. The overview is an inline disclosure.
+        foreach (get_object_vars($this) as $name => $value) {
+            if ($value === true && $name !== 'overviewOpen' && str_ends_with($name, 'Open')) {
+                return false;
+            }
+        }
+
+        $updates = $components[0]['updates'] ?? [];
+
+        return match ($call['method'] ?? null) {
+            'gotoPage' => $updates === [] && ($call['params'][1] ?? null) === 'findingsPage',
+            '$commit' => array_keys($updates) === ['search'],
+            default => false,
+        };
+    }
+
     private function canOpenEditorSeparately(): bool
     {
         // Flux can defer closing the previous editor until the next click.
@@ -2027,6 +2057,7 @@ class TranslationWorkbench extends Component
         $this->pageSharedSummaries = $summaryIds ? $repository->sharedSummaries(array_values(array_unique($summaryIds))) : [];
 
         return view('translation-workbench::livewire.translation-workbench', [
+            'preserveFindingDialogs' => $this->canPreserveFindingDialogs(),
             'tabCountTarget' => $workTarget,
             'translationFileData' => $translationFileData,
             'packageTranslationGroups' => $packageTranslationGroups,

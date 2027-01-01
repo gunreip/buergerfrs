@@ -3348,4 +3348,15 @@ Alle 20 gewerteten Durchgänge bestätigten 25 Suchergebnisse, Editor und Workfl
 
 Die zuverlässigsten Vorteile der Probe liegen im HTML-Umfang und in der serverseitigen Renderzeit. Der Browsergewinn fällt kleiner aus und schwankt. Die Probe prüft einen fehlenden Hook beim Start. Sie simuliert keinen Ausfall zwischen Anforderung und Verarbeitung derselben Antwort.
 
-- [ ] P8as.69 · Nach Abstimmung die Optimierung auf die beiden geprüften Einzelaktionen der Workbench begrenzen. Die Registrierung und deren Lebensdauer zusammenhalten, bei fehlender Unterstützung vollständig rendern und die Rückfallfälle mit dauerhaften Tests absichern.
+- [x] P8as.69 · Nach Abstimmung die Optimierung auf die beiden geprüften Einzelaktionen der Workbench begrenzen. Die Registrierung und deren Lebensdauer zusammenhalten, bei fehlender Unterstützung vollständig rendern und die Rückfallfälle mit dauerhaften Tests absichern.
+
+## P8as.69 · Dialoge bei Findings-Listenaktionen erhalten
+
+Workbench 0.29.69 übernimmt die in P8as.68 geprüfte Variante. Der Workbench-eigene Alpine-Controller registriert den Livewire-Hook und entfernt ihn beim Abbau der Ansicht zusammen mit der Aktionsüberwachung. Die Bestätigung gilt nur für die aktuelle Komponente und den einzelnen Aufruf. Der Hook überspringt ausschließlich den markierten Dialogbereich dieser Workbench. Die Ziele der Dialogaktionen und die bestehende Editor-Island bleiben unverändert.
+
+- [x] Nur bei einzelnem `gotoPage` für `findingsPage` oder einem einzelnen Such-Commit mit `search` die vorhandenen Dialoge behalten. Ohne aktuelle Bestätigung, bei geöffneten Dialogen und kombinierten Änderungen vollständig rendern.
+- [x] Zwei dauerhafte Pest-Tests für die erlaubten Listenaktionen, eine fremde Pagination, fehlende und veraltete Bestätigungen, gebündelte Änderungen und den offenen Editor ergänzen.
+- [x] Die integrierte Ansicht mit isoliertem PostgreSQL-Testbestand und lokaler Wiedergabe der Livewire-Antworten in Chromium prüfen. Nach Navigation blieben mit und ohne verfügbaren Hook alle 23 Dialogelemente verbunden. Editor und Workflow status zeigten #19999 und Escape gab den Fokus zurück.
+- [x] Im Testbestand führte Continue für #19998 zum richtigen Eintrag in Publication. Die neue Schlüsselzuweisung für #19999 erschien nach dem Schließen des Editors in der Tabelle. Die separate Zählerantwort enthielt alle 13 Felder.
+
+Die beiden bestätigten Listenantworten enthielten 899.397 und 899.875 Byte HTML. Die Zeitwerte aus P8as.68 gelten für die isolierte Probe. Die Übernahme ändert weder SQL-Abfragen noch die Suchverzögerung.
