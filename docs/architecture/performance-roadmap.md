@@ -4119,4 +4119,30 @@ Der gespeicherte reguläre Scan `413a6401-c8cb-44fb-bc66-8fdf8d721479` bestätig
 
 Alle übrigen Tab-Zähler der deutschen Vergleichsansicht blieben gegenüber P8as.101 gleich. Ticket 74 ist abgeschlossen. Die gespeicherten Nachweise aller 627 Dateigruppen stimmen mit der direkten Quellcodeprüfung überein.
 
-- [ ] P8as.103 · Auf einer isolierten Kopie des neuen Scans die Browsermessung aus P8as.87 für alle Tabs wiederholen. Die Verbesserungen bei In progress, Published und Translations im Gesamtlauf prüfen und den nächsten Engpass bestimmen.
+- [x] P8as.103 · Auf einer isolierten Kopie des neuen Scans die Browsermessung aus P8as.87 für alle Tabs wiederholen. Die Verbesserungen bei In progress, Published und Translations im Gesamtlauf prüfen und den nächsten Engpass bestimmen.
+
+## P8as.103 · Gesamtmessung mit Schema 14
+
+Die Summe der elf Wechsel pro Durchgang sank im Median von 4.910 auf 4.138 ms (−15,7 %). Die größten Gewinne zeigen In progress (−470 ms), Published (−295 ms) und Translations (−148 ms). Die summierte PDO-Zeit sank im Median von 2.268 auf 1.504 ms. Der Vergleich mit P8as.87 umfasst verschiedene Versionen und Scans. Er isoliert die Wirkung einzelner Änderungen nicht.
+
+Workbench 0.29.80 auf `d91455bde` einschließlich lokaler Ansichtsänderungen, isolierte PostgreSQL-18-Kopie mit Ticket 74 und Scan `413a6401-c8cb-44fb-bc66-8fdf8d721479`. Gleicher Ablauf wie bei P8as.87 mit einem Warmlauf und fünf gewerteten Durchgängen in Chromium. Alle 66 Wechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler entsprechen P8as.87. Die Textprüfsummen je Tab blieben in den fünf Messungen gleich.
+
+Vom Navigationsbeginn bis zur Livewire-Initialisierung vergingen 661 ms, bis zu den Zählern 786 ms. Die Tabelle zeigt Mediane je Spalte. Gesamt reicht vom Klick bis zum zweiten Animationsframe nach dem Update. PHP enthält die PDO-Zeit der Workbench-Verbindung.
+
+| Tab | Zähler | P8as.87 (ms) | Gesamt (ms) | PHP (ms) | PDO (ms) | PDO-Aufrufe | Antwort (kB) | Ab Antwortende (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| In progress | 0 | 690 | 220 | 136 | 62 | 11 | 600 | 57 |
+| Translations | 618 | 560 | 412 | 305 | 201 | 12 | 1013 | 90 |
+| Review | 0 | 186 | 194 | 112 | 37 | 11 | 589 | 62 |
+| Publication | 0 | 321 | 296 | 228 | 154 | 11 | 582 | 51 |
+| Published | 1066 | 631 | 336 | 188 | 57 | 12 | 1324 | 122 |
+| Source code replacement | 3 | 460 | 524 | 420 | 295 | 26 | 715 | 68 |
+| Source issues | 0 | 206 | 207 | 124 | 29 | 10 | 606 | 71 |
+| Completed | 2898 | 512 | 606 | 448 | 280 | 21 | 1321 | 123 |
+| Source usage | 59 | 252 | 234 | 122 | 30 | 10 | 844 | 75 |
+| Translation files | 28 | 547 | 544 | 416 | 158 | 12 | 1284 | 112 |
+| Findings | 20241 | 543 | 546 | 387 | 209 | 21 | 1403 | 124 |
+
+Completed stieg um 94 ms, Source code replacement um 64 ms. Die PDO-Zeit stieg dort von 199 auf 280 bzw. von 218 auf 295 ms. In drei separaten Diagnosedurchgängen mit Aufrufprotokoll waren dieselben zwei Abfragen im Pfad `GenerationEditor::sourceCompletionForRows` am teuersten. `confirmedIdsInScans` benötigte im Median 112 bzw. 109 ms, `readWorkflowStates` 93 bzw. 81 ms. Diese Zeiten zeigen, wo sich eine Plananalyse lohnt. Die Ursache des Anstiegs bleibt offen.
+
+- [ ] P8as.104 · Für Completed und Source code replacement die Eingabemengen und PostgreSQL-Ausführungspläne von `confirmedIdsInScans` und `readWorkflowStates` auf der isolierten Kopie vergleichen. Prüfen, welcher Aufwand von der Anzahl der Scans oder Kandidaten abhängt.
