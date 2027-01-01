@@ -3768,3 +3768,34 @@ Der Scan `d095067b-b16a-4c06-bbd1-73613f47e6ef` bestätigte alle 26 Verschiebung
 | TranslationWorkbench.php | 20 | 45 |
 
 Alle 81 neu erfassten Findings hatten einen Vorgänger. Auch bei den 55 weiteren Paaren blieb der Ausdruck unverändert. Die ungefilterte Liste der Quellcode-Probleme war leer. Ticket 72 war abgeschlossen. Die unabhängige Prüfung am aktuellen Quellcode bestätigte exakt die 627 gespeicherten Dateigruppen. Damit entfällt für diesen Stand die erneute Prüfung der drei Gruppen beim Lesen.
+
+## P8as.87 · Gesamtmessung nach dem Scan
+
+Workbench 0.29.74 auf Stand `3a627e45f` einschließlich der lokalen Ansichtsänderungen. Die isolierte PostgreSQL-18-Kopie enthielt Schema 13 mit Scan `d095067b-b16a-4c06-bbd1-73613f47e6ef` und Ticket 72. Die Testanwendung nutzte einen synthetischen Super-Admin, eigenen Speicher und Datenbank-Cache sowie einen lokalen PHP-Server mit OPcache. Chromium lief auf Deutsch mit dunklem Design bei 1.440 × 1.000 Pixeln und ausgeschaltetem Inspector.
+
+Nach einem Warmlauf folgten fünf Durchgänge mit jeweils neuem Browserkontext und gemeinsamem Server-Cache. Jeder Durchgang begann auf Findings mit 25 Einträgen pro Seite und wechselte in Menüfolge durch alle Tabs zurück zu Findings. Alle 66 Wechsel lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler blieben gleich. Die Textprüfsummen je Tab stimmten in den fünf gewerteten Durchgängen überein.
+
+### Mediane je Spalte
+
+Vom Navigationsbeginn bis zur Livewire-Initialisierung vergingen 664 ms, bis zur Anzeige aller Zähler 815 ms. Gesamt misst vom Klick bis zum zweiten Animationsframe nach dem Livewire-Update. PDO erfasst die Ausführung der Statements auf der Workbench-Verbindung und ist in PHP enthalten. Die letzte Spalte misst ab Antwortende bis zur Darstellung. Die Antwortgröße ist unkomprimiert.
+
+| Tab | Zähler | Gesamt (ms) | PHP (ms) | PDO (ms) | PDO-Aufrufe | Antwort (kB) | Ab Antwortende (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| In progress | 0 | 690 | 610 | 526 | 11 | 600 | 60 |
+| Translations | 618 | 560 | 448 | 341 | 12 | 1013 | 86 |
+| Review | 0 | 186 | 118 | 41 | 11 | 589 | 51 |
+| Publication | 0 | 321 | 230 | 153 | 11 | 582 | 77 |
+| Published | 1066 | 631 | 479 | 340 | 12 | 1324 | 118 |
+| Source code replacement | 3 | 460 | 353 | 218 | 26 | 715 | 74 |
+| Source issues | 0 | 206 | 137 | 32 | 10 | 606 | 56 |
+| Completed | 2898 | 512 | 377 | 199 | 21 | 1321 | 106 |
+| Source usage | 59 | 252 | 131 | 33 | 10 | 844 | 80 |
+| Translation files | 28 | 547 | 422 | 153 | 12 | 1284 | 112 |
+| Findings | 20241 | 543 | 395 | 215 | 21 | 1403 | 113 |
+### Einordnung
+
+Gegenüber P8as.70 sank die Dauer bei Translations von 1.388 auf 560 ms bei weiterhin 618 Aufgaben. Source issues enthält inzwischen keine Fälle mehr. Der geänderte Datenbestand und die lokalen Änderungen begrenzen die Vergleichbarkeit der beiden Messreihen.
+
+In progress lag trotz leerer Liste zwischen 627 und 700 ms. In drei separaten Diagnosedurchgängen benötigte die Listenabfrage in `WorkInProgress::lists` 500, 461 und 503 ms. Das waren jeweils rund 93 % der gemessenen PDO-Zeit. Die Einzelursache innerhalb der Abfrage ist noch offen.
+
+- [ ] P8as.88 · Den PostgreSQL-Ausführungsplan von `WorkInProgress::lists` auf einer isolierten Kopie auswerten. Den teuersten Teil mit leerer und gefüllter Aufgabenliste prüfen und die Ergebnisse vor einer Änderung vergleichen.
