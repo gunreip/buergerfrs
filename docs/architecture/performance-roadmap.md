@@ -4052,4 +4052,31 @@ Chromium wie in P8as.98 mit den lokalen Ansichtsänderungen und getrennten Cache
 
 Der Tabwechsel war in allen sechs Messpaaren schneller. Der Median sank um 44 %. Die unkomprimierte Antwort blieb mit 1.323.640 Bytes gleich groß.
 
-- [ ] P8as.100 · Den Tab Translations auf Schema 14 erneut messen. In P8as.87 dauerte der Wechsel 560 ms. Die teuersten Abfragen ermitteln und prüfen, ob sie ebenfalls vollständige Veröffentlichungspläne lesen.
+- [x] P8as.100 · Den Tab Translations auf Schema 14 erneut messen. In P8as.87 dauerte der Wechsel 560 ms. Die teuersten Abfragen ermitteln und prüfen, ob sie ebenfalls vollständige Veröffentlichungspläne lesen.
+
+## P8as.100 · Veröffentlichungspläne im Tab Translations
+
+`GenerationEditor::translationTasks` ermittelt Trefferzahl und Seiteninhalt gemeinsam. Diese Abfrage beanspruchte im Median 93,4 % der gemessenen PDO-Zeit. Über `translationProgress` und `ReviewWorklist::INDEXED_PROGRESSED` prüft sie auch, ob eine freigegebene Revision aktuell veröffentlicht ist. Dazu liest sie die vollständigen Veröffentlichungspläne. Der Ausführungsplan zeigte 527 Durchläufe für die Aufbereitung der Pläne.
+
+Eine temporäre Kopie von `GenerationEditor` verwendete für diese Prüfung `PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS` mit `ReviewWorklist::INDEXED_APPROVED_FOR_WORKFLOW`. Die Prüfung ausstehender Einreichungen blieb gleich. Der Anwendungscode wurde nicht geändert.
+
+### Browservergleich
+
+Workbench 0.29.79 auf Stand `ac921cee7` mit lokalen Ansichtsänderungen, isolierter PostgreSQL-18-Kopie, Schema 14 und Ticket 73. Wie in P8as.99 getrennte Cache-Präfixe, ein Warmpaar und sechs Messpaare mit wechselnder Reihenfolge. Jeder neue Chromium-Kontext startete auf Findings und wechselte über In progress zu Translations. Alle 14 Wechsel zu Translations zeigten dieselben 25 Zeilen, identische sichtbare Texte und 13 übereinstimmende Zähler ohne HTTP- oder JavaScript-Fehler.
+
+| Median in ms | Vollständige Pläne | Geprüfte Kontexte |
+| --- | ---: | ---: |
+| Klick bis Darstellung | 555,6 | 411,8 |
+| PHP insgesamt | 442,1 | 296,9 |
+| PDO-Ausführung auf der Workbench-Verbindung | 343,8 | 199,2 |
+| Trefferzahl und Seiteninhalt | 321,2 | 176,0 |
+| Sprachen der sichtbaren Schlüssel | 0,4 | 0,4 |
+| Antwortende bis Darstellung | 95,8 | 105,4 |
+
+Mit geprüften Kontexten war der Wechsel in allen sechs Messpaaren schneller. Der Median sank um 26 %. Die Antwortgröße blieb bei 1.013.372 Bytes. Die Listenabfrage bleibt der größte gemessene Einzelposten.
+
+### Ergebnisvergleich
+
+In einer schreibgeschützten Transaktion sank die reine PDO-Ausführungszeit der Listenabfrage für Seite eins mit 25 Einträgen von 294,7 auf 153,9 ms (Median aus acht Messpaaren nach einem Warmpaar). Trefferzahl, aktuelle Seite und vollständige Zeilen einschließlich Sprachzuordnungen und Reihenfolge waren identisch. 14 weitere Vergleiche prüften alle 618 Schlüssel über sieben Seiten, eine zu hohe Seitenzahl, Textsuche, leere Trefferliste, Schlüssel-ID, Groß- und Kleinschreibung mit Ganzwortsuche sowie Sortierung nach Name und Fundstellenzahl.
+
+- [ ] P8as.101 · Nach Freigabe die geprüften Veröffentlichungskontexte in Translations verwenden. Auch den gemeinsamen Aufrufer `workflowQueueCounts` prüfen. Ältere Schemata, fehlende oder beschädigte Kontexte und die Übereinstimmung von Liste und Zählern absichern. Browservergleich wiederholen.
