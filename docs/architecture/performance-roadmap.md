@@ -3114,3 +3114,39 @@ Empfehlung zur Abstimmung wegen des einzelnen beschrifteten Fokusziels und des k
 - [x] Die letzten vier Aktionen in Source issues, Source usage und der Workflow-Timeline umgestellt. Alle 49 B3-Gruppen sind abgeschlossen.
 - [x] [Abschlussmessung](workbench-action-buttons.md#abschlussmessung) mit identischen Testdaten und zehn Messpaaren. Die HTML-Antworten für Seite 2 und Suche enthalten jeweils 144 Elemente weniger.
 - [x] [Sondergruppen](workbench-action-buttons.md#sondergruppen) abgeschlossen. 18 weitere Aktionen zusammengeführt, drei eigenständige Gruppen beibehalten.
+
+## P8as.63 · Erneute Performance-Bestandsaufnahme
+
+- [x] Findings nach der Button-Umstellung im Arbeitsbaum auf Basis von `0510acc9` mit Workbench 0.29.68 messen.
+- [x] Wiederholte Tooltip-Inhalte und Alpine-Definitionen getrennt bewerten.
+- [ ] P8as.64 · Die Renderzeit der Tabellenzeilen nach Komponenten aufschlüsseln. Zunächst mit gleicher Datenmenge und aktivem PHP-OPcache gegenprüfen.
+
+### Messaufbau
+
+Die frühere PostgreSQL-Kopie aus P8as.59 stand nicht mehr zur Verfügung. Der isolierte PostgreSQL-18-Cluster enthielt 20.000 aktive, nicht zugewiesene Findings in einer Datei. Ungerade IDs enthielten „Save“, gerade „Example“, jeweils mit ihrer ID. Der Test verwendete den echten GenerationEditor, simulierte Berechtigungen und Sprachkonfiguration sowie 25 Einträge pro Seite. Nach einem Warmlauf folgten acht Durchgänge mit Seite 2, Suche nach „Save“ und Öffnen von #19999. Die Mediane gelten für diesen Testbestand. Für einen Zeitvergleich mit früheren Scans oder eine Abnahme der produktiven Antwortzeiten fehlen identische Bedingungen.
+
+| Livewire-Aktion | Pest-Aufruf | Render-Hook | PDO execute | Aufrufe | HTML in Byte | Nachgebildetes Antwort-JSON in Byte |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Seite 2 | 402,1 ms | 296,6 ms | 19,2 ms | 9 | 1.256.729 | 1.312.000 |
+| Suche | 405,7 ms | 302,6 ms | 21,1 ms | 9 | 1.257.207 | 1.312.543 |
+| Finding edit | 45,4 ms | separat nicht erfasst | 5,6 ms | 8 | 122.332 | 136.600 |
+
+Der Pest-Aufruf enthält Testaufwand. Die Zeiten überlappen sich. Der Render-Hook erfasst die vollständige Livewire-Ansicht einschließlich darin ausgelöster Abfragen. Das Editor-Fragment läuft außerhalb dieses Hooks. Das JSON enthält Snapshot und Effects ohne HTTP-Kompression.
+
+### Tooltip-Anteil und Browser
+
+Auf Seite 2 haben 110 Tooltips 84 unterschiedliche innere HTML-Inhalte. Selbst eine perfekte Wiederverwendung identischer Inhalte spart hier höchstens 9.383 Byte. Von 169 x-data-Attributen entfallen 110 auf zwei nahezu gleiche Tooltip-Definitionen mit 0 oder 1.000 ms Verzögerung.
+
+Variante A verwendet das aufgezeichnete HTML. Variante B registriert die beiden Definitionen einmal über Alpine.data und verweist im HTML auf ihre Namen. Die Anzahl der Initialisierungen bleibt gleich. Seite 2 schrumpft um 179.514 Byte auf 1.077.215 Byte. Mit gzip Stufe 6 sinkt der HTML-Umfang von 56.613 auf 52.013 Byte. Der einmalige JavaScript-Code ist dabei ausgeklammert.
+
+Chromium spielte die Antworten lokal in acht Messpaaren mit wechselnder Reihenfolge ab. Gemessen wurde ab Freigabe der Antwort bis zwei Animationsframes nach Erscheinen der erwarteten ersten Zeile oder des offenen Dialogs. Serverzeit, Suchverzögerung und das separate Nachladen der Tab-Zähler sind ausgeklammert.
+
+| Aktion | A | B | Messpaare mit schnellerem B |
+| --- | ---: | ---: | ---: |
+| Seite 2 | 150,4 ms | 148,2 ms | 6 von 8 |
+| Suche | 139,6 ms | 128,7 ms | 5 von 8 |
+| Finding edit | 61,0 ms | 61,4 ms | 3 von 8 |
+
+Alle 16 Durchgänge zeigten 25 Finding-Zeilen und öffneten den Editor zu #19999. Escape schloss ihn jeweils wieder. Es gab keine JavaScript- oder ResizeObserver-Fehlermeldungen. Der frühere sporadische Fehler bleibt offen, da hier pro Seite nur einmal geöffnet und geschlossen wurde. Für die Reproduktion mehrfach im selben Dokument per Enter öffnen und abwechselnd per X und Escape schließen.
+
+Der kleinere HTML-Umfang ist nachweisbar. Der wechselhafte Zeitgewinn rechtfertigt derzeit keinen appweiten Umbau der Tooltips. Die nächste Messung sollte die rund 300 ms im Render-Hook der Liste erklären. Für eine Verlagerung weiterer Logik nach PostgreSQL liefert dieser Test keinen Anhaltspunkt.
