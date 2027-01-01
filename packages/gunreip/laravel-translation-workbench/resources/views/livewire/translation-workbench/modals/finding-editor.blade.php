@@ -1144,10 +1144,10 @@
                                                 </flux:tooltip>
                                             </div>
                                         </div>
-                                        <flux:button.group>
-                                            <flux:button>
+                                        <flux:input.group>
+                                            <flux:input.group.prefix aria-hidden="true">
                                                 <flux:icon.circle-dot />
-                                            </flux:button>
+                                            </flux:input.group.prefix>
                                             <flux:select
                                                 data-editor-error-target="reason"
                                                 wire:model.live="reason"
@@ -1176,7 +1176,7 @@
                                                     </flux:select.option>
                                                 @endforeach
                                             </flux:select>
-                                        </flux:button.group>
+                                        </flux:input.group>
 
                                     </flux:field>
                                 @endif

@@ -469,3 +469,28 @@ it('shows each saved language revision on one focusable flag without buttons', f
             ->and($tooltip->querySelector('[data-flux-tooltip-content]')->textContent)->toContain($locale, '#'.$revision);
     }
 });
+
+it('keeps the previous finding disabled and opens each successor with one labelled action', function () {
+    $html = view('translation-workbench::livewire.translation-workbench.modals.source-run', ['sourceRun' => [
+        'state' => 'complete', 'file_state' => 'complete', 'run' => 'test-run', 'reason' => 'Replace literal',
+        'preview' => ['path' => 'example.php', 'finding' => 11, 'key_id' => 8, 'key' => 'ui.test', 'before' => 'Test', 'after' => 'ui.test'],
+        'result' => ['successors' => [
+            ['predecessor' => 11, 'successor' => 21],
+            ['predecessor' => 12, 'successor' => 22],
+        ]],
+    ]])->render();
+
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    foreach ([11 => 21, 12 => 22] as $previous => $current) {
+        $buttons = $document->querySelectorAll('button[wire\\:click="open('.$current.')"]');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons[0];
+        $predecessor = $button->previousElementSibling;
+        expect(trim($button->textContent))->toBe('#'.$current)
+            ->and($button->getAttribute('aria-label'))->toContain('#'.$current)
+            ->and($button->querySelector('[data-flux-icon]'))->not->toBeNull()
+            ->and(trim($predecessor->textContent))->toBe('#'.$previous)
+            ->and($predecessor->hasAttribute('disabled'))->toBeTrue()
+            ->and($predecessor->hasAttribute('wire:click'))->toBeFalse();
+    }
+});

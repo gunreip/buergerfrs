@@ -572,10 +572,10 @@ Stand `caab9534`. Die 277 direkten `flux:button`-Tags im Paket enthalten auch be
 ### Sondergruppen
 
 - [x] `tabs/translations/table` enthält vor der Flagge einen leeren Button mit identischem zugänglichem Namen. Prüfen, ob ein einzelner Flaggenbutton mit einem Tabstopp genügt.
-- [ ] In `modals/source-run` öffnen Pfeil und Nachfolger-ID dasselbe Finding. Einen gemeinsamen Auslöser prüfen und die gesperrte Vorgänger-ID erhalten.
-- [ ] In `modals/finding-editor` hat das Kreissymbol vor der Auswahl des Änderungsgrunds keine eigene Aktion. Prüfen, ob ein dekoratives Element genügt.
+- [x] In `modals/source-run` öffnen Pfeil und Nachfolger-ID über einen gemeinsamen Aktionsbutton das neue Finding. Die Vorgänger-ID bleibt gesperrt.
+- [x] In `modals/finding-editor` steht das Kreissymbol als dekoratives Präfix direkt vor der Auswahl des Änderungsgrunds.
 
-Für diese Schritte zunächst die bestehenden Komponenten nutzen. Eine zusätzliche allgemeine Button-Komponente würde aktuell sehr unterschiedliche Aufgaben wie Navigation, Bearbeitung und reine Hinweise zusammenfassen.
+Seit Workbench 0.29.67 enthält das Paket keine `flux:button.group` mehr. Die drei Sondergruppen verwenden die Sprachflagge, den Aktionsbutton und das Flux-Eingabepräfix. Eine zusätzliche allgemeine Button-Komponente würde aktuell sehr unterschiedliche Aufgaben wie Navigation, Bearbeitung und reine Hinweise zusammenfassen.
 
 ## Sprachflaggen und Icon-Hinweise
 

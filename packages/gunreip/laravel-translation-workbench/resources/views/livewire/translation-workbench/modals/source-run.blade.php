@@ -261,35 +261,24 @@
                     heading="{{ __('Source replacement and successor capture completed.') }}"
                 >
                     @foreach ($sourceRun['result']['successors'] as $successor)
-                        <div class="mb-4 flex items-end justify-end">
-                            <flux:button.group>
-                                <flux:button
-                                    variant="filled"
-                                    color="sky"
-                                    disabled
-                                    size="sm"
-                                    {{-- wire:click="open({{ $successor['successor'] }})" --}}
-                                >
-                                    #{{ $successor['predecessor'] }}
-                                </flux:button>
-                                <flux:button
-                                    variant="filled"
-                                    color="fuchsia"
-                                    size="sm"
-                                    wire:click="open({{ $successor['successor'] }})"
-                                >
-                                    <flux:icon.arrow-right-from-line class="size-5" />
-                                </flux:button>
-                                <flux:button
-                                    variant="filled"
-                                    color="fuchsia"
-                                    size="sm"
-                                    wire:click="open({{ $successor['successor'] }})"
-                                >
-                                    {{-- #{{ $successor['predecessor'] }} → #{{ $successor['successor'] }} --}}
-                                    #{{ $successor['successor'] }}
-                                </flux:button>
-                            </flux:button.group>
+                        <div class="mb-4 flex items-center justify-end gap-1">
+                            <flux:button
+                                variant="filled"
+                                color="sky"
+                                disabled
+                                size="sm"
+                            >
+                                #{{ $successor['predecessor'] }}
+                            </flux:button>
+                            <x-translation-workbench::ui.common.action-button
+                                icon="arrow-right-from-line"
+                                variant="filled"
+                                color="fuchsia"
+                                wire:click="open({{ $successor['successor'] }})"
+                                :aria-label="__('translation-workbench.blade-var-findings.open_finding_id', ['id' => $successor['successor']])"
+                            >
+                                #{{ $successor['successor'] }}
+                            </x-translation-workbench::ui.common.action-button>
                         </div>
                     @endforeach
                 </flux:callout>

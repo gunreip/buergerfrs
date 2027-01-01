@@ -2591,6 +2591,13 @@ it('distinguishes a missing change reason from an invalid reason and marks the s
 
         return $dom->querySelector('[data-editor-error-target="reason"] [data-flux-select-button]')->hasAttribute('data-invalid');
     };
+    $select = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)
+        ->querySelector('[data-editor-error-target="reason"]');
+    $prefix = $select->previousElementSibling;
+    expect($prefix->hasAttribute('data-flux-input-group-prefix'))->toBeTrue()
+        ->and($prefix->getAttribute('aria-hidden'))->toBe('true')
+        ->and($prefix->querySelector('button, [tabindex]'))->toBeNull();
+
     expect($triggerIsInvalid())->toBeTrue();
     $component->set('reason', 'x')->assertHasErrors('reason')->assertNotDispatched('buergerfrs:remove-notice')
         ->call('saveDraft')
