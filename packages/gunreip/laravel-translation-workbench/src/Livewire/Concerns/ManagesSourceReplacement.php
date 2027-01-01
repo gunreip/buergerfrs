@@ -201,6 +201,7 @@ trait ManagesSourceReplacement
                 $this->sourcePreview['key'],
                 array_values(array_unique(['en', $languages['active'], ...$languages['sub']]))
             );
+            $this->forceRender();
             $this->sourcePreviewOpen = true;
         } catch (\RuntimeException $error) {
             $this->addError('sourcePreview', $error->getMessage());

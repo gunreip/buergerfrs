@@ -805,6 +805,7 @@ class TranslationWorkbench extends Component
         $this->newChangeReason = trim($search);
         $this->newChangeReasonLocale = $this->selectedReasonLocale('change', $search) ?? $this->reasonTargetLocale();
         $this->resetValidation('newChangeReason');
+        $this->forceRender();
         $this->changeReasonOpen = true;
     }
 
@@ -843,6 +844,7 @@ class TranslationWorkbench extends Component
         $this->newAssignmentReason = trim($search);
         $this->newAssignmentReasonLocale = $this->selectedReasonLocale('assignment', $search) ?? $this->reasonTargetLocale();
         $this->resetValidation('newAssignmentReason');
+        $this->forceRender();
         $this->assignmentReasonOpen = true;
     }
 
@@ -872,6 +874,7 @@ class TranslationWorkbench extends Component
         abort_unless(($this->context['finding']['status'] ?? null) === 'active', 403);
         $this->newTranslationKey = trim($search) !== '' ? trim($search) : $this->assignmentKey;
         $this->resetValidation('newTranslationKey');
+        $this->forceRender();
         $this->translationKeyOpen = true;
     }
 
@@ -942,6 +945,7 @@ class TranslationWorkbench extends Component
     public function confirmAssignment(): void
     {
         $this->assignmentSelection = $this->resolveAssignment();
+        $this->forceRender();
         $this->confirmOpen = true;
     }
 
@@ -1186,6 +1190,7 @@ class TranslationWorkbench extends Component
     public function openWorkflowStatus(int $finding): void
     {
         $this->sourceComparisonOpen = false;
+        $this->forceRender();
         $this->workflowStatusOpen = true;
         $this->workflowStatus = [];
         $this->resetValidation('workflowStatus');
@@ -1368,6 +1373,7 @@ class TranslationWorkbench extends Component
         }
         $this->reviewDecision = ['revision' => (int) $this->context['revision']['id'], 'fingerprint' => $review['fingerprint'], 'approve' => $approve];
         $this->reviewReason = '';
+        $this->forceRender();
         $this->reviewOpen = true;
         $this->reviewReasonLocale = $this->reasonTargetLocale();
     }

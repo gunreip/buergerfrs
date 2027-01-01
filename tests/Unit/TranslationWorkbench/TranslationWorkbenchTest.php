@@ -41,6 +41,7 @@ use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -609,8 +610,9 @@ it('offers one publication language picker for an active finding with an approve
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11);
 
     expect(substr_count($component->html(), 'wire:click="openPublicationSelection"'))->toBe(1);
-    $component->call('openPublicationSelection')->assertHasNoErrors()
+    $component->update([findingEditorIslandCall('openPublicationSelection')])->assertHasNoErrors()
         ->assertSet('publicationSelectionOpen', true)->assertSet('publicationLocales', ['de']);
+    assertFindingEditorDialog($component, 'workbench-publication-languages');
 
     foreach ([['de'], [], ['de']] as $locales) {
         $component->set('publicationLocales', $locales);
@@ -809,11 +811,12 @@ it('shows a read-only exact source preview using the configured source locale', 
         'before' => "__('Save')", 'after' => "__('ui.button.save')", 'already_set' => false, 'blocker' => null,
         'language_path' => 'en/ui.php', 'source_locale' => 'en', 'published_value' => 'Save', 'ready' => true,
     ]);
-    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->set('locale', 'de')->call('previewSource')
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->set('locale', 'de')->update([findingEditorIslandCall('previewSource')])
         ->assertHasNoErrors()->assertSet('sourcePreviewOpen', true)->assertSee('Source replacement preview')
         ->assertSee('Translation files')->assertSee('lang/de-at/ui.php')->assertSee('Expected')
         ->assertDontSee('Published source-language value')->assertSee('Exact source preview')->assertSee('Preparation records a plan without writing the file.');
 
+    assertFindingEditorDialog($component, 'generation-source-preview');
     assertSourceWorkflowButton($component->html(), 'generation-source-preview', 'openWorkflowStatus(11)');
 });
 
@@ -5194,13 +5197,65 @@ it('renders the shared findings dialog outside the finding editor island', funct
     $component = Livewire::test(TranslationWorkbench::class)->call('open', 11, true);
     expect($component->effects['islandFragments'][0])->toContain('openShared(11)');
 
-    $component->update([[
-        'method' => 'openShared', 'params' => [11], 'path' => '',
-        'metadata' => ['island' => ['name' => 'findingEditor', 'mode' => 'morph']],
-    ]])->assertSet('sharedOpen', true)->assertSet('editorOpen', true);
+    $component->update([findingEditorIslandCall('openShared', [11])])->assertSet('sharedOpen', true)->assertSet('editorOpen', true);
     expect($component->effects)->toHaveKey('html');
     $dialog = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)->querySelector('dialog[data-modal="workbench-shared-findings"]');
     expect($dialog->querySelectorAll('tbody tr'))->toHaveCount(2)
         ->and($dialog->textContent)->toContain('ui.button.save')
         ->and($dialog->querySelector('button[wire\:click="reviewSharedAssignment"]'))->not->toBeNull();
+});
+
+it('renders sibling dialogs requested from the finding editor island', function (string $method, array $params, string $state, string $modal) {
+    [$editor, $context] = generationReviewFixture();
+    if ($method === 'confirmReview' && ! $params[0]) {
+        $context['review']['approved'] = true;
+        $context['review']['latest'] = ['decision' => 'approved', 'actor_id' => 7, 'occurred_at' => now()->toDateTimeString(), 'reason' => 'Reviewed'];
+    }
+    if ($method === 'openShortTrack') {
+        $context['finding'] = array_replace($context['finding'], ['key_id' => null, 'link_id' => null, 'raw_literal' => 'Save']);
+        $context['review'] = $context['revision'] = null;
+        $editor->shouldReceive('shortTrackFindingIsOpen')->once()->with(11)->andReturnTrue();
+    }
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
+    $editor->shouldReceive('workflowOverview')->with(11, 'de')->andReturn(['finding' => $context['finding'], 'steps' => []]);
+
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11, true);
+    $updates = $method === 'confirmAssignment' ? ['assignmentKey' => 'ui.button.new_key', 'assignmentReason' => 'Separate context'] : [];
+    $component->update([findingEditorIslandCall($method, $params)], $updates)
+        ->assertHasNoErrors()->assertSet($state, true);
+    assertFindingEditorDialog($component, $modal);
+})->with([
+    ['openWorkflowStatus', [11], 'workflowStatusOpen', 'workbench-workflow-status'],
+    ['openShortTrack', [], 'shortTrackOpen', 'workbench-short-track'],
+    ['confirmAssignment', [], 'confirmOpen', 'generation-assignment-confirmation'],
+    ['confirmReview', [true], 'reviewOpen', 'generation-revision-confirmation'],
+    ['confirmReview', [false], 'reviewOpen', 'generation-revision-confirmation'],
+    ['openTranslationKey', ['ui.button.new_key'], 'translationKeyOpen', 'workbench-create-translation-key'],
+    ['openAssignmentReason', ['Separate context'], 'assignmentReasonOpen', 'workbench-create-assignment-reason'],
+    ['openChangeReason', ['Better wording'], 'changeReasonOpen', 'workbench-create-change-reason'],
+]);
+
+function findingEditorIslandCall(string $method, array $params = []): array
+{
+    return [
+        'method' => $method, 'params' => $params, 'path' => '',
+        'metadata' => ['island' => ['name' => 'findingEditor', 'mode' => 'morph']],
+    ];
+}
+
+function assertFindingEditorDialog(Testable $component, string $modal): void
+{
+    expect($component->effects)->toHaveKey('html');
+    $dialog = HTMLDocument::createFromString($component->effects['html'], LIBXML_NOERROR)->querySelector('dialog[data-modal="'.$modal.'"]');
+    expect($dialog)->not->toBeNull()
+        ->and(trim($dialog->textContent))->not->toBeEmpty();
+}
+
+it('opens publication details from the finding editor island', function () {
+    [$publisher, $plan] = generationPublicationFixture();
+    $publisher->shouldReceive('inspect')->once()->with($plan['run'])->andReturn($plan);
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11, true);
+    $component->update([findingEditorIslandCall('openPublication', [$plan['run']])])
+        ->assertSet('publicationOpen', true)->assertSee('Review closure without further writes');
+    assertFindingEditorDialog($component, 'generation-publication-confirmation');
 });

@@ -123,6 +123,7 @@ trait SelectsWorkflowLanguages
         try {
             $this->publicationChoices = $this->savedLanguageChoices();
             $this->publicationLocales = array_keys(array_filter($this->publicationChoices, fn ($choice) => $choice['approved'] && $choice['unchanged']));
+            $this->forceRender();
             $this->publicationSelectionOpen = true;
         } catch (RuntimeException $error) {
             $this->addError('publication', $error->getMessage());

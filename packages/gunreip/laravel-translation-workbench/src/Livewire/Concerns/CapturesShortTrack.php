@@ -56,6 +56,7 @@ trait CapturesShortTrack
             'assignmentKey' => $this->assignmentKey,
             'assignmentReason' => $this->assignmentReason,
         ];
+        $this->forceRender();
         $this->shortTrackOpen = true;
         $this->resetPage('shortTrackCandidatesPage');
         $this->resetPage('shortTrackLinkedPage');

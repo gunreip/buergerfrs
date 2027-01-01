@@ -264,6 +264,7 @@ trait ManagesPublication
             $this->publicationSelectionOpen = false;
             $this->closure = [];
             $this->closureReason = '';
+            $this->forceRender();
             $this->publicationOpen = true;
         } catch (InvalidPublicationKey $error) {
             $this->notifyInvalidPublicationKey($error, $originKey, $originFinding);

@@ -531,3 +531,11 @@ Die isolierte Chromium-Prüfung bei 390 und 1280 Pixeln verwendete die gerendert
 In Workbench 0.29.62 fordert `openShared` einen vollständigen Renderdurchlauf an. Der Klick im Editor trägt die Livewire-Metadaten der Insel `findingEditor`. Ohne den vollständigen Durchlauf öffnete Flux das benachbarte Modal, dessen Inhalt außerhalb der Insel leer blieb. Das direkte Öffnen des Editors aus der Tabelle bleibt auf die Insel begrenzt.
 
 Bei 390 px Fensterbreite benötigt das Modal jetzt 351 statt 819 px für seinen Inhalt. Nur die Tabelle scrollt horizontal. Die Zähler und die Beschriftung der Zuweisung können umbrechen. Im isolierten Chromium-Test bei 320, 390, 768, 1280 und 2000 px entsprachen Inhaltsbreite und sichtbare Breite des Dialogs einander. Mit aufgezeichneten Livewire-Testantworten öffnete ein Klick aus dem Editor zwei Zeilen. Escape ließ den Editor geöffnet.
+
+## Weitere Dialoge aus dem Finding-Editor
+
+Workbench 0.29.63 aktualisiert beim Öffnen eines Dialogs außerhalb der Insel `findingEditor` auch dessen Inhalt. Das gilt für Workflow-Status, Short Track, Schlüsselzuweisung, neuen Schlüssel, beide Begründungsdialoge, Quellcodevorschau, Freigabe und Widerruf, Sprachauswahl und Veröffentlichungsdetails. Freigabe und Widerruf verwenden denselben Dialog. Die Quellcodevorschau bleibt im Editor deaktiviert.
+
+Beim Ergänzen eines solchen Aufrufs nach erfolgreicher Prüfung des Zustands `forceRender()` aufrufen. Ein Livewire-Test mit `findingEditorIslandCall()` bildet die Metadaten des Editor-Klicks nach. Ein gewöhnlicher Testaufruf ohne diese Metadaten konnte den leeren Dialog verdecken. Die direkte Öffnung des Editors aus der Tabelle bleibt auf die Insel begrenzt.
+
+Der isolierte Chromium-Test mit aufgezeichneten Livewire-Antworten bestätigte Inhalt und Rückkehr zum Editor per Escape für Workflow-Status, Short Track, Freigabe, Widerruf und Sprachauswahl. Die übrigen Aufrufe wurden serverseitig geprüft.
