@@ -3619,4 +3619,37 @@ Alle drei Varianten lieferten dieselben 531 Zeilen einschließlich Mehrfachvorko
 
 Beim Optimieren müssen die jüngste abgeschlossene Veröffentlichung pro Ziel, aktueller Schlüsselname, Namensraum, Verzeichnis und Dateieintrag erhalten bleiben. Eine neuere Arbeitsrevision allein entwertet den veröffentlichten Text nicht. `CurrentLanguageEvidence` muss Import und Veröffentlichung weiterhin mit dem aktuellen englischen Dateiinhalt abgleichen und mehrdeutige Nachweise verwerfen. Auch reguläre Scans verwenden diese Methode.
 
-- [ ] P8as.80 · Auf der Testkopie die einmalige Aufbereitung der Pläne mit einer gezielten Zuordnung über die Lauf-ID vergleichen. Bei größerer Historie die Zahl der Zwischenzeilen und temporäre Schreibzugriffe prüfen. Vollständige Sprachnachweise und Scanvorschläge einschließlich geänderter Sprachdateien vergleichen, bevor Produktcode geändert wird.
+- [x] P8as.80 · Auf der Testkopie die einmalige Aufbereitung der Pläne mit einer gezielten Zuordnung über die Lauf-ID vergleichen. Bei größerer Historie die Zahl der Zwischenzeilen und temporäre Schreibzugriffe prüfen. Vollständige Sprachnachweise und Scanvorschläge einschließlich geänderter Sprachdateien vergleichen, bevor Produktcode geändert wird.
+
+## P8as.80 · Sprachnachweise bei längerer Veröffentlichungshistorie
+
+Analyse mit Workbench 0.29.72 auf Basis von `050c80c9`. Für die weitere Arbeit empfiehlt sich die gezielte Abfrage der Dateinamen. Das in P8as.79 getestete Zwischenspeichern aller vollständigen Pläne wurde bei längerer Historie langsamer als die bestehende Abfrage.
+
+### Messung
+
+Auf einer isolierten PostgreSQL-18-Kopie mit 4 MB `work_mem` wurden die 527 abgeschlossenen Läufe um neun ältere Kopien je Lauf mit eigenen IDs, Ereignissen und Kontexten in temporären Tabellen ergänzt. Die Zahl der aktuellen Ziele blieb konstant. Die Simulation untersucht damit den Einfluss der Historie bei unverändertem Schlüsselbestand. Zwei Messreihen mit je einem Warmlauf und fünf Durchgängen in wechselnder Reihenfolge verglichen die SQL-Zeit einschließlich Ergebnisabruf. Alle Ergebnisse enthielten nach Sortierung dieselben 531 Zeilen einschließlich Mehrfachvorkommen.
+
+| Reihe und Abfrage | Median bei 527 Läufen | Median bei 5.270 Läufen | Temporär geschriebene Blöcke bei 527 / 5.270 |
+| --- | ---: | ---: | ---: |
+| A · Bestand | 339 ms | 1.425 ms | 0 / 0 |
+| A · Alle abgeschlossenen Pläne als JSONB vorhalten | 163 ms | 1.705 ms | 13.450 / 169.482 |
+| A · Nur benötigte Pläne als JSONB vorhalten | 147 ms | 219 ms | 6.370 / 7.064 |
+| B · Bestand | 352 ms | 1.436 ms | 0 / 0 |
+| B · Nur benötigte Lauf-IDs und Dateinamen vorhalten | 143 ms | 190 ms | 0 / 694 |
+
+Die Blockzahlen stammen aus separaten Messungen mit `EXPLAIN (ANALYZE, BUFFERS)`. Bei 527 Läufen verwarf der Join mit allen Plänen 279.306 Zeilenpaare, mit gezielt ausgewählten vollständigen Plänen noch 194.706. Bei der Dateinamensvariante meldeten die Join-Filter in beiden Größen keine verworfenen Paare. Die Messung betrifft ausschließlich die Veröffentlichungsabfrage. Für den Tab-Wechsel steht die Browserprüfung aus.
+
+### Abfrage und Aktualität
+
+Die Variante B ermittelt über `CURRENT_WITH_VERIFIED_CONTEXTS` die aktuellen englischen Ziele ohne Namensraum mit `working_state <> 2`. Sie liest für die unterschiedlichen Lauf-IDs den Plan per Lateral-Abfrage, prüft das Sprachverzeichnis und gibt über `jsonb_object_keys` nur die Dateinamen mit Lauf-ID weiter. Der Join prüft Lauf-ID und den aus der Schlüsselgruppe abgeleiteten Pfad. Die Zwischenergebnisse gelten für ein SQL-Statement. Importbestand und Prüfung der aktuellen Sprachdateien durch `CurrentLanguageEvidence` bleiben erhalten.
+
+Für die erste Seite von Source issues wurden alle Sprachnachweise einschließlich Herkunft und Dateihash sowie die vollständigen Vorschaupläne und `actionablePositions` der drei betroffenen Quelldateien verglichen. Bestand, Variante B und die Variante mit `CURRENT_PUBLICATIONS` für ältere Schemata stimmten in jedem Szenario überein. Die Positionszahlen umfassen die ganzen Dateien.
+
+| Szenario in der Testkopie | Englische Nachweise | Positionen |
+| --- | ---: | ---: |
+| Unverändert | 1.148 | 81 |
+| 200 geänderte Werte in einer gültigen englischen Sprachdatei | 948 | 68 |
+| Syntaktisch ungültige Sprachdatei | 712 | 55 |
+| Wiederhergestellte Datei und 200 ungültige Kontextprüfsummen | 1.148 | 81 |
+
+- [ ] P8as.81 · Nach Freigabe Variante B in `GenerationDatabase::languageEvidence` einsetzen. Rückfall bei fehlender Kontexttabelle und ungültigen Kontexten, geänderte Sprachdateien und reguläre Scans in PostgreSQL absichern. Anschließend den Tab-Wechsel wie in P8as.78 nachmessen. Den Indexversuch für die Finding-Abfragen separat behandeln.
