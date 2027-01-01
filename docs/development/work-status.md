@@ -108,6 +108,7 @@
 - Workbench 0.29.68 und TW-Graph 0.4.8 vereinheitlichen [Einzelaktionen und Datensatzauswahl](../architecture/workbench-action-buttons.md#einzelaktionen-und-datensatzauswahl). Das Kopieren der Scan-Befehle aus der Timeline ist im isolierten Browser geprüft.
 - [P8as.63](../architecture/performance-roadmap.md#p8as63--erneute-performance-bestandsaufnahme) misst bei 20.000 synthetischen Findings rund 300 ms im Render-Hook und 20 ms für PostgreSQL. P8as.64 soll die Renderzeit der Tabellenzeilen aufschlüsseln.
 - [P8as.64](../architecture/performance-roadmap.md#p8as64--renderzeit-der-findings-tabelle) misst mit aktivem CLI-OPcache 82 bis 84 ms im Render-Hook. Davon entfallen rund 50 ms auf die 25 Zeilen. P8as.65 untersucht unverändert übertragene Bereiche der Livewire-Antwort.
+- [P8as.65](../architecture/performance-roadmap.md#p8as65--unveränderte-bereiche-der-findings-antwort) ermittelt 468.341 unveränderte Byte außerhalb des Findings-Panels. P8as.66 prüft gezielt die 23 Dialoge und das Zusammenspiel mit dem separaten Editor.
 
 ## Scanprüfung vom 22. Dezember 2026
 

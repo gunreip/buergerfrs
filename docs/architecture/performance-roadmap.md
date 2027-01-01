@@ -3187,3 +3187,44 @@ Alle drei Varianten lieferten bei der abschließenden Kontrolle dieselben 25 IDs
 Die Aktionsspalte beansprucht rund 37 % der Zeilenzeit. Auf Seite 2 entfallen 8,0 ms auf Workflow status und 9,7 ms auf Edit finding einschließlich Tooltip. Darin stecken 6,8 ms für den Button und 2,2 ms für den Tooltip-Inhalt. Die Zeiten sind inklusive der jeweiligen Unterkomponenten gemessen. Die Testdaten enthalten ausschließlich unzugewiesene Findings. Der zusätzliche Verlauf bei zugewiesenen Schlüsseln ist daher nicht erfasst.
 
 Ein Umbau der beiden Buttons hätte selbst bei vollständigem Wegfall ihrer Renderkosten nur begrenzten Einfluss. Der Browser benötigte in P8as.63 für die vollständige Antwort rund 140 bis 150 ms. Deshalb prüfen wir als Nächstes den Umfang der aktualisierten Ansicht.
+
+## P8as.65 · Unveränderte Bereiche der Findings-Antwort
+
+- [x] HTML der Livewire-Antworten aus P8as.64 nach Bereichen vergleichen und die Browserzeit für ein kleineres Fragment messen.
+- [ ] P8as.66 · In einer isolierten Serverprobe prüfen, ob sich die Dialoge wie in P8as.58 bei einzelnen Listenaktionen auslassen lassen. Editor, Workflow status, offene Dialoge, kombinierte Updates und Tabwechsel mit vollständigem Renderweg vergleichen.
+
+### Übertragene Bereiche
+
+Die unveränderte Variante aus P8as.64 liefert beim Blättern und bei der Suche folgende HTML-Größen in Byte. Die Grenzen des Testfragments liegen innerhalb des Findings-Tab-Panels. Es umfasst Überschrift, Trefferzahl, Filter, Aktionen, Tabelle und Pagination.
+
+| Bereich | Seite 2 | Suche nach Save |
+| --- | ---: | ---: |
+| Bis zum Inhalt des Findings-Panels | 106.801 | 106.801 |
+| Panel vor dem table-Element | 120.710 | 120.710 |
+| Tabellenanfang einschließlich Kopf | 28.124 | 28.124 |
+| Tabellenkörper | 624.630 | 625.369 |
+| Rest des Panels einschließlich Pagination | 14.924 | 14.663 |
+| Bis zum ersten Dialog | 3.194 | 3.194 |
+| Ab dem ersten der 23 Dialoge bis zum Ende | 358.346 | 358.346 |
+| Gesamtes HTML | 1.256.729 | 1.257.207 |
+
+Alle 468.341 Byte außerhalb des Panelinhalts sind zwischen beiden Folgeantworten bytegleich. Gegenüber dem Erstaufruf weicht der Anfang unter anderem durch den Livewire-Snapshot und eingebettete Kindkomponenten ab. Die Dialogausgabe stimmt in allen drei Ansichten überein. Im Panel ändert sich trotz gleicher Länge des ersten Abschnitts die Trefferzahl von 20.000 auf 10.000. Ein Austausch allein der Tabellenzeilen würde diese Änderung verlieren.
+
+### Isolierter Browservergleich
+
+Chromium spielte lokal die gespeicherten Livewire-Antworten ab. Variante A erhielt das vollständige HTML, B den Panelinhalt als Livewire-Island mit zusätzlichen 181 Byte Markierungen. Das spart netto 468.160 Byte je Aktualisierung, rund 37 %. Bei gzip Stufe 6 schrumpft das HTML von Seite 2 von 56.365 auf 24.342 Byte, bei der Suche von 56.265 auf 24.251 Byte. Dies sind Modellwerte ohne Snapshot und HTTP-Header.
+
+Nach einem Warmpaar folgten zehn Messpaare mit wechselnder Reihenfolge. Gemessen wurde ab Freigabe der lokalen Antwort bis zwei Animationsframes nach Erscheinen der erwarteten ersten Zeile. Server, Netz, Suchverzögerung und das separate Nachladen der Tab-Zähler sind ausgeklammert.
+
+| Aktion | Median A | Median B | Median der paarweisen Ersparnis | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Seite 2 | 165,3 ms | 143,4 ms | 36,6 ms | 9/10 |
+| Suche | 153,1 ms | 124,8 ms | 32,6 ms | 10/10 |
+
+Alle 20 gewerteten Durchgänge bestätigten beide Trefferzahlen, die 25 erwarteten Suchergebnisse in Reihenfolge und das Öffnen und Schließen des Editors per Escape. Es gab keine JavaScript- oder ResizeObserver-Fehlermeldungen.
+
+### Grenze des Versuchs
+
+Ein zusätzliches Messpaar prüfte die Anfragen. In B erhielten auch Aufrufe von `open` automatisch das Island-Ziel der Liste. Die Simulation lieferte dafür in beiden Varianten ausdrücklich die aufgezeichnete Editor-Antwort. Beide zeigten #19999, behielten 23 Dialoge und gaben den Fokus an den Bearbeiten-Button zurück. Wie der Server die geänderten Metadaten behandelt, bleibt offen.
+
+Die Dialoge machen rund 77 % des unveränderten Bereichs aus. Deshalb zuerst das gezielte Auslassen der Dialogausgabe bei einzelnen Listenaktionen aus P8as.58 prüfen. So bleiben die Auslöser der Modals außerhalb einer neuen Listen-Island. Der Browsergewinn dieser engeren Variante muss separat gemessen werden.
