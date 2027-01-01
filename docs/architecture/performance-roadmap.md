@@ -3707,4 +3707,28 @@ In frischen Testschemata erfasste der reguläre Scan je 501 Übersetzungsaufrufe
 
 Die Differenzen je Messpaar lagen zwischen −26 und +28 ms. Ein stabiler Zeitnachteil war in dieser Stichprobe nicht erkennbar. Das über die WAL-Position gemessene Protokollvolumen der vier Schritte stieg im Median von 6.125.468 auf 6.263.932 Bytes, rund 2,3 %. Die Schreibmessung betrifft den synthetischen Bestand.
 
-- [ ] P8as.83 · Nach Freigabe den vollständigen Index als Schema 13 mit Installations-, Upgrade- und Katalogprüfungen umsetzen. Den Tab-Wechsel auf einer isolierten Kopie vergleichen. Das Upgrade der Entwicklungsdatenbank separat abstimmen.
+- [x] P8as.83 · Nach Freigabe den vollständigen Index als Schema 13 mit Installations-, Upgrade- und Katalogprüfungen umsetzen. Den Tab-Wechsel auf einer isolierten Kopie vergleichen. Das Upgrade der Entwicklungsdatenbank separat abstimmen.
+
+## P8as.83 · Schema 13 und Dateivorschau im Browser
+
+Workbench 0.29.74 ergänzt den vollständigen Index `workbench_findings_source_file` auf `translation_workbench_findings (source_file_id)`. Der vorhandene partielle Eindeutigkeitsindex für aktive Positionen bleibt bestehen. Schema 12 bleibt lesbar. Die PostgreSQL-Integration vergleicht Neuinstallation und Upgrades von Version 2 bis 12 einschließlich Wiederholung, Manifest und Katalog. Ein konkurrierender Schreibzugriff blockierte den Aufbau wie erwartet. Nach dem erzwungenen Timeout war Schema 12 unverändert prüfbar. Die Katalogprüfung erkannte auch einen nachträglich entfernten Index.
+
+### Übergang zwischen den Versionen
+
+Zwei isolierte PostgreSQL-18-Server starteten mit demselben kopierten Datenverzeichnis. Nur die zweite Kopie erhielt das Upgrade. Der Index belegte 376 KiB. Für beide Kopien verwendete Chromium denselben Code und getrennte Caches. Wie in P8as.81 folgten pro Reihe nach einem Warmlauf fünf Messpaare mit wechselnder Reihenfolge.
+
+Der Fingerabdruck der Quellcode-Nachweise enthält die Schema-Version. Vor der Erneuerung passten unter Schema 12 noch 624 von 627 Dateigruppen, unter Schema 13 keine. Die Workbench prüfte diese Dateien beim Neuaufbau erneut. Der Median stieg dadurch von 1.185 auf 1.800 ms. Ein einzelnes Messpaar nach 32 Sekunden Wartezeit ergab 1.205 gegenüber 1.737 ms. Bei Cache-Treffern sank der Median schon vor der Erneuerung von 865 auf 772 ms.
+
+### Vergleich nach Erneuerung
+
+Über `reserveEvidenceRenewal` und `prepareSourceEvidence` standen wieder auf beiden Kopien 624 passende Nachweise zur Verfügung. Die übrigen drei Dateigruppen durchliefen weiterhin die Einzelprüfung.
+
+| Median | Cache-Treffer v12 | Cache-Treffer v13 | Neuaufbau v12 | Neuaufbau v13 |
+| --- | ---: | ---: | ---: | ---: |
+| Klick bis Darstellung | 813 ms | 745 ms | 1.175 ms | 1.111 ms |
+| PHP insgesamt | 654 ms | 590 ms | 1.029 ms | 955 ms |
+| Sechs Finding-Abfragen | 113 ms | 45 ms | 118 ms | 46 ms |
+
+Alle 52 Wechsel aus beiden Messreihen lieferten dieselben 25 sichtbaren Zeilen und 13 Tab-Zähler ohne Browserfehler. Vor und nach der Erneuerung stimmten die vollständigen Vorschaupläne der drei Quelldateien zwischen den Schemata überein.
+
+- [ ] P8as.84 · Die Entwicklungsdatenbank blieb auf Schema 12. Nach separater Freigabe den [Upgrade-Befehl](../../packages/gunreip/laravel-translation-workbench/database/generations/README.md) in einer Schreibpause anwenden, direkt danach die Quellcode-Nachweise mit `translation-workbench:renew-source-evidence` erneuern und Katalog, Index und Nachweise prüfen.

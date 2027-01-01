@@ -82,8 +82,12 @@ try {
         $legacyGeneration = (string) Str::uuid();
         $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP TABLE translation_workbench_source_evidence, translation_workbench_evidence_state');
-        $manifest = "manifest-'v12/source-evidence.sql'";
+        $db->exec('DROP INDEX workbench_findings_source_file');
+        $manifest = "manifest-'v13/finding-source-file-index.sql'";
+        if ($version < 12) {
+            $db->exec('DROP TABLE translation_workbench_source_evidence, translation_workbench_evidence_state');
+            $manifest .= "-'v12/source-evidence.sql'";
+        }
         if ($version < 11) {
             $db->exec('DROP TRIGGER record_prepared_replacement ON translation_workbench_operations;
                 DROP FUNCTION tw_record_prepared_replacement(), tw_prepared_replacement(uuid,jsonb);
@@ -186,12 +190,16 @@ try {
                 '{"actor":88,"preview":{"key_id":1},"finish":"00000000-0000-0000-0000-000000000099"}',now())
             SQL;
         $check(WorkingGenerationSchema::hasPreparedReplacements($db) === ($version >= 11), 'Unexpected prepared replacement support');
-        if ($version === 8 || $version === 10) {
-            // A concurrent write must either precede the backfill or enter through the new trigger.
+        if (in_array($version, [8, 10, 12], true)) {
+            // The backfills and the file index build must wait for pending writes.
             $writer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
             $writer->beginTransaction();
             $writer->exec("SET LOCAL search_path TO $schema,pg_catalog");
-            $writer->exec($version === 8 ? $insertPlan : $insertPrepared);
+            $writer->exec(match ($version) {
+                8 => $insertPlan,
+                10 => $insertPrepared,
+                12 => 'LOCK TABLE translation_workbench_findings IN ROW EXCLUSIVE MODE',
+            });
             $db->exec("SET lock_timeout='200ms'");
             try {
                 $schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration);
@@ -230,6 +238,11 @@ try {
             'Latest publication must match key and locale in one context');
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
         $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration) === $fresh, 'Upgraded catalog must match a fresh installation');
+        $check($db->query("SELECT NOT indisunique AND indisvalid AND indpred IS NULL AND indnatts=1
+            AND pg_get_indexdef(indexrelid, 1, true)='source_file_id'
+            FROM pg_index WHERE indexrelid='workbench_findings_source_file'::regclass
+                AND indrelid='translation_workbench_findings'::regclass")->fetchColumn(),
+            'File previews require an index covering active and retired findings');
         $check($db->query("SELECT NOT indisunique AND indisvalid AND indnkeyatts=1
             AND pg_get_indexdef(indexrelid, 1, true)='completed_at'
             AND pg_get_expr(indpred, indrelid)='(kind = ''complete_rescan''::text)'
@@ -298,6 +311,11 @@ try {
             ['finding_id' => 3, 'confirmation_count' => 2, 'source_sha256' => 'latest-bytes'],
         ], 'Upgrade must count actual scans across predecessor chains and retain the latest observed hash');
         $check(! $schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Repeated upgrade changed schema');
+        if ($version === 12) {
+            $db->exec('DROP INDEX workbench_findings_source_file');
+            $reject(fn () => $schemaManager->verify($db, 'editor', $schema, $legacyGeneration),
+                'Installed generation schema differs from its recorded structure');
+        }
     }
     $evidenceProfile = require __DIR__.'/source-evidence.php';
     $db->exec('CREATE TABLE public.translation_workbench_findings(id int PRIMARY KEY); INSERT INTO public.translation_workbench_findings VALUES(777)');

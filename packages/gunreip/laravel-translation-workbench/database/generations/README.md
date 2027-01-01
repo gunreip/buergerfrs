@@ -1,6 +1,6 @@
 # Versionierte Arbeitsgeneration
 
-Neue Arbeitsgenerationen verwenden **Version 11**. Die Dateiprüfsummen der
+Neue Arbeitsgenerationen verwenden **Version 13**. Die Dateiprüfsummen der
 vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata ab
 Version 2 anhand ihrer jeweiligen Manifestdateien. Der explizite Befehl
 `php artisan translation-workbench:upgrade-scan-schema --apply` ergänzt die
@@ -40,6 +40,26 @@ oder abweichender Prüfsumme lesen die Zähler den jeweiligen Originalbeleg.
 Für frühere Versionen oder eine fehlende Tabelle gilt dieser Lesepfad
 für alle Belege. Ob ein Lauf abgeschlossen ist, prüfen die Zähler
 weiterhin direkt anhand der Operationen.
+
+Version 12 speichert Reservierungen und bestätigte Quellcode-Nachweise in
+`translation_workbench_evidence_state` und `translation_workbench_source_evidence`.
+Bis ein neuer Satz vollständig vorliegt, bleibt der letzte veröffentlichte
+Satz verfügbar.
+
+Version 13 ergänzt den Index `workbench_findings_source_file` auf
+`translation_workbench_findings (source_file_id)`. Die Dateivorschau liest
+auch frühere Nachbarn einer Fundstelle. Der bestehende eindeutige Index
+`current_finding_position` erfasst nur aktive Fundstellen und bleibt erhalten.
+Für das explizite Upgrade eine Schreibpause einplanen. Der Indexaufbau
+blockiert Schreibzugriffe auf die Findings bis zum Transaktionsende.
+Die Vorschau funktioniert weiterhin mit Version 12.
+
+Nach dem Upgrade passen die gespeicherten Quellcode-Nachweise wegen der
+neuen Versionsnummer im Fingerabdruck nicht mehr. Die Workbench prüft dann
+die Dateien beim Listenaufbau erneut. Mit
+`php artisan translation-workbench:renew-source-evidence` lassen sich die
+Nachweise für den letzten abgeschlossenen Scan direkt erneuern. Bei laufendem
+Scheduler ist die Erneuerung alle 30 Minuten eingeplant.
 
 `v1/` ist die zentrale PostgreSQL-Schemagrundlage der neuen Arbeitsgeneration.
 Sie ist **nicht** als automatisch laufende Laravel-Migration registriert.
