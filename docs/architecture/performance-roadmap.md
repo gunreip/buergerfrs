@@ -4168,4 +4168,25 @@ Bei 514 Schlüsseln kamen jeweils 1.031 Zustandszeilen zurück. Im Completed-Pla
 
 Im Browserdurchgang dauerte die Scan-Abfrage 32 ms bei Completed und 49 ms bei Source code replacement. Die 112 bzw. 109 ms aus P8as.103 ließen sich nicht reproduzieren. Die frühere Verlangsamung lässt sich damit nicht allein durch die Länge der Historie erklären.
 
-- [ ] P8as.105 · Auf der isolierten Kopie die Kosten von Review-Join und rekursiver Prüfung in readWorkflowStates getrennt messen. Eine Abfragevariante am teuersten Teil mit vollständigem Zeilenvergleich für beide Tabs prüfen.
+- [x] P8as.105 · Auf der isolierten Kopie die Kosten von Review-Join und rekursiver Prüfung in readWorkflowStates getrennt messen. Eine Abfragevariante am teuersten Teil mit vollständigem Zeilenvergleich für beide Tabs prüfen.
+
+## P8as.105 · Review-Join und rekursive Prüfung
+
+Auf einer isolierten PostgreSQL-18-Kopie von Ticket 74 wurden die in P8as.104 erfassten SELECTs und Bindungen beider Tabs schreibgeschützt wiederholt. Stand `e4233192c`, Schema 14. Alle Zeiten sind PDO-Mediane einschließlich Abruf in ms nach einem Warmlauf und acht Messungen mit wechselnder Reihenfolge. Die Varianten blieben außerhalb des Produktcodes.
+
+Die separat bis zur jeweiligen Stufe ausgeführten Abfragen mit abschließendem `count(*)` benötigten für Source code replacement und Completed kumulativ 6,88 und 7,99 ms für 514 aktive Schlüssel, 17,99 und 19,20 ms bis zu 1.031 Reviews sowie 76,68 und 75,59 ms bis zu 516 aufgelösten Review-Kontexten. Die letzte Stufe einschließlich Gruppierung und rekursiver Prüfung trägt damit den größten Anteil. Die Teilabfragen können andere Pläne als die Gesamtabfrage verwenden.
+
+| Vollständige Abfrage für 514 Schlüssel | Source code replacement | Completed |
+| --- | ---: | ---: |
+| Ausgangsstand | 81,51 | 84,07 |
+| Aktive Schlüssel vor der Review-Suche mit skalaren Slots verknüpfen | 72,37 | 73,56 |
+| Finding-Daten im rekursiven Durchlauf wiederverwenden | 73,06 | 75,94 |
+| Beide Änderungen | 63,34 | 65,87 |
+
+- Eine materialisierte Auswahl der skalaren Slots allein ließ die 548.435 verworfenen Kombinationen bestehen. Erst der materialisierte Join von `active_links` und skalaren Slots vor der lateralen Review-Suche verwendete im untersuchten Plan einen Hash Join und vermied diese Kombinationen.
+- `usage_walk` führt Status, Stilllegungszeit und -grund sowie die Quellfelder der bereits gelesenen Findings mit. Damit können die Vorgänger-, Entfernungs- und Aktivitätsprüfungen diese Daten direkt verwenden. Die kombinierte Variante reduzierte die Puffertreffer im Plan von Source code replacement von 139.635 auf 99.390. Beide Pläne schrieben keine temporären Blöcke.
+- Alle 1.031 geordneten Ergebniszeilen je Tab stimmten in sämtlichen Spalten mit dem jeweiligen Ausgangsstand überein. Das galt auch beim Vergleich der kombinierten Variante mit den ersten 1, 25 und 100 Schlüsseln je Tab (2, 50 und 203 Ergebniszeilen). Die Publikationsmenge blieb unverändert. Andere Datenstände und weitere Nutzer der gemeinsamen SQL-Bausteine sind noch ungeprüft.
+
+Bei 1 und 25 Schlüsseln lagen die Mediane beider Varianten unter 5 bzw. 18 ms. Bei den ersten 100 Schlüsseln dauerte bereits der Ausgangsstand 164,91 bzw. 168,69 ms, die Kombination 163,68 bzw. 165,86 ms. Weshalb diese Teilmenge länger braucht als alle 514 Schlüssel, ist offen.
+
+- [ ] P8as.106 · Vor einer Übernahme die Pläne für 25, 100 und 514 Schlüssel vergleichen. Den teuren Schritt bei 100 Schlüsseln lokalisieren und mit weiteren gleich großen Teilmengen prüfen, ob der Aufwand an der Auswahl oder am Ausführungsplan liegt.
