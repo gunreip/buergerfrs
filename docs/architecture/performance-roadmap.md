@@ -3798,4 +3798,28 @@ Gegenüber P8as.70 sank die Dauer bei Translations von 1.388 auf 560 ms bei weit
 
 In progress lag trotz leerer Liste zwischen 627 und 700 ms. In drei separaten Diagnosedurchgängen benötigte die Listenabfrage in `WorkInProgress::lists` 500, 461 und 503 ms. Das waren jeweils rund 93 % der gemessenen PDO-Zeit. Die Einzelursache innerhalb der Abfrage ist noch offen.
 
-- [ ] P8as.88 · Den PostgreSQL-Ausführungsplan von `WorkInProgress::lists` auf einer isolierten Kopie auswerten. Den teuersten Teil mit leerer und gefüllter Aufgabenliste prüfen und die Ergebnisse vor einer Änderung vergleichen.
+- [x] P8as.88 · Den PostgreSQL-Ausführungsplan von `WorkInProgress::lists` auf einer isolierten Kopie auswerten. Den teuersten Teil mit leerer und gefüllter Aufgabenliste prüfen und die Ergebnisse vor einer Änderung vergleichen.
+
+## P8as.88 · Ausführungsplan der Aufgabenliste
+
+Auf einer isolierten PostgreSQL-18-Kopie von Schema 13 mit Ticket 72 wurde das SQL aus `WorkInProgress::lists` samt Parametern über PDO erfasst. Der Fingerabdruck `0cd077df1a` entspricht der Aufzeichnung aus P8as.87. Zielsprache Deutsch, erste Seite mit bis zu 25 Aufgaben, keine Suche oder ID-Filter, keine zusätzliche Liste der letzten Bearbeitungen.
+
+### Warum die leere Liste Zeit kostet
+
+Beim Testbenutzer ohne Bearbeitungen lieferte `last_work` keine Schlüssel. Trotzdem bereitete PostgreSQL 1.070 Einträge aus Veröffentlichungen (135 ms) und 1.863 vorbereitete Quellcode-Ersetzungen (130 ms) auf. Der einzelne Plan mit `EXPLAIN (ANALYZE, BUFFERS)` wies außerdem 131 ms für die JIT-Kompilierung aus. Die rekursive Nachfolgerprüfung wurde hier übersprungen.
+
+Bei aufgehobenem Benutzerfilter ermittelte `last_work` 537 Schlüssel. Eine Aufgabe blieb offen. Die rekursive Prüfung `usage_walk` lief 1.069 Mal mit durchschnittlich 0,781 ms, insgesamt rund 835 ms. Der aufwendige Teil prüft die Nachfolger anhand der JSON-Belege früherer Operationen. Mit persönlichem Filter für den Benutzer mit den meisten Ereignissen ergab sich ein ähnliches Bild.
+
+### Vergleich im Arbeitsspeicher
+
+Variante A ersetzt beide Nachfolgerprüfungen durch `ReviewUsageContinuity::INDEXED_RESOLVED`. Variante B verwendet zusätzlich die bereits bei den Zählern eingesetzte Projektion aus `preparedSource(true)` mit Prüfsumme und Rückfall auf die Operationsbelege. Der Produktcode blieb unverändert. Je Filter und Variante ein Warmlauf und sechs Messungen mit wechselnder Reihenfolge. Die Mediane umfassen Vorbereitung, Ausführung und Abruf der Ergebniszeilen über PDO.
+
+| Benutzerfilter | Offene Aufgaben | Original (ms) | A (ms) | B (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Persönlich ohne Bearbeitungen | 0 | 418,9 | 411,8 | 290,4 |
+| Alle | 1 | 1.636,4 | 877,8 | 750,6 |
+| Persönlich mit Bearbeitungen | 1 | 1.619,2 | 853,6 | 745,3 |
+
+In allen 54 gewerteten Abfragen stimmten die vollständigen Ergebniszeilen je Filter überein. Variante B sparte gegenüber dem Original rund 31 % bei leerer und 54 % bei gefüllter Liste. Die Zeiten betreffen nur die Abfrage. Die Kopie enthält nur eine offene Aufgabe und deckt damit weder größere Seiten noch die Paginierung ab.
+
+- [ ] P8as.89 · Nach Freigabe Variante B für die Aufgabenliste mit den vorhandenen Schemaprüfungen umsetzen. Ältere Schemata, fehlende Nachweise, persönliche und gemeinsame Aufgaben, Filter und mehrere Seiten isoliert prüfen. Anschließend den Tab-Wechsel im Browser nachmessen.
