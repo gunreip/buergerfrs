@@ -3881,4 +3881,29 @@ Chromium wie in P8as.89 mit den lokalen Ansichtsänderungen, getrennten Cache-Pr
 | PHP insgesamt | 445,6 | 276,2 | 967,1 | 790,6 |
 | PDO-Ausführungszeit der Workbench | 368,0 | 195,8 | 877,8 | 697,9 |
 
-- [ ] P8as.92 · Den Ausführungsplan nach der JIT-Umstellung erneut messen und prüfen, ob sich die Auswertung der Veröffentlichungskontexte in der Aufgabenliste beschleunigen lässt. Persönliche und gemeinsame Auswahl sowie offene Veröffentlichungsvorgänge vergleichen.
+- [x] P8as.92 · Den Ausführungsplan nach der JIT-Umstellung erneut messen und prüfen, ob sich die Auswertung der Veröffentlichungskontexte in der Aufgabenliste beschleunigen lässt. Persönliche und gemeinsame Auswahl sowie offene Veröffentlichungsvorgänge vergleichen.
+
+## P8as.92 · Veröffentlichungskontexte der Aufgabenliste
+
+Auf einer isolierten PostgreSQL-18-Kopie von Schema 13 mit Ticket 72 wurde das SQL aus `WorkInProgress::lists` von Workbench 0.29.76 mit zwei temporären Varianten verglichen. Zielsprache Deutsch, erste Seite mit bis zu 25 Aufgaben, ohne Suchfilter oder letzte Bearbeitungen. JIT war wie in P8as.91 lokal ausgeschaltet. Je Auswahl und Variante ein Warmlauf und sechs Messungen mit wechselnder Reihenfolge. Die Mediane umfassen Vorbereitung, Ausführung und Abruf über PDO.
+
+| Auswahl | Offene Aufgaben | Original (ms) | A (ms) | B (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Persönlich ohne Bearbeitungen | 0 | 150,5 | 148,2 | 20,9 |
+| Alle | 1 | 591,4 | 326,5 | 202,3 |
+| Persönlich mit Bearbeitungen | 1 | 611,9 | 333,9 | 201,0 |
+
+### Wo die Zeit bleibt
+
+Der Originalplan für alle Benutzer wertete 528 Pläne für die Bearbeitungshistorie und zweimal je 527 abgeschlossene Pläne für die aktuellen Veröffentlichungen und die Freigabeprüfung aus. Bei der leeren Liste entfielen die beiden zusätzlichen Auswertungen. Allein `publication_keys` benötigte dort 139 ms.
+
+- **A** nutzt die vorhandene gemeinsame Auswertung der Workflow-Zähler einschließlich `INDEXED_APPROVED_FOR_WORKFLOW`. Die Historie erhält nur die ausgewählten Läufe. Für den aktuellen Veröffentlichungsstand stehen weiterhin alle abgeschlossenen Läufe zur Verfügung. A benötigt keine Schemaänderung und spart bei den gefüllten Listen rund 45 %.
+- **B** ergänzt A um die geprüften Kontexte aus Schema 9 und eine temporäre Tabelle für die im Plan gespeicherte Benutzer-ID mit Lauf-ID, Plan-Hash und Prüfsumme. Damit sank der Aufwand für `publication_keys` bei der leeren Liste auf 7 ms. Der einmalige Aufbau der zusätzlichen Tabelle einschließlich Index und Statistik dauerte separat gemessen 200 ms. Für einen dauerhaften Einsatz müsste die Datenbank die Zuordnung beim Anlegen eines Laufs mitführen. Die Messung berücksichtigt diese Schreibkosten nicht.
+
+### Gegenprüfungen
+
+Alle 54 gewerteten Listenabfragen lieferten je Auswahl identische Zeilen. Der zusätzliche Vergleich der sortierten Zwischenergebnisse einschließlich Duplikaten bestätigte 1.070 Schlüsselzuordnungen, 1.066 aktuelle Veröffentlichungen und 1.029 Freigaben. Die persönliche und die gemeinsame Liste mit Bearbeitungen enthielten jeweils 537 Aufgaben vor dem Offen-Filter.
+
+Die Kopie enthielt 527 abgeschlossene und einen geschlossenen Lauf. Drei zusätzliche Läufe eines anderen Benutzers wurden in der Abfrage für `prepared`, `writing` und `interrupted` simuliert. Alle Varianten ordneten den drei betroffenen Aufgaben jeweils denselben offenen Lauf zu. Die persönliche Liste ohne Bearbeitungen blieb leer. Bei B ergaben eine fehlende Zuordnung, eine ungültige Prüfsumme, ein abweichender Plan-Hash und eine vollständig leere Zusatztabelle jeweils die Originalergebnisse für den Benutzer mit Bearbeitungen.
+
+- [ ] P8as.93 · Nach Freigabe A für die Aufgabenliste umsetzen. Den Rückfall für ältere Schemata, die Freigabeprüfung, offene Läufe und die Seiteninhalte isoliert prüfen. Den Tab-Wechsel im Browser nachmessen. B separat anhand von Lesegewinn, Schreibkosten und Upgrade-Aufwand bewerten.
