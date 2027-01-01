@@ -192,7 +192,7 @@ it('matches the shared candidates label to the exact active scanner occurrence a
             'lastScanExpires' => null,
             'automaticWorkflowFollowUpRunning' => false,
         ]);
-        expect(substr_count($html, 'wire:click="openLinkedCandidates"'))->toBe(2);
+        expect(substr_count($html, 'wire:click="openLinkedCandidates"'))->toBe(1);
     } else {
         preg_match("~:label=\"__\('([^']+)'\)\"~", $blade, $label);
         $key = $label[1];
@@ -308,7 +308,7 @@ it('keeps finding editor copy tooltips out of the button text with inspection en
     expect($document->documentElement->textContent)->toContain('Copy the current source text', 'Copy the current main-language text');
 });
 
-it('keeps scan actions grouped and their tooltips accessible when disabled', function (bool $disabled) {
+it('renders one button per scan action and keeps disabled tooltips accessible', function (bool $disabled) {
     $html = view('translation-workbench::livewire.translation-workbench.shared.scan-actions', [
         'scanRequirement' => ['last_scan_id' => 1],
         'lastScanExpires' => $disabled ? null : now()->timestamp + 600,
@@ -316,18 +316,25 @@ it('keeps scan actions grouped and their tooltips accessible when disabled', fun
     ])->render();
 
     $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
-    $groups = $document->querySelectorAll('ui-tooltip > [role="group"]:first-child');
-    expect($groups->length)->toBe(2);
+    $tooltips = $document->querySelectorAll('ui-tooltip');
+    expect($tooltips->length)->toBe(2);
     foreach (['openLastScan', 'openNewSourceScan'] as $index => $action) {
-        $group = $groups->item($index);
-        $buttons = $group->querySelectorAll('button');
-        expect($group->getAttribute('tabindex'))->toBe($disabled ? '0' : null)
-            ->and($buttons->length)->toBe(2)
-            ->and($buttons->item(0)->getAttribute('aria-label'))->toBe(trim($buttons->item(1)->textContent));
-        foreach ($buttons as $button) {
-            expect($button->getAttribute('wire:click'))->toBe($action)
-                ->and($button->hasAttribute('disabled'))->toBe($disabled)
-                ->and($button->hasAttribute('title'))->toBeFalse();
+        $tooltip = $tooltips->item($index);
+        $buttons = $tooltip->querySelectorAll('button');
+        expect($buttons->length)->toBe(1);
+        $button = $buttons->item(0);
+        expect($button->getAttribute('wire:click'))->toBe($action)
+            ->and(trim($button->textContent))->not->toBeEmpty()
+            ->and($button->hasAttribute('disabled'))->toBe($disabled)
+            ->and($button->hasAttribute('title'))->toBeFalse();
+
+        $trigger = $tooltip->firstElementChild;
+        if ($disabled || $action === 'openLastScan') {
+            expect($trigger->getAttribute('role'))->toBe('group')
+                ->and($trigger->getAttribute('aria-label'))->toBe(trim($button->textContent))
+                ->and($trigger->getAttribute('tabindex'))->toBe($disabled ? '0' : null);
+        } else {
+            expect($trigger)->toBe($button);
         }
     }
     expect(str_contains($html, 'Wait for the automatic follow-up scan to finish before starting a new scan.'))->toBe($disabled);
