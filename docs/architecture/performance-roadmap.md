@@ -4189,4 +4189,29 @@ Die separat bis zur jeweiligen Stufe ausgeführten Abfragen mit abschließendem 
 
 Bei 1 und 25 Schlüsseln lagen die Mediane beider Varianten unter 5 bzw. 18 ms. Bei den ersten 100 Schlüsseln dauerte bereits der Ausgangsstand 164,91 bzw. 168,69 ms, die Kombination 163,68 bzw. 165,86 ms. Weshalb diese Teilmenge länger braucht als alle 514 Schlüssel, ist offen.
 
-- [ ] P8as.106 · Vor einer Übernahme die Pläne für 25, 100 und 514 Schlüssel vergleichen. Den teuren Schritt bei 100 Schlüsseln lokalisieren und mit weiteren gleich großen Teilmengen prüfen, ob der Aufwand an der Auswahl oder am Ausführungsplan liegt.
+- [x] P8as.106 · Vor einer Übernahme die Pläne für 25, 100 und 514 Schlüssel vergleichen. Den teuren Schritt bei 100 Schlüsseln lokalisieren und mit weiteren gleich großen Teilmengen prüfen, ob der Aufwand an der Auswahl oder am Ausführungsplan liegt.
+
+## P8as.106 · Wiederholter Review-Join bei 100 Schlüsseln
+
+Alle fünf disjunkten 100er-Gruppen zeigten in beiden Tabs dasselbe Problem. PostgreSQL wählte für den letzten Join mit den Freigaben einen Nested Loop. Bei der ersten Gruppe schätzte der Plan eine äußere Zeile und erhielt 203. Der innere Join zwischen Reviews, aufgelösten Kontexten und aktiven Verwendungen lief dadurch 203-mal, in den übrigen Gruppen je 200-mal. Die rekursive Auflösung selbst war bereits materialisiert. Wiederholt wurde die Verknüpfung ihrer Ergebnisse.
+
+Bei 25 Schlüsseln lief der innere Join 50-mal über kleinere Mengen. Bei 514 Schlüsseln verwendete der äußere Hash Join die Freigaben einmal für 1.031 Zeilen. Die Auswahl beeinflusst die Dauer innerhalb der Gruppen. Den Sprung gegenüber der Gesamtmenge erklärt der wiederholte Join.
+
+### Vergleich auf Ticket 74
+
+Isolierte PostgreSQL-18-Kopie, Schema 14, Stand `ac4a9798e`. Die SELECTs aus P8as.104 liefen in einer schreibgeschützten Transaktion mit unveränderten Publikationsdaten. Die Gruppen enthalten die ersten 25, die ersten 500 in fünf aufeinanderfolgenden Blöcken oder alle 514 Schlüssel in der erfassten Reihenfolge. PDO-Mediane einschließlich Abruf in ms aus sechs Messungen nach Warmlauf mit wechselnder Reihenfolge. Die Spannen zeigen das Minimum und Maximum der fünf Gruppenmediane. Separate Pläne mit EXPLAIN ANALYZE gingen nicht in die Mediane ein.
+
+| Tab | Schlüssel | Ausgangsstand | approved materialisiert | Zusätzlich beide Änderungen aus P8as.105 |
+| --- | ---: | ---: | ---: | ---: |
+| Source code replacement | 25 | 16,80 | 8,80 | 7,72 |
+| Source code replacement | 100 | 118,17–163,40 | 11,15–25,04 | 9,42–21,94 |
+| Source code replacement | 514 | 72,82 | 72,87 | 62,67 |
+| Completed | 25 | 17,55 | 9,73 | 8,64 |
+| Completed | 100 | 119,03–169,33 | 11,72–26,52 | 10,58–23,47 |
+| Completed | 514 | 71,42 | 72,06 | 63,65 |
+
+Mit `approved AS MATERIALIZED` berechnet PostgreSQL die Freigaben einmal pro Statement. Der äußere Join kann weiterhin mehrfach die fertigen Revisions-IDs lesen. Alle 14 Vergleiche je Variante bestätigten sämtliche Spalten und die Reihenfolge. Die Kombination aus P8as.105 allein lag in einem separaten Durchgang bei 20–37 ms für die 100er-Gruppen, gegenüber rund 164–166 ms für die erste Gruppe in P8as.105. Auf die damalige Planwahl ist daher kein Verlass.
+
+Die kleine Änderung an `approved` lässt sich auf den untersuchten Pfad in `readWorkflowStates` begrenzen. Die Änderungen an den gemeinsamen Review-Bausteinen aus P8as.105 benötigen eine eigene Prüfung. Die Messung betrifft SQL und PDO, die Browserwirkung ist offen.
+
+- [ ] P8as.107 · Nach Abstimmung die Materialisierung von approved im untersuchten Findings-Pfad von readWorkflowStates umsetzen. Pending- und weitere Review-Pfade unverändert lassen. Ergebnisse und Plan auf isoliertem PostgreSQL prüfen und die Browserzeiten für beide Tabs vergleichen.
