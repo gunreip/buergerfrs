@@ -3270,3 +3270,39 @@ Ein zusätzliches Server- und Browserpaar prüfte den Weg vom Editor über Workf
 Das Ergebnis gilt für den unzugewiesenen Testfall. Bei Aktionen, die auch den Tab, die Tabelle oder Zähler ändern, könnte eine implizite Aktualisierung nur der Dialoge die übrige Ansicht veralten lassen. Die Probe belegt weder die Aktualisierung dieser Bereiche nach Schreibvorgängen noch einen durchgängigen Zeitgewinn im Livebetrieb.
 
 - [ ] P8as.67 · Vor einer Übernahme in die Workbench die impliziten Island-Ziele prüfen. In der isolierten Testumgebung mindestens einen Continue-Schritt mit Tabwechsel und eine Änderung mit sichtbarer Tabellenaktualisierung gegen die vollständige Ansicht testen. Bei abweichendem Verhalten die Optimierung auf einen Weg ohne geänderte Dialogziele begrenzen.
+
+## P8as.67 · Dialogaktionen mit Tabwechsel und Schlüsselzuweisung
+
+- [x] Continue mit Wechsel zu Publication prüfen.
+- [x] Eine neue Zuordnung speichern und Datenbank, Tabellenzeile sowie Zählerantwort vergleichen.
+- [x] Die zusätzliche Dialog-Island aus P8as.66 verwerfen und eine Alternative ohne geänderte Aktionsziele isoliert prüfen.
+
+### Befund
+
+Die zusätzliche Island um alle Dialoge ist für die Übernahme ungeeignet. Bei der Bestätigung der Schlüsselzuweisung von #19999 war der neue Schlüssel im temporären PostgreSQL-Cluster bereits gespeichert. Danach scheiterte die Livewire-Antwort beim Rendern von `assignment-reason` mit `Undefined variable $translationFlagCountries`. Die Probe fing die Ausnahme zur anschließenden Datenbankprüfung ab. Der erfolgreiche Datenbanknachweis allein wäre hier irreführend.
+
+Chromium bestätigte, dass `assign` in dieser Variante automatisch das Ziel `probeDialogs` erhält. Beim separaten Rendern fehlten Daten der übergeordneten Ansicht. Auch `continueWorkflow` erhielt das zusätzliche Ziel. Der Wechsel zu Publication gelang, die Antwort enthielt aber neben der vollständigen Ansicht ein weiteres Dialogfragment. Beide Befunde betreffen ausschließlich die temporäre Variante.
+
+### Vergleich ohne zusätzliche Island
+
+Grundlage war der Arbeitsbaum zu `93d13d37` mit 20.000 synthetischen Findings in isolierten PostgreSQL-18-Clustern. Die Alternative behielt die Bedingungen aus P8as.66 bei. Bei einzelnen Listenaktionen lieferte der Server einen markierten, leeren Container mit stabilem Schlüssel. Ein auf diesen Container begrenzter Livewire-Hook für `morph.updating` übersprang den Austausch mit `skip()`. Bei anderen Aktionen lieferte der Server die Dialoge regulär. Die bestehende Island `findingEditor` blieb erhalten.
+
+| HTML in Byte | Referenz | Alternative |
+| --- | ---: | ---: |
+| Seite 2 | 1.256.655 | 898.534 |
+| Suche nach Save | 1.257.133 | 899.012 |
+| Continue zu Publication | 678.940 | 679.094 |
+| Zuordnung speichern | 1.509.360 | 1.509.514 |
+
+Die beiden Listenaktionen sparen jeweils 358.121 Byte HTML. Bei vollständigen Antworten kostet der Container 154 Byte. Die Zeitwerte der verworfenen Island aus P8as.66 lassen sich auf diese Variante nicht übertragen.
+
+### Funktionsprüfung
+
+Pest prüfte beide Varianten mit je zwölf Assertions. Chromium spielte die aufgezeichneten Serverantworten lokal ab. Die Prüfung deckte zwei konkrete Abläufe ab.
+
+- Für #19998 lagen freigegebene Revisionen in Englisch und Deutsch vor. Workflow status und Continue wechselten zu Publication. Dort war `ui.test.ready` sichtbar.
+- Nach Seite 2 und Suche nach Save wurde #19999 über den Editor mit `ui.test.unique_probe` verknüpft. Die Testumgebung setzte Schlüssel und Grund über Livewire. Nach Bestätigung und Escape war der Schlüssel in der Tabelle sichtbar. Die Datenbank bestätigte die Zuordnung. Beide Varianten lösten die Zähleraktualisierung aus und lieferten identische Werte für alle 13 Zählerfelder.
+
+In beiden Abläufen entsprachen die Livewire-Ziele der Referenz. Alle 23 ursprünglichen Dialogelemente blieben verbunden. Die abschließenden Browserprüfungen meldeten keine JavaScript-Fehler.
+
+- [ ] P8as.68 · Vor einer Übernahme den Ausfall des Hooks absichern. Nur bei bestätigter Unterstützung im Browser darf die Antwort Dialoge auslassen. Ohne Bestätigung muss die vollständige Ausgabe erhalten bleiben. Die Alternative mit und ohne Hook sowie nach Navigation und bei kombinierten Updates prüfen und ihre Render- und Browserzeiten separat messen.

@@ -110,6 +110,7 @@
 - [P8as.64](../architecture/performance-roadmap.md#p8as64--renderzeit-der-findings-tabelle) misst mit aktivem CLI-OPcache 82 bis 84 ms im Render-Hook. Davon entfallen rund 50 ms auf die 25 Zeilen. P8as.65 untersucht unverändert übertragene Bereiche der Livewire-Antwort.
 - [P8as.65](../architecture/performance-roadmap.md#p8as65--unveränderte-bereiche-der-findings-antwort) ermittelt 468.341 unveränderte Byte außerhalb des Findings-Panels. P8as.66 prüft gezielt die 23 Dialoge und das Zusammenspiel mit dem separaten Editor.
 - [P8as.66](../architecture/performance-roadmap.md#p8as66--dialogausgabe-bei-einzelnen-listenaktionen) spart in der Probe 358.162 Byte HTML und rund 20 ms Renderzeit je Listenaktion. P8as.67 prüft das geänderte Livewire-Ziel bei Dialogaktionen mit Auswirkungen auf Tab oder Tabelle.
+- [P8as.67](../architecture/performance-roadmap.md#p8as67--dialogaktionen-mit-tabwechsel-und-schlüsselzuweisung) verwirft die zusätzliche Dialog-Island wegen eines Renderfehlers nach erfolgreichem Speichern. Die isolierte Alternative erhält die Aktionsziele. P8as.68 prüft die Rückfalllösung ohne Browser-Hook und die Laufzeiten.
 
 ## Scanprüfung vom 22. Dezember 2026
 
