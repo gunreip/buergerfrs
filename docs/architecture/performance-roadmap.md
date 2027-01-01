@@ -4214,4 +4214,27 @@ Mit `approved AS MATERIALIZED` berechnet PostgreSQL die Freigaben einmal pro Sta
 
 Die kleine Änderung an `approved` lässt sich auf den untersuchten Pfad in `readWorkflowStates` begrenzen. Die Änderungen an den gemeinsamen Review-Bausteinen aus P8as.105 benötigen eine eigene Prüfung. Die Messung betrifft SQL und PDO, die Browserwirkung ist offen.
 
-- [ ] P8as.107 · Nach Abstimmung die Materialisierung von approved im untersuchten Findings-Pfad von readWorkflowStates umsetzen. Pending- und weitere Review-Pfade unverändert lassen. Ergebnisse und Plan auf isoliertem PostgreSQL prüfen und die Browserzeiten für beide Tabs vergleichen.
+- [x] P8as.107 · Nach Abstimmung die Materialisierung von approved im untersuchten Findings-Pfad von readWorkflowStates umsetzen. Pending- und weitere Review-Pfade unverändert lassen. Ergebnisse und Plan auf isoliertem PostgreSQL prüfen und die Browserzeiten für beide Tabs vergleichen.
+
+## P8as.107 · Freigaben einmal pro Abfrage
+
+Workbench 0.29.81 setzt in `GenerationEditor::readWorkflowStates` für die indizierte Findings-Abfrage mit Publikationssnapshot und ohne Pending `approved AS MATERIALIZED`. Die übrigen Pfade behalten ihren bisherigen SQL-Text. Die weitergehenden Varianten aus P8as.105 bleiben offen.
+
+### Abnahme auf Ticket 74
+
+Isolierte PostgreSQL-18-Kopie, Schema 14. Ausgangsstand `6b5480aca` und geänderte Klasse auf demselben lokalen Dateistand mit identischen Ansichten. Die in Chromium erfassten Statements unterschieden sich nur durch die Materialisierung. Für beide Tabs wurden je 25 Schlüssel, fünf disjunkte 100er-Gruppen, die aktuellen 513 Schlüssel und die 514 aus P8as.106 geprüft. Bei allen 16 Vergleichen waren sämtliche Ergebniszeilen einschließlich Reihenfolge identisch. EXPLAIN ANALYZE zeigte jeweils einen Durchlauf von `CTE approved`.
+
+| PDO-Mediane in ms | Source code replacement vorher | Nachher | Completed vorher | Nachher |
+| --- | ---: | ---: | ---: | ---: |
+| 25 Schlüssel | 15,80 | 8,31 | 17,89 | 9,77 |
+| 100 Schlüssel, Spanne der fünf Mediane | 117,06–159,62 | 10,85–24,46 | 118,51–167,91 | 11,98–27,36 |
+| 513 Schlüssel | 76,77 | 76,12 | 80,92 | 80,09 |
+| 514 Schlüssel | 77,71 | 76,62 | 80,42 | 80,11 |
+
+Je sechs Messungen nach Warmlauf mit wechselnder Reihenfolge. Im Browser wechselte jeder neue Chromium-Kontext von Findings zu Source code replacement und dann zu Completed. Alle 28 Wechsel einschließlich Warmlauf zeigten ein sichtbares Panel mit je einer Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler und die Paneltexte je Tab stimmten in den gewerteten Läufen überein.
+
+Die Browsermediane stiegen von 537 auf 543 ms und von 591 auf 600 ms. Die Änderungen liegen innerhalb der Streuung. Bei den aktuell 513 Schlüsseln ist kein Geschwindigkeitsgewinn im Browser belegt. Der Vorteil liegt in der Vermeidung des wiederholten Review-Joins bei Teilmengen.
+
+Die beiden eingefügten Zeilen in GenerationEditor.php verschieben #48928 und #48929 von 1694 und 1746 auf 1696 und 1748. Die gespeicherten Dateihashes passen nicht mehr. Deshalb zeigen beide Varianten vor dem nächsten Scan 2 Source issues, 5 Source code replacement und 2.896 Completed.
+
+- [ ] P8as.108 · Nach dem nächsten regulären Run new scan die neuen Positionen, Dateihashes und den Abschluss von #48928 und #48929 sowie die Tab-Zähler prüfen.

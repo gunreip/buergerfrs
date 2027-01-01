@@ -471,11 +471,13 @@ class GenerationEditor
             default => ReviewWorklist::APPROVED_FOR_FINDINGS,
         };
         $findings = $includePending ? $marks : 'SELECT finding_id FROM wanted';
+        // Avoid repeating the review join for each revision in the indexed completion query.
+        $approvalHint = $indexed && ! $includePending && $publicationsJson !== null ? 'MATERIALIZED ' : '';
         $publications = $publicationsJson === null ? PublishedWorklist::CURRENT_PUBLICATIONS : self::PUBLICATION_ROWS;
         $sql = 'WITH current_publications AS MATERIALIZED (
                 SELECT key_id,locale,revision,working_state
                 FROM ('.$publications.') publications
-            ), '.$scope.'approved AS ('.$approved."),
+            ), '.$scope.'approved AS '.$approvalHint.'('.$approved."),
             scalar_slots AS MATERIALIZED (
                 SELECT v.key_id,v.locale,v.current_revision_id,max(pub.revision) AS published_revision,
                     max(pub.revision) FILTER (WHERE pub.working_state=0) AS current_revision
