@@ -3492,4 +3492,23 @@ Alle 29 zusätzlichen Vergleichspaare stimmten bei vollständigen Zeilen, Gesamt
 
 Bei syntaktisch ungültiger Finding-ID stieg die Laufzeit im Einzelversuch von rund 3 auf 13 bzw. 15 ms, weil die Vergleichsfassung die Veröffentlichungen vor der Filterprüfung lädt. Die Transaktion simulierte keine parallele Veröffentlichung während eines Seitenaufrufs.
 
-- [ ] P8as.75 · Nach Freigabe den Veröffentlichungsstand pro Tabellenaufruf einmal laden, ungültige IDs vorher abfangen und die bisherigen Freigabeprüfungen beibehalten. Die Rückfälle und Filter im PostgreSQL-Integrationstest absichern und beide Tab-Wechsel im Browser vergleichen.
+- [x] P8as.75 · Nach Freigabe den Veröffentlichungsstand pro Tabellenaufruf einmal laden, ungültige IDs vorher abfangen und die bisherigen Freigabeprüfungen beibehalten. Die Rückfälle und Filter im PostgreSQL-Integrationstest absichern und beide Tab-Wechsel im Browser vergleichen.
+
+## P8as.75 · Veröffentlichungsstand in beiden Tabellen wiederverwenden
+
+Workbench 0.29.71 lädt den aktuellen Veröffentlichungsstand einmal pro Aufruf von `sourceReplacementPage`. Die vier Tabellenabfragen verwenden dieselben Daten. Completed erhält zusätzlich die veröffentlichten und aktuellen Namen, Namensräume und Übersetzungswerte für Filter und Anzeige. Bei fehlenden oder ungültigen Kontexten bleiben die ursprünglichen Veröffentlichungspläne maßgeblich. Ungültige IDs liefern eine leere erste Seite vor dem Laden der Veröffentlichungen. Die eigenständige Freigabeprüfung für die Quellcode-Vorschau bleibt erhalten.
+
+### Browsermessung
+
+Chromium mit 1.440 × 1.000 Pixeln, Deutsch, dunkles Design, Inspector aus, lokale Ansichtsänderungen und isolierte PostgreSQL-18-Kopie. Pro Fassung ein Warmlauf und fünf gewertete Durchgänge in wechselnder Reihenfolge. Derselbe Testserver lud den bisherigen `GenerationEditor` aus `07757903` oder die neue Fassung. Der Weg führte von Findings über Source code replacement zu Completed. Gemessen wurde vom Klick bis zwei Animationsframes nach dem DOM-Wechsel. Alle Zeitangaben sind Mediane.
+
+| Tab | Klick bisher | Klick jetzt | PHP bisher → jetzt | PDO bisher → jetzt | PDO-Aufrufe bisher → jetzt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source code replacement | 1.353 ms | 778 ms | 1.168 → 567 ms | 946 → 345 ms | 28 → 29 |
+| Completed | 1.261 ms | 678 ms | 1.115 → 528 ms | 935 → 337 ms | 23 → 24 |
+
+Die separate Abfrage des Veröffentlichungsstands erhöht die Zahl der gemessenen PDO-Aufrufe um eins. Die gesamte PDO-Zeit sank in beiden Tabs um rund 600 ms. Alle 13 Zähler und der sichtbare Text pro Tab blieben gleich. Beide Seiten zeigten 25 Zeilen bei insgesamt 29 bzw. 2.871 Einträgen. Es traten keine Browser- oder HTTP-Fehler auf.
+
+Alle 29 Vergleichspaare aus P8as.74 ergaben mit der finalen Implementierung dieselben Zeilen, Gesamtzahlen, Seitenangaben und Scanmerkmale wie der bisherige Editor. Bei ungültigen IDs entfielen die Datenbankzugriffe. Der PostgreSQL-Integrationstest prüft zusätzlich die Anzahl der Plan- und Snapshot-Abfragen, kombinierte Filter sowie fehlende, ungültige und nicht verfügbare Veröffentlichungskontexte.
+
+- [ ] P8as.76 · Die Ausreißer im Tab Source issues aus P8as.70 untersuchen. Seitenaufrufe mit gefülltem Cache und beim Neuaufbau auf derselben isolierten Kopie vergleichen und die zusätzlichen Datenbankaufrufe ihren Aufrufern zuordnen.

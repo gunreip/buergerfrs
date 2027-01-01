@@ -188,7 +188,8 @@ class GenerationEditor
             // Keep the indexed single-finding lookup independent of the full publication set.
             $publicationsJson = trim($id) === '' ? $this->currentPublicationsJson() : null;
             $published = $publicationsJson === null ? self::HAS_PUBLICATION : self::HAS_PUBLICATION_ROW;
-            $completion = $this->sourceCompletion($sql.' AND '.$published, $parameters, $target, compactConfirmations: true, publicationsJson: $publicationsJson);
+            $completionParams = $publicationsJson === null ? $parameters : [...$parameters, $publicationsJson];
+            $completion = $this->sourceCompletion($sql.' AND '.$published, $completionParams, $target, compactConfirmations: true, publicationsJson: $publicationsJson);
             if ($completion['finished']) {
                 $sql .= ' AND f.id NOT IN (SELECT value::bigint FROM jsonb_array_elements_text(?::jsonb))';
                 $parameters[] = json_encode($completion['finished'], JSON_THROW_ON_ERROR);
@@ -942,14 +943,23 @@ class GenerationEditor
     private const PUBLICATION_ROWS = 'SELECT * FROM jsonb_to_recordset(?::jsonb) AS snapshot(
         key_id bigint, locale text, revision bigint, working_state integer)';
 
-    private function currentPublicationsJson(): string
+    private const PUBLICATION_DETAILS = 'SELECT * FROM jsonb_to_recordset(?::jsonb) AS snapshot(
+        key_id bigint, locale text, revision bigint, working_state integer,
+        full_name text, namespace text, current_name text, current_namespace text, value text)';
+
+    private function currentPublicationsJson(bool $withTranslations = false): string
     {
         $publications = WorkingGenerationSchema::hasPublicationContexts($this->db)
             ? PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS
             : PublishedWorklist::CURRENT_PUBLICATIONS;
-        $rows = $this->query('SELECT key_id,locale,revision,working_state FROM ('.$publications.') p');
+        $fields = 'key_id,locale,revision,working_state';
+        if ($withTranslations) {
+            $fields .= ',full_name,namespace,current_name,current_namespace,value';
+        }
 
-        return json_encode($rows->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR);
+        return $this->query("SELECT coalesce(json_agg(rows), '[]'::json) FROM (
+            SELECT ".$fields.' FROM ('.$publications.') p
+        ) rows')->fetchColumn();
     }
 
     private function publishedSourceRows(?string $publicationsJson = null): array
@@ -2260,9 +2270,6 @@ class GenerationEditor
 
     private function sourceCompletion(string $from, array $params, string $target, bool $compactConfirmations = false, ?string $publicationsJson = null): array
     {
-        if ($publicationsJson !== null) {
-            $params[] = $publicationsJson;
-        }
         $candidates = $this->query(self::SOURCE_FIELDS.$from." AND f.raw_source_code_literal=n.full_name AND n.namespace=''", $params)->fetchAll(PDO::FETCH_ASSOC);
 
         return $this->sourceCompletionForRows($candidates, $target, $compactConfirmations, $publicationsJson);
@@ -2331,12 +2338,12 @@ class GenerationEditor
             [$operator, $pattern] = FindingSearch::condition($translationSearch, $translationCaseSensitive, $translationWholeWord);
             $translationCondition = ' AND published.value '.$operator.' ?';
             $translationParams = [$pattern];
-            $where .= 'EXISTS (SELECT 1 FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.') published
+            $where .= 'EXISTS (SELECT 1 FROM ('.self::PUBLICATION_DETAILS.') published
                 WHERE published.key_id=l.key_id AND published.full_name=n.full_name AND published.namespace=n.namespace'
                 .$translationCondition.')';
             $params = $translationParams;
         } else {
-            $where .= self::HAS_PUBLICATION;
+            $where .= self::HAS_PUBLICATION_ROW;
         }
         if (trim($search) !== '') {
             [$operator, $pattern] = FindingSearch::condition($search, $caseSensitive, $wholeWord);
@@ -2349,14 +2356,18 @@ class GenerationEditor
             }
             $id = trim($id);
             if (! ctype_digit($id) || strlen($id) > 18) {
-                $where .= ' AND FALSE';
-            } else {
-                $where .= " AND {$column}=?";
-                $params[] = $id;
+                return $completed
+                    ? new LengthAwarePaginator([], 0, $perPage, 1, ['pageName' => 'completedPage'])
+                    : new SourceReplacementPage([], 0, $perPage, 1, ['pageName' => 'sourceReplacementPage']);
             }
+            $where .= " AND {$column}=?";
+            $params[] = $id;
         }
+        // Share one publication snapshot across eligibility, workflow states, paging and displayed values.
+        $publicationsJson = $this->currentPublicationsJson(withTranslations: $completed);
+        array_unshift($params, $publicationsJson);
         $from = self::FINDINGS.$where;
-        ['verified' => $verified, 'confirmed' => $confirmed, 'finished' => $finished] = $this->sourceCompletion($from, $params, $target);
+        ['verified' => $verified, 'confirmed' => $confirmed, 'finished' => $finished] = $this->sourceCompletion($from, $params, $target, publicationsJson: $publicationsJson);
         $waiting = array_diff(array_column($verified, 'id'), $confirmed);
         $excluded = $includeAwaitingScan ? $finished : array_merge($finished, $waiting);
         $from .= $completed ? ' AND f.id IN' : ' AND f.id NOT IN';
@@ -2366,7 +2377,7 @@ class GenerationEditor
         $page = max(1, min($page, max(1, (int) ceil($total / $perPage))));
         $rows = $this->query(self::SOURCE_FIELDS.$from.' ORDER BY '.$order.' LIMIT '.$perPage.' OFFSET '.(($page - 1) * $perPage), $params)->fetchAll(PDO::FETCH_ASSOC);
         if ($completed) {
-            $rows = $this->withCompletedTranslations($rows, $translationCondition, $translationParams);
+            $rows = $this->withCompletedTranslations($rows, $publicationsJson, $translationCondition, $translationParams);
 
             return new LengthAwarePaginator($rows, $total, $perPage, $page, ['pageName' => 'completedPage']);
         }
@@ -2428,7 +2439,7 @@ class GenerationEditor
         return $result;
     }
 
-    private function withCompletedTranslations(array $rows, string $match, array $params): array
+    private function withCompletedTranslations(array $rows, string $publicationsJson, string $match, array $params): array
     {
         if ($rows === []) {
             return [];
@@ -2437,9 +2448,9 @@ class GenerationEditor
         $keyIds = array_values(array_unique(array_column($rows, 'key_id')));
         $marks = implode(',', array_fill(0, count($keyIds), '?'));
         $translations = $this->query('SELECT DISTINCT published.key_id,published.locale,published.value
-            FROM ('.PublishedWorklist::CURRENT_PUBLICATIONS.") published WHERE published.key_id IN ($marks)
+            FROM ('.self::PUBLICATION_DETAILS.") published WHERE published.key_id IN ($marks)
                 AND published.full_name=published.current_name AND published.namespace=published.current_namespace"
-            .$match.' ORDER BY published.key_id,published.locale,published.value', [...$keyIds, ...$params])->fetchAll(PDO::FETCH_ASSOC);
+            .$match.' ORDER BY published.key_id,published.locale,published.value', [$publicationsJson, ...$keyIds, ...$params])->fetchAll(PDO::FETCH_ASSOC);
         $byKey = [];
         foreach ($translations as $translation) {
             $byKey[$translation['key_id']][] = ['locale' => $translation['locale'], 'value' => $translation['value']];

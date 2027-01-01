@@ -930,6 +930,40 @@ try {
     $check(array_column($completed['published_translations'], 'value', 'locale') === ['de' => 'Fertig', 'en' => 'Done']
         && $filtered['published_translations'] === [['locale' => 'de', 'value' => 'Fertig']],
         'Completed rows must include published translations and show only matching locales during text search');
+    $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
+    try {
+        WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;
+        $emptyPage = $lists->sourceReplacementPage('', 9, keyId: 'invalid');
+        $emptyCompleted = $lists->sourceReplacementPage('', 9, findingId: str_repeat('9', 19), completed: true);
+        $check($emptyPage->isEmpty() && ! $emptyPage->allAssigned && $emptyPage->awaitingScan === 0
+            && $emptyPage->getPageName() === 'sourceReplacementPage' && $emptyPage->currentPage() === 1
+            && $emptyCompleted->isEmpty() && $emptyCompleted->getPageName() === 'completedPage' && $emptyCompleted->currentPage() === 1,
+            'Invalid IDs must preserve empty page metadata');
+        $checkReads(0, 0);
+        $check($listCount(false) === 0, 'Completed keys stay outside source replacements');
+        $checkReads(1, 4);
+        WorkListStatement::$planReads = WorkListStatement::$snapshotReads = 0;
+        $filteredPage = fn () => $lists->sourceReplacementPage('fixture.php', 99, findingId: (string) $doneFinding,
+            keyId: (string) $done['key'], completed: true, target: 'de', translationSearch: 'fertig');
+        $check($filteredPage()->items() === [$filtered], 'Combined filters and page clamping preserve the matching locale');
+        $checkReads(1, 4);
+        foreach ([
+            'missing' => 'DELETE FROM translation_workbench_publication_contexts',
+            'invalid' => "UPDATE translation_workbench_publication_contexts SET items='{}'",
+            'unavailable' => 'ALTER TABLE translation_workbench_publication_contexts RENAME TO unavailable_contexts',
+        ] as $case => $change) {
+            $db->beginTransaction();
+            try {
+                $db->exec($change);
+                $check($filteredPage()->items() === [$filtered] && $listCount(false) === 0,
+                    'Original publication plans preserve both source lists when contexts are '.$case);
+            } finally {
+                $db->rollBack();
+            }
+        }
+    } finally {
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+    }
     $check($listCount(true, 'fr') === 0, 'Missing target translation must keep a finding out of Completed');
     $requiresScan = fn (string $target) => $lists->sourceReplacementPage('', 1, keyId: (string) $done['key'], target: $target, includeAwaitingScan: true)->items()[0]['needs_scan'];
     $selection = fn (string $target) => $lists->sourceReplacementPage('', 1, keyId: (string) $done['key'], target: $target);
