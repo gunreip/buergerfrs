@@ -4525,4 +4525,24 @@ Mediane pro Spalte sind nicht exakt addierbar. Gesamt beginnt mit Klick oder Ein
 
 P8as.70 maß für Seite 2 insgesamt 572 ms und ab Antwortende 134 ms, für die Suche 935 und 115 ms. Die frühere Messung verwendete einen anderen Scan und eine andere Version. Die geringere Gesamtzeit für Seite 2 fällt überwiegend auf PHP. Auch ohne Dialogausgabe bleibt die Browserzeit beim Blättern ähnlich hoch wie beim Tabwechsel. Ob das Beibehalten der Dialoge bei reinen Tabwechseln Zeit spart, lässt sich nur im direkten Vergleich derselben Aktion prüfen.
 
-- [ ] P8as.121 · Auf einer isolierten Kopie reine Wechsel zwischen Findings und Completed mit vollständiger und ausgelassener Dialogausgabe vergleichen. Nur bei geschlossenen Dialogen und bestätigtem Hook testen. Dialogzustand, Editor, Workflow status und Fokus nach dem Wechsel prüfen. Für offene Dialoge, kombinierte Aktionen und fehlende Hook-Bestätigung die vollständige Ausgabe kontrollieren.
+- [x] P8as.121 · Auf einer isolierten Kopie reine Wechsel zwischen Findings und Completed mit vollständiger und ausgelassener Dialogausgabe vergleichen. Nur bei geschlossenen Dialogen und bestätigtem Hook testen. Dialogzustand, Editor, Workflow status und Fokus nach dem Wechsel prüfen. Für offene Dialoge, kombinierte Aktionen und fehlende Hook-Bestätigung die vollständige Ausgabe kontrollieren.
+
+## P8as.121 · Dialoge bei reinen Tabwechseln beibehalten
+
+Die isolierte Variante B war in allen acht Messpaaren je Richtung schneller. Sie behielt die 23 geschlossenen Dialoge bei einem reinen Wechsel zwischen Findings und Completed mit bestätigtem Browser-Hook bei. A lieferte das vollständige HTML. Die dekodierte Livewire-Antwort schrumpfte jeweils um 369.116 Byte, davon 358.361 Byte entpacktes HTML.
+
+| Ziel | Gesamt A → B (ms) | PHP A → B (ms) | Ab Antwortende A → B (ms) | Antwort A → B (Byte) |
+| --- | ---: | ---: | ---: | ---: |
+| Completed | 492,1 → 457,5 | 336,8 → 311,0 | 133,7 → 115,6 | 1.320.502 → 951.386 |
+| Findings | 545,1 → 487,2 | 379,7 → 340,4 | 142,6 → 119,2 | 1.402.708 → 1.033.592 |
+
+Workbench 0.29.85 auf `e493b44cc` mit lokalen Ansichtsänderungen. Die isolierte PostgreSQL-18-Kopie enthielt weiterhin Ticket 76 mit 2.901 aktuellen Bestätigungen und keiner wartenden ID. Chromium wechselte je Browserkontext von Findings zu Completed und zurück. Nach einem Warmlauf pro Variante folgten acht Paare mit wechselnder Reihenfolge. Die Tabelle zeigt Mediane. Bei B blieben acht Wechsel zu Completed und sieben zu Findings unter 500 ms. Alle 36 Wechsel hatten je eine Livewire-Antwort, ein sichtbares Panel und 23 weiterhin verbundene Dialogelemente. Die Zähler, Textprüfsummen und Zeilenzahlen je Tab stimmten überein. Es gab keine HTTP- oder JavaScript-Fehler.
+
+### Abgrenzung und Bedienung
+
+- Beim Rückweg zu Findings sendet Livewire zusätzlich einen leeren `$commit` der reaktiven `translation-workbench.source-replacement-table`. Die Probe prüfte den vorherigen Tab, die Kind-ID im Snapshot der Workbench, den Komponentennamen und das Fehlen weiterer Änderungen, Parameter und Metadaten im Kindaufruf. Ein pauschales Zulassen gebündelter Aktionen wäre zu weitgehend.
+- Ohne Bestätigung des Hooks und bei gleichzeitiger Suche trotz bestätigtem Hook lieferten beide Richtungen die vollständigen 23 Dialoge. Auch ein programmatischer Wechsel bei geöffnetem Workflow status lieferte die vollständige Ausgabe.
+- In beiden Varianten öffneten Workflow status und Finding edit per Enter den richtigen Eintrag (#35 in Completed und #49009 in Findings). Escape schloss den Dialog und gab den Fokus an den Auslöser zurück. Ein separater Tastaturtest zeigte in beiden Varianten nach 300 und 1.100 ms `document.body` als aktives Element. Erst Tab setzte den Fokus auf einen Button im Dialog. Dieser Befund besteht bereits in A.
+
+- [ ] P8as.122 · Nach Abstimmung die Optimierung auf reine Wechsel zwischen Findings und Completed begrenzen. Den leeren Kindaufruf eng prüfen, alle anderen Kombinationen vollständig rendern und Rückfallfälle durch Tests sichern. Browserzeiten und Bedienung mit dem eingebauten Code erneut prüfen.
+- [ ] Fokus beim Öffnen von Workflow status und Finding edit separat untersuchen und das gewünschte erste Fokusziel abstimmen.
