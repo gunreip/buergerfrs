@@ -534,8 +534,16 @@ Bei 390 px Fensterbreite benötigt das Modal jetzt 351 statt 819 px für seinen 
 
 ## Weitere Dialoge aus dem Finding-Editor
 
-Workbench 0.29.63 aktualisiert beim Öffnen eines Dialogs außerhalb der Insel `findingEditor` auch dessen Inhalt. Das gilt für Workflow-Status, Short Track, Schlüsselzuweisung, neuen Schlüssel, beide Begründungsdialoge, Quellcodevorschau, Freigabe und Widerruf, Sprachauswahl und Veröffentlichungsdetails. Freigabe und Widerruf verwenden denselben Dialog. Die Quellcodevorschau bleibt im Editor deaktiviert.
+Workbench 0.29.63 aktualisiert beim Öffnen eines Dialogs außerhalb der Insel `findingEditor` auch dessen Inhalt. Das gilt für Workflow-Status, Short Track, Schlüsselzuweisung, neuen Schlüssel, beide Begründungsdialoge, Quellcodevorschau, Freigabe und Widerruf, Sprachauswahl und Veröffentlichungsdetails. Freigabe und Widerruf verwenden denselben Dialog. Die Quellcodevorschau war bis einschließlich 0.29.63 im Editor deaktiviert.
 
 Beim Ergänzen eines solchen Aufrufs nach erfolgreicher Prüfung des Zustands `forceRender()` aufrufen. Ein Livewire-Test mit `findingEditorIslandCall()` bildet die Metadaten des Editor-Klicks nach. Ein gewöhnlicher Testaufruf ohne diese Metadaten konnte den leeren Dialog verdecken. Die direkte Öffnung des Editors aus der Tabelle bleibt auf die Insel begrenzt.
 
 Der isolierte Chromium-Test mit aufgezeichneten Livewire-Antworten bestätigte Inhalt und Rückkehr zum Editor per Escape für Workflow-Status, Short Track, Freigabe, Widerruf und Sprachauswahl. Die übrigen Aufrufe wurden serverseitig geprüft.
+
+## Quellcodevorschau im Finding-Editor
+
+Ab Workbench 0.29.64 öffnet „Inspect source replacement“ die Vorschau für das aktive Finding mit gespeicherter Schlüsselzuordnung. Ohne Schlüssel oder Verknüpfung und bei archivierten Findings entfällt der Button. Die Vorschau liest die konkrete Fundstelle. Eine Ersetzung erfordert weiterhin eine gesonderte Vorbereitung und Bestätigung.
+
+Weicht die Auswahl vom gespeicherten Schlüssel einschließlich Namespace ab, sperren Editor und Server die Vorschau. Die gespeicherte Auswahl wiederherzustellen oder eine neue Zuordnung zu speichern gibt sie wieder frei. Der formatierte Tooltip erklärt den jeweiligen Zustand. Sein Livewire-Key berücksichtigt den Wechsel zwischen Button und fokussierbarer Hülle, damit Flux den Hinweis nach einem Wechsel am richtigen Element öffnet.
+
+Im isolierten Chromium-Test mit Livewire-Testantworten wurden beide Tooltip-Zustände, die Rückkehr zur gespeicherten Auswahl und das Öffnen und Schließen der Vorschau geprüft.

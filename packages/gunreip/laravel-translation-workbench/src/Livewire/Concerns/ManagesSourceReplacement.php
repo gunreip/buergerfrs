@@ -183,8 +183,16 @@ trait ManagesSourceReplacement
         $this->resetValidation('sourcePreview');
         $this->sourcePreview = [];
         $this->sourcePreviewOpen = false;
-        if (! $this->editorOpen || ! ($this->context['finding']['key_id'] ?? null)) {
+        $this->sourceReason = '';
+        $finding = $this->context['finding'] ?? [];
+        $assignedKey = $this->storedAssignmentKey();
+        if (! $this->editorOpen || ($finding['status'] ?? null) !== 'active' || $assignedKey === null || empty($finding['link_id'])) {
             $this->addError('sourcePreview', __('Open a finding with an explicit key assignment first.'));
+
+            return;
+        }
+        if (trim($this->assignmentKey) !== $assignedKey) {
+            $this->addError('sourcePreview', __('Save the new key assignment or select the saved key again before opening the preview.'));
 
             return;
         }

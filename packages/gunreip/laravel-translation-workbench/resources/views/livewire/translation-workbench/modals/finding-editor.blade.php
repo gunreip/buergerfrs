@@ -83,9 +83,6 @@
     @if ($editorOpen && $context)
         @php
             $finding = $context['finding'];
-            $assignedKey = !empty($finding['key_id'])
-                ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'] . '::' : '') . $finding['full_name']
-                : null;
             $assignmentUnchanged = $assignedKey !== null && trim($assignmentKey) === $assignedKey;
         @endphp
         <div class="space-y-4">
@@ -219,18 +216,25 @@
                                     </x-translation-workbench::ui.common.action-button>
                                 @endif
                                 {{-- Inspect source replacement --}}
-                                @if ($finding['status'] === 'active' && $finding['key_id'])
-                                    <x-translation-workbench::ui.common.action-button
-                                        data-editor-error-target="sourcePreview"
-                                        icon="code-xml"
-                                        icon-class="size-6 mx-1"
-                                        color="orange"
-                                        disabled
-                                        :disabled-tooltip="false"
-                                        wire:click="previewSource"
-                                    >
-                                        {{ __('Inspect source replacement') }}
-                                    </x-translation-workbench::ui.common.action-button>
+                                @if ($finding['status'] === 'active' && $assignedKey !== null && !empty($finding['link_id']))
+                                    <flux:tooltip wire:key="source-preview-{{ $selected }}-{{ (int) $assignmentUnchanged }}">
+                                        <x-translation-workbench::ui.common.action-button
+                                            data-editor-error-target="sourcePreview"
+                                            icon="code-xml"
+                                            icon-class="size-6 mx-1"
+                                            color="orange"
+                                            :disabled="!$assignmentUnchanged"
+                                            wire:click="previewSource"
+                                        >
+                                            {{ __('Inspect source replacement') }}
+                                        </x-translation-workbench::ui.common.action-button>
+                                        <x-translation-workbench::ui.common.tooltip-content
+                                            :heading="__('Inspect source replacement')"
+                                            :text="$assignmentUnchanged
+                                                ? __('Compare this occurrence with the proposed replacement using the saved translation key. The preview shows any blockers and leaves the source file unchanged.')
+                                                : __('Save the new key assignment or select the saved key again before opening the preview.')"
+                                        />
+                                    </flux:tooltip>
                                 @endif
                             </div>
 

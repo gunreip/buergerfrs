@@ -2635,18 +2635,52 @@ it('shows a persisted assignment and only enables assignment actions for a chang
 
         return $buttons[0]->hasAttribute('disabled');
     };
-    $preview = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR)
-        ->querySelectorAll('button[wire\\:click="previewSource"]');
-    expect($preview)->toHaveCount(1)
-        ->and($preview[0]->getAttribute('data-editor-error-target'))->toBe('sourcePreview')
-        ->and($preview[0]->hasAttribute('disabled'))->toBeTrue();
+    $preview = function () use ($component) {
+        $dom = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+        $buttons = $dom->querySelectorAll('button[wire\:click="previewSource"]');
+        expect($buttons)->toHaveCount(1);
+
+        return $buttons[0];
+    };
+    expect($preview()->getAttribute('data-editor-error-target'))->toBe('sourcePreview')
+        ->and($preview()->hasAttribute('disabled'))->toBeFalse()
+        ->and($preview()->closest('ui-tooltip')->textContent)->toContain('leaves the source file unchanged');
     expect($isDisabled())->toBeTrue();
     $component->set('assignmentKey', 'ui.button.changed')->assertSee('New translation key');
     expect($isDisabled())->toBeFalse();
+    expect($preview()->hasAttribute('disabled'))->toBeTrue()
+        ->and($preview()->closest('[role="group"]')->getAttribute('tabindex'))->toBe('0')
+        ->and($preview()->closest('ui-tooltip')->textContent)->toContain('select the saved key again');
     $component->set('assignmentKey', 'ui.button.save')->assertSee('Assigned key');
     expect($isDisabled())->toBeTrue();
+    expect($preview()->hasAttribute('disabled'))->toBeFalse();
     $component->call('open', 11)->assertSee('Assigned key');
     expect($isDisabled())->toBeTrue();
+});
+
+it('rejects source preview without an active saved assignment', function (array $changes) {
+    [$editor, $context] = translationWorkbenchFixture();
+    $context['finding'] = $changes + $context['finding'];
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
+    $editor->shouldNotReceive('sourcePreview');
+    Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertDontSeeHtml('wire:click="previewSource"')
+        ->call('previewSource')->assertHasErrors('sourcePreview')->assertSet('sourcePreviewOpen', false);
+})->with([
+    'archived' => [['status' => 'obsolete', 'retired_reason' => 'Source removed']],
+    'unassigned' => [['key_id' => null, 'link_id' => null]],
+    'missing link' => [['link_id' => null]],
+]);
+
+it('rejects a pending key change sent with the source preview request', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $context['finding']['namespace'] = 'package';
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
+    $editor->shouldNotReceive('sourcePreview');
+    Livewire::test(TranslationWorkbench::class)->call('open', 11)
+        ->assertSet('assignmentKey', 'package::ui.button.save')
+        ->update([findingEditorIslandCall('previewSource')], ['assignmentKey' => 'ui.button.save'])
+        ->assertHasErrors('sourcePreview')->assertSet('sourcePreviewOpen', false)->assertSet('sourcePreview', []);
 });
 
 it('keeps source-only drafts saveable but blocks empty target text from review', function () {

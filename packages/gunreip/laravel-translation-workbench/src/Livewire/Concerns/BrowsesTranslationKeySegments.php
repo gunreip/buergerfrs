@@ -9,12 +9,19 @@ use Livewire\Attributes\Renderless;
 
 trait BrowsesTranslationKeySegments
 {
+    private function storedAssignmentKey(): ?string
+    {
+        $finding = $this->context['finding'] ?? [];
+
+        return ! empty($finding['key_id'])
+            ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'].'::' : '').($finding['full_name'] ?? '')
+            : null;
+    }
+
     public function updatedAssignmentKey(): void
     {
         $finding = $this->context['finding'] ?? [];
-        $storedKey = ! empty($finding['key_id'])
-            ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'].'::' : '').($finding['full_name'] ?? '')
-            : null;
+        $storedKey = $this->storedAssignmentKey();
         $storedReason = $this->manualReason($finding['assignment_reason'] ?? null);
         if ($storedKey === $this->assignmentKey) {
             $this->assignmentReason = $storedReason;

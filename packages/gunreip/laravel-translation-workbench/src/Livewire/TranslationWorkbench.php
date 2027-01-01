@@ -573,6 +573,7 @@ class TranslationWorkbench extends Component
             : null;
 
         return [
+            'assignedKey' => $this->storedAssignmentKey(),
             'sharedSummaries' => $this->pageSharedSummaries ?? $repository->sharedSummaries([$this->selected]),
             'linkedFindings' => $linkedFindings,
             'subLanguages' => app(TranslationWorkbenchEditorLocales::class)->resolve()['sub'],
@@ -679,9 +680,7 @@ class TranslationWorkbench extends Component
             app(WorkbenchTestEnvironment::class)->root()
         );
         $this->sourceLanguageValue = (string) ($this->context['sourceText'] ?? $finding['raw_literal'] ?? $finding['suggested_literal'] ?? '');
-        $this->assignmentKey = $finding['key_id']
-            ? (($finding['namespace'] ?? '') !== '' ? $finding['namespace'].'::' : '').$finding['full_name']
-            : '';
+        $this->assignmentKey = $this->storedAssignmentKey() ?? '';
         $this->assignmentSelection = [];
         $this->confirmOpen = false;
         // A draft and published evidence are deliberately distinct. Copying evidence is explicit.
