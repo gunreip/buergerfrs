@@ -3740,3 +3740,19 @@ Nach der Freigabe zeigte die Vorprüfung keine konkurrierenden Schreibsperren. D
 - Die Katalogprüfung bestätigte Schema 13. Der B-Baum-Index `workbench_findings_source_file` auf `source_file_id` ist gültig und einsatzbereit (376 KiB).
 - Generation, letzter abgeschlossener Scan und Prüfsumme über alle 48.919 Findings blieben gleich. Davon sind 23.139 aktiv.
 - Die gespeicherten Nachweise stimmten vor und nach dem Upgrade exakt mit der Prüfung am Quellcode überein. Ticket 70 ist abgeschlossen. 624 von 627 Dateigruppen sind vollständig bestätigt. Für `translation-workbench.blade.php`, `GenerationEditor.php` und `TranslationWorkbench.php` bleibt wie zuvor die Einzelprüfung erforderlich.
+
+## P8as.85 · Drei Dateigruppen mit verschobenen Aufrufen
+
+Schreibgeschützte Prüfung auf Schema 13 mit Scan `e9c965e5-d584-4579-b86a-9c268787f63c` und Ticket 70. Die 26 offenen Quellcode-Probleme entsprechen genau den 26 veralteten Positionen unter den 27 geprüften Aufrufen. Die Scan-Vorschau der Workbench lieferte für alle 26 eine eindeutige Verschiebung, auch bei mehrfach vorkommenden Ausdrücken.
+
+| Datei | Verschobene Aufrufe | Zeilenversatz | Bestätigt mit Vorschaupositionen |
+| --- | ---: | --- | ---: |
+| translation-workbench.blade.php | 4 | dreimal +11, einmal +12 | 5 von 5 |
+| GenerationEditor.php | 2 | zweimal +82 | 2 von 2 |
+| TranslationWorkbench.php | 20 | jeweils +30 | 20 von 20 |
+
+Für die Gegenprobe wurden nur Zeile und Spalte in einer Arbeitsspeicherkopie durch die Vorschaupositionen ersetzt. Die erneute Prüfung mit `SourceReplacementGroups::verifyFile` bestätigte alle 27 Aufrufe. Die Datenbank blieb unverändert. Ein vollständiger Nachweis setzt voraus, dass jeder Aufruf der Gruppe zum aktuellen Dateiinhalt passt.
+
+Die drei Dateiprüfungen zusammen dauerten nach einem Warmlauf im Median 0,535 ms (15 Durchgänge, 0,511 bis 0,587 ms, ohne Aufbau der Gruppen). Die separate Berechnung der Verschiebungsvorschläge für alle 26 Fälle dauerte einmalig gemessen 347 ms. Das ist keine Browserlaufzeit. Ein zusätzlicher Cache für unvollständige Nachweise lohnt sich bei diesem Befund kaum.
+
+- [ ] P8as.86 · Nach einem regulären gespeicherten Scan die Nachfolger der 26 Findings, die offenen Quellcode-Probleme und die Nachweise der drei Dateien erneut prüfen. Weitere Änderungen am Arbeitsbaum getrennt bewerten.
