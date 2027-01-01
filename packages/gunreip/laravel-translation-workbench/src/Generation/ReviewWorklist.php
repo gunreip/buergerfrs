@@ -142,6 +142,20 @@ final class ReviewWorklist
 
     public const PROGRESSED = self::PENDING.' UNION '.self::APPROVED;
 
+    /** Pending and approved revisions used by both the translation list and its queue count. */
+    public static function progressed(bool $indexed, bool $hasPublicationContexts): string
+    {
+        if (! $hasPublicationContexts) {
+            return $indexed ? self::INDEXED_PROGRESSED : self::PROGRESSED;
+        }
+
+        $pending = $indexed ? self::INDEXED_PENDING : self::PENDING;
+        $approved = $indexed ? self::INDEXED_APPROVED_FOR_WORKFLOW : self::APPROVED_FOR_WORKFLOW;
+
+        return 'WITH current_publications AS ('.PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS.') '
+            .$pending.' UNION '.$approved;
+    }
+
     public const PUBLICATION_PENDING = 'SELECT a.* FROM ('.self::APPROVED.') a WHERE '.self::UNPUBLISHED;
 
     private const MATCHING_PUBLICATION = <<<'SQL'

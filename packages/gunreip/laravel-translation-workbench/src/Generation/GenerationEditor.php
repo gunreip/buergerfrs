@@ -294,9 +294,9 @@ class GenerationEditor
 
     private function translationProgress(): string
     {
-        $progressed = WorkingGenerationSchema::hasScanMovements($this->db)
-            ? ReviewWorklist::INDEXED_PROGRESSED
-            : ReviewWorklist::PROGRESSED;
+        $indexed = WorkingGenerationSchema::hasScanMovements($this->db);
+        $contexts = WorkingGenerationSchema::hasPublicationContexts($this->db);
+        $progressed = ReviewWorklist::progressed($indexed, $contexts);
 
         return 'WITH progressed AS MATERIALIZED ('.$progressed.') ';
     }

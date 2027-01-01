@@ -635,12 +635,23 @@ try {
 
         return [$page->total(), $page->items()];
     };
+    $readTranslationPage = static function () use ($editor, $work, $check) {
+        $page = $editor->translationTasks('', 1);
+        $check($page->total() === $editor->workflowQueueCounts()['translations']
+            && $page->total() === $work->tabCounts('de', null)['translations'],
+            'Translations must agree with the workflow queue and tab counters');
+
+        return [$page->total(), $page->items()];
+    };
     $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [WorkListStatement::class]);
     try {
         WorkListStatement::$verifiedPublicationReads = 0;
         $firstPage = $readPublishedPage();
         $check($firstPage[0] === 4 && count($firstPage[1]) === 4 && WorkListStatement::$verifiedPublicationReads === 2,
             'Published must use verified contexts for both total and page');
+        $translationPage = $readTranslationPage();
+        $check(str_contains(WorkListStatement::$workPageSql, PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS),
+            'Translations must use verified publication contexts when available');
         foreach ([
             'legacy schema' => 'CREATE TEMP VIEW workbench_generation AS SELECT 8 AS version',
             'unavailable table' => 'ALTER TABLE translation_workbench_publication_contexts RENAME TO unavailable',
@@ -650,6 +661,9 @@ try {
             WorkListStatement::$verifiedPublicationReads = 0;
             $check($readPublishedPage() === $firstPage && WorkListStatement::$verifiedPublicationReads === 0,
                 'Published must use original plans for '.$case);
+            $check($readTranslationPage() === $translationPage
+                && str_contains(WorkListStatement::$workPageSql, PublishedWorklist::CURRENT_PUBLICATIONS),
+                'Translations must use original plans for '.$case);
             $db->exec('ROLLBACK TO SAVEPOINT legacy_publications');
             $db->exec('RELEASE SAVEPOINT legacy_publications');
         }
@@ -670,6 +684,7 @@ try {
             && $readPublications(PublishedWorklist::CURRENT_WITH_VERIFIED_CONTEXTS) === $original,
             'Use the whole original plan for a damaged projection: '.$case);
         $check($readPublishedPage() === $firstPage, 'Preserve the Published total and ordered rows for damaged contexts: '.$case);
+        $check($readTranslationPage() === $translationPage, 'Preserve the Translations total and rows for damaged contexts: '.$case);
         $check($readEvidence() === $publishedEvidence, 'Recover scanner evidence from the original publication plan: '.$case);
         $db->exec('ROLLBACK TO SAVEPOINT damage');
     }

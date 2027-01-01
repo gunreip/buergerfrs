@@ -4079,4 +4079,30 @@ Mit geprüften Kontexten war der Wechsel in allen sechs Messpaaren schneller. De
 
 In einer schreibgeschützten Transaktion sank die reine PDO-Ausführungszeit der Listenabfrage für Seite eins mit 25 Einträgen von 294,7 auf 153,9 ms (Median aus acht Messpaaren nach einem Warmpaar). Trefferzahl, aktuelle Seite und vollständige Zeilen einschließlich Sprachzuordnungen und Reihenfolge waren identisch. 14 weitere Vergleiche prüften alle 618 Schlüssel über sieben Seiten, eine zu hohe Seitenzahl, Textsuche, leere Trefferliste, Schlüssel-ID, Groß- und Kleinschreibung mit Ganzwortsuche sowie Sortierung nach Name und Fundstellenzahl.
 
-- [ ] P8as.101 · Nach Freigabe die geprüften Veröffentlichungskontexte in Translations verwenden. Auch den gemeinsamen Aufrufer `workflowQueueCounts` prüfen. Ältere Schemata, fehlende oder beschädigte Kontexte und die Übereinstimmung von Liste und Zählern absichern. Browservergleich wiederholen.
+- [x] P8as.101 · Nach Freigabe die geprüften Veröffentlichungskontexte in Translations verwenden. Auch den gemeinsamen Aufrufer `workflowQueueCounts` prüfen. Ältere Schemata, fehlende oder beschädigte Kontexte und die Übereinstimmung von Liste und Zählern absichern. Browservergleich wiederholen.
+
+## P8as.101 · Geprüfte Veröffentlichungskontexte in Translations
+
+Workbench 0.29.80 nutzt für die Aufgabenliste und den Translations-Zähler in `workflowQueueCounts` dieselbe Fortschrittsabfrage. `ReviewWorklist::progressed` prüft Freigaben mit den gespeicherten Veröffentlichungskontexten. Bei unvollständigen oder ungültigen Daten liest die Abfrage den Originalplan des betroffenen Laufs. Vor Schema 9 oder ohne Kontexttabelle bleibt die bisherige Abfrage aktiv. Die Auswahl der Nachweise für verschobene Fundstellen bleibt davon unabhängig.
+
+Die PostgreSQL-Integration vergleicht Liste, Workflow-Zähler und Tab-Zähler mit gültigen Kontexten, Schema 8, fehlender Tabelle sowie sieben Fällen fehlender oder beschädigter Einträge. Auf der isolierten PostgreSQL-18-Kopie von Ticket 73 bestätigte der Vergleich mit 0.29.79 alle 618 Schlüssel über sieben Seiten, die weiteren Filter-, Sortier- und Seitenfälle aus P8as.100 und den Workflow-Zähler.
+
+### Browservergleich
+
+Chromium wie in P8as.100 mit getrennten Caches und den lokalen Ansichtsänderungen. Ein Warmpaar und sechs Messpaare mit wechselnder Reihenfolge. Alle 14 Wechsel von In progress zu Translations zeigten dieselben 25 Zeilen, identische sichtbare Texte und 13 übereinstimmende Zähler ohne HTTP- oder JavaScript-Fehler.
+
+| Median in ms | 0.29.79 | 0.29.80 |
+| --- | ---: | ---: |
+| Klick bis Darstellung | 556,5 | 419,7 |
+| PHP insgesamt | 432,2 | 308,2 |
+| PDO-Ausführung auf der Workbench-Verbindung | 331,8 | 201,7 |
+| Trefferzahl und Seiteninhalt | 309,3 | 178,5 |
+| Antwortende bis Darstellung | 111,4 | 100,3 |
+
+Der Wechsel war in allen sechs Messpaaren schneller. Der Median sank um 25 %. Fünf der sechs neuen Messwerte lagen unter 500 ms, der langsamste bei 537 ms.
+
+### Scan-Bestätigung
+
+Beide Fassungen lasen denselben aktuellen Quellcode. In `GenerationEditor.php` stimmen die Aufrufe für #48928 und #48929 weiterhin mit den gespeicherten Zeilen 1694 und 1746 überein. Die Bestätigungen enthalten noch die bisherige Dateiprüfsumme. Gegenüber P8as.100 stehen daher zwei weitere Findings offen und zwei weniger unter Completed. Source issues bleibt bei null.
+
+- [ ] P8as.102 · Nach dem nächsten gespeicherten regulären Scan die neuen Bestätigungen für #48928 und #48929 sowie Findings, Completed und Source issues prüfen.
