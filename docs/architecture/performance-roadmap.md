@@ -3511,4 +3511,34 @@ Die separate Abfrage des Veröffentlichungsstands erhöht die Zahl der gemessene
 
 Alle 29 Vergleichspaare aus P8as.74 ergaben mit der finalen Implementierung dieselben Zeilen, Gesamtzahlen, Seitenangaben und Scanmerkmale wie der bisherige Editor. Bei ungültigen IDs entfielen die Datenbankzugriffe. Der PostgreSQL-Integrationstest prüft zusätzlich die Anzahl der Plan- und Snapshot-Abfragen, kombinierte Filter sowie fehlende, ungültige und nicht verfügbare Veröffentlichungskontexte.
 
-- [ ] P8as.76 · Die Ausreißer im Tab Source issues aus P8as.70 untersuchen. Seitenaufrufe mit gefülltem Cache und beim Neuaufbau auf derselben isolierten Kopie vergleichen und die zusätzlichen Datenbankaufrufe ihren Aufrufern zuordnen.
+- [x] P8as.76 · Die Ausreißer im Tab Source issues aus P8as.70 untersuchen. Seitenaufrufe mit gefülltem Cache und beim Neuaufbau auf derselben isolierten Kopie vergleichen und die zusätzlichen Datenbankaufrufe ihren Aufrufern zuordnen.
+
+## P8as.76 · Cache und Freigabeprüfungen in Source issues
+
+Workbench 0.29.71 auf Basis von `376e9d4c` mit lokalen Ansichtsänderungen. Chromium wechselte auf derselben isolierten PostgreSQL-18-Kopie von Findings zu Source issues. Nach einem Warmlauf pro Variante folgten fünf Messpaare mit wechselnder Reihenfolge. Vor dem Klick wurde entweder der vorhandene Listeneintrag verwendet oder ausschließlich dessen Ablaufzeit in der Testkopie zurückgesetzt. Laravel-Cache-Ereignisse und die Aufrufer der PDO-Abfragen wurden im Testserver protokolliert. Die Instrumentierung verursacht selbst etwas Aufwand.
+
+| Median | Cache-Treffer | Neuaufbau |
+| --- | ---: | ---: |
+| Klick bis Darstellung | 1.049 ms | 2.028 ms |
+| PHP insgesamt | 878 ms | 1.877 ms |
+| Darin gemessene PDO-Zeit | 549 ms | 1.465 ms |
+| PDO-Aufrufe | 22 | 274 |
+
+Die Zahl der Fälle ist seit P8as.70 von 24 auf 26 gestiegen. Die damaligen 19 und 254 Aufrufe lassen sich daher nur mit dem damaligen Bestand vergleichen. Im aktuellen Bestand verursacht der Neuaufbau von `tw-source-issues` in jedem Messpaar 252 zusätzliche Aufrufe.
+
+| Zusätzliche Arbeit | Aufrufe | Median der PDO-Zeit pro Neuaufbau |
+| --- | ---: | ---: |
+| Scan, veröffentlichte Fundstellen und Quellnachweise | 4 | 178 ms |
+| Gruppen und Scanpositionen für 22 Schlüssel | 66 | 72 ms |
+| Finding-, Revisions- und Review-Daten für 26 Findings | 156 | 48 ms |
+| Freigabestatus über `ReviewWorklist::APPROVED` | 26 | 624 ms |
+
+`GenerationEditor::cachedSourceIssues` ruft für jeden Schlüssel `SourceReplacementWriter::previewBatch` auf. Die Einzelprüfung führt über `inspectFinding` und `findingRevisionReview` zu `BaselineRevisionReviewer::approvalIsCurrent`. Bei geänderten Verwendungen fragt diese Methode den Freigabestatus pro Revision ab. Die beiden Aufrufe von `RevisionReviewContext::snapshot` pro Finding sind in den 156 Zugriffen enthalten.
+
+Bei einem Cache-Treffer beanspruchten `GenerationDatabase::languageEvidence` im Median 385 ms und die sechs Aufrufe von `CompleteRescanWriter::findings` zusammen 131 ms. Beide gehören zur Scanvorschau über `describeSourceIssueScanMoves` und laufen unabhängig vom Cache der Problemliste.
+
+### Kontrolle nach natürlichem Ablauf
+
+Nach 32 Sekunden Wartezeit vor dem Klick wurden sowohl die Problemliste als auch `tw-source-location-summary` neu aufgebaut. Der Tab-Wechsel dauerte 2.126 ms bei 276 Aufrufen. Die zwei weiteren Abfragen kamen von `scanRequirementSummary`. Das trat auch in einem der fünf gezielten Neuaufbauten auf. Der anschließende Wechsel mit beiden Cache-Treffern benötigte 1.031 ms bei 22 Aufrufen. In allen 14 Durchgängen blieben die 13 Zähler und der sichtbare Text der ersten Seite mit 25 Zeilen gleich. Es gab keine Browser- oder HTTP-Fehler.
+
+- [ ] P8as.77 · Auf der isolierten Kopie prüfen, ob eine gemeinsame Freigabeabfrage für die reine Anzeige die Einzelabfragen ersetzen kann. Pro Revision den Status und pro Finding die Blocker und betroffenen IDs vergleichen, auch nach Verschiebungen und geänderten Zuordnungen. Freigabeprüfungen für schreibende Aktionen unverändert lassen. Die Scanvorschau bei Cache-Treffern separat untersuchen.
