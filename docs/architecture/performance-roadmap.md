@@ -4375,4 +4375,21 @@ Bei A sortierte PostgreSQL nach der Deduplizierung nochmals mit 3.760 KiB tempor
 
 Die Kopie enthält ein leeres Literal und kein NULL-Literal. PHP bildet NULL und Leerstring auf denselben Array-Schlüssel ab. Bei gleichzeitigem Auftreten könnte die Ergebnisreihenfolge damit den Wert beeinflussen. Bei der Umsetzung explizit prüfen, dass NULL keinen gültigen leeren Namen überschreibt.
 
-- [ ] P8as.115 · Nach Abstimmung Variante E für die PostgreSQL-Detailabfrage umsetzen. Den bisherigen Pfad für SQLite und die Tab-Zähler erhalten. Sonderfälle mit isolierten Tests absichern und vollständiges Inventar sowie Tabwechsel in Chromium vergleichen.
+- [x] P8as.115 · Nach Abstimmung Variante E für die PostgreSQL-Detailabfrage umsetzen. Den bisherigen Pfad für SQLite und die Tab-Zähler erhalten. Sonderfälle mit isolierten Tests absichern und vollständiges Inventar sowie Tabwechsel in Chromium vergleichen.
+
+## P8as.115 · Ein Durchlauf für die Schlüsselverwendung
+
+Workbench 0.29.84 setzt Variante E aus P8as.114 für die PostgreSQL-Detailabfrage um. SQLite behält die bisherige SQL-Abfrage. Die PHP-Zuordnung überspringt NULL, damit eine fehlende Angabe keinen leeren Namen überschreibt. Die Abfrage der Tab-Zähler bleibt unverändert.
+
+Der isolierte PostgreSQL-Test prüft aktive und archivierte Findings, identische und abweichende Namen, Namespaces, abgelaufene Zuordnungen und Namen sowie fehlende und leere Literale. Auf der isolierten PostgreSQL-18-Kopie von Ticket 75 stimmten alle 14.590 Gruppen nach Name und Status sowie alle Felder der 28 Dateien mit dem Ausgangsstand `ff4dbcaac` überein. Das gilt auch für die 1.112 Vorgänge in gleicher Reihenfolge, 58 Dateihashes und zwei Sortiernachweise.
+
+| Median aus je zehn Messungen nach Warmlauf | Vorher (ms) | Nachher (ms) |
+| --- | ---: | ---: |
+| Schlüsselverwendung einschließlich PHP-Zuordnung | 85,07 | 33,85 |
+| Vollständiges Inventar | 93,25 | 41,27 |
+| PHP beim Tabwechsel | 290,7 | 228,4 |
+| Klick bis zur Darstellung in Chromium | 469,4 | 401,1 |
+
+Die ersten beiden Messreihen liefen separat mit lokalem Array-Cache. In Chromium wechselte die Reihenfolge der Varianten pro Runde. Der Wechsel von Findings zu Translation files dauerte im Median rund 15 % kürzer. Alle 22 Wechsel im vollständigen Vergleich lieferten je eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler blieben gleich. In den Messläufen stimmten Textprüfsumme und Zeilenzahl überein. Für die isolierte Umgebung muss der zur Generation gehörende UI-Snapshot vor dem ersten Aufruf vorliegen, damit der Zähler für Source usage vollständig ist.
+
+- [ ] P8as.116 · Alle elf Tabs unter denselben Bedingungen wie in P8as.111 erneut messen. Zähler und sichtbare Inhalte kontrollieren und den nächsten Schwerpunkt anhand von PHP- und Browserzeiten auswählen.

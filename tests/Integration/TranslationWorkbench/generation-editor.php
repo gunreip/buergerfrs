@@ -244,6 +244,30 @@ try {
     $check(count($publisher->recent()) === 1, 'Prepared run not recoverable');
     $publisher->publish($plan['run'], $plan['fingerprint']);
     $inventory = new TranslationFileInventory;
+    $db->beginTransaction();
+    try {
+        $db->exec(<<<'SQL'
+            CREATE TEMP VIEW translation_workbench_findings(id,status,raw_source_code_literal) AS VALUES
+                (1,'active','a'), (2,'active','a'), (3,'obsolete','a'), (4,'active',NULL),
+                (5,'active',''), (6,'obsolete','ns::b'), (7,'active','c'), (8,'obsolete',NULL),
+                (9,'active','a'), (10,'active',NULL);
+            CREATE TEMP VIEW translation_workbench_key_findings(finding_id,key_id,valid_to) AS VALUES
+                (1,1,NULL), (2,2,NULL), (3,2,NULL), (4,1,NULL), (6,2,NULL), (7,3,NULL), (9,2,1);
+            CREATE TEMP VIEW translation_workbench_key_names(key_id,namespace,full_name,valid_to) AS VALUES
+                (1,'','a',NULL), (2,'ns','b',NULL), (3,'','c',1), (1,'','old',1);
+            SQL);
+        $usage = (fn () => $this->sourceUsage($db))->call($inventory);
+        $check(($usage['a']['active'] ?? null) === 4 && ($usage['a']['obsolete'] ?? null) === 1,
+            'Count equal names once per finding and retain assignments with a missing literal');
+        $check(($usage['ns::b']['active'] ?? null) === 1 && ($usage['ns::b']['obsolete'] ?? null) === 2,
+            'Count distinct namespaced assignments separately and exclude expired links');
+        $check(($usage[''] ?? null) === ['active' => 1], 'Missing literals must not overwrite empty literals');
+        $check(($usage['c'] ?? null) === ['active' => 1] && count($usage) === 4,
+            'Retain literals without a current name and exclude historical names');
+    } finally {
+        $db->rollBack();
+    }
+
     $readStates = fn () => (fn () => $this->recordedFileStates(realpath($dir.'/lang'), $db))->call($inventory);
     $publishedStates = $readStates();
     $check(($publishedStates[0]['en/ui.php'] ?? null) === hash_file('sha256', $path), 'Inventory lost the published file hash');

@@ -58,13 +58,45 @@ final class TranslationFileInventory
             SELECT {$identity}f.raw_source_code_literal FROM translation_workbench_findings f WHERE {$status}";
     }
 
+    private function usageCountsSql(PDO $db): string
+    {
+        if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
+            $sql = $this->usageSql(details: true);
+
+            return "SELECT name,status,count(DISTINCT id) AS total
+                FROM ({$sql}) occurrences GROUP BY name,status";
+        }
+
+        // current_assignment and current_key_identity guarantee at most one current name per finding.
+        return <<<'SQL'
+            SELECT name, status, count(*) AS total
+            FROM (
+                SELECT status, unnest(CASE
+                    WHEN assigned IS NULL OR assigned = literal THEN ARRAY[literal]
+                    ELSE ARRAY[literal, assigned]
+                END) AS name
+                FROM (
+                    SELECT f.status, f.raw_source_code_literal AS literal,
+                        COALESCE(nullif(n.namespace,'') || '::','') || n.full_name AS assigned
+                    FROM translation_workbench_findings f
+                    LEFT JOIN translation_workbench_key_findings l ON l.finding_id=f.id AND l.valid_to IS NULL
+                    LEFT JOIN translation_workbench_key_names n ON n.key_id=l.key_id AND n.valid_to IS NULL
+                    WHERE f.status IN ('active','obsolete')
+                ) findings
+            ) occurrences
+            GROUP BY name, status
+            SQL;
+    }
+
     private function sourceUsage(PDO $db): array
     {
-        $sql = $this->usageSql(details: true);
-        $counts = $db->query("SELECT name,status,count(DISTINCT id) AS total
-            FROM ({$sql}) occurrences GROUP BY name,status")->fetchAll(PDO::FETCH_ASSOC);
+        $counts = $db->query($this->usageCountsSql($db))->fetchAll(PDO::FETCH_ASSOC);
         $usage = [];
         foreach ($counts as $count) {
+            // PHP would otherwise map a missing literal to the empty-string key.
+            if ($count['name'] === null) {
+                continue;
+            }
             $usage[$count['name']][$count['status']] = (int) $count['total'];
         }
 
