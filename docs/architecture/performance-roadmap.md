@@ -4259,4 +4259,27 @@ Für beide Nachfolger stimmen die Dateiprüfsumme und die Bestätigung durch den
 
 Alle übrigen Zähler der deutschen Vergleichsansicht blieben gegenüber P8as.107 gleich.
 
-- [ ] P8as.109 · Auf einer isolierten Kopie von Ticket 75 die beiden weitergehenden SQL-Varianten aus P8as.105 einzeln und gemeinsam gegen Workbench 0.29.81 messen. Die vollständigen Ergebnisse beider Tabs und die weiteren Nutzer der gemeinsamen Review-Bausteine prüfen, bevor über eine Übernahme entschieden wird.
+- [x] P8as.109 · Auf einer isolierten Kopie von Ticket 75 die beiden weitergehenden SQL-Varianten aus P8as.105 einzeln und gemeinsam gegen Workbench 0.29.81 messen. Die vollständigen Ergebnisse beider Tabs und die weiteren Nutzer der gemeinsamen Review-Bausteine prüfen, bevor über eine Übernahme entschieden wird.
+
+## P8as.109 · Gemeinsame Review-Abfragen nach Ticket 75
+
+Workbench 0.29.81 auf `fe4254a7f`, Schema 14. Chromium erfasste die SELECTs und Bindungen auf einer isolierten PostgreSQL-18-Kopie von Ticket 75. Die Freigaben bleiben wie in P8as.107 materialisiert. Die beiden Varianten aus P8as.105 wurden ausschließlich in temporären Dateien geprüft.
+
+| Variante für 514 Schlüssel | Source code replacement (ms) | Completed (ms) |
+| --- | ---: | ---: |
+| 0.29.81 | 80,17 | 82,20 |
+| Aktive Schlüssel und skalare Slots vor der Review-Suche verknüpfen | 69,87 | 73,37 |
+| Finding-Daten im rekursiven Durchlauf wiederverwenden | 70,98 | 73,82 |
+| Beide Änderungen | 61,70 | 63,80 |
+
+PDO-Mediane einschließlich Abruf nach einem Warmlauf und acht Messungen mit wechselnder Reihenfolge. Die 1.031 geordneten Zeilen je Tab stimmten vollständig überein. Das galt auch für den ersten Schlüssel, die ersten 25 und fünf disjunkte Gruppen mit je 100 Schlüsseln. Insgesamt waren alle 48 Vergleiche der drei Varianten mit dem Ausgangsstand erfolgreich.
+
+Der vorgezogene Hash Join vermied bei 514 Schlüsseln 548.435 verworfene Kombinationen je Tab. Die Wiederverwendung der Finding-Daten verminderte vor allem die Pufferzugriffe. Zusammen sanken die Puffertreffer von 143.833 bzw. 143.780 auf jeweils 100.611. Die Pläne schrieben keine temporären Blöcke. Bei den 100er-Gruppen brachte der vorgezogene Join allein keinen konsistenten Gewinn. Die Kombination benötigte dort 9,57–23,61 ms gegenüber 10,65–26,24 ms.
+
+### Weitere Nutzer und Grenzen
+
+- `ReviewWorklist::FINDING_REVIEWS` betrifft auch `GenerationEditor::sourceIssueApprovals`. Da keine Source Issues offen waren, wurde die Abfrage separat für die 514 Schlüssel ausgeführt. Mit und ohne Verschiebungsindex lieferten alle Varianten dieselben 1.029 Revisionen.
+- `ReviewUsageContinuity` wird auch für ausstehende und freigegebene Reviews sowie durch `AutomaticWorkflow`, `BaselineRevisionReviewer` und `SourceReplacementWriter` verwendet. Mit deaktiviertem JIT ergab die Wiederverwendung bei sechs weiteren erfassten SELECTs dieselben Zeilenmengen einschließlich Duplikaten. Findings lieferte 1.031 Zeilen und Translations 25. In progress, Review, Publication und die einzelne Freigabeprüfung des Baseline-Reviewers lieferten leere Ergebnisse.
+- Die Kombination bestand mit temporär geladenen Klassen die isolierten PostgreSQL-Tests `work-in-progress.php` (663 Prüfungen) und `source-replacement.php` (922 Prüfungen). Der SQL-Vergleich belegt keine Beschleunigung der vollständigen Tabwechsel.
+
+- [ ] P8as.110 · Nach Abstimmung beide Änderungen in ReviewWorklist und ReviewUsageContinuity übernehmen. Die Nachweise für Verschiebung, Entfernung und Neuzuordnung unverändert prüfen. Die Integrationsprüfungen mit den eingebauten Klassen wiederholen und die Browserzeiten für beide Tabs direkt vergleichen.
