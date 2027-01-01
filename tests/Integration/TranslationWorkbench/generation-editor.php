@@ -243,6 +243,34 @@ try {
     $check(file_get_contents($path) === $original, 'Prepare wrote file');
     $check(count($publisher->recent()) === 1, 'Prepared run not recoverable');
     $publisher->publish($plan['run'], $plan['fingerprint']);
+    $inventory = new TranslationFileInventory;
+    $readStates = fn () => (fn () => $this->recordedFileStates(realpath($dir.'/lang'), $db))->call($inventory);
+    $publishedStates = $readStates();
+    $check(($publishedStates[0]['en/ui.php'] ?? null) === hash_file('sha256', $path), 'Inventory lost the published file hash');
+    foreach ([
+        'missing table' => 'ALTER TABLE translation_workbench_publication_contexts RENAME TO hidden_contexts',
+        'missing row' => 'DELETE FROM translation_workbench_publication_contexts',
+        'stale checksum' => "UPDATE translation_workbench_publication_contexts SET directory='other'",
+        'wrong plan' => "UPDATE translation_workbench_publication_contexts SET directory='other', plan_hash='wrong'",
+        'wrong count' => "UPDATE translation_workbench_publication_contexts SET directory='other', expected=expected+1",
+        'invalid items' => "UPDATE translation_workbench_publication_contexts SET directory='other', items='{}'",
+        'verified null directory' => 'UPDATE translation_workbench_publication_contexts SET directory=NULL',
+    ] as $case => $mutation) {
+        $db->beginTransaction();
+        try {
+            $db->exec($mutation);
+            if (! in_array($case, ['missing table', 'missing row', 'stale checksum'], true)) {
+                $db->exec("UPDATE translation_workbench_publication_contexts
+                    SET checksum=sha256(convert_to(jsonb_build_array(directory,items)::text,'UTF8'))");
+            }
+            $states = $readStates();
+            $check($case === 'verified null directory' ? ! isset($states[0]['en/ui.php']) : $states === $publishedStates,
+                "Unexpected publication directory resolution for $case");
+        } finally {
+            $db->rollBack();
+        }
+    }
+
     $history = $editor->workingFindingHistory($two, 'en', 1);
     $events = $history['events']->items();
     $check((int) $history['finding']['id'] === $two && (int) $history['finding']['key_id'] === $key
@@ -365,7 +393,6 @@ try {
     $check(! $publisher->sortLanguageFile('de/ui.php', 7)['changed']
         && file_get_contents($dir.'/lang/de/ui.php') === $sortedBytes, 'Sorting an already sorted file must keep its bytes');
     $app->instance('cache', new Illuminate\Cache\Repository(new ArrayStore));
-    $inventory = new TranslationFileInventory;
     $sortedFiles = array_column($inventory->inspect($dir.'/lang', $db), null, 'relative');
     $check($sortedFiles['de/ui.php']['sorted_at'] !== null, 'Inventory must show the verified sort timestamp');
     $discrepancies = array_filter($sortedFiles, static fn (array $file): bool => $file['error'] === null

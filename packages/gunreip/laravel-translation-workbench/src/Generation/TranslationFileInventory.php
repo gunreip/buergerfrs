@@ -2,6 +2,7 @@
 
 namespace Gunreip\TranslationWorkbench\Generation;
 
+use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use PDO;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -87,12 +88,22 @@ final class TranslationFileInventory
             $hashes = $sources->fetchAll(PDO::FETCH_KEY_PAIR);
         }
 
-        $receipts = $db->prepare("SELECT f.path, 'publication' AS kind, f.after_hash AS sha256,
+        $verified = $join = '';
+        $directory = "CAST(r.plan AS jsonb)->>'directory'";
+        if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' && WorkingGenerationSchema::hasPublicationContexts($db)) {
+            $verified = 'WITH verified AS MATERIALIZED (SELECT id,plan_hash,directory '.PublishedWorklist::VERIFIED_CONTEXTS.') ';
+            $join = 'LEFT JOIN verified v ON v.id=r.id AND v.plan_hash=r.plan_hash';
+            // A verified directory may be null. Only a missing match requires parsing the plan.
+            $directory = "CASE WHEN v.id IS NULL THEN $directory ELSE v.directory END";
+        }
+
+        $receipts = $db->prepare($verified."SELECT f.path, 'publication' AS kind, f.after_hash AS sha256,
                 NULL AS before_sha256, o.occurred_at AS completed_at, f.run_id AS id
             FROM translation_workbench_publication_files f
             JOIN translation_workbench_publication_outcomes o USING (run_id)
             JOIN translation_workbench_publication_runs r ON r.id=f.run_id
-            WHERE o.kind='completed' AND CAST(r.plan AS jsonb)->>'directory'=?
+            $join
+            WHERE o.kind='completed' AND $directory=?
             UNION ALL
             SELECT result->>'path', kind,
                 CASE kind WHEN 'language_file_sorted' THEN result->>'sha256' ELSE result->>'after_sha256' END,

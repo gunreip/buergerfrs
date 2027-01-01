@@ -4345,4 +4345,14 @@ Die Variante übernimmt die Kontextprüfung aus `PublishedWorklist`. Sie prüft 
 - Das galt auch mit einem fehlenden Kontext, leerer Kontextmenge, geändertem Verzeichnis mit alter Prüfsumme, abweichendem Plan-Hash, falscher Eintragszahl und einem Objekt anstelle des Arrays. Die Testabfragen simulierten diese Fälle ohne Datenänderungen.
 - Im aktuellen Inventar war kein Sortierzeitpunkt sichtbar. Zwei zusätzliche Vergleiche mit jeweils einem simulierten Sortiervorgang bestätigten die Anzeige bei passendem Dateihash und das Ausblenden bei veraltetem Hash.
 
-- [ ] P8as.113 · Nach Abstimmung die Variante in TranslationFileInventory::recordedFileStates übernehmen. Bei fehlender Kontexttabelle oder älterem Schema die bisherige Abfrage beibehalten. Rückfallfälle mit isolierten Integrationstests absichern und den Tabwechsel in Chromium direkt vergleichen.
+- [x] P8as.113 · Nach Abstimmung die Variante in TranslationFileInventory::recordedFileStates übernehmen. Bei fehlender Kontexttabelle oder älterem Schema die bisherige Abfrage beibehalten. Rückfallfälle mit isolierten Integrationstests absichern und den Tabwechsel in Chromium direkt vergleichen.
+
+## P8as.113 · Publikationsverzeichnisse im Dateiinventar
+
+Workbench 0.29.83 nutzt für `TranslationFileInventory::recordedFileStates` ab PostgreSQL-Generationsschema 9 dieselbe Kontextprüfung wie `PublishedWorklist`. Bei fehlender Tabelle oder älterem Schema bleibt die bisherige Abfrage aktiv. Fehlt für Lauf-ID und Plan-Hash ein gültiger Kontext, liest die Abfrage das Verzeichnis für diesen Lauf aus dem Originalplan. Ein verifiziertes Verzeichnis mit dem Wert NULL bleibt NULL.
+
+Der isolierte PostgreSQL-Test prüft die fehlende Tabelle, einen fehlenden Eintrag, eine veraltete Prüfsumme, einen abweichenden Plan-Hash, eine falsche Eintragszahl, ungültige Einträge und ein verifiziertes NULL-Verzeichnis. Auf der isolierten Kopie von Ticket 75 stimmten alle 1.112 Vorgänge in gleicher Reihenfolge, 58 Dateihashes, zwei Sortiernachweise und alle Felder der 28 Dateien mit der bisherigen Abfrage überein.
+
+In Chromium wechselten wir von Findings zu Translation files mit wechselnder Reihenfolge der beiden Varianten. Nach je einem Aufwärmlauf sank der Median aus je zehn Messungen von 570,9 auf 431,7 ms (rund 24 %). Der PHP-Anteil sank von 392,9 auf 265,6 ms. Alle 22 Wechsel ergaben einen sichtbaren Tab mit gleichen Zählern und je einer Livewire-Anfrage ohne Browserfehler. In den Messläufen waren auch Tabtext und Zeilenzahl identisch. Die Werte gelten für die lokale Testkopie.
+
+- [ ] P8as.114 · Die Abfrage in `TranslationFileInventory::sourceUsage` isoliert messen und Alternativen für die beiden Zugriffswege und die Sortierung vergleichen. Aktive und archivierte Findings getrennt zählen und doppelte Treffer über Zuordnung und Literal ausschließen.

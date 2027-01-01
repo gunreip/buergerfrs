@@ -52,12 +52,18 @@ final class PublishedWorklist
 
     public const CURRENT_FROM_CONTEXTS = self::LATEST_DESTINATIONS.' FROM publication_contexts p '.self::PUBLICATION_STATE;
 
+    /** Readers must also match both the run ID and the plan hash. */
+    public const VERIFIED_CONTEXTS = <<<'SQL'
+            FROM translation_workbench_publication_contexts
+            WHERE CASE WHEN jsonb_typeof(items)='array' THEN jsonb_array_length(items)=expected ELSE false END
+              AND checksum=sha256(convert_to(jsonb_build_array(directory,items)::text,'UTF8'))
+        SQL;
+
     /** Choose exactly one source per run, keeping publication order and working state live. */
     public const CURRENT_WITH_VERIFIED_CONTEXTS = <<<'SQL'
         WITH verified AS MATERIALIZED (
-            SELECT id,plan_hash,directory,items FROM translation_workbench_publication_contexts
-            WHERE CASE WHEN jsonb_typeof(items)='array' THEN jsonb_array_length(items)=expected ELSE false END
-              AND checksum=sha256(convert_to(jsonb_build_array(directory,items)::text,'UTF8'))
+            SELECT id,plan_hash,directory,items
+        SQL.' '.self::VERIFIED_CONTEXTS.<<<'SQL'
         ), publication_contexts AS (
             SELECT r.id,r.state,v.directory,c
             FROM translation_workbench_publication_runs r
