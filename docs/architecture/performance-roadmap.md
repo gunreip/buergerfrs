@@ -3973,4 +3973,15 @@ Chromium wie in P8as.93 mit getrennten Cache-Präfixen und lokalen Ansichtsände
 
 Der Median sank bei der leeren Liste um 36 % und bei der gemeinsamen Liste um 26 %. Bei der leeren Liste war einer von fünf Wechseln mit B langsamer. Die Zeiten erfassen den Tabwechsel nach dem Laden von Findings.
 
-- [ ] P8as.96 · Nach gesonderter Freigabe die Entwicklungsdatenbank in einer Schreibpause von Schema 13 auf 14 aktualisieren. Vorher und nachher Katalog, Findings und Veröffentlichungen vergleichen, Quellcode-Nachweise erneuern und Zähler prüfen.
+- [x] P8as.96 · Nach gesonderter Freigabe die Entwicklungsdatenbank in einer Schreibpause von Schema 13 auf 14 aktualisieren. Vorher und nachher Katalog, Findings und Veröffentlichungen vergleichen, Quellcode-Nachweise erneuern und Zähler prüfen.
+
+## P8as.96 · Schema 14 in der Entwicklungsdatenbank
+
+Die Vorprüfung ergab keine konkurrierenden Schreibsperren und keine offenen Veröffentlichungsläufe. Das freigegebene Upgrade von `buergerfrs / current_generation_v2` mit `translation-workbench:upgrade-scan-schema --apply` ist abgeschlossen. Die Katalogprüfung bestätigte Schema 14.
+
+- Generation und Scan `d095067b-b16a-4c06-bbd1-73613f47e6ef` blieben gleich. Die Prüfsummen über alle 49.000 Findings (23.139 aktiv) und 528 Veröffentlichungsläufe stimmen mit dem Stand vor dem Upgrade überein.
+- Alle 528 Benutzerzuordnungen stimmen mit den Originalplänen überein. Plan-Hashes und Prüfsummen der Zuordnungen sind gültig.
+- `translation-workbench:renew-source-evidence` schloss Ticket 73 ab. Wie bei Ticket 72 entsprechen die gespeicherten Nachweise für alle 627 Dateigruppen der direkten Quellcodeprüfung.
+- Für Deutsch blieben alle 13 Tab-Zähler bei jeder der drei Auswahlen gleich. *In progress* zeigt eine gemeinsame Aufgabe, eine Aufgabe beim geprüften Benutzer und keine beim leeren Benutzerfilter. *Findings* zeigt 20.241 Einträge, *Source issues* steht auf null.
+
+- [ ] P8as.97 · Auf einer isolierten Kopie mit Schema 14 die Tab-Zähler mit kaltem und warmem Cache gegen die P8-Ziele von 1.000 und 100 ms prüfen.
