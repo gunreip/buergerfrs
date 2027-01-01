@@ -25,24 +25,15 @@
                         {{ __('translation-workbench.finding.finding') }} #{{ $sourcePreview['finding'] }}
                     @endif
                 </flux:heading>
-                <flux:tooltip>
-                    <x-translation-workbench::ui.common.action-button
-                        class="mr-8 shrink-0"
-                        icon="workflow"
-                        color="amber"
-                        wire:click="{{ ($sourcePreview['batch'] ?? false) ? 'openKeyWorkflowStatus(' . $sourcePreview['key_id'] . ')' : 'openWorkflowStatus(' . $sourcePreview['finding'] . ')' }}"
-                        wire:loading.attr="disabled"
-                    >
-                        {{ __('translation-workbench.workflow.workflow_status') }}
-                    </x-translation-workbench::ui.common.action-button>
-                    <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('translation-workbench.workflow.workflow_status')"
-                        :text="__(
-                            'View completed and outstanding steps for finding #:finding and its assigned translation key. Use Next step there to continue at the required workflow step.',
-                            ['finding' => $sourcePreview['finding']],
-                        )"
-                    />
-                </flux:tooltip>
+                <x-translation-workbench::ui.common.action-button-workflow
+                    with-label
+                    :context="($sourcePreview['batch'] ?? false) ? 'key' : 'preview'"
+                    :finding-id="$sourcePreview['finding'] ?? null"
+                    class="mr-8 shrink-0"
+                    color="amber"
+                    wire:click="{{ ($sourcePreview['batch'] ?? false) ? 'openKeyWorkflowStatus(' . $sourcePreview['key_id'] . ')' : 'openWorkflowStatus(' . $sourcePreview['finding'] . ')' }}"
+                    wire:loading.attr="disabled"
+                />
             </div>
 
             @if ($sourcePreview['batch'] ?? false)

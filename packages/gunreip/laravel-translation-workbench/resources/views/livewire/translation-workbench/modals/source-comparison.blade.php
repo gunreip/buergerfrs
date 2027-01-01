@@ -52,24 +52,14 @@
                     ·
                     #{{ $finding['id'] }}
                 </flux:heading>
-                <flux:tooltip>
-                    <x-translation-workbench::ui.common.action-button
-                        class="mr-8 shrink-0"
-                        icon="workflow"
-                        color="indigo"
-                        wire:click="openWorkflowStatus({{ $finding['id'] }})"
-                        wire:loading.attr="disabled"
-                    >
-                        {{ __('translation-workbench.workflow.workflow_status') }}
-                    </x-translation-workbench::ui.common.action-button>
-                    <x-translation-workbench::ui.common.tooltip-content
-                        :heading="__('translation-workbench.workflow.workflow_status')"
-                        :text="__(
-                            'translation-workbench.literal.view_completed_and_outstanding_steps_for_finding_finding_and_its_assigned_translation_key',
-                            ['finding' => $finding['id']],
-                        )"
-                    />
-                </flux:tooltip>
+                <x-translation-workbench::ui.common.action-button-workflow
+                    with-label
+                    :finding-id="$finding['id']"
+                    class="mr-8 shrink-0"
+                    color="indigo"
+                    wire:click="openWorkflowStatus({{ $finding['id'] }})"
+                    wire:loading.attr="disabled"
+                />
             </div>
 
             <div class="grid grid-cols-2 gap-4">

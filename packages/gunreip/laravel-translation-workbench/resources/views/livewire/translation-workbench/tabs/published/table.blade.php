@@ -194,22 +194,11 @@
                 <flux:table.cell>
                     <div class="flex-start flex gap-1">
                         {{-- Button Workflow Status --}}
-                        <flux:tooltip>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                color="amber"
-                                square
-                                wire:click="openKeyWorkflowStatus({{ $task['key_id'] }})"
-                                :aria-label="__('translation-workbench.workflow.workflow_status')"
-                            >
-                                <flux:icon.queue-list size="5" />
-                            </flux:button>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('translation-workbench.workflow.workflow_status')"
-                                :text="__('View the workflow status for this translation key.')"
-                            />
-                        </flux:tooltip>
+                        <x-translation-workbench::ui.common.action-button-workflow
+                            context="key"
+                            color="amber"
+                            wire:click="openKeyWorkflowStatus({{ $task['key_id'] }})"
+                        />
                         {{-- Button Publication Result --}}
                         <flux:tooltip>
                             <x-translation-workbench::ui.common.action-button

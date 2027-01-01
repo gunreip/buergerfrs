@@ -419,3 +419,34 @@ it('opens each linked candidate with one button including its trailing arrow', f
             ->and($button->querySelector('[data-orientation="vertical"] + svg'))->not->toBeNull();
     }
 });
+
+it('keeps the workflow action and formatted tooltip together in both layouts', function () {
+    $html = Blade::render(<<<'BLADE'
+        <x-translation-workbench::ui.common.action-button-workflow
+            with-label
+            context="key"
+            class="workflow-trigger"
+            wire:click="openKeyWorkflowStatus(17)"
+            wire:loading.attr="disabled"
+        />
+        BLADE);
+
+    $label = __('translation-workbench.workflow.workflow_status');
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $button = $document->querySelector('ui-tooltip > button');
+
+    expect($button->getAttribute('wire:click'))->toBe('openKeyWorkflowStatus(17)')
+        ->and($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+        ->and($button->getAttribute('aria-label'))->toBe($label)
+        ->and(trim($button->textContent))->toBe($label)
+        ->and($html)->toContain('workflow-trigger', 'data-orientation="vertical"', __('View the workflow status for this translation key.'));
+
+    $html = Blade::render('<x-translation-workbench::ui.common.action-button-workflow disabled />');
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $button = $document->querySelector('ui-tooltip > span[tabindex="0"] > button[disabled]');
+
+    expect($button->getAttribute('aria-label'))->toBe($label)
+        ->and(trim($button->textContent))->toBe('')
+        ->and($html)->toContain(__('translation-workbench.workflow.view_the_workflow_status_for_this_finding'))
+        ->not->toContain('data-orientation="vertical"');
+});

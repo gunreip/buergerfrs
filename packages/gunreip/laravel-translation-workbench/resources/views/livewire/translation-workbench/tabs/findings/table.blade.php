@@ -440,23 +440,9 @@
                 <flux:table.cell>
                     <div class="flex justify-start gap-1">
                         {{-- Button Workflow Status --}}
-                        <flux:tooltip>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                square
-                                wire:click="openWorkflowStatus({{ $row['id'] }})"
-                                :aria-label="__('translation-workbench.workflow.workflow_status')"
-                            >
-                                <flux:icon.queue-list size="5" />
-                            </flux:button>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('translation-workbench.workflow.workflow_status')"
-                                :text="__(
-                                    'translation-workbench.workflow.view_the_workflow_status_for_this_finding',
-                                )"
-                            />
-                        </flux:tooltip>
+                        <x-translation-workbench::ui.common.action-button-workflow
+                            wire:click="openWorkflowStatus({{ $row['id'] }})"
+                        />
                         @if ($testToken === '' && !empty($row['key_id']))
                             <x-translation-workbench::ui.common.working-history-link
                                 :finding="$row['id']"

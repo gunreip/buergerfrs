@@ -185,16 +185,10 @@
                     {{-- Table Body Column Actions --}}
                     <flux:table.cell>
                         <div class="flex items-center gap-3">
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                square
-                                :tooltip="__('translation-workbench.workflow.workflow_status')"
-                                :aria-label="__('translation-workbench.workflow.workflow_status')"
+                            <x-translation-workbench::ui.common.action-button-workflow
+                                context="key"
                                 wire:click="openKeyWorkflowStatus({{ $task['key_id'] }})"
-                            >
-                                <flux:icon.queue-list size="5" />
-                            </flux:button>
+                            />
 
                             <flux:tooltip>
                                 <x-translation-workbench::ui.common.action-button

@@ -424,26 +424,13 @@
                     {{-- Table Row Column Actions --}}
                     <flux:table.cell>
                         <div class="flex items-center gap-1">
-                            <flux:tooltip>
-                                <flux:button
-                                    size="sm"
-                                    variant="outline"
-                                    color="amber"
-                                    square
-                                    wire:click="$parent.openWorkflowStatus({{ $task['id'] }})"
-                                    wire:loading.attr="disabled"
-                                    :aria-label="__('translation-workbench.workflow.workflow_status')"
-                                >
-                                    <flux:icon.queue-list size="6" />
-                                </flux:button>
-                                <x-translation-workbench::ui.common.tooltip-content
-                                    :heading="__('translation-workbench.workflow.workflow_status')"
-                                    :text="__(
-                                        'translation-workbench.literal.view_completed_and_outstanding_steps_for_finding_finding_and_its_assigned_translation_key',
-                                        ['finding' => $task['id']],
-                                    )"
-                                />
-                            </flux:tooltip>
+                            <x-translation-workbench::ui.common.action-button-workflow
+                                :finding-id="$task['id']"
+                                icon-class="size-6"
+                                color="amber"
+                                wire:click="$parent.openWorkflowStatus({{ $task['id'] }})"
+                                wire:loading.attr="disabled"
+                            />
                             <flux:tooltip>
                                 <x-translation-workbench::ui.common.action-button
                                     icon="eye"

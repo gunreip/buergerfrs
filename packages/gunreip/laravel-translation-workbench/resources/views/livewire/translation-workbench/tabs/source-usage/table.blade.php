@@ -122,24 +122,11 @@
                 </flux:table.cell>
                 {{-- Action --}}
                 <flux:table.cell class="flex items-center gap-1">
-                    <flux:tooltip>
-                        <flux:button
-                            size="sm"
-                            variant="outline"
-                            color="sky"
-                            square
-                            wire:click="openUsageWorkflow('{{ $id }}')"
-                            :aria-label="__('translation-workbench.workflow.workflow_status')"
-                        >
-                            <flux:icon.queue-list size="5" />
-                        </flux:button>
-                        <x-translation-workbench::ui.common.tooltip-content
-                            :heading="__('translation-workbench.workflow.workflow_status')"
-                            :text="__(
-                                'Show the source usage decision and the next step for this source occurrence.',
-                            )"
-                        />
-                    </flux:tooltip>
+                    <x-translation-workbench::ui.common.action-button-workflow
+                        context="usage"
+                        color="sky"
+                        wire:click="openUsageWorkflow('{{ $id }}')"
+                    />
                     <flux:tooltip>
                         <x-translation-workbench::ui.common.action-button
                             icon="eye"

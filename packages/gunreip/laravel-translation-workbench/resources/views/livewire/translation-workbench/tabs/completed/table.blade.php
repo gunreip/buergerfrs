@@ -155,17 +155,12 @@
                     {{-- Table Body Row Column Actions --}}
                     <flux:table.cell align="center">
                         <div class="flex items-center justify-center gap-2">
-                            <flux:button
-                                size="sm"
-                                variant="outline"
+                            <x-translation-workbench::ui.common.action-button-workflow
+                                :finding-id="$task['id']"
+                                icon-class="size-6"
                                 color="amber"
-                                square
-                                :tooltip="__('translation-workbench.workflow.workflow_status')"
-                                :aria-label="__('translation-workbench.workflow.workflow_status')"
                                 wire:click="$parent.openWorkflowStatus({{ $task['id'] }})"
-                            >
-                                <flux:icon.queue-list class="size-6" />
-                            </flux:button>
+                            />
                             @if ($testToken === '')
                                 <x-translation-workbench::ui.common.working-history-link
                                     :finding="$task['id']"

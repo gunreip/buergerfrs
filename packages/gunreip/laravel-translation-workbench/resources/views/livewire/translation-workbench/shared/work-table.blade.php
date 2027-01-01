@@ -269,25 +269,12 @@
                 {{-- Table Body Column Actions --}}
                 <flux:table.cell>
                     <div class="flex flex-wrap items-center gap-2">
-                        <flux:tooltip>
-                            <flux:button
-                                size="sm"
-                                variant="outline"
-                                square
-                                wire:click="openWorkflowStatus({{ (int) $work['finding_id'] }})"
-                                wire:loading.attr="disabled"
-                                :disabled="!$work['finding_id']"
-                                :aria-label="__('translation-workbench.workflow.workflow_status')"
-                            >
-                                <flux:icon.queue-list size="5" />
-                            </flux:button>
-                            <x-translation-workbench::ui.common.tooltip-content
-                                :heading="__('translation-workbench.workflow.workflow_status')"
-                                :text="__(
-                                    'View completed and outstanding steps for this finding and its assigned translation key.',
-                                )"
-                            />
-                        </flux:tooltip>
+                        <x-translation-workbench::ui.common.action-button-workflow
+                            :finding-id="$work['finding_id']"
+                            wire:click="openWorkflowStatus({{ (int) $work['finding_id'] }})"
+                            wire:loading.attr="disabled"
+                            :disabled="!$work['finding_id']"
+                        />
                         <x-translation-workbench::ui.common.action-button
                             icon="arrow-right"
                             icon-class="size-5 mx-1.5"

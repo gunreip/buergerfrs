@@ -94,15 +94,12 @@
                     <flux:icon.square-pen class="inline size-8" />
                     {{ __('translation-workbench.finding.edit_finding') }} #{{ $selected }}
                 </flux:heading>
-                <x-translation-workbench::ui.common.action-button
+                <x-translation-workbench::ui.common.action-button-workflow
+                    with-label
                     class="mr-8"
-                    icon="queue-list"
-                    icon-class="size-5 mx-1.5"
                     color="sky"
                     wire:click="openWorkflowStatus({{ $selected }})"
-                >
-                    {{ __('translation-workbench.workflow.workflow_status') }}
-                </x-translation-workbench::ui.common.action-button>
+                />
             </div>
             @if ($finding['status'] !== 'active')
                 <flux:callout

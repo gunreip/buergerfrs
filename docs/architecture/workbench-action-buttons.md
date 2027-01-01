@@ -547,3 +547,9 @@ Ab Workbench 0.29.64 öffnet „Inspect source replacement“ die Vorschau für 
 Weicht die Auswahl vom gespeicherten Schlüssel einschließlich Namespace ab, sperren Editor und Server die Vorschau. Die gespeicherte Auswahl wiederherzustellen oder eine neue Zuordnung zu speichern gibt sie wieder frei. Der formatierte Tooltip erklärt den jeweiligen Zustand. Sein Livewire-Key berücksichtigt den Wechsel zwischen Button und fokussierbarer Hülle, damit Flux den Hinweis nach einem Wechsel am richtigen Element öffnet.
 
 Im isolierten Chromium-Test mit Livewire-Testantworten wurden beide Tooltip-Zustände, die Rückkehr zur gespeicherten Auswahl und das Öffnen und Schließen der Vorschau geprüft.
+
+## Gemeinsamer Workflow-Status
+
+Seit Workbench 0.29.65 verwenden neun Tabellen und drei Dialoge `x-translation-workbench::ui.common.action-button-workflow`. Tabellen zeigen das Symbol, Dialoge mit `with-label` zusätzlich die Beschriftung über `ui.common.action-button`. Der formatierte Tooltip erklärt je nach `context` die Fundstelle, den Schlüssel, die Quellcodeverwendung oder die Vorschau. Die Sammelvorschau verwendet den Schlüsselkontext.
+
+Die aufrufende View bestimmt weiterhin die Livewire-Aktion, die Sperren und die Farbe. Der Link zum Nachfolger im Workflow-Status bleibt eine eigene Aktion.
