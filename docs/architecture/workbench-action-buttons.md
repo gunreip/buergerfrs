@@ -606,3 +606,9 @@ Am Stand `2a1dffc6` verwenden sieben Stellen in den aktuellen Workbench-Views so
 Mit `optional-position` lässt Findings fehlende Positionsangaben weg. Ohne diese Option bleibt die Mindestposition `1:1`. Mit `preview-url` zeigt der Tooltip die gekürzte Zieladresse. Für eigene Pfadvorschauen steht der Standardslot zur Verfügung. Darin verhindern `:vsc="false"` und `:tooltip="false"` verschachtelte Links und Tooltips. Die aufrufende View bestimmt weiterhin, welche Sprachdatei geöffnet wird.
 
 Zehn isoliert gerenderte Vergleichsfälle mit regulärer und separater Testwurzel bestätigten unveränderte Zieladressen, zugängliche Namen, Tooltip-Texte, Suchmarkierungen und Livewire-Keys. Die Tests prüfen außerdem das erneute Öffnen der Publication. Die interne Umstellung ändert das Produktverhalten nicht.
+
+## Einzelaktionen und Datensatzauswahl
+
+- [x] Workbench 0.29.68 nutzt den gemeinsamen Aktionsbutton für die Schlüsselzuordnung in Shared findings, die Positionsauswahl, beide Nachfolger-Links in Source issues, den Nachfolger im Workflow-Status, den Vergleich im Scan-Dialog, die Scan-Ergebnisse der automatischen Nachprüfung und die Entscheidung zur Quellverwendung. Die gewählte Position bleibt gesperrt.
+- [x] Formatierte Tooltips erklären Vorgänger und Nachfolger im Editor, den Wechsel zur Historie in TW-Graph und das Kopieren von Code und Scan-Befehlen. Alpine führt das Kopieren über eine eigene Methode aus. Der Browsertest prüft beide Befehle mit simulierter Zwischenablage und kontrolliert, dass die Liste geöffnet bleibt.
+- [x] TW-Graph 0.4.8 fasst in der Datensatzauswahl Symbol und Text für Laden, Zufallsauswahl und erneutes Laden zu jeweils einem Button zusammen. Nur Laden sendet das Formular ab. Alle drei Aktionen behalten die Ladesperre.

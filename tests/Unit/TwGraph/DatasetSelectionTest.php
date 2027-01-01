@@ -1,5 +1,6 @@
 <?php
 
+use Dom\HTMLDocument;
 use Gunreip\TranslationWorkbench\Livewire\TranslationWorkbenchRawDataNew;
 use Gunreip\TranslationWorkbench\Livewire\TwGraphDataDrivenDatasets;
 use Illuminate\Database\Query\Builder;
@@ -76,6 +77,17 @@ it('renders the Flux dataset selector with ID input history and reload', functio
     ])->render();
 
     expect($html)->toContain('wire:submit="loadDataset"', 'wire:model.live.debounce.300ms="datasetIdInput"', 'wire:click="randomDataset"', 'wire:model.live="selectedHistoryId"', 'wire:click="reloadDataset"', 'wire:model.live="selectedCriticalDatasetId"', '#918', '#1014');
+
+    $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('form');
+    foreach (['type="submit"', 'wire\\:click="randomDataset"', 'wire\\:click="reloadDataset"'] as $selector) {
+        $buttons = $form->querySelectorAll('button['.$selector.']');
+        expect($buttons)->toHaveCount(1);
+        $button = $buttons[0];
+        expect($button->getAttribute('wire:loading.attr'))->toBe('disabled')
+            ->and($button->querySelector('[data-flux-icon]'))->not->toBeNull()
+            ->and($button->querySelector('[data-orientation="vertical"]'))->not->toBeNull()
+            ->and(trim($button->textContent))->not->toBe('');
+    }
 });
 
 it('does not reload when the critical dataset selection is cleared', function () {

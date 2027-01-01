@@ -116,11 +116,13 @@
                 >
                     @if (($sharedReference['status'] ?? null) === 'active')
                         <x-slot name="actions">
-                            <flux:button
+                            <x-translation-workbench::ui.common.action-button
                                 size="sm"
                                 icon="key"
                                 wire:click="assignSharedReferenceKey"
-                            >{{ __('translation-workbench.translation.assign_a_translation_key') }}</flux:button>
+                            >
+                                {{ __('translation-workbench.translation.assign_a_translation_key') }}
+                            </x-translation-workbench::ui.common.action-button>
                         </x-slot>
                     @endif
                 </flux:callout>

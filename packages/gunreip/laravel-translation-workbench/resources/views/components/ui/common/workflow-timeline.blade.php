@@ -221,29 +221,49 @@
                                                         <span class="mt-2 block">{{ $commandItem['label'] }}:</span>
                                                         <span
                                                             class="flex items-start gap-2"
-                                                            x-data="{ copied: false, failed: false }"
+                                                            x-data="{
+                                                                copied: false,
+                                                                failed: false,
+                                                                async copyCommand() {
+                                                                    try {
+                                                                        await navigator.clipboard.writeText(this.$refs.command.textContent);
+                                                                        this.copied = true;
+                                                                        this.failed = false;
+                                                                        setTimeout(() => this.copied = false, 2000);
+                                                                    } catch {
+                                                                        this.copied = false;
+                                                                        this.failed = true;
+                                                                    }
+                                                                }
+                                                            }"
                                                         >
                                                             <code
+                                                                x-ref="command"
                                                                 class="min-w-0 break-all">{{ $commandItem['command'] }}</code>
-                                                            <flux:button
-                                                                class="shrink-0"
-                                                                type="button"
-                                                                size="xs"
-                                                                variant="ghost"
-                                                                :aria-label="__('Copy command')"
-                                                                :title="__('Copy command')"
-                                                                x-on:click.stop="try { await navigator.clipboard.writeText({{ \Illuminate\Support\Js::from($commandItem['command']) }}); copied = true; failed = false; setTimeout(() => copied = false, 2000); } catch { copied = false; failed = true; }"
-                                                            >
-                                                                <flux:icon.clipboard-document
-                                                                    class="size-4"
-                                                                    x-show="!copied"
+                                                            <flux:tooltip>
+                                                                <flux:button
+                                                                    class="shrink-0"
+                                                                    type="button"
+                                                                    size="xs"
+                                                                    variant="ghost"
+                                                                    :aria-label="__('Copy command')"
+                                                                    x-on:click.stop="copyCommand()"
+                                                                >
+                                                                    <flux:icon.clipboard-document
+                                                                        class="size-4"
+                                                                        x-show="!copied"
+                                                                    />
+                                                                    <flux:icon.check
+                                                                        class="size-4 text-green-500"
+                                                                        x-show="copied"
+                                                                        x-cloak
+                                                                    />
+                                                                </flux:button>
+                                                                <x-translation-workbench::ui.common.tooltip-content
+                                                                    :heading="__('Copy command')"
+                                                                    :text="__('Copy this Artisan command to the clipboard without running it.')"
                                                                 />
-                                                                <flux:icon.check
-                                                                    class="size-4 text-green-500"
-                                                                    x-show="copied"
-                                                                    x-cloak
-                                                                />
-                                                            </flux:button>
+                                                            </flux:tooltip>
                                                             <span
                                                                 class="text-red-500"
                                                                 role="status"

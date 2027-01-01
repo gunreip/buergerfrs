@@ -29,39 +29,28 @@
                     :placeholder="__('admin.user_list.table.id')"
                 />
 
-                <flux:button
-                    class="px-3"
-                    type="submit"
+                <x-translation-workbench::ui.common.action-button
                     icon="search"
-                    variant="outline"
-                    wire:loading.attr="disabled"
-                />
-                <flux:button
+                    size="base"
                     type="submit"
-                    variant="outline"
                     wire:loading.attr="disabled"
                 >
                     {{ __('Load dataset') }}
-                </flux:button>
+                </x-translation-workbench::ui.common.action-button>
             </flux:input.group>
 
             @if (!empty($datasetHistory))
                 <div class="col-span-2 w-full">
                     <flux:input.group>
-                        <flux:button
-                            variant="outline"
+                        <x-translation-workbench::ui.common.action-button
+                            icon="refresh-cw"
+                            icon-trailing
+                            size="base"
                             wire:click="randomDataset"
                             wire:loading.attr="disabled"
                         >
                             {{ __('Random dataset') }}
-                        </flux:button>
-                        <flux:button
-                            class="px-3"
-                            variant="outline"
-                            icon="refresh-cw"
-                            wire:click="randomDataset"
-                            wire:loading.attr="disabled"
-                        />
+                        </x-translation-workbench::ui.common.action-button>
 
                         <flux:select
                             class="max-w-full"
@@ -83,19 +72,14 @@
                         </flux:select>
 
                         @if ($mainRow)
-                            <flux:button
-                                class="ml-auto px-3"
+                            <x-translation-workbench::ui.common.action-button
                                 icon="refresh-ccw"
-                                wire:click="reloadDataset"
-                                wire:loading.attr="disabled"
-                            />
-                            <flux:button
-                                class="ml-auto"
+                                size="base"
                                 wire:click="reloadDataset"
                                 wire:loading.attr="disabled"
                             >
                                 {{ __('Reload ID #:id', ['id' => $mainRow['id']]) }}
-                            </flux:button>
+                            </x-translation-workbench::ui.common.action-button>
                         @endif
                         {{-- </flux:input.group.suffix> --}}
                     </flux:input.group>

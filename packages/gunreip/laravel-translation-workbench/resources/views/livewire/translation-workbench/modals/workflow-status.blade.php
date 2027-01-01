@@ -88,12 +88,13 @@
                         {{ __('translation-workbench.literal.this_source_occurrence_is_no_longer_active') }}
                     </flux:callout.text>
                     @if ($workflowStatus['successor'])
-                        <flux:button
+                        <x-translation-workbench::ui.common.action-button
+                            icon="corner-up-right"
                             size="sm"
                             wire:click="openWorkflowStatus({{ $workflowStatus['successor'] }})"
                         >
                             {{ __('Successor') }} #{{ $workflowStatus['successor'] }}
-                        </flux:button>
+                        </x-translation-workbench::ui.common.action-button>
                     @endif
                 </flux:callout>
             @endif

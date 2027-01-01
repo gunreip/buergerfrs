@@ -409,15 +409,16 @@
                                 @if (empty($context['captured']) && $occupants)
                                     @include('translation-workbench::livewire.translation-workbench.shared.source-position-inspect')
                                 @elseif (!$isCaptured && count($check['positions']) > 1 && ($sourceComparison['decision']['can_move'] ?? false))
-                                    <flux:button
+                                    <x-translation-workbench::ui.common.action-button
                                         class="mt-2"
                                         size="sm"
                                         :disabled="$selected"
+                                        :disabled-tooltip="false"
                                         :icon="$selected ? 'check' : 'map-pin'"
                                         wire:click="selectSourcePosition({{ $context['line'] }}, {{ $context['column'] }})"
                                     >
                                         {{ $selected ? __('Selected position') : __('Select this position') }}
-                                    </flux:button>
+                                    </x-translation-workbench::ui.common.action-button>
                                 @endif
                             </flux:accordion.content>
                         </flux:accordion.item>

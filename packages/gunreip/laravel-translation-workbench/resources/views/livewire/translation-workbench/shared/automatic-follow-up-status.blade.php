@@ -15,9 +15,13 @@
     </flux:callout.text>
     @if ($followUpState === 'complete')
         <x-slot name="actions">
-            <flux:button size="sm" wire:click="openAutomaticWorkflowScanResults">
+            <x-translation-workbench::ui.common.action-button
+                icon="scan-search"
+                size="sm"
+                wire:click="openAutomaticWorkflowScanResults"
+            >
                 {{ __('translation-workbench.scan.scan_results') }}
-            </flux:button>
+            </x-translation-workbench::ui.common.action-button>
         </x-slot>
     @endif
 </flux:callout>

@@ -1559,19 +1559,24 @@
                                                 <flux:table.cell>
                                                     <div class="flex flex-col items-start">
                                                         @foreach ($event['successors'] ?? [] as $pair)
-                                                            <x-translation-workbench::ui.common.action-button
-                                                                class="ml-2"
-                                                                icon-trailing
-                                                                icon="corner-down-left"
-                                                                icon-class="size-4 mx-1"
-                                                                size="xs"
-                                                                color="fuchsia"
-                                                                variant="filled"
-                                                                wire:click="open({{ (int) $pair['predecessor'] }})"
-                                                                :tooltip="__('Open predecessor finding')"
-                                                            >
-                                                                #{{ $pair['predecessor'] }}
-                                                            </x-translation-workbench::ui.common.action-button>
+                                                            <flux:tooltip>
+                                                                <x-translation-workbench::ui.common.action-button
+                                                                    class="ml-2"
+                                                                    icon-trailing
+                                                                    icon="corner-down-left"
+                                                                    icon-class="size-4 mx-1"
+                                                                    size="xs"
+                                                                    color="fuchsia"
+                                                                    variant="filled"
+                                                                    wire:click="open({{ (int) $pair['predecessor'] }})"
+                                                                >
+                                                                    #{{ $pair['predecessor'] }}
+                                                                </x-translation-workbench::ui.common.action-button>
+                                                                <x-translation-workbench::ui.common.tooltip-content
+                                                                    :heading="__('Open predecessor finding')"
+                                                                    :text="__('Open the earlier finding to inspect its original source position.')"
+                                                                />
+                                                            </flux:tooltip>
                                                         @endforeach
                                                     </div>
                                                 </flux:table.cell>
@@ -1613,17 +1618,22 @@
                                                 <flux:table.cell>
                                                     <div class="flex flex-col items-start">
                                                         @foreach ($event['successors'] ?? [] as $pair)
-                                                            <x-translation-workbench::ui.common.action-button
-                                                                icon="corner-up-right"
-                                                                icon-class="size-4 mx-1"
-                                                                size="xs"
-                                                                color="sky"
-                                                                variant="filled"
-                                                                wire:click="open({{ (int) $pair['successor'] }})"
-                                                                :tooltip="__('Open successor finding')"
-                                                            >
-                                                                #{{ $pair['successor'] }}
-                                                            </x-translation-workbench::ui.common.action-button>
+                                                            <flux:tooltip>
+                                                                <x-translation-workbench::ui.common.action-button
+                                                                    icon="corner-up-right"
+                                                                    icon-class="size-4 mx-1"
+                                                                    size="xs"
+                                                                    color="sky"
+                                                                    variant="filled"
+                                                                    wire:click="open({{ (int) $pair['successor'] }})"
+                                                                >
+                                                                    #{{ $pair['successor'] }}
+                                                                </x-translation-workbench::ui.common.action-button>
+                                                                <x-translation-workbench::ui.common.tooltip-content
+                                                                    :heading="__('Open successor finding')"
+                                                                    :text="__('Open the finding recorded after the source change.')"
+                                                                />
+                                                            </flux:tooltip>
                                                         @endforeach
                                                     </div>
                                                 </flux:table.cell>

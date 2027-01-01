@@ -24,15 +24,20 @@
     }"
 >
     <div class="inset-e-3 absolute top-3 z-10">
-        <flux:button
-            type="button"
-            size="sm"
-            variant="outline"
-            icon="clipboard-document"
-            :aria-label="__('ui.text.copyable_field.copy_to_clipboard')"
-            :tooltip="__('ui.text.copyable_field.copy_to_clipboard')"
-            x-on:click="copyContent()"
-        />
+        <flux:tooltip>
+            <flux:button
+                type="button"
+                size="sm"
+                variant="outline"
+                icon="clipboard-document"
+                :aria-label="__('ui.text.copyable_field.copy_to_clipboard')"
+                x-on:click="copyContent()"
+            />
+            <x-translation-workbench::ui.common.tooltip-content
+                :heading="__('ui.text.copyable_field.copy_to_clipboard')"
+                :text="__('Copy the entire code preview to the clipboard.')"
+            />
+        </flux:tooltip>
     </div>
     <pre
         class="wrap-anywhere m-0 overflow-auto whitespace-pre-wrap py-3 pe-16 ps-3 font-mono text-xs text-zinc-800 dark:text-zinc-100"

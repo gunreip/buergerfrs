@@ -10,6 +10,9 @@ const markup = execFileSync('php', ['-r', String.raw`
     require 'tests/bootstrap.php';
     $app = require 'bootstrap/app.php';
     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $steps = (new Gunreip\TranslationWorkbench\Generation\WorkflowProgress)->steps(
+        ['status' => 'active', 'key_id' => 8], [], true, false
+    );
     echo Illuminate\Support\Facades\Blade::render(<<<'BLADE'
         <button id="start">Start</button>
         <x-translation-workbench::ui.common.language-flag locale="de" country="DE" />
@@ -17,7 +20,8 @@ const markup = execFileSync('php', ['-r', String.raw`
         <flux:tooltip content="Delayed" :delay="250"><button id="delayed">Edit</button></flux:tooltip>
         <button id="end">End</button>
         <flux:tooltip toggleable content="Details"><button id="toggle">Details</button></flux:tooltip>
-        BLADE);
+        <x-translation-workbench::ui.common.workflow-timeline :steps="$steps" />
+        BLADE, compact('steps'));
 `], { encoding: 'utf8' });
 
 (async () => {
@@ -72,6 +76,26 @@ const markup = execFileSync('php', ['-r', String.raw`
         await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 0)));
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('ui-dropdown :popover-open').count(), 0);
+        // Copying from a nested tooltip must leave the command list open.
+        await page.evaluate(() => {
+            window.copies = [];
+            Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText: async text => window.copies.push(text) },
+            });
+        });
+        const commands = page.locator('ui-dropdown:has(button[aria-label="Copy command"])');
+        await commands.locator(':scope > button').click();
+        const buttons = commands.locator('button[aria-label="Copy command"]');
+        for (const button of await buttons.all()) {
+            await button.hover();
+            await button.locator('..').locator('[data-flux-tooltip-content]').waitFor({ state: 'visible', timeout: 3000 });
+            await button.click();
+            assert.ok(await button.isVisible());
+        }
+        assert.deepEqual(await page.evaluate(() => window.copies), [
+            'php artisan translation-workbench:generation-scan',
+            'php artisan translation-workbench:generation-scan --apply',
+        ]);
         assert.deepEqual(errors, []);
         console.log('Tooltip focus, timing, hover and toggle checks passed.');
     } finally {

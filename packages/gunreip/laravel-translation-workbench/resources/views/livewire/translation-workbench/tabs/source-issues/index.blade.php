@@ -235,13 +235,14 @@
                         </flux:table.cell>
                         <flux:table.cell class="tabular-nums">
                             @if ($issue['successor'])
-                                <flux:button
+                                <x-translation-workbench::ui.common.action-button
                                     size="sm"
                                     icon="eye"
+                                    :aria-label="__('translation-workbench.blade-var-findings.open_finding_id', ['id' => $issue['successor']])"
                                     wire:click="open({{ (int) $issue['successor'] }})"
                                 >
                                     #{{ $issue['successor'] }}
-                                </flux:button>
+                                </x-translation-workbench::ui.common.action-button>
                             @else
                                 —
                             @endif
@@ -261,13 +262,14 @@
                         <flux:table.cell />
                         <flux:table.cell class="tabular-nums">
                             @if ($issue['successor'])
-                                <flux:button
+                                <x-translation-workbench::ui.common.action-button
                                     size="sm"
                                     icon="eye"
+                                    :aria-label="__('translation-workbench.blade-var-findings.open_finding_id', ['id' => $issue['successor']])"
                                     wire:click="open({{ (int) $issue['successor'] }})"
                                 >
                                     #{{ $issue['successor'] }}
-                                </flux:button>
+                                </x-translation-workbench::ui.common.action-button>
                             @endif
                         </flux:table.cell>
                     @else

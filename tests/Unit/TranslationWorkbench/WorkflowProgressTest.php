@@ -108,6 +108,12 @@ it('explains the scan commands and does not suggest running them on UI test case
     $dom = new DOMDocument;
     @$dom->loadHTML($html);
     $xpath = new DOMXPath($dom);
+    $copyButtons = $xpath->query('//ui-tooltip/button[@aria-label="Copy command" and not(@title)]');
+    expect($copyButtons->length)->toBe(2);
+    foreach ($copyButtons as $button) {
+        expect($xpath->query('../*[@data-flux-tooltip-content]', $button)->length)->toBe(1)
+            ->and($button->getAttribute('x-on:click.stop'))->toBe('copyCommand()');
+    }
     $complete = $xpath->query('//*[@data-flux-timeline-status="complete"]//*[@data-flux-timeline-indicator]')->item(0);
     $indicators = $xpath->query('//*[@data-flux-timeline-item]//*[@data-flux-timeline-indicator]');
     expect($complete->getAttribute('style'))->toContain('background-color: var(--color-green-500)', 'color: var(--color-white)');

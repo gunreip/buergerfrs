@@ -47,9 +47,13 @@
                 </flux:callout>
             @endif
             <div class="flex justify-end">
-                <flux:button variant="outline" wire:click="reviewWorkflowCase">
+                <x-translation-workbench::ui.common.action-button
+                    icon="file-code-corner"
+                    size="base"
+                    wire:click="reviewWorkflowCase"
+                >
                     {{ $decided ? __('Review decision') : __('Decide source usage') }}
-                </flux:button>
+                </x-translation-workbench::ui.common.action-button>
             </div>
         @else
             <flux:callout color="amber">{{ __('This source usage case is no longer available. Refresh the results.') }}</flux:callout>

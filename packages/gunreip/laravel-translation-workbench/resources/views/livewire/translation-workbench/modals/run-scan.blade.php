@@ -305,14 +305,16 @@
                                                 )
                                             </flux:callout.text>
                                             @if (($observation['reason'] ?? null) === 'ambiguous')
-                                                <flux:button
+                                                <x-translation-workbench::ui.common.action-button
+                                                    icon="git-compare"
                                                     class="mt-1"
                                                     size="xs"
+                                                    icon-class="size-4 mx-1"
                                                     variant="ghost"
                                                     wire:click="openScanPositionComparison({{ $id }})"
                                                 >
                                                     {{ __('Compare occurrences') }}
-                                                </flux:button>
+                                                </x-translation-workbench::ui.common.action-button>
                                             @endif
                                         </flux:table.cell>
                                     </flux:table.row>
