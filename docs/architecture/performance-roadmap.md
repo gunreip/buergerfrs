@@ -3675,4 +3675,36 @@ Nach 32 Sekunden Wartezeit bestätigte ein einzelnes weiteres Messpaar den Effek
 
 Die PostgreSQL-Integration prüft zusätzlich den regulären Scan mit veröffentlichtem Wert und Herkunft, die fehlende Kontexttabelle, beschädigte Kontexte und einen neueren Beleg ohne passenden Dateieintrag. Ein älterer Beleg oder eine Veröffentlichung in einem anderen Verzeichnis darf diesen Eintrag nicht ersetzen.
 
-- [ ] P8as.82 · Auf einer isolierten Kopie einen Index auf `translation_workbench_findings.source_file_id` für alle Status testen. Beide Lesungen pro Datei beibehalten, vollständige Pläne vergleichen und Größe sowie Schreibaufwand bei Scans messen. Die sechs Abfragen kosteten bei Cache-Treffern weiterhin rund 125 ms. Zunächst keine Schemaänderung im Projekt.
+- [x] P8as.82 · Auf einer isolierten Kopie einen Index auf `translation_workbench_findings.source_file_id` für alle Status testen. Beide Lesungen pro Datei beibehalten, vollständige Pläne vergleichen und Größe sowie Schreibaufwand bei Scans messen. Die sechs Abfragen kosteten bei Cache-Treffern weiterhin rund 125 ms. Zunächst keine Schemaänderung im Projekt.
+
+## P8as.82 · Index für dateibezogene Finding-Abfragen
+
+Analyse mit Workbench 0.29.73 auf Basis von `0e6ec183d`. Auf der isolierten PostgreSQL-18-Kopie belegte ein B-Tree über `translation_workbench_findings(source_file_id)` bei 48.919 Findings 376 KiB. Der Aufbau dauerte einmalig 15 ms. Der bestehende eindeutige Positionsindex erfasst nur aktive Findings. Die Vorschau braucht auch frühere Nachbarn desselben Dateistands.
+
+### Lesen
+
+Zwei Messreihen mit je einem Warmlauf und zehn Paaren in wechselnder Reihenfolge. Für die Vergleichsmessung ohne Index wurde der Testindex innerhalb einer Transaktion entfernt und anschließend per Rollback wiederhergestellt. Die Messzeiten schließen diese Schritte aus. Pro Datei blieben beide Lesungen vor und nach der Planung erhalten.
+
+| Median | Ohne Index | Mit Index | Wiederholung ohne | Wiederholung mit |
+| --- | ---: | ---: | ---: | ---: |
+| Sechs vorbereitete Finding-Abfragen | 63 ms | 37 ms | 71 ms | 37 ms |
+| Drei vollständige Dateivorschauen mit bereitgestellten Sprachnachweisen | 200 ms | 170 ms | 211 ms | 175 ms |
+| Vorschau der Verschiebungen einschließlich Sprachnachweisen | 352 ms | 320 ms | 373 ms | 326 ms |
+
+Alle vollständigen Dateipläne und die 25 Verschiebungsvorschläge der ersten Seite stimmten überein. PostgreSQL wählte bei allen drei Dateien den Index. Laut `EXPLAIN ANALYZE` sank der Blockzugriff beim Lesen der Findings von jeweils 9.035 Blöcken auf 45, 77 und 1.635 für die Dateien mit 109, 194 und 5.737 historischen und aktiven Zeilen. Die Zeiten sind direkte PHP-Messungen. Sie lassen sich wegen unterschiedlicher Instrumentierung und Cache-Zustände nur innerhalb der jeweiligen Reihe vergleichen. Ein Browservergleich steht aus.
+
+### Schreiben
+
+In frischen Testschemata erfasste der reguläre Scan je 501 Übersetzungsaufrufe aus zwei Testdateien. Pro Variante folgten auf einen Warmlauf zehn Durchgänge mit wechselnder Reihenfolge. Gemessen wurde jeweils `CompleteRescanWriter::apply` einschließlich Commit. Die Vorbereitung blieb außerhalb der Messung. Alle 88 Aufrufe einschließlich Warmläufen lieferten die erwarteten Anzahlen.
+
+| Median | Ohne Index | Mit Index |
+| --- | ---: | ---: |
+| 1.002 neue Findings | 291,1 ms | 291,6 ms |
+| 1.002 Bestätigungen | 129,9 ms | 130,3 ms |
+| 501 Verschiebungen und 501 Bestätigungen | 239,6 ms | 242,5 ms |
+| 501 Archivierungen und 501 Bestätigungen | 96,9 ms | 95,6 ms |
+| Gesamtdauer der vier Schritte je Durchgang | 764,9 ms | 770,6 ms |
+
+Die Differenzen je Messpaar lagen zwischen −26 und +28 ms. Ein stabiler Zeitnachteil war in dieser Stichprobe nicht erkennbar. Das über die WAL-Position gemessene Protokollvolumen der vier Schritte stieg im Median von 6.125.468 auf 6.263.932 Bytes, rund 2,3 %. Die Schreibmessung betrifft den synthetischen Bestand.
+
+- [ ] P8as.83 · Nach Freigabe den vollständigen Index als Schema 13 mit Installations-, Upgrade- und Katalogprüfungen umsetzen. Den Tab-Wechsel auf einer isolierten Kopie vergleichen. Das Upgrade der Entwicklungsdatenbank separat abstimmen.
