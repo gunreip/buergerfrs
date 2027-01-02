@@ -5262,4 +5262,21 @@ In Runde 7 lief der reguläre Eintrag vor dem geplanten Treffer ab (90,50 ms fü
 
 Auch bei einem Treffer kostete die Versionsabfrage mit `count(*)` und `max(id)` im Median 13,90 ms. Ein einzelnes `EXPLAIN (ANALYZE, BUFFERS)` zeigte einen sequenziellen Durchlauf über 49.282 Zeilen, davon 23.139 aktiv, mit 9.096 Puffertreffern. Die Cache-Laufzeit und der Produktivcode bleiben unverändert.
 
-- [ ] P8as.149 · Auf einer isolierten Kopie prüfen, ob ein partieller Index auf `id` für aktive Findings die unveränderte Versionsabfrage beschleunigt. Plan, Laufzeit, Indexgröße und Ergebnisgleichheit vergleichen. Keine produktive Schemaänderung.
+- [x] P8as.149 · Auf einer isolierten Kopie prüfen, ob ein partieller Index auf `id` für aktive Findings die unveränderte Versionsabfrage beschleunigt. Plan, Laufzeit, Indexgröße und Ergebnisgleichheit vergleichen. Keine produktive Schemaänderung.
+
+## P8as.149 · Partieller Index für aktive Findings
+
+Auf der isolierten PostgreSQL-18-Kopie von Ticket 89 (Scan wie P8as.148, Stand `eaa17515e`) beschleunigte der partielle B-Tree-Index auf `translation_workbench_findings (id) WHERE status='active'` die Versionsabfrage in allen 20 Paaren. Der Index belegte 528 KiB. Alle Aufrufe lieferten identisch 23.139 aktive Findings und die höchste aktive ID 49.282.
+
+| Vergleich | Bisher | Mit Index |
+| --- | ---: | ---: |
+| PDO-Median über 100 Aufrufe je Variante | 10,04 ms | 0,98 ms |
+| PDO-Median in den letzten 13 Paaren | 9,38 ms | 0,98 ms |
+| PostgreSQL-Plan | Seq Scan | Index Only Scan |
+| Berührte Blöcke laut EXPLAIN | 9.096 | 66 |
+
+Nach einem Aufwärmpaar wechselte die Reihenfolge zwischen A/B und B/A. Jede Variante lief in einer eigenen Transaktion auf derselben Tabelle. Nur B legte den Index an. Auf einen Aufwärmaufruf folgten fünf Zeitmessungen mit PDO (prepare, execute und fetch), separat `EXPLAIN (ANALYZE, BUFFERS)` und anschließend Rollback. Die Abfrage aus `scanRequirementSummary` blieb unverändert. Indexaufbau und Rollback lagen außerhalb der Messzeit.
+
+Der Median der paarweisen Differenzen der jeweiligen fünf Aufrufe betrug 9,02 ms. In den letzten 13 Paaren meldeten beide Pläne ausschließlich Puffertreffer. Auch dort lag der Vorteil bei 8,30 ms. Nach `VACUUM (ANALYZE)` waren 9.071 von 9.096 Tabellenseiten als vollständig sichtbar markiert. Der Indexplan benötigte keine Heap-Zugriffe. Nach Schreibvorgängen kann das anders ausfallen. Die Messung erfasst weder den gesamten Tabwechsel noch die Schreibkosten. Das produktive Schema bleibt unverändert.
+
+- [ ] P8as.150 · Auf isolierten Kopien die Versionsabfrage unmittelbar nach typischen Änderungen an Findings und nach VACUUM vergleichen. Heap-Zugriffe und zusätzliche Schreibkosten des partiellen Index erfassen, bevor über eine Schemaänderung entschieden wird.
