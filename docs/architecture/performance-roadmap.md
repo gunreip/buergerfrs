@@ -5668,4 +5668,32 @@ Sieben zusätzliche Fälle prüften fehlende und leere Reviews, passende und ge�
 
 **Empfehlung.** Der jüngste Datenbestand spricht für D. Vor einem Einbau den Effekt auf den vollständigen Tabwechsel prüfen. Produktivcode, Cache-Laufzeit und Datenbankschema blieben unverändert.
 
-- [ ] P8as.168 · A und D in einer isolierten Playwright-Messung mit abgelaufener Scan-Zusammenfassung bei Findings und Completed vergleichen. Den aktuellen Scan und einen Scan mit erhaltenen IDs getrennt auswerten. Sichtbare Inhalte, Zähler und 500-ms-Ziel prüfen.
+- [x] P8as.168 · A und D in einer isolierten Playwright-Messung mit abgelaufener Scan-Zusammenfassung bei Findings und Completed vergleichen. Den aktuellen Scan und einen Scan mit erhaltenen IDs getrennt auswerten. Sichtbare Inhalte, Zähler und 500-ms-Ziel prüfen.
+
+## P8as.168 · JSON-Vorprüfung beim Tabwechsel
+
+Playwright verglich die vollständige Abfrage (A) und die JSON-Vorprüfung aus P8as.166 (D) auf einer isolierten PostgreSQL-18-Kopie. Schema 15, Ticket 94, Stand `0062f5c25` mit lokalen Ansichtsänderungen. Chromium, de-DE, dunkel, 1.440 × 1.000 Pixel. Für beide Varianten lud die Testanwendung temporäre Fassungen von `GenerationEditor`.
+
+- Aktuell · Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412` ohne erhaltene IDs. Der zurückgegebene JSON-Text umfasste bei A 3.006.927 Byte und bei D zwei Byte.
+- Mit IDs · Für `scanRequirementSummary()` verwendeten beide Varianten den jüngsten regulären Scan mit erhaltenen IDs (`507ab58c-c5e0-41ad-9977-458cd9a342d4`). Beide erhielten 3.216.209 Byte. Findings und Quelldateien blieben auf dem heutigen Stand. Dieser Versuch misst den vollständigen Rückfall bei vorhandenen IDs.
+
+Je Scan ein Aufwärmdurchgang und zwölf Messrunden mit frischem Browserkontext und geladenen Zählern. Die Wechsel führten von *Translation files* zu *Findings* und von *Source issues* zu *Completed*. Jedes Paar begann sechsmal mit A und sechsmal mit D. Die Scans hatten getrennte Cache-Präfixe. Vor jedem Zielklick ließ eine separate Anfrage nur die Scan-Zusammenfassung ablaufen.
+
+Mediane in ms. Gesamt reicht vom Klick bis zum zweiten Animationsframe nach dem Livewire-Update. PHP enthält die Neuberechnung vom Snapshot-Abruf bis zum Ende der Positionsprüfung. Browser beginnt am Antwortende. Die Differenz ist der Median der paarweisen Gesamtzeiten D minus A. Negative Werte bedeuten eine Ersparnis.
+
+| Scan | Tab | Gesamt A / D | PHP A / D | Neuberechnung A / D | Browser A / D | Differenz | D schneller | Unter 500 ms A / D |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Aktuell | Findings | 546,0 / 527,5 | 402,9 / 388,6 | 74,0 / 58,8 | 113,3 / 117,9 | −13,2 | 10/12 | 1 / 1 |
+| Aktuell | Completed | 533,0 / 511,8 | 390,0 / 381,4 | 73,8 / 60,9 | 125,1 / 124,2 | −6,3 | 7/12 | 1 / 4 |
+| Mit IDs | Findings | 549,7 / 544,2 | 409,2 / 405,4 | 77,0 / 77,7 | 114,6 / 115,0 | −9,4 | 8/12 | 0 / 1 |
+| Mit IDs | Completed | 526,5 / 536,8 | 396,3 / 401,2 | 77,6 / 82,7 | 117,7 / 123,0 | 9,7 | 3/12 | 2 / 1 |
+
+**Aktueller Scan.** D verkürzte die Neuberechnung im Paarvergleich bei Findings um 14,48 ms und bei Completed um 12,30 ms. Bei Findings war D in beiden Reihenfolgen jeweils fünfmal schneller. Bei Completed gewann D alle sechs Paare mit A zuerst, aber nur eines mit D zuerst. Dabei änderte sich die paarweise Browserdifferenz von −18,3 auf +19,9 ms. Der Vorteil bei der Neuberechnung blieb in beiden Reihenfolgen erhalten.
+
+**Scan mit IDs.** D kostete bei der Neuberechnung paarweise 3,01 bzw. 4,55 ms mehr. Die gegenläufigen Gesamtzeiten der beiden Tabs belegen für diesen Fall keinen verlässlichen Vorteil. Alle Messwerte einschließlich der drei Findings-Wechsel über 750 ms blieben in der Auswertung.
+
+**Kontrollen.** Alle 208 Wechsel einschließlich Ausgangstabs und Aufwärmen hatten je eine Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Bei allen 96 gemessenen Zielwechseln bestätigten Cache-Ereignisse die Neuberechnung. Je Scan und Tab stimmten der sichtbare Text, die Zahl der Tabellenzeilen (25) und der Hash der Positionsprüfung überein. Die erfassten Tab-Zähler waren identisch, darunter 20.238 Findings und 2.901 Completed.
+
+**Empfehlung.** D ist für Scans ohne erhaltene IDs sinnvoll. Beim aktuellen Scan erreichten damit 5 von 24 Wechseln das Ziel von unter 500 ms gegenüber 2 von 24 bei A. Mit IDs waren es bei beiden Varianten 2 von 24. Diese Messung erzwang den Cache-Ablauf und erlaubt keine Aussage zur Häufigkeit im Alltag. Produktivcode und Cache-Laufzeit blieben unverändert.
+
+- [ ] P8as.169 · Nach Freigabe die JSON-Vorprüfung in `GenerationEditor::scanRequirementSummary()` übernehmen. Den vollständigen Rückfall mit erhaltenen IDs, ältere Formate und die Ergebnisgleichheit in isolierten PostgreSQL-Tests absichern. Das 500-ms-Ziel separat weiterverfolgen.
