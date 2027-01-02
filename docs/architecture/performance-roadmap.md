@@ -5615,4 +5615,33 @@ Zeiten in ms vom Klick bis zum zweiten Animationsframe nach dem Livewire-Update.
 
 **Kontrollen.** Ticket 94, Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`. Alle 104 Wechsel einschließlich Aufwärmen und Ausgangstabs liefen mit je einer Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Cache-Ereignisse bestätigten die jeweilige Variante. Der gespeicherte Wert vor den Zielklicks hatte stets denselben Hash. Die 48 gemessenen Zielwechsel zeigten je Tab denselben sichtbaren Text und 25 Zeilen. Die beim Einstieg erfassten Zähler blieben über alle Runden gleich (20.238 Findings, 2.901 Completed).
 
-- [ ] P8as.166 · Auf einer isolierten Kopie prüfen, ob eine SQL-Projektion auf die von `SourceLocationSummary` benötigten Teile von `scope_snapshot` die Neuberechnung beschleunigt. Übertragene Datenmenge, SQL-Zeit, JSON-Dekodierung und vollständige Ergebnisgleichheit einschließlich erhaltener Findings vergleichen. Cache-Laufzeit unverändert lassen.
+- [x] P8as.166 · Auf einer isolierten Kopie prüfen, ob eine SQL-Projektion auf die von `SourceLocationSummary` benötigten Teile von `scope_snapshot` die Neuberechnung beschleunigt. Übertragene Datenmenge, SQL-Zeit, JSON-Dekodierung und vollständige Ergebnisgleichheit einschließlich erhaltener Findings vergleichen. Cache-Laufzeit unverändert lassen.
+
+## P8as.166 · Scan-Daten für die Positionsprüfung
+
+**Ergebnis.** Am schnellsten war eine Vorprüfung in PostgreSQL. Ohne erhaltene Findings benötigt `SourceLocationSummary::inspect()` keine Daten aus dem Snapshot. Variante D lieferte dann nur `{}` zurück. Bei mindestens einer erhaltenen ID verwendete sie den vollständigen Snapshot.
+
+```sql
+SELECT CASE WHEN jsonb_path_exists(scope_snapshot->'reviews', '$.*.preserved[*]')
+            THEN scope_snapshot ELSE '{}'::jsonb END
+FROM translation_workbench_scan_runs WHERE id = ?
+```
+
+Stand `b00aa2c25`, isolierte PostgreSQL-18-Kopie mit Schema 15, Ticket 94 und Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`. 23.139 aktive Findings, 50 Review-Einträge ohne erhaltene IDs. Pro Serie ein Aufwärmdurchgang und 30 Messrunden mit allen sechs Reihenfolgen je fünfmal. Die zweite Serie ersetzte B durch D. A las den vollständigen Snapshot, B nur `reviews` und `inventory`. C sammelte mit `jsonb_each` die nicht leeren Listen erhaltener IDs, die zugehörigen Dateihashes und die Liste fehlender Pfade.
+
+| Serie | Variante | JSON in Byte | Snapshot per PDO | JSON dekodieren | Beides | Mit Findings und Positionsprüfung |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | A | 3.006.927 | 7,406 | 7,356 | 14,827 | 60,471 |
+| 1 | B | 3.006.691 | 16,605 | 7,400 | 24,122 | 70,821 |
+| 1 | C | 63 | 7,234 | 0,005 | 7,238 | 53,329 |
+| 2 | A | 3.006.927 | 7,292 | 7,156 | 14,369 | 60,924 |
+| 2 | C | 63 | 7,417 | 0,005 | 7,421 | 53,281 |
+| 2 | D | 2 | 2,460 | 0,003 | 2,463 | 47,678 |
+
+Mediane in ms. PDO umfasst Vorbereitung, Ausführung und Abruf über den lokalen Socket. Die Größe entspricht dem zurückgegebenen JSON ohne Protokolldaten. Die letzte Spalte umfasst zusätzlich die reguläre Abfrage der aktiven Findings und den Aufruf von `inspect()`. Cache-Zugriffe, Livewire und Browser waren außerhalb der Messung.
+
+D sparte gegenüber A in allen 30 Runden Zeit. Die paarweise Ersparnis im Median betrug 11,87 ms für den Snapshot einschließlich Dekodierung und 13,26 ms bis zum Ende der Positionsprüfung. Damit allein ist das 500-ms-Ziel aus P8as.165 noch offen.
+
+**Gleichheit.** Die vollständigen Zusammenfassungen einschließlich Beispielen und Scan-Metadaten stimmten in beiden Serien überein. Vier zusätzliche Kontrollfälle je Serie prüften leere Daten, leere Reviews, erhaltene IDs bei passendem Hash und fehlender Datei sowie eine geänderte Datei. Im positiven Fall zählten alle Varianten zwei erhaltene Findings und eine weitere Abweichung. Die Laufzeit bei vorhandenen IDs ist noch offen. Produktivcode und Cache-Laufzeit blieben unverändert.
+
+- [ ] P8as.167 · Variante D isoliert mit realistisch großen Snapshots mit und ohne erhaltene IDs prüfen. Mehrkosten des vollständigen Rückfalls messen, ältere Snapshot-Formate und die Gleichheit der Positionsprüfung absichern.
