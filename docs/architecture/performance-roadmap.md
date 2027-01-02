@@ -5480,4 +5480,27 @@ Eine zweite schreibgeschützte Transaktion verglich den normalen Plan mit einem 
 
 **Folgerung.** Beide Indizes bleiben sinnvoll. Der Abstand der Versionsabfrage zur gewarteten Kopie beträgt etwa eine Millisekunde. Dafür empfehlen wir derzeit keine Änderung am Autovacuum. Die Messungen haben weder die Daten noch die Wartungseinstellungen verändert.
 
-- [ ] P8as.161 · Auf einer isolierten Kopie mit Schema 15 die Laufzeit von `readWorkflowStates()` für die Abschlussprüfung nach Planabschnitten aufschlüsseln. Die Messung aus P8as.157 lag mit beiden Indizes bei rund 68 ms. Frühere Versuche zur Prüfung ausstehender Einreichungen berücksichtigen.
+- [x] P8as.161 · Auf einer isolierten Kopie mit Schema 15 die Laufzeit von `readWorkflowStates()` für die Abschlussprüfung nach Planabschnitten aufschlüsseln. Die Messung aus P8as.157 lag mit beiden Indizes bei rund 68 ms. Frühere Versuche zur Prüfung ausstehender Einreichungen berücksichtigen.
+
+## P8as.161 · Abschlussprüfung mit Schema 15
+
+**Aufbau.** Isolierte PostgreSQL-18-Kopie nach `VACUUM (ANALYZE)` und `CHECKPOINT`, Stand `26c5ecb17`, Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`, Ticket 94 mit 627 von 627 Gruppen. Die Messung übernahm SQL und Parameter von `readWorkflowStates()` aus der Abschlussprüfung der ersten Seite mit 20.238 offenen Findings für Deutsch. Für 514 Schlüssel lieferten alle regulären Ausführungen dieselben 1.031 Sprachzeilen in gleicher Reihenfolge, alle veröffentlicht. Die Abfrage verwendet `includePending=false`. Die in P8as.145 bis P8as.147 untersuchten offenen Einreichungen gehören zur separaten Abfrage für sichtbare verknüpfte Zeilen.
+
+**Laufzeiten.** In einer schreibgeschützten Transaktion folgten auf zwei Warmläufe 20 Runden mit wechselnder Reihenfolge. PDO benötigte im Median 59,74 ms für Vorbereitung und Ausführung und 59,92 ms einschließlich Abruf. Die rund 68 ms aus P8as.157 stammen aus dem Browserlauf mit anderer Messumgebung. Aus der Differenz lässt sich kein Effekt des Schemawechsels ableiten.
+
+Bei `EXPLAIN (ANALYZE, BUFFERS)` betrug die Ausführungszeit ohne Knotenzeiten 60,43 ms, mit Knotenzeiten 65,17 ms. Alle 40 Pläne meldeten 89.274 Puffertreffer, keine nachgeladenen Blöcke und keine temporären Lese- oder Schreibzugriffe. Die Tabelle zeigt Mediane aus den 20 zeitlich aufgeschlüsselten Plänen. Die Zeiten enthalten untergeordnete Arbeit und überlappen sich. Bei wiederholten Knoten ist die Zeit je Durchlauf mit der Anzahl der Durchläufe multipliziert und daher gerundet.
+
+| Planabschnitt | Durchläufe | Zeit in ms | Puffertreffer |
+| --- | ---: | ---: | ---: |
+| Freigabeprüfung insgesamt (`approved`) | 1 | 61,89 | 86.080 |
+| Auflösung der 516 unterschiedlichen Verwendungsgruppen (`resolved`) | 1 | 54,16 | 79.191 |
+| Verknüpfungsketten einschließlich Start (`usage_walk`) | 516 | 37,67 | 75.443 |
+| Davon rekursive Schritte | 3.183 | 28,65 | 58.103 |
+| Prüfung entfernter Findings | 516 | 6,97 | 643 |
+| Davon zeitbezogene Abfrage der entfernten IDs | 54 | 5,72 | 643 |
+
+**Einordnung.** Wie in P8as.131 kostet die Auflösung historischer Verknüpfungen am meisten Zeit. Auf 5.704 Nachfolgersuchen kamen 5.650 Zugriffe auf Vorgänge und ebenso viele auf die erste Zuordnung. Gemeinsame Rekursion und die Vorprüfung von Scan-IDs brachten in P8as.133 und P8as.135 nur geringe Vorteile.
+
+Eine separate Zählung mit denselben Eingaben und denselben Auswahlbedingungen ergab 54 unterschiedliche Entfernungskandidaten für 36 Schlüssel, aber nur 15 unterschiedliche Zeitpunkte. Die größte Gruppe enthielt fünf Kandidaten. Der allgemeine Rückfall auf alle Scanbelege wurde in den gemessenen Plänen nie ausgeführt. Die 5,72 ms für die zeitbezogene Suche umfassen auch die weiterhin notwendige Prüfung der IDs. Der mögliche Gewinn durch Wiederverwendung ist entsprechend begrenzt.
+
+- [ ] P8as.162 · Auf einer isolierten Kopie prüfen, ob sich die entfernten IDs je Zeitpunkt einmal auslesen lassen. Mit P7j vergleichen und numerische IDs, überlappende Belege, fehlende Treffer, die Grenze von 32 und den vollständigen Rückfall prüfen. Ergebnisse und Laufzeit der gesamten Statusabfrage vergleichen.
