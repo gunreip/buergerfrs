@@ -5952,4 +5952,23 @@ Die Simulation übernahm aus P8as.174 die Anzahlen der Neuanlagen, Verschiebunge
 
 Alle 288 gemessenen Aufrufe meldeten keine Abweichungen. In allen zwölf Fällen stimmten die fünf benannten Felder jeder Zeile, die Reihenfolge und die Kontrollauswertung mit 31 simulierten offenen und 16 erhaltenen Findings einschließlich der fünf Beispiele überein. Der Testserver wurde beendet. Die Anwendung verwendet weiterhin A.
 
-- [ ] P8as.176 · A und J auf einer isolierten Kopie im vollständigen Aufruf von `GenerationEditor::scanRequirementSummary()` vergleichen. Erzwungene Aktualisierung und Cache-Treffer getrennt messen, Ergebnis einschließlich Scan-Metadaten prüfen und über die Umstellung entscheiden.
+- [x] P8as.176 · A und J auf einer isolierten Kopie im vollständigen Aufruf von `GenerationEditor::scanRequirementSummary()` vergleichen. Erzwungene Aktualisierung und Cache-Treffer getrennt messen, Ergebnis einschließlich Scan-Metadaten prüfen und über die Umstellung entscheiden.
+
+## P8as.176 · Vollständige Prüfung des Scanbedarfs
+
+**Empfehlung.** Die Abfrage der aktiven Quellpositionen in `GenerationEditor::scanRequirementSummary()` auf J umstellen und die Cache-Logik beibehalten. Bei erzwungener Aktualisierung war J in allen 60 Paaren schneller. Die paarweise Ersparnis betrug im Median 7,34 ms. Bei Cache-Treffern entfällt die Abfrage in beiden Varianten. Die Messung erlaubt keine Aussage zur Häufigkeit von Cache-Treffern im Alltag oder zur Ladezeit eines gesamten Tabs.
+
+| Aufruf | Median A (ms) | Median J (ms) | P95 A (ms) | P95 J (ms) | J schneller |
+|---|---:|---:|---:|---:|---:|
+| Aktualisierung | 51,95 | 44,29 | 54,08 | 47,85 | 60/60 |
+| Cache-Treffer | 1,84 | 1,86 | 2,45 | 2,48 | 28/60 |
+
+**Aufbau.** Stand `f646b0f5a`, isolierte PostgreSQL-18-Kopie, Schema 15, Ticket 96 nach `VACUUM ANALYZE`. A lief mit der Projektklasse. Eine temporäre Klassenkopie für J änderte nur die Positionsabfrage auf `EXISTS` und `LATERAL` sowie deren Abrufmodus auf `FETCH_ASSOC`. Die Workbench-Verbindung war schreibgeschützt. Laravels Datenbank-Cache verwendete eine eigene temporäre Tabelle auf dem Testserver.
+
+Nach vier Aufwärmpaaren wechselte die Reihenfolge von A und J in 60 Paaren. Auf jede Aktualisierung mit `true` folgte unmittelbar ein Aufruf mit `false`. Gemessen wurde die gesamte Methode inklusive Dateiprüfung bei Aktualisierung und Datenbank-Cache, ohne Anwendungsstart. P95 entspricht dem 57. geordneten Wert je Serie. Die paarweise Ersparnis bei Aktualisierung betrug bei A zuerst 7,50 ms und bei J zuerst 7,23 ms.
+
+**Kontrollen.** Bei Aktualisierung liefen fünf Workbench-Abfragen und drei Cache-Anweisungen. Bei Cache-Treffern blieben drei Abfragen für Datenbankidentität, letzten Scan und Finding-Version sowie ein Cache-Lesezugriff. Alle 240 Messaufrufe lieferten identische Ergebnisse ohne Abweichungen oder erhaltene Findings. Scan-ID `03ceda9b-0c00-4f24-865c-7f8317fa4412` und Abschlusszeit stimmten mit der aktiven Operation überein.
+
+Die Empfehlung gilt für den gemessenen Bestand und die Einzelprofile aus P8as.175. Der Nachteil nach vollständigem Austausch bei großen Katalogen aus P8as.173 bleibt relevant. Der Testserver wurde beendet. Die Anwendung verwendet weiterhin A.
+
+- [ ] P8as.177 · Nach Abstimmung nur die Positionsabfrage in `scanRequirementSummary()` auf J umstellen. Auf der isolierten PostgreSQL-Umgebung Reihenfolge der Beispiele, erhaltene Findings, Scan-Metadaten und Cache-Verhalten prüfen.
