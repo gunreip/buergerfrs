@@ -5018,4 +5018,20 @@ Da die Inhaltsbreite der verfügbaren Breite innerhalb von `ui-table-scroll-area
 
 Alle 116 Tabwechsel einschließlich Warm- und Kontrollläufen lieferten jeweils eine Livewire-Antwort und ein sichtbares Zielpanel ohne HTTP- oder JavaScript-Fehler. Die Zähler blieben gleich, die 23 Dialogelemente verbunden. B verschiebt die große Layoutberechnung und verzögert das Setzen des Scrollattributs. Ein verlässlicher Zeitgewinn bis zum zweiten Frame ist nicht erkennbar. Flux und die Workbench bleiben unverändert.
 
-- [ ] P8as.138 · Im isolierten Browser ermitteln, welche Elemente die Dokumentbreite bei 800 und 1.440 Pixeln bestimmen. Prüfen, ob sich der Überlauf auf die Tabelle begrenzen lässt. Dabei Scrollhinweise, fixierte Kopfzeile und erreichbare Aktionen auch bei 2.400 Pixeln kontrollieren.
+- [x] P8as.138 · Im isolierten Browser ermitteln, welche Elemente die Dokumentbreite bei 800 und 1.440 Pixeln bestimmen. Prüfen, ob sich der Überlauf auf die Tabelle begrenzen lässt. Dabei Scrollhinweise, fixierte Kopfzeile und erreichbare Aktionen auch bei 2.400 Pixeln kontrollieren.
+
+## P8as.138 · Dokumentbreite im Findings-Tab
+
+Playwright mit Chromium, 1.000 px Fensterhöhe und 25 Zeilen auf einer isolierten PostgreSQL-Kopie mit Ticket 86. Beim Ausblenden der Tabelle entfiel der Überlauf. Der direkte Flex-Kindknoten des Findings-Callouts neben dem Icon (`.ps-2.flex-1`) übernimmt über `min-width: auto` die Mindestbreite der Tabelle. Eine einzeln gesetzte Mindestbreite von null am Scrollbereich oder am Tabellencontainer änderte daran nichts.
+
+Nur im Browser erhielt der Inhaltsbereich des äußeren Findings-Callouts über `[data-flux-tab-panel][name="findings"] > [data-flux-callout] > .flex-1` die Regel `min-width: 0`. Alle Breiten in CSS-Pixeln.
+
+| Fenster | Dokument vorher | Dokument im Versuch | Tabelle sichtbar | Tabelleninhalt | Horizontaler Scrollweg |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 800 | 1.433 | 800 | 694 | 1.360 | 666 |
+| 1.440 | 1.729 | 1.440 | 1.030 | 1.360 | 330 |
+| 2.400 | 2.400 | 2.400 | 1.990 | 1.990 | 0 |
+
+Nach dem Laden und nach dem Wechsel über Translation files zurück zu Findings waren die Ergebnisse gleich. Am Anfang, in der Mitte und am Ende entsprachen die beiden Flux-Scrollattribute dem verfügbaren Scrollweg. Bei 2.400 px blieben beide aus. Beim vertikalen Scrollen blieb die erste Kopfzelle bündig am oberen Tabellenrand. „Fundstelle bearbeiten“ war in der ersten und letzten Zeile jeweils per Playwright-Probeklick erreichbar. Die Seite blieb bei `scrollX = 0`. Keine HTTP- oder JavaScript-Fehler. Der Editor wurde dabei nicht geöffnet.
+
+- [ ] P8as.139 · Nach Abstimmung die Mindestbreite lokal am äußeren Findings-Callout anpassen und die drei Fensterbreiten mit der kompilierten Anwendung erneut prüfen. Dabei auch Filter und Tastaturbedienung kontrollieren.
