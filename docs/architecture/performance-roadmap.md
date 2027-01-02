@@ -4677,4 +4677,40 @@ Anders als bei P8as.125 enthielt der vollständige Dialogbereich in Findings 4.6
 
 Die Testkopie zeigte 2.873 Completed, 21 wartende Bestätigungen, sieben offene Ersetzungen und vier Source issues. In TranslationWorkbench.php blieben die Zeilennummern gleich. In translation-workbench.blade.php standen die Ausdrücke von #48920, #48922, #48924 und #48925 bei gleicher Spalte jeweils zwei Zeilen tiefer. Der Vergleich mit P8as.125 umfasst daher auch einen anderen Bestätigungsstand.
 
-- [ ] P8as.127 · Nach dem regulären Scan die 21 Bestätigungen und vier verschobenen Blade-Fundstellen prüfen. Translation files → Findings erneut paarweise messen und den PDO-Anteil mit P8as.125 und P8as.126 vergleichen.
+- [x] P8as.127 · Nach dem regulären Scan die 21 Bestätigungen und vier verschobenen Blade-Fundstellen prüfen. Translation files → Findings erneut paarweise messen und den PDO-Anteil mit P8as.125 und P8as.126 vergleichen.
+
+## P8as.127 · Bestätigungen und Rückkehr zu Findings nach Scan 80
+
+Der reguläre Scan 80 (`c7dd58af-f27c-411a-b9b4-57a7a9290c57`) ist abgeschlossen. Die 21 wartenden Fundstellen behielten ihre IDs und Positionen. Die vier verschobenen Fundstellen in `translation-workbench.blade.php` erhielten jeweils einen aktiven direkten Nachfolger. Ausdruck, Spalte und Schlüssel blieben gleich. Bei allen 25 aktiven Fundstellen stimmten Position, Dateihash und Bestätigung des aktuellen Scans überein. Alle 25 stehen unter Completed.
+
+| Vorgänger | Nachfolger | Neue Position | Schlüssel-ID |
+| --- | --- | --- | --- |
+| #48920 | #49075 | 80:55 | 1718 |
+| #48922 | #49077 | 83:55 | 1719 |
+| #48924 | #49079 | 102:81 | 1707 |
+| #48925 | #49080 | 127:114 | 1707 |
+
+Die isolierte PostgreSQL-18-Kopie enthielt 2.901 aktuelle Bestätigungen, keine wartenden IDs und 2.898 Completed. Source issues sank von vier auf null. Die drei weiterhin offenen Ersetzungen betreffen #35835, #45333 und #48598 in anderen Dateien.
+
+### Translation files → Findings
+
+Chromium verglich auf `6c3deb9d3` mit lokalen Ansichtsänderungen die PHP-Klasse vor P8as.126 (A) und Workbench 0.29.87 (B) mit derselben aktuellen Blade-Ansicht. Je Variante ein Warmlauf, anschließend acht Messpaare mit wechselnder Reihenfolge bei 1.440 × 1.000 Pixeln und 25 Findings. Die Tabelle zeigt Mediane in Millisekunden. Gesamt reicht vom Klick bis zum zweiten Animationsframe nach dem Update. PDO umfasst die in PHP gemessenen Aufrufe von `PDOStatement::execute()` der Workbench-Verbindung.
+
+| Messreihe | Gesamt | PHP | PDO | PDO-Aufrufe | Ab Antwortende |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| P8as.125, isolierte Optimierung | 476,3 | 336,4 | 171,2 | 21 | 117,3 |
+| P8as.126, vor dem Scan, B | 791,9 | 640,4 | 446,3 | 27 | 125,3 |
+| P8as.127, nach dem Scan, A | 515,3 | 367,7 | 169,6 | 21 | 130,9 |
+| P8as.127, nach dem Scan, B | 482,6 | 344,6 | 175,0 | 21 | 118,9 |
+
+B war in allen acht Paaren schneller und blieb siebenmal unter 500 ms, A zweimal. B sparte pro Rückwechsel 369.116 Byte. Alle 36 Wechsel lieferten jeweils eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler, sichtbaren Texte und Zeilenzahlen stimmten je Tab überein. Alle 23 Dialogelemente blieben verbunden. In A war das gemeinsame Dialog-HTML innerhalb jeder Sitzung wieder bytegleich.
+
+### Anteil der historischen Suche
+
+In vier zusätzlichen Rückwechseln genügte die aktuelle Bestätigungstabelle. Ihr Abgleich benötigte im Median 5,8 ms. Die größte gemessene Einzelabfrage war `readWorkflowStates` aus `completedSourceFindings` mit 77,1 ms.
+
+Ein separater Leseversuch auf derselben Kopie verglich `currentScanConfirmedFindingIds` für 2.901 Vorkommen. Für die 21 zuvor wartenden IDs wurden nur im Arbeitsspeicher unbekannte Dateihashes eingesetzt. Nach einem Warmlauf folgten sechs Paare mit wechselnder Reihenfolge. Bei passenden Hashes bestätigte ein Aufruf alle IDs in 5,7 ms. Bei unbekannten Hashes blieben genau die 21 IDs unbestätigt. Sechs Aufrufe benötigten zusammen einschließlich PHP 81,0 ms im Median.
+
+Die historische Suche verursachte im Versuch rund 75 ms Mehrarbeit. Die Differenz von 271,3 ms zwischen den PDO-Medianen vor und nach dem Scan lässt sich damit allein nicht erklären. Der Versuch mit Scan 80 bildet weder den früheren Scanbestand noch die vier verschobenen Fundstellen nach.
+
+- [ ] P8as.128 · In einer isolierten Kopie die vollständige Findings-Anfrage mit und ohne ausstehende Bestätigungen vergleichen. Geänderte Ergebniszeilen und verschobene Quellstellen getrennt prüfen und die zusätzlichen Datenbankzeiten je Aufrufer ausweisen.
