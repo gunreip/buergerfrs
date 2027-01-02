@@ -66,9 +66,9 @@ class GenerationEditor
         }
 
         return cache()->remember($key, 30, function () use ($root, $latestScan) {
-            $snapshot = $latestScan ? $this->query('SELECT scope_snapshot FROM translation_workbench_scan_runs WHERE id=?',
-                [$latestScan['id']])->fetchColumn() : false;
-            $snapshot = $snapshot === false ? [] : json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
+            // Only preserved findings need the saved inventory to verify their source.
+            $snapshot = $latestScan ? $this->sourceLocationSnapshot($latestScan['id']) : [];
+
             $rows = $this->query("SELECT f.id, s.path, f.source_line, f.source_column, f.raw_expression
                 FROM translation_workbench_findings f JOIN translation_workbench_source_files s ON s.id=f.source_file_id
                 WHERE f.status='active' ORDER BY s.path, f.id");
@@ -2701,6 +2701,16 @@ class GenerationEditor
 
             return (new BaselineDraftWriter($this->db))->save($operation, $key, $locale, $value, $revision, $actor, $reason);
         });
+    }
+
+    private function sourceLocationSnapshot(string $scan): array
+    {
+        $snapshot = $this->query("SELECT CASE
+                WHEN jsonb_path_exists(scope_snapshot->'reviews', '$.*.preserved[*]') THEN scope_snapshot
+                ELSE '{}'::jsonb END
+            FROM translation_workbench_scan_runs WHERE id=?", [$scan])->fetchColumn();
+
+        return $snapshot === false ? [] : json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function latestCompletedScan(): array|false

@@ -8,10 +8,26 @@ use Gunreip\TranslationWorkbench\Support\WorkingGenerationSchema;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Symfony\Component\Process\Process;
+
+final class ScanSummaryStatement extends PDOStatement
+{
+    public static array $snapshots = [];
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        $value = parent::fetchColumn($column);
+        if (str_contains($this->queryString, 'scope_snapshot')) {
+            self::$snapshots[] = $value;
+        }
+
+        return $value;
+    }
+}
 
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
@@ -64,6 +80,48 @@ try {
     $two = $create(2);
     $raw = $q('SELECT raw_expression,raw_literal,suggested_key,provenance FROM translation_workbench_findings WHERE id=?', [$one])->fetch(PDO::FETCH_ASSOC);
     $editor = new GenerationEditor($db, $dir, $dir.'/lang');
+    $app->instance('cache', new Illuminate\Cache\Repository(new ArrayStore));
+    $db->beginTransaction();
+    try {
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [ScanSummaryStatement::class]);
+        $check($editor->scanRequirementSummary()['last_scan_id'] === null && ScanSummaryStatement::$snapshots === [],
+            'Skip the snapshot query before the first completed regular scan');
+        $q("INSERT INTO translation_workbench_operations VALUES(?, 'complete_rescan', ?, '{}', now())", [$scan, str_repeat('a', 64)]);
+        $inventory = ['missing' => ['fixture.php']];
+        $now = Carbon::now();
+        Carbon::setTestNow($now);
+        foreach ([
+            ['mode' => 'generation_rescan'],
+            ['format_version' => 2, 'inventory' => $inventory, 'reviews' => ['fixture.php' => ['preserved' => []]]],
+            ['format_version' => 1, 'reviews' => ['fixture.php' => ['preserved' => [$one]]]],
+            ['inventory' => $inventory, 'reviews' => ['fixture.php' => ['preserved' => [(string) $one]]]],
+            ['format_version' => 2, 'inventory' => $inventory, 'reviews' => ['fixture.php' => ['preserved' => [$one, $two]]]],
+        ] as $snapshot) {
+            $stored = $q('UPDATE translation_workbench_scan_runs SET scope_snapshot=?::jsonb WHERE id=? RETURNING scope_snapshot',
+                [json_encode($snapshot, JSON_THROW_ON_ERROR), $scan])->fetchColumn();
+            ScanSummaryStatement::$snapshots = [];
+            $summary = $editor->scanRequirementSummary(true);
+            $preserved = count($snapshot['reviews']['fixture.php']['preserved'] ?? []);
+            $verified = isset($snapshot['inventory']) ? $preserved : 0;
+            $check($summary['last_scan_id'] === $scan && $summary['review_findings'] === $verified
+                && $summary['findings'] === 2 - $verified && $summary['required'] === ($verified < 2),
+                'Only preserved findings with matching inventory may skip a new scan');
+            $check($editor->scanRequirementSummary() === $summary
+                && ScanSummaryStatement::$snapshots === [$preserved ? $stored : '{}'],
+                'Read the full snapshot only for preserved IDs and reuse the cached summary');
+        }
+        Carbon::setTestNow($now->copy()->addSeconds(29));
+        $editor->scanRequirementSummary();
+        $check(count(ScanSummaryStatement::$snapshots) === 1, 'Reuse the cached summary after 29 seconds');
+        Carbon::setTestNow($now->copy()->addSeconds(30));
+        $editor->scanRequirementSummary();
+        $check(count(ScanSummaryStatement::$snapshots) === 2, 'Recompute the summary after 30 seconds');
+    } finally {
+        Carbon::setTestNow();
+        $db->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+        $db->rollBack();
+    }
+
     $first = $editor->assign($one, 0, null, 7, 'Create first key', 'ui.button.example');
     $key = $first['key'];
     $link = $first['link'];

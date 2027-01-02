@@ -5696,4 +5696,16 @@ Mediane in ms. Gesamt reicht vom Klick bis zum zweiten Animationsframe nach dem 
 
 **Empfehlung.** D ist für Scans ohne erhaltene IDs sinnvoll. Beim aktuellen Scan erreichten damit 5 von 24 Wechseln das Ziel von unter 500 ms gegenüber 2 von 24 bei A. Mit IDs waren es bei beiden Varianten 2 von 24. Diese Messung erzwang den Cache-Ablauf und erlaubt keine Aussage zur Häufigkeit im Alltag. Produktivcode und Cache-Laufzeit blieben unverändert.
 
-- [ ] P8as.169 · Nach Freigabe die JSON-Vorprüfung in `GenerationEditor::scanRequirementSummary()` übernehmen. Den vollständigen Rückfall mit erhaltenen IDs, ältere Formate und die Ergebnisgleichheit in isolierten PostgreSQL-Tests absichern. Das 500-ms-Ziel separat weiterverfolgen.
+- [x] P8as.169 · Nach Freigabe die JSON-Vorprüfung in `GenerationEditor::scanRequirementSummary()` übernehmen. Den vollständigen Rückfall mit erhaltenen IDs, ältere Formate und die Ergebnisgleichheit in isolierten PostgreSQL-Tests absichern. Das 500-ms-Ziel separat weiterverfolgen.
+
+## P8as.169 · JSON-Vorprüfung in der Positionsprüfung
+
+Workbench 0.32.1 verwendet die in P8as.166 bis P8as.168 geprüfte Variante D. Bei einer Neuberechnung prüft PostgreSQL mit `jsonb_path_exists`, ob ein Review erhaltene IDs enthält. Ohne solche IDs liefert die Abfrage nur `{}`. Bei mindestens einer ID erhält `SourceLocationSummary` weiterhin den vollständigen Snapshot und prüft das gespeicherte Inventar. Ohne abgeschlossenen regulären Scan entfällt die Snapshot-Abfrage. Die Positionsprüfung der aktiven Findings bleibt in allen Fällen bestehen.
+
+Der isolierte PostgreSQL-Test in `tests/Integration/TranslationWorkbench/generation-editor.php` kontrolliert den tatsächlich von PDO abgerufenen JSON-Text. Die bisherige Abfrage scheiterte an dieser Kontrolle. Der Test deckt fehlende und leere Reviews, Snapshots ohne Versionsfeld, Format 1 ohne Inventar, Format 2 mit erhaltenen IDs und eine ID als Text ab. Er prüft auch den expliziten Refresh, den Cache-Treffer nach 29 Sekunden und die Neuberechnung nach 30 Sekunden. Alle 205 Prüfungen des Integrationsskripts bestanden.
+
+Durch die zunächst direkt eingefügte Abfrage verschoben sich übersetzbare Aufrufe in `GenerationEditor.php`. Nach der ersten Erneuerung bestätigte Ticket 95 nur 626 von 627 Dateigruppen. Die ausgelagerte Methode erhält die bisherigen Positionen. Nach erneuter Prüfung und Erneuerung bestätigte Ticket 96 alle 627 Gruppen ohne zusätzliche Einträge für denselben Scan.
+
+Das 500-ms-Ziel bleibt offen. Der nächste messbare Anteil der Neuberechnung ist die nach Dateipfad und ID sortierte Abfrage aller aktiven Findings. Die Reihenfolge bestimmt auch die ersten fünf angezeigten Beispiele.
+
+- [ ] P8as.170 · Auf einer isolierten PostgreSQL-Kopie den Ausführungsplan der aktiven Findings in `scanRequirementSummary()` untersuchen. SQL-Zeit, übertragene Datenmenge und PHP-Verarbeitung getrennt messen. Bei Varianten Reihenfolge und vollständige Zusammenfassung einschließlich der Beispiele vergleichen.
