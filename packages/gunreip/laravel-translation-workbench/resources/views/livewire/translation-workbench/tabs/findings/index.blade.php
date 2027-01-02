@@ -1,5 +1,5 @@
 <flux:callout
-    class="space-y-4"
+    class="space-y-4 [&>.flex-1]:min-w-0 [&_ui-table-scroll-area]:scroll-pe-8"
     color="green"
     icon="radar"
     heading="{{ __('translation-workbench.tabs.findings') }} · {{ number_format($rows->total()) }}"

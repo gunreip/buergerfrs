@@ -5034,4 +5034,12 @@ Nur im Browser erhielt der Inhaltsbereich des äußeren Findings-Callouts über 
 
 Nach dem Laden und nach dem Wechsel über Translation files zurück zu Findings waren die Ergebnisse gleich. Am Anfang, in der Mitte und am Ende entsprachen die beiden Flux-Scrollattribute dem verfügbaren Scrollweg. Bei 2.400 px blieben beide aus. Beim vertikalen Scrollen blieb die erste Kopfzelle bündig am oberen Tabellenrand. „Fundstelle bearbeiten“ war in der ersten und letzten Zeile jeweils per Playwright-Probeklick erreichbar. Die Seite blieb bei `scrollX = 0`. Keine HTTP- oder JavaScript-Fehler. Der Editor wurde dabei nicht geöffnet.
 
-- [ ] P8as.139 · Nach Abstimmung die Mindestbreite lokal am äußeren Findings-Callout anpassen und die drei Fensterbreiten mit der kompilierten Anwendung erneut prüfen. Dabei auch Filter und Tastaturbedienung kontrollieren.
+- [x] P8as.139 · Nach Abstimmung die Mindestbreite lokal am äußeren Findings-Callout anpassen und die drei Fensterbreiten mit der kompilierten Anwendung erneut prüfen. Dabei auch Filter und Tastaturbedienung kontrollieren.
+
+## P8as.139 · Seitenbreite im Findings-Tab begrenzen
+
+Workbench 0.29.91 setzt am äußeren Findings-Callout die Mindestbreite des direkten Flex-Inhalts auf null. Bei 800 px erreichte der Tastaturfokus zunächst nur die ersten 10 px des Bearbeiten-Buttons im sichtbaren Bereich. Mit `scroll-pe-8` am lokalen Tabellenscrollbereich berücksichtigt Chromium beim Fokussieren zusätzlich 2 rem am Ende. Die Spaltenbreiten bleiben gleich.
+
+Playwright mit Chromium und kompilierten Vite-Assets auf der isolierten PostgreSQL-Kopie mit Ticket 86 bestätigte beim Laden und nach Rückkehr von Translation files alle drei Breiten aus P8as.138. Die Kopfzeile blieb fixiert, die Scrollattribute stimmten an Anfang, Mitte und Ende. Die Bearbeiten-Buttons der ersten und letzten Zeile waren erreichbar. Der ID-Filter reduzierte 25 Zeilen auf die gesuchte Zeile und zeigte nach dem Löschen wieder 25. Beim Tabben von der Kopfzeile zum ersten Bearbeiten-Button scrollte die Tabelle um 666, 330 bzw. 0 px. Der Button war jeweils ganz sichtbar und die Seite blieb horizontal bei null. Keine HTTP- oder JavaScript-Fehler.
+
+- [ ] P8as.140 · Den anfänglichen Tastaturfokus beim direkten Aufruf und beim Tabwechsel separat im isolierten Browser untersuchen.
