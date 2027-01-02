@@ -5753,4 +5753,42 @@ In Serie 3 sparte E gegenüber A paarweise 6,36 ms im Median. Bei G entfielen du
 
 **Kontrollen.** Alle Varianten lieferten dieselben fünf Felder in identischer Reihenfolge für 23.139 Findings aus 1.001 Dateien. Die reguläre Zusammenfassung blieb ohne Abweichungen. Bei jeder 500. Zeile ab der ersten wurde zusätzlich im Speicher eine abweichende Expression simuliert. Für 16 der 47 Fälle waren IDs und passende Dateihashes hinterlegt. Die vollständigen Zusammenfassungen stimmten überein, einschließlich 31 offener Abweichungen, 16 erhaltener Findings und der ersten fünf Beispiel-IDs 326, 826, 20537, 2312 und 33234.
 
-- [ ] P8as.171 · Auf einer isolierten Kopie A und G bei unterschiedlichen Anteilen aktiver Dateien und unterschiedlich verteilten Findings vergleichen. Planstabilität, Pufferzugriffe, Laufzeit und Ergebnisgleichheit vor einer Übernahme prüfen.
+- [x] P8as.171 · Auf einer isolierten Kopie A und G bei unterschiedlichen Anteilen aktiver Dateien und unterschiedlich verteilten Findings vergleichen. Planstabilität, Pufferzugriffe, Laufzeit und Ergebnisgleichheit vor einer Übernahme prüfen.
+
+## P8as.171 · Dateiverteilung und Planstabilität
+
+**Entscheidung.** Die dateiweise Abfrage G aus P8as.170 vorerst zurückstellen. Bei 1.025 Dateien gewann sie selbst dann, wenn nur zehn Dateien aktive Findings enthielten. Bei 10.000 bis 50.000 Dateieinträgen mit unverändert 1.001 aktiven Dateien verlor sie in der Hauptserie jedes Paar. Der Anteil aktiver Dateien allein eignet sich daher nicht als Umschaltkriterium.
+
+**Aufbau.** Isolierte PostgreSQL-18-Kopie, Schema 15, Ticket 96, Stand `b10cd48d1`. A liest mit dem bestehenden Join und `FETCH_BOTH`, G mit `CROSS JOIN LATERAL`, `OFFSET 0` und `FETCH_ASSOC`. Beide sortieren nach Pfad und ID. Die ersten sechs Fälle verwenden dieselben 23.139 aktiven Findings und Quelldateien. Für die größeren Kataloge kamen nur Pfade ohne Findings hinzu. Die letzten drei Fälle verteilen dieselben Ausdrücke in eigenen Testschemata auf neu erzeugte Dateien mit passenden Positionen. Die synthetischen Dateien enthalten nur Ausdrücke und Zeilenumbrüche. Ihre PHP-Laufzeiten sind nur innerhalb eines Falls vergleichbar.
+
+Je Fall ein Aufwärmpaar und 16 Messpaare mit wechselnder Reihenfolge. Zeiten in ms vom Vorbereiten der Abfrage bis zum Ende von `inspect()`, jeweils Median. Die Differenz ist der Median der paarweisen Differenzen G minus A. Negative Werte bedeuten eine Ersparnis. Die Puffertreffer stammen aus je sechs separaten `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, SERIALIZE TEXT)` pro Abfrage. Wiederholte Zugriffe auf denselben Block zählen mehrfach.
+
+| Verteilung | Dateien gesamt | Mit aktiven Findings | Max. Findings je Datei | A | G | Differenz | Puffertreffer A / G |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bestand | 1.025 | 1.001 | 646 | 46,44 | 37,93 | −8,33 | 9.188 / 11.848 |
+| Weitere Pfade | 2.000 | 1.001 | 646 | 52,18 | 39,90 | −12,34 | 9.130 / 14.729 |
+| Weitere Pfade | 5.000 | 1.001 | 646 | 53,23 | 41,58 | −11,60 | 9.173 / 23.772 |
+| Weitere Pfade | 10.000 | 1.001 | 646 | 53,68 | 59,23 | +6,17 | 9.245 / 38.834 |
+| Weitere Pfade | 20.000 | 1.001 | 646 | 51,52 | 63,91 | +12,74 | 9.387 / 68.957 |
+| Weitere Pfade | 50.000 | 1.001 | 646 | 51,33 | 77,79 | +26,02 | 12.099 / 159.325 |
+| Gleichmäßig | 1.025 | 1.001 | 24 | 40,97 | 28,97 | −11,51 | 9.053 / 25.503 |
+| 90 % in einer Datei | 1.025 | 1.001 | 20.825 | 38,95 | 26,19 | −12,53 | 9.053 / 11.781 |
+| Zehn Dateien | 1.025 | 10 | 2.314 | 35,18 | 23,69 | −11,36 | 9.053 / 25.251 |
+
+**Planwechsel.** G verwendete durchgehend einen Nested Loop mit zwei Indexzugriffen und Incremental Sort. Der innere Indexzugriff lief einmal je Katalogeintrag. A wechselte vom parallelen Hash Join im Bestand zum seriellen Hash Join mit externer Sortierung und bei 50.000 Dateien zu einem Nested Loop mit Memoize. Innerhalb jedes Falls blieb die Planstruktur stabil. Die Pläne meldeten keine Lesevorgänge für gemeinsam genutzte Blöcke außerhalb des Puffers.
+
+**JIT-Kontrolle.** Zwischen 5.000 und 10.000 Pfaden stiegen die geschätzten Kosten von G von 410.996 auf 822.001. PostgreSQL aktivierte zusätzlich Inlining und Optimierung. Eine zweite Serie mit 16 Runden pro Fall verglich A und G bei ein- und ausgeschalteter JIT-Kompilierung in wechselnder Reihenfolge. Die Einstellung galt ausschließlich für die jeweilige Testtransaktion.
+
+| Dateien | G minus A mit JIT | G minus A ohne JIT | G mit minus G ohne JIT |
+| ---: | ---: | ---: | ---: |
+| 1.025 | −9,11 | −9,42 | +0,28 |
+| 5.000 | −12,90 | −14,30 | +1,58 |
+| 10.000 | +4,83 | −12,68 | +17,11 |
+| 20.000 | +8,54 | −9,19 | +17,58 |
+| 50.000 | +22,26 | +4,67 | +17,52 |
+
+Bei 10.000 und 20.000 Dateien kehrte sich das Ergebnis ohne JIT um. Bei 50.000 blieb G auch ohne JIT in allen 16 Paaren langsamer. Diese Messpunkte liefern keine allgemeine Grenze für andere Datenbestände oder Server.
+
+**Gleichheit.** In allen neun Fällen stimmten die fünf abgefragten Felder und die Reihenfolge sämtlicher 23.139 Findings überein. Beide Abfragen ergaben regulär keine Abweichungen. Bei 47 simulierten Abweichungen stimmten jeweils auch die vollständigen Zusammenfassungen mit 16 erhaltenen und 31 offenen Findings einschließlich der fünf Beispiele überein. Produktivcode, Schema und Servereinstellungen blieben unverändert.
+
+- [ ] P8as.172 · Isoliert prüfen, ob eine vorab auf aktive Datei-IDs begrenzte Abfrage die unnötigen Indexzugriffe von G vermeidet. Gegen A und G im Bestand und in großen Katalogen messen, ohne JIT-Einstellungen oder feste Umschaltgrenzen einzubauen.
