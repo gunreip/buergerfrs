@@ -4974,4 +4974,48 @@ Die fünf separaten Aufzeichnungen ergaben im Median 5,94 ms HTML-Verarbeitung v
 
 In allen drei Kontrollläufen mit Aufrufstellen begann die längste Layoutberechnung beim Lesen von `scrollLeft` in `updateAttributes()` der Flux-Komponente `table-scroll-area` (23,08 / 25,63 / 27,29 ms). Beim Einhängen registriert Flux einen `ResizeObserver` und ruft die Methode zusätzlich per `queueMicrotask` auf. Dieser Lesezugriff löst die Berechnung des ausstehenden Layouts aus. Wie viel davon vermeidbar ist, lässt sich aus dem Aufrufstapel allein nicht ableiten.
 
-- [ ] P8as.137 · Nur im isolierten Browser die initiale Scrollmessung mit einer Variante vergleichen, die den ersten ResizeObserver-Aufruf nutzt. Gesamtdauer bis zum zweiten Frame, Layoutzeit und Anzahl der Layoutberechnungen sowie Scrollhinweise bei schmalen und breiten Ansichten prüfen. Keine Änderung an Vendor-Dateien.
+- [x] P8as.137 · Nur im isolierten Browser die initiale Scrollmessung mit einer Variante vergleichen, die den ersten ResizeObserver-Aufruf nutzt. Gesamtdauer bis zum zweiten Frame, Layoutzeit und Anzahl der Layoutberechnungen sowie Scrollhinweise bei schmalen und breiten Ansichten prüfen. Keine Änderung an Vendor-Dateien.
+
+## P8as.137 · Erste Scrollmessung der Findings-Tabelle
+
+Chromium verglich auf der isolierten PostgreSQL-18-Kopie von Scan 85 bei Stand `1fbecfef9` mit lokalen Ansichtsänderungen die Rückkehr von Translation files zu Findings. A verwendete die installierte Flux-Version. B ließ ausschließlich in der ausgelieferten Skriptantwort des Testbrowsers den initialen `queueMicrotask` für `table-scroll-area` aus. Der vorhandene `ResizeObserver` und der Scroll-Listener blieben aktiv. Beide Varianten nutzten denselben Server, dieselbe Datenbank und 25 Zeilen je Seite.
+
+### Hauptmessung
+
+Je Breite und Variante gab es einen Warmlauf und acht Messungen mit wechselnder Reihenfolge bei 1.000 Pixeln Höhe. Die Zeit vom Klick bis zum zweiten Animationsframe nach `morphed` schließt die Anfrage ein. Die Zeit ab Antwortende grenzt die Browserarbeit ein. Die beiden Frame-Intervalle beginnen bei `morphed` beziehungsweise beim ersten Frame. Alle Werte sind getrennt gebildete Mediane in Millisekunden.
+
+| Breite | Variante | Klick bis zweiter Frame | Ab Antwortende | Bis erster Frame | Erster bis zweiter Frame |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 800 px | A | 466,55 | 107,55 | 30,45 | 8,10 |
+| 800 px | B | 468,20 | 105,20 | 2,15 | 34,75 |
+| 2.400 px | A | 480,50 | 119,40 | 31,15 | 22,85 |
+| 2.400 px | B | 484,60 | 124,80 | 2,40 | 52,60 |
+
+Ab Antwortende war B in fünf von acht Paaren bei 800 Pixeln und in drei von acht Paaren bei 2.400 Pixeln schneller. Alle Findings-Antworten enthielten 1.034.452 dekodierte Byte. Die sichtbaren Texte stimmten je Breite überein.
+
+### Layout und Scrollhinweise
+
+Je drei separate Chromium-Aufzeichnungen pro Variante und Breite erfassten Layoutberechnungen auf dem Hauptthread ab Antwortende bis 100 ms nach dem zweiten Frame. Bei A lagen zwei Berechnungen vor. Die große fiel vor den ersten Frame, die kleine kostete rund 0,1 ms. Bei B lag eine Berechnung zwischen den Frames. Nach dem zweiten Frame gab es in diesem Zeitfenster keine weitere Layoutberechnung.
+
+| Breite | Layoutzeit A gesamt, Median | Layoutzeit B gesamt, Median |
+| --- | ---: | ---: |
+| 800 px | 25,47 ms | 25,76 ms |
+| 2.400 px | 28,47 ms | 29,17 ms |
+
+Im unveränderten Tabellenbereich fehlte bei beiden Breiten ein horizontaler Überlauf. Für einen separaten Kontrolllauf begrenzte der Testbrowser den Scrollbereich zunächst auf 480 Pixel und setzte die Mindestbreite der Tabelle auf 2.900 Pixel. Bei beiden Fensterbreiten war das Attribut für den anfänglichen Scrollhinweis bei A im ersten Frame vorhanden, bei B erst im zweiten. Das belegt einen Unterschied im DOM, aber kein sichtbares Flackern. Danach stimmten beide Attribute an den Rändern, in der Mitte, bei 12 und 13 Pixeln Abstand zu beiden Rändern und nach Breitenänderungen überein.
+
+Eine weitere Kontrolle mit unveränderten Breiten zeigte in beiden Varianten denselben horizontalen Überlauf auf Dokumentebene.
+
+| Fensterbreite | Dokumentbreite | Breite des Flux-Scrollbereichs | Inhaltsbreite im Scrollbereich |
+| --- | ---: | ---: | ---: |
+| 800 px | 1.433 px | 1.360 px | 1.360 px |
+| 1.440 px | 1.729 px | 1.360 px | 1.360 px |
+| 2.400 px | 2.400 px | 1.990 px | 1.990 px |
+
+Da die Inhaltsbreite der verfügbaren Breite innerhalb von `ui-table-scroll-area` entspricht, setzt Flux dort keine horizontalen Scrollhinweise. Welches Element den Platzbedarf der Seite bestimmt, ist noch offen.
+
+### Entscheidung
+
+Alle 116 Tabwechsel einschließlich Warm- und Kontrollläufen lieferten jeweils eine Livewire-Antwort und ein sichtbares Zielpanel ohne HTTP- oder JavaScript-Fehler. Die Zähler blieben gleich, die 23 Dialogelemente verbunden. B verschiebt die große Layoutberechnung und verzögert das Setzen des Scrollattributs. Ein verlässlicher Zeitgewinn bis zum zweiten Frame ist nicht erkennbar. Flux und die Workbench bleiben unverändert.
+
+- [ ] P8as.138 · Im isolierten Browser ermitteln, welche Elemente die Dokumentbreite bei 800 und 1.440 Pixeln bestimmen. Prüfen, ob sich der Überlauf auf die Tabelle begrenzen lässt. Dabei Scrollhinweise, fixierte Kopfzeile und erreichbare Aktionen auch bei 2.400 Pixeln kontrollieren.
