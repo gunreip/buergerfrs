@@ -5708,4 +5708,49 @@ Durch die zunächst direkt eingefügte Abfrage verschoben sich übersetzbare Auf
 
 Das 500-ms-Ziel bleibt offen. Der nächste messbare Anteil der Neuberechnung ist die nach Dateipfad und ID sortierte Abfrage aller aktiven Findings. Die Reihenfolge bestimmt auch die ersten fünf angezeigten Beispiele.
 
-- [ ] P8as.170 · Auf einer isolierten PostgreSQL-Kopie den Ausführungsplan der aktiven Findings in `scanRequirementSummary()` untersuchen. SQL-Zeit, übertragene Datenmenge und PHP-Verarbeitung getrennt messen. Bei Varianten Reihenfolge und vollständige Zusammenfassung einschließlich der Beispiele vergleichen.
+- [x] P8as.170 · Auf einer isolierten PostgreSQL-Kopie den Ausführungsplan der aktiven Findings in `scanRequirementSummary()` untersuchen. SQL-Zeit, übertragene Datenmenge und PHP-Verarbeitung getrennt messen. Bei Varianten Reihenfolge und vollständige Zusammenfassung einschließlich der Beispiele vergleichen.
+
+## P8as.170 · Sortierte Abfrage aktiver Findings
+
+**Ergebnis.** Die dateiweise Abfrage mit rein assoziativem PDO-Abruf (G) sparte gegenüber der bisherigen Abfrage (A) in allen 24 Messpaaren Zeit. Die paarweise Ersparnis vom Vorbereiten der Abfrage bis zum Ende von `SourceLocationSummary::inspect()` betrug im Median 7,38 ms. Den größten Anteil lieferte der geänderte Abfrageplan.
+
+Stand `d74141bb9`, isolierte PostgreSQL-18-Kopie, Schema 15, Ticket 96 und Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`. Je Serie vier Varianten, eine Aufwärmrunde und 24 Messrunden in wechselnder Reihenfolge. Alle Varianten nutzten dieselben Dateien, den vorhandenen Indexbestand und 4 MiB `work_mem`. Gemessen wurde der Abschnitt nach dem Snapshot-Abruf bei einer Neuberechnung. Cache-Treffer, Snapshot, Livewire und Browser sind ausgenommen.
+
+Mediane in ms. Für die Serverzeit liefen je Variante separat zwölf Pläne mit `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, SERIALIZE TEXT)`. KiB bezeichnet das dabei gemeldete Ausgabevolumen. PDO enthält Vorbereitung und Ausführung einschließlich gepufferter Übertragung über den lokalen Socket. PHP umfasst das Iterieren der Zeilen und die Dateiprüfung. Gesamt misst PDO und PHP gemeinsam. Die Serverzeit ist kein zusätzlicher Summand. Die reine Übertragungszeit wurde nicht separat gemessen.
+
+| Serie | Variante | Server | KiB | PDO | PHP | Gesamt |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | A · Bisherige Abfrage | 18,94 | 5.008 | 24,28 | 23,22 | 47,53 |
+| 1 | B · Numerischer Pfadrang | 24,19 | 5.008 | 27,63 | 22,31 | 49,69 |
+| 1 | C · Je Datei mit innerer ID-Sortierung | 13,80 | 5.008 | 19,27 | 22,52 | 41,99 |
+| 1 | D · Pfad nur bei Dateiwechsel | 23,20 | 2.170 | 26,77 | 24,92 | 51,51 |
+| 2 | A | 19,39 | 5.008 | 23,60 | 22,74 | 46,08 |
+| 2 | C | 13,76 | 5.008 | 19,01 | 22,54 | 41,68 |
+| 2 | E · Je Datei mit äußerer Sortierung | 13,01 | 5.008 | 18,30 | 22,60 | 40,83 |
+| 2 | F · C mit FETCH_ASSOC | 14,32 | 5.008 | 18,98 | 21,34 | 40,32 |
+| 3 | A | 18,99 | 5.008 | 23,69 | 22,96 | 46,54 |
+| 3 | H · A mit FETCH_ASSOC | 19,24 | 5.008 | 24,37 | 21,91 | 46,32 |
+| 3 | E | 12,66 | 5.008 | 18,19 | 22,11 | 40,26 |
+| 3 | G · E mit FETCH_ASSOC | 12,94 | 5.008 | 18,20 | 21,17 | 39,20 |
+
+**Pläne.** A las die Findings parallel mit zwei zusätzlichen Prozessen, verband sie per Hash Join mit den Dateien und führte die sortierten Ergebnisse per Gather Merge zusammen. B nummerierte die Pfade mit `row_number()` und benötigte für die externe Sortierung 5.280 KiB temporären Speicher. D verglich mit `lag()` die Datei-IDs. Die Fensterfunktion und das Ergänzen der Pfade in PHP kosteten trotz des kleineren Ergebnisses insgesamt Zeit.
+
+C, E, F und G lasen 1.025 Dateien in Pfadreihenfolge über den vorhandenen Pfadindex und griffen je Datei über `current_finding_position` auf die aktiven Findings zu. C und F sortierten zusätzlich innerhalb der Unterabfrage. In E und G hielt `OFFSET 0` die Unterabfrage im gemessenen Plan getrennt. Der äußere Incremental Sort nutzte die Pfadreihenfolge und sortierte nach ID. Die abschließende Sortierung sichert die Reihenfolge unabhängig vom Plan.
+
+```sql
+SELECT f.id, s.path, f.source_line, f.source_column, f.raw_expression
+FROM translation_workbench_source_files s
+CROSS JOIN LATERAL (
+    SELECT id, source_line, source_column, raw_expression
+    FROM translation_workbench_findings
+    WHERE source_file_id = s.id AND status = 'active'
+    OFFSET 0
+) f
+ORDER BY s.path, f.id
+```
+
+In Serie 3 sparte E gegenüber A paarweise 6,36 ms im Median. Bei G entfielen durch `PDO::FETCH_ASSOC` zusätzlich die numerischen Feldschlüssel von `PDO::FETCH_BOTH`. Gegenüber E sank die PHP-Zeit in 23 von 24 Paaren um im Median 0,73 ms. Der dateiweise Plan hatte mehr Puffertreffer (11.848 gegenüber 9.188). Bei vielen Dateien ohne aktive Findings kann die Zahl der einzelnen Indexzugriffe zum Nachteil werden.
+
+**Kontrollen.** Alle Varianten lieferten dieselben fünf Felder in identischer Reihenfolge für 23.139 Findings aus 1.001 Dateien. Die reguläre Zusammenfassung blieb ohne Abweichungen. Bei jeder 500. Zeile ab der ersten wurde zusätzlich im Speicher eine abweichende Expression simuliert. Für 16 der 47 Fälle waren IDs und passende Dateihashes hinterlegt. Die vollständigen Zusammenfassungen stimmten überein, einschließlich 31 offener Abweichungen, 16 erhaltener Findings und der ersten fünf Beispiel-IDs 326, 826, 20537, 2312 und 33234.
+
+- [ ] P8as.171 · Auf einer isolierten Kopie A und G bei unterschiedlichen Anteilen aktiver Dateien und unterschiedlich verteilten Findings vergleichen. Planstabilität, Pufferzugriffe, Laufzeit und Ergebnisgleichheit vor einer Übernahme prüfen.
