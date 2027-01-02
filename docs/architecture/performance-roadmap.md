@@ -5412,4 +5412,28 @@ Bei 500 Ersetzungen war D in 11 von 16 Paaren langsamer. Für kleinere Mengen ze
 
 Die beiden Lesevorgänge für dieselben 25 unveränderten IDs von Seite 1 waren mit D direkt nach dem Commit und nach manuellem VACUUM jeweils in allen 48 Paaren schneller als mit A. Nach 500 Ersetzungen lagen die Zeiten direkt nach dem Commit bei 49,283 ms (A) und 4,303 ms (D), nach VACUUM bei 48,100 und 3,068 ms. Wegen unterschiedlicher Pufferzustände sind nur Varianten innerhalb derselben Messreihe vergleichbar. Das Anwendungsschema bleibt unverändert.
 
-- [ ] P8as.157 · Beide Indizes gemeinsam beim vollständigen Tabwechsel von Translation files zu Findings auf isolierten Kopien mit dem bisherigen Stand vergleichen. Katalogprüfung aktiv lassen, Quellcode-Nachweise nach dem Testupgrade erneuern und mit `check-source-evidence` kontrollieren. Cache-Treffer getrennt auswerten.
+- [x] P8as.157 · Beide Indizes gemeinsam beim vollständigen Tabwechsel von Translation files zu Findings auf isolierten Kopien mit dem bisherigen Stand vergleichen. Katalogprüfung aktiv lassen, Quellcode-Nachweise nach dem Testupgrade erneuern und mit `check-source-evidence` kontrollieren. Cache-Treffer getrennt auswerten.
+
+## P8as.157 · Tabwechsel mit beiden Indizes
+
+**Versuchsaufbau.** Chromium wechselte mit Playwright von *Translation files* zurück zu *Findings* (de-DE, dunkel, 1440 × 1000). Grundlage war Stand `c2ffd2309` mit denselben lokalen Views und derselben Messinstrumentierung für beide Varianten. Zwei isolierte PostgreSQL-18-Instanzen starteten mit Kopien desselben sauber heruntergefahrenen Clusters mit dem Scan-Stand aus P8as.156. A behielt Schema 14. B erhielt über ein temporäres Upgrade auf Schema 15 beide partiellen Indizes aus P8as.156. Die Manifest- und Katalogprüfung blieb aktiv.
+
+**Nachweise.** Nach dem Testupgrade passten auf B 0 von 627 Nachweisen. Die Erneuerung dauerte einmalig 651 ms. Vor der Browsermessung bestätigte `translation-workbench:check-source-evidence` auf A (Ticket 93) und B (Ticket 94) jeweils 627 passende Gruppen ohne fehlende oder zusätzliche Gruppen. Die Tickets beziehen sich auf die Testkopien.
+
+**Messung.** Nach einem Aufwärmpaar folgten 14 Paare mit wechselnder Reihenfolge und einem frischen Browserkontext je Variante. Gemessen wurde vom Klick bis zum zweiten Animationsframe nach der Livewire-Aktualisierung. Die Tabelle enthält nur Paare mit Cache-Treffern für die Scan-Zusammenfassung auf beiden Seiten. Zeiten in ms, jeweils als Median. Die Differenz ist der Median der paarweisen Differenzen B minus A. Die Messbereiche überschneiden sich.
+
+| Messbereich | A | B | Differenz | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Versionsabfrage | 12,78 | 1,12 | -11,64 | 13/13 |
+| SQL für Kandidatenübersichten | 18,44 | 2,08 | -16,36 | 13/13 |
+| Erfasste Workbench-SQL-Zeit | 169,16 | 139,45 | -27,76 | 13/13 |
+| PHP insgesamt | 339,67 | 312,96 | -26,33 | 12/13 |
+| Livewire-Anfrage | 344,00 | 317,10 | -26,60 | 12/13 |
+| Browser nach der Antwort | 123,50 | 114,70 | -7,10 | 10/13 |
+| Klick bis zum zweiten Animationsframe | 487,70 | 448,20 | -33,80 | 12/13 |
+
+**Cache und Gleichheit.** In Runde 6 benötigte A bei einem Cache-Fehlschlag 97,74 ms für die Scan-Zusammenfassung und 575,8 ms für den Tabwechsel. B benötigte mit Cache-Treffer 2,52 bzw. 441,2 ms. Dieses Paar blieb außerhalb der Tabelle. Alle 60 Tabwechsel der Messserie verliefen ohne Browser- oder HTTP-Fehler. Bei allen 30 Rückwechseln waren die 25 IDs, der sichtbare Text, alle Tab-Zähler (20.238 offene Findings), die Scan-Zusammenfassung und die Antwortgröße (1.056.300 Bytes) gleich. Die erste Seite enthielt keine verknüpften Findings. Ein Vorlauf ohne vollständigen UI-Snapshot wurde vor der Messserie verworfen.
+
+**Bewertung.** In 12 von 13 vergleichbaren Paaren war der vollständige Wechsel mit beiden Indizes schneller. Die paarweise Ersparnis betrug im Median 33,8 ms bzw. 7,1 %. Davon lassen sich rund 28 ms durch die gemessenen SQL-Zeiten erklären. Der Unterschied nach Eingang der Antwort lässt sich den Indizes nicht sicher zuschreiben. Angesichts der Schreibkosten aus P8as.156 empfehlen wir beide Indizes gemeinsam für das nächste Schema-Upgrade. Die Entwicklungsdatenbank bleibt bei Schema 14.
+
+- [ ] P8as.158 · Nach Abstimmung beide partiellen Indizes in Schema 15 des Pakets aufnehmen. Neuinstallation, Upgrade von 14, Katalogprüfung und Erneuerung der Nachweise isoliert testen. Das Upgrade der Entwicklungsdatenbank separat abstimmen.
