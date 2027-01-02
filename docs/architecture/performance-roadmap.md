@@ -5644,4 +5644,28 @@ D sparte gegenüber A in allen 30 Runden Zeit. Die paarweise Ersparnis im Median
 
 **Gleichheit.** Die vollständigen Zusammenfassungen einschließlich Beispielen und Scan-Metadaten stimmten in beiden Serien überein. Vier zusätzliche Kontrollfälle je Serie prüften leere Daten, leere Reviews, erhaltene IDs bei passendem Hash und fehlender Datei sowie eine geänderte Datei. Im positiven Fall zählten alle Varianten zwei erhaltene Findings und eine weitere Abweichung. Die Laufzeit bei vorhandenen IDs ist noch offen. Produktivcode und Cache-Laufzeit blieben unverändert.
 
-- [ ] P8as.167 · Variante D isoliert mit realistisch großen Snapshots mit und ohne erhaltene IDs prüfen. Mehrkosten des vollständigen Rückfalls messen, ältere Snapshot-Formate und die Gleichheit der Positionsprüfung absichern.
+- [x] P8as.167 · Variante D isoliert mit realistisch großen Snapshots mit und ohne erhaltene IDs prüfen. Mehrkosten des vollständigen Rückfalls messen, ältere Snapshot-Formate und die Gleichheit der Positionsprüfung absichern.
+
+## P8as.167 · Vorprüfung bei erhaltenen Findings
+
+Auf der isolierten PostgreSQL-18-Kopie mit Schema 15 verglichen wir den vollständigen Snapshot (A) mit der JSON-Vorprüfung aus P8as.166 (D). Stand `aa41b36b5`, Ticket 94, Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`. Eine temporäre Tabelle enthielt drei Fassungen desselben Snapshots. Die Abfrage der 23.139 aktiven Findings simulierte in 50 verschiedenen Dateien jeweils eine abweichende Expression. Je nach Fassung waren null, eine oder alle 50 IDs mit passendem Dateihash als erhalten vermerkt.
+
+Je Fassung folgten auf ein Aufwärmpaar 30 Messpaare mit wechselnder Reihenfolge. Die Fassungen rotierten zwischen den Runden. Zeiten in ms, jeweils Median. Snapshot umfasst PDO-Abruf und JSON-Dekodierung, Gesamt zusätzlich die angepasste Findings-Abfrage und `SourceLocationSummary::inspect()`. Die Differenzen sind Mediane der paarweisen Differenzen D minus A. Negative Werte bedeuten eine Ersparnis.
+
+| Erhaltene IDs | JSON-Byte A / D | Snapshot A | Snapshot D | Differenz Snapshot | Gesamt A | Gesamt D | Differenz gesamt |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 3.006.927 / 2 | 13,10 | 1,76 | −11,31 | 65,60 | 54,05 | −11,94 |
+| 1 | 3.006.991 / 3.006.991 | 13,24 | 14,89 | +1,54 | 65,81 | 66,86 | +1,02 |
+| 50 | 3.011.962 / 3.011.962 | 13,17 | 14,65 | +1,49 | 65,63 | 66,43 | +0,94 |
+
+Ohne erhaltene IDs war D in allen 30 Paaren schneller. Sobald eine ID erhalten war, stieg die Zeit für den Snapshot in allen 60 Paaren. Beide Varianten zählten jeweils 50, 49 und 0 offene Abweichungen sowie 0, 1 und 50 erhaltene Findings. Auch Beispiele, Dateizähler und Scan-Metadaten stimmten überein.
+
+**Historie.** Für alle 565 abgeschlossenen regulären Scans lieferte die Positionsprüfung mit den heutigen Findings und Dateien dieselben Ergebnisse in A und D. Das prüft die Lesekompatibilität mit älteren Snapshots. Die damaligen Dateistände wurden nicht rekonstruiert. Bei allen 37 Snapshots ohne Versionsfeld und bei 341 von 528 Snapshots mit Format 2 waren IDs erhalten. In diesen 378 Fällen gab D den vollständigen Snapshot bytegleich zurück.
+
+Bei den jüngsten 10, 50 und 100 regulären Scans konnte D den Snapshot in 10, 37 bzw. 71 Fällen auf zwei Byte reduzieren. Die Verteilung der Scans sagt nichts darüber aus, wie oft welcher Snapshot bei einem Cache-Fehlschlag tatsächlich gelesen wurde.
+
+Sieben zusätzliche Fälle prüften fehlende und leere Reviews, passende und geänderte Dateihashes, eine fehlende Datei, eine als Text gespeicherte ID, fehlendes Inventar und Daten ohne Versionsfeld. Format 1 wurde synthetisch geprüft. Alle Ergebnisse einschließlich der erwarteten Anzahl erhaltener Findings stimmten überein.
+
+**Empfehlung.** Der jüngste Datenbestand spricht für D. Vor einem Einbau den Effekt auf den vollständigen Tabwechsel prüfen. Produktivcode, Cache-Laufzeit und Datenbankschema blieben unverändert.
+
+- [ ] P8as.168 · A und D in einer isolierten Playwright-Messung mit abgelaufener Scan-Zusammenfassung bei Findings und Completed vergleichen. Den aktuellen Scan und einen Scan mit erhaltenen IDs getrennt auswerten. Sichtbare Inhalte, Zähler und 500-ms-Ziel prüfen.
