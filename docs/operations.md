@@ -46,6 +46,34 @@ Source evidence renewal runs in the background on the hour and half hour. Use `p
 
 Production must call `php artisan schedule:run` every minute or run Laravel's scheduler worker.
 
+### Source evidence after a schema upgrade
+
+For schema 12 and later, run this read-only query on the verified Workbench database before and after renewal. It shows the last published batch and any outstanding request.
+
+```sql
+WITH latest AS (
+    SELECT o.id
+    FROM current_generation_v2.translation_workbench_operations o
+    JOIN current_generation_v2.translation_workbench_scan_runs r ON r.id = o.id
+    WHERE o.kind = 'complete_rescan' AND r.status = 'completed' AND o.completed_at IS NOT NULL
+    ORDER BY o.completed_at DESC, o.id DESC
+    LIMIT 1
+)
+SELECT g.generation, g.version, l.id AS latest_scan,
+       s.requested_scan, s.requested_ticket, s.active_scan, s.active_ticket,
+       (SELECT count(*) FROM current_generation_v2.translation_workbench_source_evidence e
+        WHERE e.generation = g.generation AND e.ticket = s.active_ticket) AS stored_groups
+FROM current_generation_v2.workbench_generation g
+LEFT JOIN latest l ON true
+LEFT JOIN current_generation_v2.translation_workbench_evidence_state s ON s.generation = g.generation;
+```
+
+- If `latest_scan` is null, there is no completed regular scan to prepare. If only `requested_scan` is null, no reservation exists for this generation.
+- Compare both scan IDs with `latest_scan`. A missing active ticket or a difference between the requested and active tickets means preparation is outstanding. The previous batch can remain active. Check the worker and scheduler logs if this persists.
+- Even when both scans and tickets match, `stored_groups` counts saved file groups only. A schema upgrade changes their fingerprints. The count can stay the same while every fingerprint changes.
+
+After the upgrade, run `php artisan translation-workbench:renew-source-evidence` from the application with the current source files. Recheck the scan IDs and tickets. A successful exit can also mean another worker holds the lock. The command does not print coverage. Confirming coverage requires comparing the current file-group fingerprints with the active set. See [P8as.152](architecture/performance-roadmap.md#p8as152--nachweisabdeckung-nach-schemawechseln) for the comparison and its limits.
+
 ## Backups and Safe Testing
 
 Create a project database backup:

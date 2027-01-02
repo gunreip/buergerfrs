@@ -5321,4 +5321,19 @@ Beide Serien umfassten ein Aufwärmpaar und 18 Paare mit wechselnder Reihenfolge
 
 **Empfehlung.** Den Index für das nächste ohnehin geplante Schema-Upgrade vormerken. Der Server spart zuverlässig Zeit, der gemessene Vorteil für den gesamten Tabwechsel liegt unter einem Prozent. Dafür lohnt sich ein eigener Versionswechsel kaum. Nach jedem Upgrade gemäß [Betriebshandbuch](../operations.md) unmittelbar `translation-workbench:renew-source-evidence` ausführen und die Abdeckung der Nachweise prüfen. Die Ticketnummer allein belegt nach einem Versionswechsel keine gültigen Prüfschlüssel. Produktivschema 14 bleibt unverändert.
 
-- [ ] P8as.152 · Für die nächste Schemaänderung prüfen, wie sich nach dem Upgrade fehlende Quellcode-Nachweise anhand der aktuellen Prüfschlüssel erkennen lassen. Zunächst den bestehenden Prüfablauf und seine Grenzen dokumentieren.
+- [x] P8as.152 · Für die nächste Schemaänderung prüfen, wie sich nach dem Upgrade fehlende Quellcode-Nachweise anhand der aktuellen Prüfschlüssel erkennen lassen. Zunächst den bestehenden Prüfablauf und seine Grenzen dokumentieren.
+
+## P8as.152 · Nachweisabdeckung nach Schemawechseln
+
+Ein veröffentlichtes Ticket belegt, welche Nachweise die Workbench zuletzt gespeichert hat. Ob sie zu den aktuellen Dateien passen, lässt sich nur durch einen Vergleich der Prüfschlüssel feststellen. In P8as.151 blieb Ticket 89 beim Upgrade aktiv, obwohl keiner der 627 bisherigen Schlüssel mehr passte.
+
+- `SourceEvidenceStore::state` liest zum angeforderten Scan die Ticketnummern und die Prüfschlüssel des aktiven Tickets. Während einer Erneuerung können diese noch zum vorherigen Scan gehören. Die [Abfrage im Betriebshandbuch](../operations.md#source-evidence-after-a-schema-upgrade) zeigt beide Scan-IDs und Tickets.
+- `GenerationEditor::publishedEvidenceFiles` ermittelt die für die Vorbereitung relevanten veröffentlichten Fundstellen. `SourceReplacementGroups::groupEvidence` gruppiert passende Aufrufe je Datei und berücksichtigt Datenbank, Schema, Generation, Schemaversion, aufgelösten Pfad, Datei-Hash und nach ID sortierte Fundstellendaten. Eine Gruppe kann viele Findings enthalten.
+- `reserveEvidenceRenewal` vergleicht bei ausgeglichenen Tickets die Anzahl und die Schlüssel beider Mengen. Der Aufruf kann ein Ticket reservieren. Ein leeres Ergebnis ist auch bei belegter Sperre möglich. Der Rückgabewert eignet sich daher nicht als lesende Diagnose.
+- `prepareSourceEvidence` übernimmt bekannte Treffer und prüft fehlende Gruppen. Nur vollständig bestätigte Gruppen gelangen über `verifiedFingerprints` in die neue Menge. Auch bei gleicher Ticketnummer auf beiden Seiten können Gruppen fehlen. Bei unlesbaren Dateien bricht die Vorbereitung ab. Listen prüfen fehlende Nachweise bei Bedarf erneut.
+
+Für eine lesende Diagnose sind drei Zahlen entscheidend. Passend ist die Schnittmenge der aktuell erwarteten und der aktiven Schlüssel. Fehlend sind erwartete Schlüssel ohne Treffer, überzählig sind aktive Schlüssel außerhalb der erwarteten Menge. Überzählige Schlüssel allein bedeuten keine Lücke. Ohne aktuellen Scan, bei Lesefehlern oder einem Wechsel von Scan, Generation oder Ticket während der Prüfung ist keine belastbare Bestätigung möglich. Eine leere erwartete Menge gesondert ausweisen.
+
+Die SQL-Abfrage wurde mit PostgreSQL 18, dem Original-DDL der beiden Nachweistabellen und synthetischen Daten in sechs Zuständen geprüft. Der Versionswechsel ließ die gespeicherte Anzahl und beide Tickets unverändert. Kein Eingriff in die Entwicklungsdatenbank.
+
+- [ ] P8as.153 · Nach Abstimmung einen rein lesenden Diagnosebefehl für Schema ab 12 vorsehen. Vorhandene Prüfschlüsselbildung wiederverwenden, Abdeckung und Ticketstatus getrennt melden und gleich große Mengen mit unterschiedlichen Schlüsseln testen.
