@@ -4892,4 +4892,28 @@ Die separate Größenreihe verwendete die ersten 1, 8, 32, 128, 256 und 514 Schl
 
 Im vollständigen Plan sank die Anzahl der rekursiven Aufrufe von 516 auf einen. Die gemeinsame Rekursion verarbeitete weiterhin 8.616 Zeilen. Alle Varianten verzeichneten 95.154 Puffertreffer. Allein die Zugriffe auf Nachfolger, Vorgänge und erste Zuordnungen beanspruchten zusammen 51.483 Puffertreffer. Der geringe Zeitgewinn rechtfertigt den zusätzlichen SQL-Aufwand und die Abhängigkeit vom Ausführungsplan derzeit nicht. Die Workbench bleibt bei A.
 
-- [ ] P8as.134 · Auf der Testkopie für Nachfolger, Vorgänge und erste Zuordnungen die Zahl unterschiedlicher IDs und wiederholter Zugriffe bestimmen. Vor einem weiteren SQL-Umbau prüfen, wie viel Arbeit sich durch gemeinsames Lesen tatsächlich vermeiden ließe.
+- [x] P8as.134 · Auf der Testkopie für Nachfolger, Vorgänge und erste Zuordnungen die Zahl unterschiedlicher IDs und wiederholter Zugriffe bestimmen. Vor einem weiteren SQL-Umbau prüfen, wie viel Arbeit sich durch gemeinsames Lesen tatsächlich vermeiden ließe.
+
+## P8as.134 · Wiederholte Zugriffe in Nachfolgerketten
+
+Die isolierte PostgreSQL-18-Kopie enthielt Scan 81. Grundlage war die aufgezeichnete Statusabfrage mit 514 Schlüsseln aus P8as.131. Die bestehende Abfrage und die gemeinsame Rekursion aus P8as.133 ergaben dieselben 1.031 Statuszeilen. Für die Zählung wurden die zur Nachfolgersuche berechtigten Schritte der gemeinsamen Rekursion mit ihren Suchschlüsseln ausgewertet. Die Aufrufzahlen stimmen mit `EXPLAIN (ANALYZE, BUFFERS)` der bestehenden Abfrage überein.
+
+| Zugriff | Suchschlüssel | Aufrufe | Unterschiedliche IDs | Wiederholungen | Puffertreffer |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Nachfolger suchen | Vorgänger-ID | 5.781 | 5.725 | 56 | 17.265 |
+| Vorgang lesen | Vorgangs-ID | 5.703 | 1.667 | 4.036 | 17.109 |
+| Erste Zuordnung lesen | Nachfolger-ID | 5.703 | 5.647 | 56 | 17.109 |
+
+78 Suchen ergaben keinen Nachfolger. Die 5.703 Treffer lieferten 5.647 unterschiedliche Nachfolger und ebenso viele unterschiedliche erste Zuordnungen. Die 56 wiederholten Nachfolgersuchen verteilten sich auf verschiedene Review-Gruppen.
+
+| Vorgangsart | Aufrufe | Unterschiedliche IDs | Wiederholungen |
+| --- | ---: | ---: | ---: |
+| `complete_rescan` | 3.496 | 204 | 3.292 |
+| `source_replacement_applied` | 2.165 | 1.421 | 744 |
+| `source_position_decision` | 42 | 42 | 0 |
+
+Bei gemeinsamer Nutzung innerhalb einer Review-Gruppe blieben 4.076 Kombinationen aus Gruppe und Vorgang. Über alle Gruppen hinweg blieben 1.667 IDs. Die häufigste ID kam 280-mal vor. Die maximal 4.036 wiederholten Vorgangsabfragen entsprechen 70,8 % der Vorgangszugriffe. Puffertreffer sind keine physischen Lesevorgänge. Aus der Anzahl folgt keine proportionale Zeitersparnis.
+
+Alle 3.496 Scan-Übergänge hatten einen passenden Eintrag für Scan, Vorgänger und Nachfolger im Verschiebungsindex. Bei 3.472 stimmten zusätzlich Quelldatei und Ausdruck überein. Das spricht dafür, die Prüfung der Vorgangsart getrennt vom umfangreicheren JSON-Ergebnis zu untersuchen. Die Vorgangsart und die Nachweise für jeden einzelnen Übergang bleiben erforderlich. An der Workbench wurde nichts verändert.
+
+- [ ] P8as.135 · Auf der Testkopie messen, ob sich die Vorgangsart für wiederholte Scan-IDs gemeinsam lesen lässt. Den Zugriff auf das JSON-Ergebnis nur bei belegbar ausreichenden Indexdaten vermeiden. Statuszeilen und Verknüpfungen auch bei fehlenden Indexeinträgen, Dateiverschiebungen und Formatierungsänderungen vergleichen.
