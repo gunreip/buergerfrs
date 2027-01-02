@@ -48,9 +48,9 @@
                     />
                 </div>
             @empty
-                <flux:callout.text class="flex items-start">
+                <flux:callout.text class="flex items-center gap-2">
                     {{ __('Waiting for the scanner') }}
-                    <flux:icon.loading class="ml-2" />
+                    <flux:icon.square-terminal class="motion-safe:[&>path:last-of-type]:animate-[pulse_1.2s_steps(1,end)_infinite]" />
                 </flux:callout.text>
             @endforelse
         </div>
