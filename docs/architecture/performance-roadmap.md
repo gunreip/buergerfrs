@@ -5848,4 +5848,46 @@ Bei 50.000 Dateien las J zuerst per Merge Join nur 1.026 Dateizeilen, da die akt
 
 **Kontrollen und Grenze.** Alle 832 gemessenen Aufrufe ergaben dieselbe reguläre Zusammenfassung. Je Verteilung stimmten alle fünf Felder in identischer Reihenfolge sowie die vollständigen Zusammenfassungen mit 31 simulierten offenen und 16 erhaltenen Findings einschließlich der fünf Beispiele überein. Nach `VACUUM ANALYZE` meldeten alle Index-Only-Scans der Vorauswahl null Heap Fetches. Die Kosten nach frischen Schreibvorgängen bleiben offen. Produktivcode und Schema der Anwendung blieben unverändert.
 
-- [ ] P8as.173 · Auf einer isolierten Kopie nach Schreibvorgängen und vor erneutem VACUUM die Varianten A, I und J vergleichen. Zusätzliche Tabellenzugriffe der Vorauswahl, Planwechsel und Ergebnisgleichheit im Bestand und im großen Katalog prüfen.
+- [x] P8as.173 · Auf einer isolierten Kopie nach Schreibvorgängen und vor erneutem VACUUM die Varianten A, I und J vergleichen. Zusätzliche Tabellenzugriffe der Vorauswahl, Planwechsel und Ergebnisgleichheit im Bestand und im großen Katalog prüfen.
+
+## P8as.173 · Aktive Datei-IDs nach Schreibvorgängen
+
+**Entscheidung.** Die bisherige Abfrage A bleibt vorerst bestehen. Für die aktuelle Kataloggröße ist J mit `EXISTS` der stärkste Kandidat. J war bei 1.025 Dateien in allen sieben Phasen im Median schneller als A. Nach vollständigem Austausch der aktiven Findings verloren jedoch beide Vorauswahlen in beiden großen Katalogen. I mit `DISTINCT` verlor dann auch im kleinen Katalog.
+
+**Aufbau.** Isolierte PostgreSQL-18-Kopie, Stand `e2fedc42c`, Schema 15, Ticket 96. Eine eigene Testtabelle übernahm Spalten, Indizes und Daten der Findings. Nur auf dieser Tabelle war Autovacuum deaktiviert. Nach anfänglichem `VACUUM ANALYZE` wurden in deterministisch gemischter Reihenfolge kumulativ 100, 1.000, 10.000 und 23.139 Findings archiviert und jeweils mit neuer ID und Vorgängerverweis an derselben Position eingefügt. Die Messung simuliert Schreiblast außerhalb des Scan-Workflows. Sie bildet keinen typischen Umfang eines Scans ab.
+
+Die 23.139 aktiven Findings verteilten sich weiter auf 1.001 Dateien. Bei 50.000 Katalogeinträgen lagen die zusätzlichen inaktiven IDs oberhalb (↑) oder unterhalb (↓) der ursprünglichen IDs. Alle drei Kataloge griffen je Phase auf dieselbe Findings-Tabelle zu. Auf den letzten Schreibvorgang folgten getrennte Messungen vor der Wartung, nach `ANALYZE` und nach `VACUUM ANALYZE`. Die Tabelle enthält am Ende mehr archivierte Zeilen als zu Beginn.
+
+**Messung.** A, I und J wie in P8as.172. Je Fall eine Aufwärmrunde und zwölf Messrunden mit allen sechs Reihenfolgen je zweimal. Zeiten in ms als Median von der Abfragevorbereitung bis zum Ende von `SourceLocationSummary::inspect()`. Die letzten beiden Spalten zeigen die medianen Heap Fetches des Index-Only-Scans für die Vorauswahl aus sechs separaten Ausführungsplänen. Diese Zugriffe prüfen die Sichtbarkeit in der Tabelle und können aus dem Puffer bedient werden. `Seq` bezeichnet einen sequenziellen Durchlauf der Findings statt des Index-Only-Scans.
+
+| Dateien | Ersetzte Findings oder Wartung | A | I | J | Heap I | Heap J |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1.025 | Start | 45,22 | 40,15 | 38,95 | 0 | 0 |
+| 50.000 ↑ | Start | 52,14 | 41,47 | 40,11 | 0 | 0 |
+| 50.000 ↓ | Start | 51,81 | 41,07 | 41,88 | 0 | 0 |
+| 1.025 | 100 | 45,19 | 39,25 | 38,61 | 586 | 18 |
+| 50.000 ↑ | 100 | 51,21 | 41,58 | 39,94 | 586 | 586 |
+| 50.000 ↓ | 100 | 51,02 | 40,98 | 41,77 | 586 | 586 |
+| 1.025 | 1.000 | 45,56 | 40,73 | 40,33 | 5244 | 196 |
+| 50.000 ↑ | 1.000 | 52,33 | 42,96 | 41,70 | 5244 | 5244 |
+| 50.000 ↓ | 1.000 | 51,64 | 42,15 | 43,34 | 5244 | 5244 |
+| 1.025 | 10.000 | 56,43 | 51,48 | 45,91 | 25971 | 1045 |
+| 50.000 ↑ | 10.000 | 54,89 | 53,40 | 51,73 | 25972 | 25972 |
+| 50.000 ↓ | 10.000 | 55,32 | 53,43 | 54,75 | 25972 | 25972 |
+| 1.025 | 23.139 | 56,72 | 69,26 | 46,95 | Seq | 1171 |
+| 50.000 ↑ | 23.139 | 57,18 | 68,71 | 66,22 | Seq | Seq |
+| 50.000 ↓ | 23.139 | 57,74 | 69,84 | 64,65 | Seq | 1171 |
+| 1.025 | ANALYZE | 53,84 | 64,06 | 44,50 | Seq | 1171 |
+| 50.000 ↑ | ANALYZE | 57,68 | 67,14 | 66,98 | Seq | Seq |
+| 50.000 ↓ | ANALYZE | 58,06 | 69,44 | 70,45 | Seq | Seq |
+| 1.025 | VACUUM ANALYZE | 55,10 | 42,45 | 41,40 | 0 | 0 |
+| 50.000 ↑ | VACUUM ANALYZE | 57,94 | 44,29 | 43,07 | 0 | 0 |
+| 50.000 ↓ | VACUUM ANALYZE | 58,20 | 44,19 | 44,46 | 0 | 0 |
+
+**Planwechsel.** Bei 1.025 Dateien prüfte J je Datei die Existenz eines aktiven Findings. Nach 10.000 Ersetzungen fielen bei J 1.045 zusätzliche Tabellenzugriffe an, bei I dagegen 25.971. Nach dem vollständigen Austausch las I die Findings für die Vorauswahl sequenziell. J blieb im kleinen Katalog bei der Indexprüfung und sparte paarweise im Median 10,01 ms gegenüber A.
+
+Bei 50.000 Dateien mit hohen inaktiven IDs las auch J nach dem vollständigen Austausch die Findings für die Vorauswahl sequenziell. Bei niedrigen inaktiven IDs führte J zunächst 50.000 Indexprüfungen aus. Trotz nur 1.171 Heap Fetches verzeichnete der gesamte Plan 132.380 Puffertreffer. Nach `ANALYZE` wechselte auch dieser Fall zum sequenziellen Durchlauf. J verlor dann in beiden großen Katalogen alle zwölf Paare gegen A. Erst nach `VACUUM ANALYZE` benötigten die Index-Only-Scans wieder keine Heap Fetches. Beide Vorauswahlen gewannen dann alle Paare.
+
+**Kontrollen.** Alle 756 gemessenen Aufrufe lieferten regulär keine Abweichungen. In allen 21 Fällen stimmten zwischen A, I und J die fünf Felder aller Zeilen, die Reihenfolge und die vollständige Zusammenfassung mit 31 simulierten offenen und 16 erhaltenen Findings einschließlich der fünf Beispiele überein. Produktivcode, Entwicklungsschema und Wartungseinstellungen der Anwendung blieben unverändert.
+
+- [ ] P8as.174 · Den tatsächlichen Umfang neuer und archivierter Findings je regulärem Scan auf einer isolierten Kopie ermitteln. Die Aussagekraft der historischen Zuordnung prüfen und typische sowie hohe Schreiblasten für den nächsten Vergleich von A und J ableiten.
