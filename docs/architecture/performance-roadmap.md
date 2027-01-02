@@ -5533,4 +5533,27 @@ Für den Rückfall wurde ausschließlich in der Vergleichsabfrage der gesuchte Z
 
 Der Vorteil für die volle Abschlussprüfung ist reproduzierbar, für kleine Mengen fehlt ein verlässlicher Gewinn. Die zusätzliche SQL-Struktur bleibt vorerst auf den Versuch beschränkt. Paket und Entwicklungsdatenbank blieben unverändert.
 
-- [ ] P8as.163 · Auf einer isolierten Kopie A und B beim vollständigen Wechsel von Translation files zu Findings vergleichen. Cache-Treffer getrennt auswerten. Nur bei einem verlässlichen Vorteil für die Gesamtzeit eine Übernahme in die Abschlussprüfung erwägen.
+- [x] P8as.163 · Auf einer isolierten Kopie A und B beim vollständigen Wechsel von Translation files zu Findings vergleichen. Cache-Treffer getrennt auswerten. Nur bei einem verlässlichen Vorteil für die Gesamtzeit eine Übernahme in die Abschlussprüfung erwägen.
+
+## P8as.163 · Gebündelte Entfernungsnachweise beim Tabwechsel
+
+Playwright wechselte in Chromium von *Findings* zu *Translation files* und zurück. Variante A verwendet die bestehende Abschlussprüfung. Nur für B ersetzte die temporäre Testanwendung die Auflösung in der Abschlussabfrage durch die gebündelte Variante aus P8as.162. Beide verwendeten dieselbe isolierte PostgreSQL-18-Kopie mit Schema 15, denselben Testbenutzer und getrennte Cache-Präfixe. Stand `06731b50a` mit lokalen Ansichtsänderungen, Workbench 0.32.0, de-DE, dunkel, 1.440 × 1.000 Pixel.
+
+Auf ein Aufwärmpaar folgten 24 Messpaare mit wechselnder Reihenfolge und frischem Browserkontext pro Variante. Die Messung reicht vom Klick auf *Findings* bis zum zweiten Animationsframe nach der Livewire-Aktualisierung. Die SQL-Zeit umfasst die erfassten Aufrufe von `PDOStatement::execute()` auf der Workbench-Verbindung. Die Teilzeiten überschneiden sich. Die Tabelle zeigt Mediane in ms für Paare mit Treffern im Cache der Scan-Zusammenfassung auf beiden Seiten. Die Differenz ist der Median der paarweisen Differenzen B minus A.
+
+| Messbereich | A | B | Differenz | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Statusabfrage | 70,54 | 67,87 | -3,75 | 18/23 |
+| Erfasste Workbench-SQL-Zeit | 141,73 | 137,92 | -3,83 | 17/23 |
+| PHP insgesamt | 310,17 | 311,28 | 2,70 | 11/23 |
+| Livewire-Anfrage | 314,20 | 315,20 | 3,00 | 11/23 |
+| Browser nach der Antwort | 118,80 | 124,30 | 2,90 | 9/23 |
+| Klick bis zum zweiten Animationsframe | 456,60 | 459,80 | 1,60 | 11/23 |
+
+**Cache und Ergebnisgleichheit.** Die Kopie enthielt Ticket 94 und Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`. Nur in Runde 6 musste A die Scan-Zusammenfassung neu berechnen (23 statt 21 erfasste SQL-Aufrufe). Dieser Wechsel dauerte 542,5 ms gegenüber 430,7 ms bei B mit Cache-Treffer. Das Paar blieb außerhalb der Tabelle. Bei allen 23 übrigen Paaren blieben beide Varianten unter 500 ms.
+
+Alle 100 Tabwechsel einschließlich Aufwärmen liefen mit jeweils einer Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Bei den 50 Rückwechseln stimmten die 25 sichtbaren IDs, der Text, die Tab-Zähler mit 20.238 offenen Findings, die Scan-Zusammenfassung und die Statusdaten für 514 Schlüssel mit 1.031 Sprachzeilen überein. Die dekodierte Antwort umfasste jedes Mal 1.056.300 Bytes.
+
+**Entscheidung.** Die Statusabfrage sparte in beiden Reihenfolgen Zeit. Beim gesamten Wechsel hing die Richtung des Unterschieds von der Reihenfolge ab. Bei A vor B dauerte B im paarweisen Median 8,6 ms länger, bei B vor A war B 3,4 ms schneller. Insgesamt gewann B nur 11 von 23 Paaren. Damit rechtfertigt die SQL-Ersparnis von 3,75 ms die zusätzliche Komplexität für diesen Tabwechsel nicht. Die bisherige Abschlussprüfung bleibt aktiv.
+
+- [ ] P8as.164 · Auf der isolierten Kopie mit Schema 15 die elf Tabs in Menüfolge wie in P8as.124 messen. Überschreitungen von 500 ms nach Cache-Status, Serverzeit und Browserzeit aufschlüsseln und daraus die nächste Priorität ableiten.
