@@ -5070,4 +5070,20 @@ Playwright mit Chromium bei 1.440 × 1.000 px auf der isolierten PostgreSQL-Kopi
 
 Bei allen vier Öffnungen von Workflow status aus Finding edit erhielt die Überschrift des zweiten Dialogs den Fokus. Escape kehrte zum selben Workflow-Button im weiterhin offenen Editor zurück. Keine HTTP- oder JavaScript-Fehler.
 
-- [ ] P8as.142 · Im isolierten Browser prüfen, ob bei Validierungsfehlern und beim Wechsel zum Übersetzungsentwurf der vorgesehene Feldfokus erhalten bleibt.
+- [x] P8as.142 · Im isolierten Browser prüfen, ob bei Validierungsfehlern und beim Wechsel zum Übersetzungsentwurf der vorgesehene Feldfokus erhalten bleibt.
+
+## P8as.142 · Feldfokus nach der Dialogöffnung
+
+Playwright mit Chromium bei 1.440 × 1.000 px auf einer isolierten PostgreSQL-Kopie mit Ticket 87 und eigener Testsitzung. Jeder Fall begann mit einem frisch geladenen Editor. Die Testwerte wurden per Livewire gesetzt. Die Aktionen im Editor wurden per Enter ausgelöst, „Zum Feld“ per Klick. Gemessen wurde nach 350 und 1.250 ms ab der Fehleraktion, dem Schließen der Bestätigung bzw. dem Erreichen des Zieltextfelds.
+
+| Fall | Beobachtung an beiden Messpunkten |
+| --- | --- |
+| Findings, Schlüssel fehlt | Suche in `assignmentKey` offen und fokussiert |
+| Findings, Zuweisungsgrund fehlt | Suche in `assignmentReason` offen und fokussiert |
+| Completed, Änderungsgrund fehlt | Suche in `reason` offen und fokussiert |
+| Completed, Quelltext kopiert | Zielfeld `value` fokussiert, vollständiger Quelltext markiert |
+| Findings, erste Schlüsselzuweisung ohne Zielübersetzung | Nach der Bestätigung ist der übernommene Quelltext im Zielfeld vollständig markiert |
+
+Die Fehleraktion steuert das Feld ausdrücklich auf Anforderung an. Die Überschrift aus P8as.141 holte sich in keinem dieser Fälle den Fokus zurück. Im Vorlauf verursachte ein künstlicher Zuweisungsgrund ohne passende Select-Option eine Flux-Meldung. Der Kontrolllauf mit einem vorhandenen Grund blieb ohne JavaScript- oder HTTP-Fehler. Die Testzuweisung betraf nur die temporäre Kopie.
+
+- [ ] P8as.143 · Die Rückkehr von Translation files zu Findings nach der Layoutkorrektur erneut messen. PHP-Zeit, Anfragezeit und Browserzeit bis zum zweiten Frame getrennt ausweisen und langsame Wechsel mit P8as.136 vergleichen.
