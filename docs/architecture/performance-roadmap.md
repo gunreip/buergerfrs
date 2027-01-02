@@ -4713,4 +4713,62 @@ Ein separater Leseversuch auf derselben Kopie verglich `currentScanConfirmedFind
 
 Die historische Suche verursachte im Versuch rund 75 ms Mehrarbeit. Die Differenz von 271,3 ms zwischen den PDO-Medianen vor und nach dem Scan lässt sich damit allein nicht erklären. Der Versuch mit Scan 80 bildet weder den früheren Scanbestand noch die vier verschobenen Fundstellen nach.
 
-- [ ] P8as.128 · In einer isolierten Kopie die vollständige Findings-Anfrage mit und ohne ausstehende Bestätigungen vergleichen. Geänderte Ergebniszeilen und verschobene Quellstellen getrennt prüfen und die zusätzlichen Datenbankzeiten je Aufrufer ausweisen.
+- [x] P8as.128 · In einer isolierten Kopie die vollständige Findings-Anfrage mit und ohne ausstehende Bestätigungen vergleichen. Geänderte Ergebniszeilen und verschobene Quellstellen getrennt prüfen und die zusätzlichen Datenbankzeiten je Aufrufer ausweisen.
+
+## P8as.128 · Datenbankzeit der vollständigen Findings-Anfrage
+
+Workbench 0.29.87 auf `2590be4fa` mit lokalen Ansichtsänderungen. Die isolierte PostgreSQL-18-Kopie enthielt Scan 80. Chromium wechselte bei 1.440 × 1.000 Pixeln und 25 Zeilen von Findings zu Translation files und zurück. Nach einem Warmlauf je Variante folgten fünf Runden mit rotierender Startvariante. Aufgezeichnet wurden die vollständigen Rückwechsel einschließlich der Aufrufer von `PDOStatement::execute()` auf der Workbench-Verbindung.
+
+### Varianten
+
+Die temporäre Kopie von `GenerationEditor` variierte die Eingaben und den Kontrollpfad im Testprozess. Quelltexte und Daten des Projekts blieben unverändert.
+
+- A verwendete die aktuellen Nachweise.
+- B setzte für dieselben 21 IDs wie in P8as.127 im Arbeitsspeicher unbekannte Dateihashes ein. Die reguläre Suche in älteren Scans fand dafür keine Bestätigung.
+- C prüfte die vier aktiven Blade-Nachfolger an den zwei Zeilen höher liegenden früheren Positionen. Die Nachfolger behielten ihre heutigen IDs. Damit bildet die Probe die Auswirkung verschobener Positionen auf die Abschlussprüfung ab.
+- D kombinierte B und C.
+- E verwendete dieselben Eingaben wie D und ließ die historische Suche für die 21 Test-IDs aus. Diese blieben unbestätigt. Der Kontrollfall ist nur für diese bekannten Testeingaben aussagekräftig. Im Betrieb können ältere Scans eine zurückgesetzte Datei bestätigen.
+
+### Ergebnisse
+
+Mediane je Spalte in Millisekunden. Gesamt reicht vom Klick bis zum zweiten Animationsframe nach dem Update. PHP enthält die gemessene PDO-Zeit. Die Einzelmediane sind nicht exakt addierbar.
+
+| Fall | Offene Findings | Mit Schlüssel auf Seite 1 | Gesamt | PHP | PDO | Davon Historie | PDO-Aufrufe |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A aktuell | 20.241 | 0 | 511,4 | 368,7 | 184,5 | 0 | 21 |
+| B 21 wartend | 20.262 | 13 | 693,8 | 509,5 | 307,5 | 98,9 | 27 |
+| C vier Positionen | 20.245 | 4 | 516,7 | 379,9 | 188,5 | 0 | 22 |
+| D kombiniert | 20.266 | 16 | 808,8 | 653,7 | 454,6 | 214,4 | 27 |
+| E Kontrollfall | 20.266 | 16 | 565,5 | 416,1 | 203,7 | 0 | 22 |
+
+D erreichte eine ähnliche Größenordnung wie P8as.126 mit 791,9 ms Gesamtzeit und 446,3 ms PDO-Zeit. Die Differenz der Historienmediane zwischen B und D lässt sich jedoch nicht den vier verschobenen Positionen zurechnen. Beide Varianten prüften dieselben 21 IDs. Die ersten fünf Messungen mit historischer Suche benötigten 214 bis 219 ms, die folgenden fünf 87 bis 99 ms. Durch die Reihenfolge entfielen drei frühe Messungen auf D und drei späte auf B.
+
+### Wiederholung nach der automatischen Wartung
+
+PostgreSQL verzeichnete in der Testkopie für `translation_workbench_scan_findings` und `translation_workbench_scan_runs` um 01:17:49 Uhr ein Autovacuum. Die Laufzeiten änderten sich im selben Zeitraum. Das ist ein zeitlicher Zusammenhang. Der Einfluss von Wartung, Cache und Systemlast wurde nicht einzeln isoliert. Der anschließende Einzeltest mit den 21 unbekannten Hashes benötigte in einer Lesetransaktion 84,5 ms im Median, mit getrennten Transaktionen rund 80 ms.
+
+Nach der Wartung folgten je Variante ein Warmlauf und drei Messungen. Die folgenden Zeiten erfassen die SQL-Aufrufe je Gruppe. Die letzte Zeile enthält zusätzlich alle übrigen Anteile bis zum zweiten Animationsframe.
+
+| Aufrufer oder Zeitanteil (ms) | A | B | C | D | E |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Schemaprüfung | 9,2 | 9,0 | 8,6 | 9,2 | 9,5 |
+| currentScanConfirmedFindingIds | 6,4 | 6,2 | 6,1 | 6,2 | 5,9 |
+| scanConfirmedFindingIds, Auswahl der Läufe | 0,0 | 2,2 | 0,0 | 2,3 | 0,0 |
+| confirmedIdsInScans, Abgleich der Inventare | 0,0 | 90,6 | 0,0 | 89,1 | 0,0 |
+| completedSourceFindings einschließlich Workflow-Status | 77,2 | 73,7 | 77,2 | 78,1 | 74,1 |
+| readWorkflowStates für die sichtbaren Zeilen | 0,0 | 22,6 | 8,0 | 21,4 | 25,3 |
+| page einschließlich Vorauswahl und verschachtelter Findings, ohne obige Gruppen | 46,9 | 49,1 | 47,9 | 48,5 | 50,0 |
+| sharedSummaries einschließlich Kandidatengruppen | 16,4 | 17,3 | 16,4 | 18,4 | 19,8 |
+| Übrige Aufrufe | 14,8 | 14,7 | 13,8 | 14,8 | 12,2 |
+| PDO gesamt | 171,2 | 284,4 | 179,0 | 288,2 | 197,2 |
+| Gesamter Rückwechsel | 475,1 | 622,2 | 492,4 | 625,8 | 540,0 |
+
+### Einordnung
+
+Bei identischen IDs und sichtbaren Texten benötigte D rund 91 ms mehr PDO-Zeit als E. Im Median entfielen 89,1 ms auf die drei Inventarabfragen und 2,3 ms auf die Auswahl der Läufe. Der Unterschied zwischen E und A lag bei 26 ms. In E kam für die 16 verknüpften Zeilen auf Seite 1 eine zusätzliche Workflow-Abfrage mit 25,3 ms hinzu. Die vier verschobenen Positionen allein erhöhten die PDO-Zeit gegenüber A um rund 8 ms.
+
+Die beiden Reihen erklären, warum ein späterer Einzeltest den höheren Wert aus P8as.126 nicht reproduzierte. Der Zeitbedarf der Inventarabfragen schwankte stark. Die genaue Ursache des früheren Messwerts lässt sich nachträglich nicht belegen.
+
+Alle 100 Tabwechsel einschließlich der Warmläufe lieferten jeweils eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 23 Dialogelemente blieben verbunden. Zähler und Findings-Texte waren je Variante über beide Reihen stabil. D und E lieferten dieselben 25 IDs und Texte. Die Simulation der verschobenen Positionen beschränkte sich auf die Abschlussprüfung. Der unabhängig ermittelte Zähler Source issues blieb daher bei null.
+
+- [ ] P8as.129 · Auf einer isolierten Kopie nach Abschluss der Importwartung den Inventarabgleich für die 21 IDs untersuchen. Die bestehende Abfrage mit einem gezielten Zugriff auf die zwei betroffenen Dateipfade vergleichen. Aktuelle, frühere und unbekannte Hashes sowie die Zuordnung zum selben Scan prüfen.
