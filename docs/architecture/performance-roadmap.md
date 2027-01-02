@@ -5336,4 +5336,16 @@ Für eine lesende Diagnose sind drei Zahlen entscheidend. Passend ist die Schnit
 
 Die SQL-Abfrage wurde mit PostgreSQL 18, dem Original-DDL der beiden Nachweistabellen und synthetischen Daten in sechs Zuständen geprüft. Der Versionswechsel ließ die gespeicherte Anzahl und beide Tickets unverändert. Kein Eingriff in die Entwicklungsdatenbank.
 
-- [ ] P8as.153 · Nach Abstimmung einen rein lesenden Diagnosebefehl für Schema ab 12 vorsehen. Vorhandene Prüfschlüsselbildung wiederverwenden, Abdeckung und Ticketstatus getrennt melden und gleich große Mengen mit unterschiedlichen Schlüsseln testen.
+- [x] P8as.153 · Nach Abstimmung einen rein lesenden Diagnosebefehl für Schema ab 12 vorsehen. Vorhandene Prüfschlüsselbildung wiederverwenden, Abdeckung und Ticketstatus getrennt melden und gleich große Mengen mit unterschiedlichen Schlüsseln testen.
+
+## P8as.153 · Lesende Prüfung der Quellcode-Nachweise
+
+Workbench 0.30.0 ergänzt `php artisan translation-workbench:check-source-evidence` für Schema ab 12. Der Befehl nutzt dieselbe Gruppenbildung wie die Erneuerung. Er vergleicht die aktuell erwarteten Prüfschlüssel mit dem aktiven Bestand und zeigt erwartete, passende, fehlende und überzählige Gruppen. Ticketstatus und Abdeckung erscheinen getrennt. Es werden weder Tickets reserviert noch Quelldateien verändert.
+
+- Exit 0 bedeutet veröffentlichtes Ticket für den letzten abgeschlossenen regulären Scan und keine fehlenden Gruppen. Überzählige Schlüssel allein sind keine Lücke. Eine leere erwartete Menge wird ausdrücklich ausgewiesen.
+- Exit 1 meldet fehlende Gruppen oder ein ausstehendes bzw. nicht angefordertes Ticket für diesen Scan.
+- Exit 2 bedeutet, dass die Abdeckung nicht zuverlässig ermittelt werden konnte. Dazu gehören ein fehlender Scan, ein älteres Schema, Lesefehler oder ein während der Prüfung erkannter Wechsel des Ziels, Scans oder Nachweisstands.
+
+Die Diagnose vergleicht Dateigruppen zum Prüfzeitpunkt. Sie sperrt keine Dateien und ersetzt keine erneute Prüfung der einzelnen Aufrufe. Sie läuft ausschließlich auf Anforderung. Der [Betriebsablauf](../operations.md#source-evidence-after-a-schema-upgrade) beschreibt die getrennte Erneuerung und Nachkontrolle.
+
+Im isolierten PostgreSQL-Test meldete der Befehl für Ticket 89 bei 627 erwarteten und 627 gespeicherten Gruppen einen fehlenden und einen überzähligen Schlüssel (Exit 1). Betroffen war `GenerationEditor.php`. Nach der Erneuerung auf der Kopie passten mit Ticket 90 alle 627 Gruppen (Exit 0). Beide Diagnoseaufrufe liefen mit PostgreSQL-Schreibschutz und derselben Scan-ID.

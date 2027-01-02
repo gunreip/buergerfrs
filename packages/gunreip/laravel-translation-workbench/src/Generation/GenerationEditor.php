@@ -2716,6 +2716,40 @@ class GenerationEditor
         return $this->latestCompletedScan()['id'] ?? null;
     }
 
+    /** Compare published file groups with the active batch without reserving or publishing a ticket. */
+    public function sourceEvidenceCoverage(string $generation): ?array
+    {
+        $scan = $this->latestCompletedScanId();
+        if ($scan === null) {
+            return null;
+        }
+
+        $store = new SourceEvidenceStore($this->db, $generation);
+        $state = $store->snapshot();
+        $files = $this->publishedEvidenceFiles();
+        if ($state != $store->snapshot() || $scan !== $this->latestCompletedScanId()) {
+            throw new RuntimeException('Scan or evidence changed during the check. Run the check again.');
+        }
+
+        $known = $state['known'] ?? [];
+        $matching = count(array_intersect_key($files, $known));
+
+        return [
+            'scan' => $scan,
+            'requested' => $state['requested_ticket'] ?? null,
+            'active' => $state['active_ticket'] ?? null,
+            'ticket' => match (true) {
+                ($state['requested_scan'] ?? null) !== $scan => 'Not requested',
+                $state['active_scan'] !== $scan || $state['requested_ticket'] !== $state['active_ticket'] => 'Pending',
+                default => 'Published',
+            },
+            'expected' => count($files),
+            'matching' => $matching,
+            'missing' => count($files) - $matching,
+            'extra' => count($known) - $matching,
+        ];
+    }
+
     /** Recover a missed dispatch, or refresh a changed set without disturbing a running job. */
     public function reserveEvidenceRenewal(string $scan, string $generation): ?int
     {

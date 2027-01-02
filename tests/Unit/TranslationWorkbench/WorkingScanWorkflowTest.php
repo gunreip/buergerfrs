@@ -619,3 +619,38 @@ it('reconciles repeated moved calls only with unique matching source windows', f
         File::deleteDirectory($directory);
     }
 });
+
+it('reports source evidence coverage separately from ticket status', function (string $ticket, int $expected, int $missing, int $extra, string $status, int $exit) {
+    $target = ['schema_version' => 14, 'generation' => 'current'];
+    $this->mock(WorkingScanService::class)->shouldReceive('target')->twice()->andReturn($target);
+    $this->mock(GenerationEditor::class)->shouldReceive('sourceEvidenceCoverage')->once()->with('current')->andReturn([
+        'scan' => 'latest', 'requested' => 89, 'active' => $ticket === 'Pending' ? 88 : 89,
+        'ticket' => $ticket, 'expected' => $expected, 'matching' => $expected - $missing, 'missing' => $missing, 'extra' => $extra,
+    ]);
+
+    $this->artisan('translation-workbench:check-source-evidence')
+        ->expectsOutputToContain($ticket)
+        ->expectsOutputToContain($status)
+        ->assertExitCode($exit);
+})->with([
+    ['Published', 627, 2, 2, 'Incomplete', 1],
+    ['Published', 627, 0, 2, 'Complete', 0],
+    ['Pending', 627, 0, 0, 'Complete', 1],
+    ['Published', 0, 0, 0, 'No groups expected', 0],
+]);
+
+it('declines source evidence checks before schema twelve', function () {
+    $this->mock(WorkingScanService::class)->shouldReceive('target')->once()->andReturn(['schema_version' => 11]);
+    $this->mock(GenerationEditor::class)->shouldNotReceive('sourceEvidenceCoverage');
+    $this->artisan('translation-workbench:check-source-evidence')->assertExitCode(2);
+});
+
+it('does not confirm coverage without a scan or after a target change', function (bool $changed) {
+    $target = ['schema_version' => 14, 'generation' => 'current'];
+    $this->mock(WorkingScanService::class)->shouldReceive('target')->twice()
+        ->andReturn($target, $changed ? array_replace($target, ['generation' => 'other']) : $target);
+    $this->mock(GenerationEditor::class)->shouldReceive('sourceEvidenceCoverage')->once()->andReturn($changed ? [] : null);
+    $this->artisan('translation-workbench:check-source-evidence')
+        ->expectsOutputToContain($changed ? 'generation changed' : 'No completed regular scan')
+        ->assertExitCode(2);
+})->with([true, false]);

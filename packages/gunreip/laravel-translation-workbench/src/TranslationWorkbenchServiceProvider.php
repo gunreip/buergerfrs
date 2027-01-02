@@ -4,6 +4,7 @@ namespace Gunreip\TranslationWorkbench;
 
 use Gunreip\TranslationWorkbench\Console\ApplySuspiciousKeyRestores;
 use Gunreip\TranslationWorkbench\Console\ApplyTranslationWorkbenchCodeUpdates;
+use Gunreip\TranslationWorkbench\Console\CheckSourceEvidence;
 use Gunreip\TranslationWorkbench\Console\ClassifyDynamicValues;
 use Gunreip\TranslationWorkbench\Console\ClassifyLangNodeTypes;
 use Gunreip\TranslationWorkbench\Console\ClassifyTimelineEventNoise;
@@ -157,6 +158,7 @@ class TranslationWorkbenchServiceProvider extends ServiceProvider
             ScanWorkingGeneration::class,
             UpgradeScanSchema::class,
             PruneScanCache::class,
+            CheckSourceEvidence::class,
             RenewSourceEvidence::class,
             ApplySuspiciousKeyRestores::class,
             ApplyTranslationWorkbenchCodeUpdates::class,

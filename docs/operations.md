@@ -48,7 +48,21 @@ Production must call `php artisan schedule:run` every minute or run Laravel's sc
 
 ### Source evidence after a schema upgrade
 
-For schema 12 and later, run this read-only query on the verified Workbench database before and after renewal. It shows the last published batch and any outstanding request.
+On schema 12 and later, run the following command from the application with the current source files. It reads the latest completed regular scan and compares expected file-group fingerprints with the active batch. It does not reserve tickets, renew evidence or run a scan.
+
+```bash
+php artisan translation-workbench:check-source-evidence
+```
+
+| Exit code | Meaning | Action |
+| --- | --- | --- |
+| 0 | The latest scan has a published ticket and no missing groups. | Check whether the expected count makes sense. A separate message identifies an empty set. Extra groups alone do not indicate missing coverage. |
+| 1 | Groups are missing or the latest scan has no published ticket yet. | Check for a running renewal. If needed, renew and check again. |
+| 2 | The check could not establish coverage. | Check the schema, scan availability and file access. Retry if the target, scan or ticket changed. |
+
+Ticket status and coverage are independent. A pending ticket may still have matching fingerprints from the previous batch. A published ticket may have missing groups. Matching fingerprints confirm reuse of existing evidence for the current inputs. This command does not parse the source again to validate individual calls.
+
+For additional detail, run this read-only query on the verified Workbench database before and after renewal. It shows the last published batch and any outstanding request.
 
 ```sql
 WITH latest AS (
@@ -72,7 +86,7 @@ LEFT JOIN current_generation_v2.translation_workbench_evidence_state s ON s.gene
 - Compare both scan IDs with `latest_scan`. A missing active ticket or a difference between the requested and active tickets means preparation is outstanding. The previous batch can remain active. Check the worker and scheduler logs if this persists.
 - Even when both scans and tickets match, `stored_groups` counts saved file groups only. A schema upgrade changes their fingerprints. The count can stay the same while every fingerprint changes.
 
-After the upgrade, run `php artisan translation-workbench:renew-source-evidence` from the application with the current source files. Recheck the scan IDs and tickets. A successful exit can also mean another worker holds the lock. The command does not print coverage. Confirming coverage requires comparing the current file-group fingerprints with the active set. See [P8as.152](architecture/performance-roadmap.md#p8as152--nachweisabdeckung-nach-schemawechseln) for the comparison and its limits.
+After the upgrade, run `php artisan translation-workbench:renew-source-evidence`, then repeat `php artisan translation-workbench:check-source-evidence`. A successful renewal exit can also mean another worker holds the lock. If groups remain missing, check the affected files and scan results. Only fully verified groups enter the batch. See [P8as.152](architecture/performance-roadmap.md#p8as152--nachweisabdeckung-nach-schemawechseln) for the comparison and its limits.
 
 ## Backups and Safe Testing
 

@@ -17,18 +17,32 @@ final class SourceEvidenceStore
     /** Read the ticket and its active fingerprints in one snapshot. */
     public function state(string $scan): ?array
     {
+        $snapshot = $this->snapshot();
+        if (($snapshot['requested_scan'] ?? null) !== $scan) {
+            return null;
+        }
+
+        return ['ticket' => $snapshot['requested_ticket'], 'pending' => $snapshot['requested_ticket'] !== $snapshot['active_ticket'],
+            'known' => $snapshot['known']];
+    }
+
+    /** Include the previous active batch even when a new scan has no reservation yet. */
+    public function snapshot(): ?array
+    {
         $row = $this->query(<<<'SQL'
-            SELECT s.requested_ticket, s.active_ticket,
+            SELECT s.requested_scan, s.requested_ticket, s.active_scan, s.active_ticket,
                 (SELECT json_agg(e.fingerprint) FROM translation_workbench_source_evidence e
                  WHERE e.generation=s.generation AND e.ticket=s.active_ticket) AS fingerprints
-            FROM translation_workbench_evidence_state s WHERE s.generation=? AND s.requested_scan=?
-            SQL, [$this->generation, $scan])->fetch(PDO::FETCH_ASSOC);
+            FROM translation_workbench_evidence_state s WHERE s.generation=?
+            SQL, [$this->generation])->fetch(PDO::FETCH_ASSOC);
         if (! $row) {
             return null;
         }
 
-        return ['ticket' => $row['requested_ticket'], 'pending' => $row['requested_ticket'] !== $row['active_ticket'],
-            'known' => array_fill_keys(json_decode($row['fingerprints'] ?? '[]', true, flags: JSON_THROW_ON_ERROR), true)];
+        $row['known'] = array_fill_keys(json_decode($row['fingerprints'] ?? '[]', true, flags: JSON_THROW_ON_ERROR), true);
+        unset($row['fingerprints']);
+
+        return $row;
     }
 
     public static function lockKey(string $scan, int $ticket): string
