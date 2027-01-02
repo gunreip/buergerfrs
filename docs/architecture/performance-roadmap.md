@@ -5503,4 +5503,34 @@ Bei `EXPLAIN (ANALYZE, BUFFERS)` betrug die Ausführungszeit ohne Knotenzeiten 6
 
 Eine separate Zählung mit denselben Eingaben und denselben Auswahlbedingungen ergab 54 unterschiedliche Entfernungskandidaten für 36 Schlüssel, aber nur 15 unterschiedliche Zeitpunkte. Die größte Gruppe enthielt fünf Kandidaten. Der allgemeine Rückfall auf alle Scanbelege wurde in den gemessenen Plänen nie ausgeführt. Die 5,72 ms für die zeitbezogene Suche umfassen auch die weiterhin notwendige Prüfung der IDs. Der mögliche Gewinn durch Wiederverwendung ist entsprechend begrenzt.
 
-- [ ] P8as.162 · Auf einer isolierten Kopie prüfen, ob sich die entfernten IDs je Zeitpunkt einmal auslesen lassen. Mit P7j vergleichen und numerische IDs, überlappende Belege, fehlende Treffer, die Grenze von 32 und den vollständigen Rückfall prüfen. Ergebnisse und Laufzeit der gesamten Statusabfrage vergleichen.
+- [x] P8as.162 · Auf einer isolierten Kopie prüfen, ob sich die entfernten IDs je Zeitpunkt einmal auslesen lassen. Mit P7j vergleichen und numerische IDs, überlappende Belege, fehlende Treffer, die Grenze von 32 und den vollständigen Rückfall prüfen. Ergebnisse und Laufzeit der gesamten Statusabfrage vergleichen.
+
+## P8as.162 · Entfernungsnachweise je Zeitpunkt
+
+Auf einer isolierten PostgreSQL-18-Kopie mit Schema 15 und Ticket 94 (627 von 627 Gruppen) verwendeten beide Varianten die Parameter der Abschlussprüfung für die erste Seite der 20.238 offenen Findings für Deutsch. Stand `672701519`, Scan wie P8as.161. A verwendet die bestehende Abfrage aus P7j. B sammelt nach der unveränderten Rekursion aktive Verknüpfungen und mögliche Entfernungen je Verwendungsgruppe. Für Gruppen mit aktiven Verknüpfungen und bis zu 32 Entfernungen liest B die numerisch zu prüfenden JSONB-Elemente je unterschiedlichem Zeitpunkt einmal in ein Array. Bei fehlendem Treffer oder größeren Gruppen bleibt die vollständige Suche über alle abgeschlossenen Scans erhalten.
+
+Alle 516 aufgelösten Gruppen sowie alle 1.031 veröffentlichten Sprachzeilen einschließlich Reihenfolge stimmten überein. Die separat aufgezeichneten Pläne zeigten 54 bzw. 15 Suchen im Zeitindex. Im zeitbezogenen Teilplan sanken die Puffertreffer von 643 auf 179 und in der gesamten Abfrage von 89.274 auf 88.810. Beide Varianten durchliefen die Verknüpfungsketten 516-mal.
+
+### Gesamte Statusabfrage
+
+Gemessen wurde die SQL-Abfrage einschließlich PDO-Vorbereitung und Ergebnisabruf nach zwei Aufwärmpaaren mit wechselnder Reihenfolge. Die Zeiten sind Mediane in ms. Die Ersparnis ist der Median der paarweisen Differenzen A minus B. Die zweite Reihe verwendete jeweils die ersten angegebenen Schlüssel der erfassten Eingabe.
+
+| Auswahl | A | B | Ersparnis | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| 514 Schlüssel, erste Reihe | 55,675 | 52,198 | 3,849 | 38/40 |
+| 514 Schlüssel, zweite Reihe | 54,803 | 52,318 | 2,811 | 10/12 |
+| 1 Schlüssel | 3,089 | 3,161 | −0,016 | 5/12 |
+| 8 Schlüssel | 3,864 | 3,997 | −0,154 | 4/12 |
+| 32 Schlüssel | 8,105 | 7,846 | 0,410 | 8/12 |
+| 128 Schlüssel | 24,337 | 22,786 | 1,884 | 11/12 |
+| 514 Schlüssel, erzwungener Rückfall | 126,796 | 128,343 | 1,149 | 8/12 |
+
+Für den Rückfall wurde ausschließlich in der Vergleichsabfrage der gesuchte Zeitpunkt um 100 Jahre verschoben. Beide Varianten lieferten dieselben Ergebnisse wie mit den ursprünglichen Zeitpunkten. Die vollständige Suche bleibt teuer.
+
+### Kontrollfälle und Entscheidung
+
+15 synthetische Fälle ersetzten die Eingabe der Nachweisprüfung und die Scanbelege innerhalb der Testabfrage. Beide Varianten lieferten die erwarteten Ergebnisse für numerische IDs, Strings, verschachtelte IDs, fehlende oder doppelte Einträge, überlappende Belege, andere Zeitpunkte, falsche Vorgangsart, ungültige Arrayform und Gruppen mit bis zu 1.000 Entfernungen. Bei 32 passenden Entfernungen zeigten die Pläne 32 zeitbezogene Suchen für A und eine für B. Bei 33 nutzten beide ausschließlich die vollständige Suche. Ein Treffer zu einem anderen Zeitpunkt wurde auch bei 32 Kandidaten über den Rückfall gefunden.
+
+Der Vorteil für die volle Abschlussprüfung ist reproduzierbar, für kleine Mengen fehlt ein verlässlicher Gewinn. Die zusätzliche SQL-Struktur bleibt vorerst auf den Versuch beschränkt. Paket und Entwicklungsdatenbank blieben unverändert.
+
+- [ ] P8as.163 · Auf einer isolierten Kopie A und B beim vollständigen Wechsel von Translation files zu Findings vergleichen. Cache-Treffer getrennt auswerten. Nur bei einem verlässlichen Vorteil für die Gesamtzeit eine Übernahme in die Abschlussprüfung erwägen.
