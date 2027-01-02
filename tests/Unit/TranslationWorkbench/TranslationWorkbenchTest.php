@@ -203,6 +203,21 @@ it('keeps rendering an open editor even with a dialog preservation hint', functi
     expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor', 'ui.button.save');
 });
 
+it('marks the finding editor and workflow status headings for initial focus outside the tab order', function () {
+    [$editor, $context] = translationWorkbenchFixture();
+    $editor->shouldReceive('inspectForEditor')->andReturn($context);
+    $editor->shouldReceive('workflowOverview')->with(11, 'de')->andReturn(['finding' => $context['finding'], 'steps' => []]);
+
+    $component = Livewire::test(TranslationWorkbench::class)->call('open', 11)->call('openWorkflowStatus', 11);
+    $document = HTMLDocument::createFromString($component->html(), LIBXML_NOERROR);
+
+    foreach (['generation-finding-editor', 'workbench-workflow-status'] as $name) {
+        $heading = $document->querySelector('dialog[data-modal="'.$name.'"] [data-flux-heading]');
+        expect($heading->hasAttribute('autofocus'))->toBeTrue()
+            ->and($heading->getAttribute('tabindex'))->toBe('-1');
+    }
+});
+
 it('renders only the editor for a direct findings table click', function () {
     [$editor, $context] = translationWorkbenchFixture();
     $editor->shouldReceive('page')->once()->andReturn(new LengthAwarePaginator([$context['finding']], 1, 25));

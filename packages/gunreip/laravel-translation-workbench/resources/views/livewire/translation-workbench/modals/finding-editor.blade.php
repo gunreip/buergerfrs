@@ -90,6 +90,8 @@
                 <flux:heading
                     class="flex items-center gap-2"
                     size="xl"
+                    tabindex="-1"
+                    autofocus
                 >
                     <flux:icon.square-pen class="inline size-8" />
                     {{ __('translation-workbench.finding.edit_finding') }} #{{ $selected }}

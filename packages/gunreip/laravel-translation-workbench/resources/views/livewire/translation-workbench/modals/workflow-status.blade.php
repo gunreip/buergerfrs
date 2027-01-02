@@ -10,6 +10,8 @@
             <flux:heading
                 class="flex items-center gap-2"
                 size="xl"
+                tabindex="-1"
+                autofocus
             >
                 <flux:icon.workflow class="size-8 shrink-0" />
                 {{ __('translation-workbench.workflow.workflow_status') }}

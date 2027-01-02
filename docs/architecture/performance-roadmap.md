@@ -5060,4 +5060,14 @@ Für die Gegenproben wurden Attribute ausschließlich im Browser unmittelbar vor
 
 Der erste Tab führte je Dialog weiterhin zum gleichen Button. Die Gegenprobe deckt weder die Blade-Ausgabe noch den Fokus bei Validierungsfehlern oder verschachtelten Modalen ab.
 
-- [ ] P8as.141 · Nach Abstimmung den Anfangsfokus lokal auf die Überschriften von Workflow status und Finding edit setzen. In der gerenderten Anwendung Direktaufruf, Tabwechsel, Tab, Escape und die Rückkehr aus einem untergeordneten Dialog prüfen.
+- [x] P8as.141 · Nach Abstimmung den Anfangsfokus lokal auf die Überschriften von Workflow status und Finding edit setzen. In der gerenderten Anwendung Direktaufruf, Tabwechsel, Tab, Escape und die Rückkehr aus einem untergeordneten Dialog prüfen.
+
+## P8as.141 · Fokus auf den Dialogüberschriften
+
+Workbench 0.29.92 setzt `autofocus` und `tabindex="-1"` auf die Überschriften von Finding edit und Workflow status. Der Browser kann die Überschrift beim Öffnen fokussieren. Die laufende Tab-Reihenfolge bleibt unverändert. Ein Pest-Test prüft beide Attribute im gerenderten HTML.
+
+Playwright mit Chromium bei 1.440 × 1.000 px auf der isolierten PostgreSQL-Kopie mit Ticket 87. Findings und Completed jeweils direkt aufgerufen und aus dem anderen Tab angeklickt. Bei allen acht Öffnungen mit Enter war die richtige Überschrift nach 300 und 1.100 ms fokussiert. Tab erreichte den ersten Button im Dialog und Escape gab den Fokus an den Auslöser in der Tabelle zurück.
+
+Bei allen vier Öffnungen von Workflow status aus Finding edit erhielt die Überschrift des zweiten Dialogs den Fokus. Escape kehrte zum selben Workflow-Button im weiterhin offenen Editor zurück. Keine HTTP- oder JavaScript-Fehler.
+
+- [ ] P8as.142 · Im isolierten Browser prüfen, ob bei Validierungsfehlern und beim Wechsel zum Übersetzungsentwurf der vorgesehene Feldfokus erhalten bleibt.
