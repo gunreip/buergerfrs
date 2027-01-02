@@ -5446,4 +5446,15 @@ Der isolierte PostgreSQL-18-Test `tests/Integration/TranslationWorkbench/source-
 
 Auf einer isolierten Kopie des Scans `03ceda9b-0c00-4f24-865c-7f8317fa4412` bestätigte `check-source-evidence` mit Schema 14 alle 627 Gruppen. Direkt nach dem Upgrade auf 15 passte keine Gruppe mehr (Exit 1). Nach `renew-source-evidence` deckte Ticket 94 der Kopie alle 627 Gruppen ohne zusätzliche Einträge ab (Exit 0). Ein erneutes Upgrade blieb ohne Änderung.
 
-- [ ] P8as.159 · Nach separater Freigabe die Entwicklungsdatenbank sichern, eine Schreibpause einhalten und Schema 14 auf 15 aktualisieren. Anschließend den Katalog prüfen, die Nachweise gemäß [Betriebshandbuch](../operations.md#source-evidence-after-a-schema-upgrade) erneuern und die vollständige Abdeckung sowie unveränderte Finding-Zähler kontrollieren.
+- [x] P8as.159 · Nach separater Freigabe die Entwicklungsdatenbank sichern, eine Schreibpause einhalten und Schema 14 auf 15 aktualisieren. Anschließend den Katalog prüfen, die Nachweise gemäß [Betriebshandbuch](../operations.md#source-evidence-after-a-schema-upgrade) erneuern und die vollständige Abdeckung sowie unveränderte Finding-Zähler kontrollieren.
+
+## P8as.159 · Schema 15 in der Entwicklungsdatenbank
+
+Am 2. Januar 2027 wurde die lokale Datenbank `buergerfrs` vor dem Upgrade als privates PostgreSQL-Archiv gesichert und mit `pg_restore` vollständig ausgelesen. Der lokale Horizon-Dienst wurde mit dem aktuellen Paketstand neu gestartet. Während der kurzen Worker-Pause gab es vor dem Upgrade keine konkurrierenden Schreibsperren oder offenen Veröffentlichungsläufe. Nach dem Upgrade und der Kontrolle lief der Supervisor wieder.
+
+- `translation-workbench:upgrade-scan-schema --apply` aktualisierte `current_generation_v2` von 14 auf 15. Die Katalogprüfung bestätigte beide gültigen Indizes. PostgreSQL plante für Anzahl und höchste aktive ID einen Index Only Scan auf `workbench_active_id` und für die Literalsuche nach `Save` einen Bitmap Index Scan auf `workbench_active_literal`.
+- Die Generation und der reguläre Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412` blieben gleich. Die Prüfsummen über alle 49.282 Findings (23.139 aktiv) und 528 Veröffentlichungsläufe stimmen mit der Sicherungsvorprüfung überein. Alle 528 Benutzerzuordnungen sind gültig.
+- Nach `translation-workbench:renew-source-evidence` bestätigte `translation-workbench:check-source-evidence` Ticket 94 mit 627 von 627 Gruppen ohne zusätzliche Einträge. Wie vor dem Upgrade bei Ticket 93 stimmten die gespeicherten Nachweise mit der direkten Dateiprüfung überein.
+- Für Deutsch blieben alle 13 Zähler bei allen drei Benutzerfiltern unverändert. Die Gesamtansicht zeigt 20.238 offene Findings, 2.901 abgeschlossene und keine Quellcodeprobleme.
+
+- [ ] P8as.160 · Die beiden Abfragen im lokalen Datenbestand schreibgeschützt mit tatsächlichen Laufzeiten und Puffertreffern prüfen. Insbesondere die Tabellenzugriffe beim Index Only Scan mit den Messungen auf den frisch gewarteten Kopien vergleichen.
