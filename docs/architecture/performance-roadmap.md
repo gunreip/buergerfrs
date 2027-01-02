@@ -5457,4 +5457,27 @@ Am 2. Januar 2027 wurde die lokale Datenbank `buergerfrs` vor dem Upgrade als pr
 - Nach `translation-workbench:renew-source-evidence` bestätigte `translation-workbench:check-source-evidence` Ticket 94 mit 627 von 627 Gruppen ohne zusätzliche Einträge. Wie vor dem Upgrade bei Ticket 93 stimmten die gespeicherten Nachweise mit der direkten Dateiprüfung überein.
 - Für Deutsch blieben alle 13 Zähler bei allen drei Benutzerfiltern unverändert. Die Gesamtansicht zeigt 20.238 offene Findings, 2.901 abgeschlossene und keine Quellcodeprobleme.
 
-- [ ] P8as.160 · Die beiden Abfragen im lokalen Datenbestand schreibgeschützt mit tatsächlichen Laufzeiten und Puffertreffern prüfen. Insbesondere die Tabellenzugriffe beim Index Only Scan mit den Messungen auf den frisch gewarteten Kopien vergleichen.
+- [x] P8as.160 · Die beiden Abfragen im lokalen Datenbestand schreibgeschützt mit tatsächlichen Laufzeiten und Puffertreffern prüfen. Insbesondere die Tabellenzugriffe beim Index Only Scan mit den Messungen auf den frisch gewarteten Kopien vergleichen.
+
+## P8as.160 · Abfragepläne im lokalen Datenbestand
+
+Schreibgeschützte Messung auf Schema 15 mit Ticket 94 (627 von 627 Gruppen, Scan wie P8as.159). Die erste Reihe folgt P8as.156 mit vorab bestimmten IDs aus 20.238 offenen Findings für Deutsch. Nach einer Aufwärmrunde liefen 20 Runden mit wechselnder Reihenfolge. Die 80 Aufrufe lieferten durchgehend 23.139 aktive Findings, die höchste aktive ID 49.282 und identische Kandidatenübersichten je Auswahl.
+
+Mediane in ms. Die Versionsabfrage umfasst PDO-Vorbereitung, Ausführung und Abruf. Die Übersicht umfasst `sharedSummaries()` einschließlich PHP. Die Gesamtdauer wurde je Aufruf direkt gemessen. Die letzte Spalte zeigt Variante D aus P8as.156 nach `VACUUM ANALYZE`. Die beiden Reihen sind zeitlich getrennt und messen keinen vollständigen Tabwechsel.
+
+| Auswahl | Version | Übersicht | Gesamt lokal | Gesamt Kopie |
+| --- | ---: | ---: | ---: | ---: |
+| Erste ID | 1,961 | 1,834 | 3,886 | 2,525 |
+| Seite 1 mit 25 IDs | 1,989 | 2,136 | 4,184 | 2,766 |
+| Seite 500 mit 25 IDs | 1,967 | 3,267 | 5,276 | 3,856 |
+| Erste 100 IDs | 2,100 | 3,552 | 5,650 | 3,707 |
+
+**Versionsabfrage.** In den separaten Plänen mit `EXPLAIN (ANALYZE, BUFFERS)` nutzte PostgreSQL `workbench_active_id` per Index Only Scan. Für 8.929 Einträge prüfte es die Sichtbarkeit in der Tabelle. Der Plan meldete 3.213 Puffertreffer und keine nachgeladenen Blöcke. Laut Katalog waren 4.641 von 10.694 Tabellenseiten vollständig sichtbar. Die ältere gewartete Kopie in P8as.149 kam bei gleicher aktiver Anzahl mit 66 Puffertreffern und ohne Heap-Zugriffe aus. Auf der Kopie aus P8as.156 dauerte die Versionsabfrage für Seite 1 im Median 0,971 ms.
+
+Eine zweite schreibgeschützte Transaktion verglich den normalen Plan mit einem sequenziellen Scan derselben Tabelle. Nur für die Gegenprobe waren Indexpläne per `SET LOCAL` deaktiviert. Nach einem Aufwärmpaar war der Index in allen 20 Paaren mit wechselnder Reihenfolge schneller. Die Mediane lagen bei 2,00 und 11,24 ms, die paarweise Ersparnis bei 9,21 ms. Der letzte sequenzielle Plan meldete 10.694 Puffertreffer ohne nachgeladene Blöcke.
+
+**Kandidatensuche.** Die erste Abfrage von `sharedSummaries()` verwendete für alle vier Auswahlen `workbench_active_literal`. Auf Seite 1 und 500 gab es jeweils 24 Hashindex-Suchen. Seite 1 lieferte 43 Zeilen bei 139 Puffertreffern, Seite 500 lieferte 485 Zeilen bei 480 Treffern. Beide Pläne enthalten auch die Primärschlüsselsuchen. Kein Plan dieser Kandidatenabfrage musste Blöcke nachladen.
+
+**Folgerung.** Beide Indizes bleiben sinnvoll. Der Abstand der Versionsabfrage zur gewarteten Kopie beträgt etwa eine Millisekunde. Dafür empfehlen wir derzeit keine Änderung am Autovacuum. Die Messungen haben weder die Daten noch die Wartungseinstellungen verändert.
+
+- [ ] P8as.161 · Auf einer isolierten Kopie mit Schema 15 die Laufzeit von `readWorkflowStates()` für die Abschlussprüfung nach Planabschnitten aufschlüsseln. Die Messung aus P8as.157 lag mit beiden Indizes bei rund 68 ms. Frühere Versuche zur Prüfung ausstehender Einreichungen berücksichtigen.
