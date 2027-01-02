@@ -5211,4 +5211,29 @@ Für 100 weitere Schlüssel wurde je eine Revision eingereicht und jede zweite E
 
 Der gemeinsame Pending-Pfad zeigt keinen Vorteil. Eine feste Umschaltgrenze ist aus den Stichproben nicht ableitbar. Der Produktivcode bleibt unverändert.
 
-- [ ] P8as.147 · B und C im isolierten vollständigen Schritt von Translation files zu Findings gegen A messen. Für die Tabellenabfrage die tatsächlich verknüpften Zeilen erfassen und PHP-Zeit, SQL-Zeit, Browserzeit und Ergebnisgleichheit vergleichen. Den gemeinsamen Pending-Pfad unverändert lassen.
+- [x] P8as.147 · B und C im isolierten vollständigen Schritt von Translation files zu Findings gegen A messen. Für die Tabellenabfrage die tatsächlich verknüpften Zeilen erfassen und PHP-Zeit, SQL-Zeit, Browserzeit und Ergebnisgleichheit vergleichen. Den gemeinsamen Pending-Pfad unverändert lassen.
+
+## P8as.147 · Tabwechsel mit früher Entscheidungsprüfung
+
+Beim Wechsel von *Translation files* zu *Findings* verkürzen B und C die Statusabfrage. Für den gesamten Wechsel ist kein verlässlicher Zeitgewinn erkennbar. A bleibt im Produktivcode.
+
+Gemessen auf Basis von `cc189f101` mit den lokalen Views und einer isolierten PostgreSQL-18-Kopie von Ticket 89 (Scan `f41207aa-c037-4aea-b5b6-b1fbf6957804`). Nur die Statusabfrage der Tabelle variierte wie in P8as.146. A verwendet die bisherige Abfrage, B prüft offene Einreichungen für die zugewiesenen Schlüssel vor der Rekursion und C gruppiert zusätzlich die Entscheidungen nach Revision. Der gemeinsame Pending-Pfad blieb unverändert.
+
+Playwright mit Chromium, de-DE, dunkel, 1440 × 1000. Nach einer Aufwärmrunde liefen alle sechs Reihenfolgen zweimal mit je einer frischen Seite pro Dreiergruppe und getrennten Cache-Präfixen je Variante. Alle 78 Tabwechsel einschließlich Aufwärmen benötigten jeweils eine Livewire-Antwort. Es gab keine JavaScript- oder HTTP-Fehler. Bei allen 39 Rückwechseln stimmten Gesamtzahl (20.241), die 25 IDs der ersten Seite, sichtbarer Text und Workflow-Daten überein. Jede Antwort umfasste dekodiert 1.067.952 Bytes. Nur #49267 war verknüpft (de #414 und en #413, beide Entwurf). Die Messung erlaubt daher keine Aussage über Seiten mit vielen verknüpften Findings.
+
+Mediane in Millisekunden für zwölf Rückwechsel je Variante. Die Messbereiche überschneiden sich. Der zweite Animationsframe dient als Näherung für die Anzeige im Browser.
+
+| Messbereich | A | B | C |
+| --- | ---: | ---: | ---: |
+| Statusabfrage | 17,08 | 12,16 | 14,38 |
+| SQL insgesamt | 204,13 | 207,00 | 205,79 |
+| PHP | 399,16 | 413,51 | 409,72 |
+| Anfrage | 403,40 | 418,75 | 414,15 |
+| Browser nach der Antwort | 134,15 | 152,55 | 140,40 |
+| Klick bis zum zweiten Animationsframe | 550,55 | 589,95 | 575,50 |
+
+Im direkten Vergleich innerhalb derselben Runde sparte B bei der Statusabfrage im Median 4,77 ms (12 von 12 schneller), C 3,95 ms (11 von 12). Der gesamte Wechsel dauerte mit B im Median 21,35 ms länger (4 von 12 schneller), mit C 12,90 ms länger (5 von 12 schneller). Diese Werte sind Mediane der paarweisen Differenzen.
+
+In Runde 5 benötigte C 800,6 ms. Nur hier wurde `GenerationEditor::scanRequirementSummary` bei 30 Sekunden Cache-Laufzeit neu berechnet. Die beiden zusätzlichen Abfragen (24 statt 22) kosteten 9,76 ms für den Scan-Umfang und 37,39 ms für die Fundstellen. Die Zeit für `SourceLocationSummary::inspect()` wurde nicht separat erfasst. Ohne diese gesamte Runde bleiben die paarweisen Differenzen positiv (B +24,10 ms, C +5,10 ms).
+
+- [ ] P8as.148 · Mit A auf derselben isolierten Datenbasis Cache-Treffer und Neuberechnung von `scanRequirementSummary` gezielt vergleichen. SQL, PHP-Anteil von `inspect()` und gesamte Anfrage getrennt messen und die Cache-Nutzung beim regulären Tabwechsel prüfen.
