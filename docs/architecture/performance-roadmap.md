@@ -4815,4 +4815,29 @@ Die historische Suche war in allen zwölf Paaren schneller. Die Zahl der PDO-Auf
 
 Alle 56 Tabwechsel einschließlich der Warmläufe zeigten das richtige Panel mit einer Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Die 23 Dialogelemente blieben verbunden. IDs, sichtbare Findings-Texte und Zähler stimmten je Szenario zwischen den Varianten überein. Die isolierte PostgreSQL-Integration bestand 928 Prüfungen.
 
-- [ ] P8as.131 · Nach einem regulären Scan die Bestätigungen für #49002 und #49003 kontrollieren und die Rückkehr zu Findings ohne ausstehende Bestätigung messen. Die rund 83 ms für `completedSourceFindings()` nach Einzelabfragen aufschlüsseln.
+- [x] P8as.131 · Nach einem regulären Scan die Bestätigungen für #49002 und #49003 kontrollieren und die Rückkehr zu Findings ohne ausstehende Bestätigung messen. Die rund 83 ms für `completedSourceFindings()` nach Einzelabfragen aufschlüsseln.
+
+## P8as.131 · Abschlussabfragen nach Scan 81
+
+Auf der isolierten PostgreSQL-18-Kopie bestätigte der abgeschlossene Scan 81 die aktiven Findings #49002 und #49003. Beide IDs gehören zum Lauf. Der Pfad und beide Hash-Nachweise aus Inventar und letzter Bestätigung stimmen mit der aktuellen `GenerationEditor.php` überein. Beide Findings sind wieder abgeschlossen.
+
+Chromium wechselte mit Workbench 0.29.88 auf `519ceac40` und den lokalen Ansichtsänderungen bei 1.440 × 1.000 Pixeln und 25 Zeilen von Findings zu Translation files und zurück. Nach Import, `VACUUM (ANALYZE)` und `CHECKPOINT` folgten ein Warmlauf und zehn Messungen. Alle 22 Tabwechsel zeigten das richtige Panel, jeweils eine Livewire-Antwort und 23 weiterhin verbundene Dialoge ohne HTTP- oder JavaScript-Fehler. IDs, Texte der Findings-Seite und Zähler blieben stabil.
+
+Für alle 2.901 geprüften Findings lagen direkte Bestätigungen vor. Die historische Suche entfiel vollständig. Von den 2.901 Findings waren 2.898 abgeschlossen. Die Liste enthielt 20.241 offene Findings. Die Abschlussprüfung wertete 514 Schlüssel aus.
+
+| Rückkehr zu Findings | Median (ms) | Minimum (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: |
+| Browser bis zum zweiten Animationsframe nach dem Update | 500,95 | 486,20 | 601,20 |
+| PHP bis zur Antwort | 358,70 | 328,24 | 420,05 |
+| 21 PDO-Aufrufe der Workbench | 176,13 | 167,76 | 199,84 |
+| Gesamte Methode `completedSourceFindings()` | 89,95 | 84,82 | 107,25 |
+| Beide PDO-Aufrufe der Methode | 78,58 | 73,92 | 90,68 |
+| Davon `readWorkflowStates()` | 77,53 | 72,94 | 89,49 |
+| Davon `published_value_evidence` | 0,97 | 0,88 | 1,18 |
+| Übrige Methodenzeit einschließlich Abruf und Dateiprüfung | 11,52 | 10,69 | 16,58 |
+
+Die rund 83 ms aus P8as.130 umfassten nur die beiden Aufrufe von `PDOStatement::execute()`. Die Gesamtzeit der Methode wurde hier zusätzlich gemessen. Die Mediane wurden separat gebildet.
+
+Die Statusabfrage lief anschließend mit denselben Parametern unter `EXPLAIN (ANALYZE, BUFFERS)` im Lesemodus. Nach einem Warmlauf benötigte PostgreSQL in drei Messungen 64,8 bis 70,7 ms. Der Teilplan `resolved` benötigte davon 52,5 bis 57,9 ms. Er prüfte für 1.031 Review-Zeilen 516 unterschiedliche Kombinationen aus Schlüssel und geprüften Verknüpfungen. Pro Kombination lief `usage_walk` einmal. Die Pläne zeigten keine Lesezugriffe außerhalb des PostgreSQL-Puffers und keine temporären Schreibvorgänge.
+
+- [ ] P8as.132 · Auf der isolierten Kopie zählen, wie oft die vollständigen Verknüpfungen aus dem Review exakt mit den aktiven Verknüpfungen übereinstimmen. Nur für diese Fälle einen direkten Vergleich gegen die rekursive Prüfung messen. Abweichende, verschobene und entfernte Verwendungen sowie getrennte Sprachentscheidungen auf Ergebnisgleichheit prüfen.
