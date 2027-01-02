@@ -5556,4 +5556,40 @@ Alle 100 Tabwechsel einschließlich Aufwärmen liefen mit jeweils einer Livewire
 
 **Entscheidung.** Die Statusabfrage sparte in beiden Reihenfolgen Zeit. Beim gesamten Wechsel hing die Richtung des Unterschieds von der Reihenfolge ab. Bei A vor B dauerte B im paarweisen Median 8,6 ms länger, bei B vor A war B 3,4 ms schneller. Insgesamt gewann B nur 11 von 23 Paaren. Damit rechtfertigt die SQL-Ersparnis von 3,75 ms die zusätzliche Komplexität für diesen Tabwechsel nicht. Die bisherige Abschlussprüfung bleibt aktiv.
 
-- [ ] P8as.164 · Auf der isolierten Kopie mit Schema 15 die elf Tabs in Menüfolge wie in P8as.124 messen. Überschreitungen von 500 ms nach Cache-Status, Serverzeit und Browserzeit aufschlüsseln und daraus die nächste Priorität ableiten.
+- [x] P8as.164 · Auf der isolierten Kopie mit Schema 15 die elf Tabs in Menüfolge wie in P8as.124 messen. Überschreitungen von 500 ms nach Cache-Status, Serverzeit und Browserzeit aufschlüsseln und daraus die nächste Priorität ableiten.
+
+## P8as.164 · Elf Tabs mit Schema 15
+
+Chromium durchlief mit Playwright die Menüfolge aus P8as.124 auf einer isolierten PostgreSQL-18-Kopie. Workbench 0.32.0 auf `b5ffb115e` mit lokalen Ansichtsänderungen und der bestehenden Abschlussabfrage, de-DE, dunkel, 1.440 × 1.000 Pixel. Jede Runde begann in einem frischen Browserkontext auf Findings mit geladenen Zählern. Die zehn Messrunden nach der Aufwärmrunde verwendeten denselben Anwendungscache. Der initiale Seitenaufruf ist in den Wechselzeiten nicht enthalten.
+
+Die Tabelle zeigt Mediane, den höchsten Einzelwert und die Anzahl der Wechsel unter 500 ms. Zeiten in ms vom Klick bis zum zweiten Animationsframe nach der Livewire-Aktualisierung. PHP enthält die gemessenen `PDOStatement::execute()`-Aufrufe der Workbench-Verbindung. Der Browseranteil beginnt am Antwortende. Anforderungsstart und Übertragung sind in der Gesamtzeit enthalten. Die Antwortgröße ist dekodiert. P8as.124 umfasst fünf Runden mit anderem Scan, anderen Views und älterem Paketstand. Der Vergleich zeigt die Entwicklung über mehrere Änderungen.
+
+| Tab | Zähler | P8as.124 | Gesamt | PHP | PDO | Browser | Antwort (kB) | Maximum | Unter 500 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| In progress | 0 | 224 | 211 | 121 | 42 | 76 | 600 | 227 | 10/10 |
+| Translations | 617 | 398 | 377 | 246 | 149 | 113 | 1007 | 384 | 10/10 |
+| Review | 0 | 176 | 178 | 94 | 20 | 69 | 589 | 260 | 10/10 |
+| Publication | 0 | 283 | 277 | 200 | 128 | 65 | 582 | 296 | 10/10 |
+| Published | 1066 | 325 | 299 | 160 | 35 | 117 | 1324 | 326 | 10/10 |
+| Source code replacement | 0 | 379 | 329 | 243 | 128 | 66 | 599 | 363 | 10/10 |
+| Source issues | 0 | 206 | 178 | 108 | 11 | 59 | 606 | 391 | 10/10 |
+| Completed | 2901 | 465 | 446 | 307 | 136 | 114 | 1321 | 463 | 10/10 |
+| Source usage | 59 | 240 | 252 | 107 | 11 | 106 | 844 | 336 | 10/10 |
+| Translation files | 28 | 333 | 341 | 209 | 20 | 115 | 1284 | 348 | 10/10 |
+| Findings | 20238 | 493 | 455 | 307 | 145 | 111 | 1056 | 459 | 10/10 |
+
+**Ergebnis.** Auf der Kopie mit Ticket 94 und Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412` lagen 110 von 110 gemessenen Wechseln unter 500 ms. Der langsamste Wechsel führte zu Completed (463,1 ms). Alle 121 Wechsel einschließlich Aufwärmen lieferten jeweils eine Livewire-Antwort und ein sichtbares Zielpanel ohne HTTP- oder JavaScript-Fehler. Die 13 Zähler und der sichtbare Text je Tab blieben über die Messrunden stabil. Der Median der summierten Wechselzeiten pro Runde sank von 3.640 auf 3.383 ms (rund 7,1 %). Source code replacement enthielt diesmal keine Einträge, in P8as.124 waren es drei.
+
+**Cache.** Bei drei Wechseln meldete der Workbench-Cache mindestens einen Fehlschlag. Die Tabelle vergleicht jeden Einzelfall mit dem Median der neun Wechsel desselben Tabs ohne gemeldeten Fehlschlag. Die PDO-Zeit ist in PHP enthalten.
+
+| Runde und Tab | Neu berechnet | Gesamt (ms) | PHP (ms) | PDO (ms) | Browser (ms) | Gesamt bei Treffern (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 4 · Review | Scan-Zusammenfassung | 259,6 | 165,0 | 52,9 | 80,9 | 177,2 |
+| 4 · Source issues | Quellcodeprobleme | 391,4 | 298,6 | 179,2 | 75,1 | 176,8 |
+| 8 · Source usage | Scan-Zusammenfassung | 335,6 | 184,1 | 49,5 | 115,0 | 251,1 |
+
+Bei Source issues gab es zwei Fehlmeldungen für denselben Cache-Schlüssel und einen Schreibvorgang. Vom ersten Fehlschlag bis zum Speichern vergingen 195,2 ms. Bei den zwei Neuberechnungen der Scan-Zusammenfassung waren es 72,9 und 74,0 ms.
+
+**Priorität.** Findings und Completed hatten in allen zehn Runden einen Treffer für die Scan-Zusammenfassung. Der Zeitpuffer bis zum Ziel betrug beim jeweils langsamsten Wechsel nur 40,6 bzw. 36,9 ms. P8as.163 zeigte bei Findings bereits einen Wechsel von 542,5 ms mit Neuberechnung. Die aktuelle Reihe belegt daher die Zielerreichung für die gemessene Menüfolge, lässt die beiden Fälle mit abgelaufenem Cache aber offen.
+
+- [ ] P8as.165 · Für Findings und Completed jeweils einen Cache-Treffer mit einer gezielten Neuberechnung der Scan-Zusammenfassung auf der isolierten Testkopie vergleichen. Reihenfolge wechseln, alle übrigen Caches beibehalten und Zielüberschreitungen nach Server- und Browserzeit aufteilen.
