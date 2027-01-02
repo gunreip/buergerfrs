@@ -4021,11 +4021,10 @@ it('polls scan progress independently until the workbench needs the phase result
     $panel = Livewire::test(ScanProgress::class, [
         'scanWorkflowId' => $id, 'scanWorkflow' => ['state' => 'queued_preview', 'progress' => ['steps' => []]],
     ])->assertSee(__('Waiting for the scanner'))
-        ->assertSeeHtml('motion-safe:')
-        ->assertSeeHtml('M11 13h4')
+        ->assertSeeHtml('animate-spin')
         ->call('refreshProgress')
         ->assertDontSee(__('Waiting for the scanner'))
-        ->assertDontSeeHtml('M11 13h4')
+        ->assertDontSeeHtml('animate-spin')
         ->assertSee('40%')->assertNotDispatched('scan-phase-ended');
     $panel->call('refreshProgress');
     expect($panel->effects)->not->toHaveKey('html');
