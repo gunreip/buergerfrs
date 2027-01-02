@@ -4771,4 +4771,26 @@ Die beiden Reihen erklären, warum ein späterer Einzeltest den höheren Wert au
 
 Alle 100 Tabwechsel einschließlich der Warmläufe lieferten jeweils eine Livewire-Antwort und ein sichtbares Panel ohne HTTP- oder JavaScript-Fehler. Die 23 Dialogelemente blieben verbunden. Zähler und Findings-Texte waren je Variante über beide Reihen stabil. D und E lieferten dieselben 25 IDs und Texte. Die Simulation der verschobenen Positionen beschränkte sich auf die Abschlussprüfung. Der unabhängig ermittelte Zähler Source issues blieb daher bei null.
 
-- [ ] P8as.129 · Auf einer isolierten Kopie nach Abschluss der Importwartung den Inventarabgleich für die 21 IDs untersuchen. Die bestehende Abfrage mit einem gezielten Zugriff auf die zwei betroffenen Dateipfade vergleichen. Aktuelle, frühere und unbekannte Hashes sowie die Zuordnung zum selben Scan prüfen.
+- [x] P8as.129 · Auf einer isolierten Kopie nach Abschluss der Importwartung den Inventarabgleich für die 21 IDs untersuchen. Die bestehende Abfrage mit einem gezielten Zugriff auf die zwei betroffenen Dateipfade vergleichen. Aktuelle, frühere und unbekannte Hashes sowie die Zuordnung zum selben Scan prüfen.
+
+## P8as.129 · Gezielter Zugriff auf Dateipfade im Scan-Inventar
+
+Die isolierte PostgreSQL-18-Kopie enthielt nach Import, `VACUUM (ANALYZE)` und `CHECKPOINT` den Stand von Scan 80 mit 2.645 abgeschlossenen Läufen. A verwendet in `confirmedIdsInScans()` weiterhin `jsonb_each_text`. Die temporäre Variante B vergleicht für jedes unterschiedliche Paar aus Pfad und Hash direkt `s.hashes->>w.path = w.hash` mit Prüfung auf ein JSON-Objekt. Beide Varianten verlangen die Finding-ID im selben Scan wie den passenden Inventareintrag.
+
+Für 21 IDs aus zwei Dateien ergaben sieben Eingaben auf jeweils 44 Scan-Gruppen pro Variante 308 Vergleiche mit unabhängig aus Inventar und Scan-Zuordnung ermittelten Soll-IDs. Alle stimmten überein, auch bei fehlenden Pfaden, mehreren Hashes zum selben Pfad und Treffern im falschen Scan. Die vollständige Suche lieferte ebenfalls in allen Fällen die erwarteten IDs.
+
+Median der gesamten Methode `scanConfirmedFindingIds()` einschließlich PDO in Millisekunden. Nach einem Warmlauf folgten zehn Messpaare mit wechselnder Reihenfolge. Die Anzahl der SQL-Aufrufe blieb gleich.
+
+| Eingabe | Bestätigt | SQL-Aufrufe | A | B |
+| --- | ---: | ---: | ---: | ---: |
+| Aktueller Hash | 21 | 2 | 15,18 | 13,27 |
+| Jüngster früherer passender Hash | 21 | 2 | 14,94 | 12,99 |
+| Ältester früherer passender Hash | 21 | 2 | 15,21 | 13,21 |
+| Unbekannter Hash | 0 | 5 | 74,65 | 64,45 |
+| Hash nur in fremdem Scan | 0 | 5 | 75,75 | 63,89 |
+| Gemischte Eingabe | 11 | 5 | 74,20 | 65,72 |
+| Alle geprüften IDs auf 627 Pfaden | 2.901 | 2 | 115,55 | 113,59 |
+
+Bei zwei Pfaden war B in allen Messpaaren schneller. Bei 2.901 IDs gewann B sieben von zehn Paaren. Eine Kontrollreihe mit je einer bestätigten ID auf 1, 2, 8, 32, 128, 256, 512 und 627 Pfaden ergab durchgehend gleiche IDs und um 1,7 bis 12,4 % kürzere Mediane. Daraus ergibt sich kein Anlass für einen Schwellenwert. Für die vollständige Livewire-Anfrage ist der Gewinn noch offen. Der Produktcode blieb unverändert.
+
+- [ ] P8as.130 · Nach Freigabe den direkten Pfadabgleich in der Workbench übernehmen, die Bindung an denselben Scan mit Regressionstests absichern und die vollständige Findings-Anfrage auf der Testkopie nachmessen.
