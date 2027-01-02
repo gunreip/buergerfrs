@@ -4868,4 +4868,28 @@ Nach dem Warmlauf folgten je Szenario 20 Messpaare mit wechselnder Reihenfolge. 
 
 Die synthetische Eingabe ändert die Gruppierung und dient nur als Kontrollfall. Im aktuellen Bestand profitieren 1,36 % der Gruppen. Bei 0,34 ms Unterschied der Mediane gibt es keinen belastbaren Vorteil für die zusätzliche Verzweigung. Der Produktcode bleibt unverändert.
 
-- [ ] P8as.133 · Auf einer isolierten Kopie prüfen, ob eine gemeinsame rekursive Abfrage für mehrere Review-Gruppen die Kosten der 516 Einzelprüfungen senkt. Gruppenzuordnung, Nachfolger, bestätigte Entfernungen und Sprachentscheidungen gegen die bisherige Abfrage vergleichen.
+- [x] P8as.133 · Auf einer isolierten Kopie prüfen, ob eine gemeinsame rekursive Abfrage für mehrere Review-Gruppen die Kosten der 516 Einzelprüfungen senkt. Gruppenzuordnung, Nachfolger, bestätigte Entfernungen und Sprachentscheidungen gegen die bisherige Abfrage vergleichen.
+
+## P8as.133 · Gemeinsame Rekursion für Review-Gruppen
+
+Die isolierte PostgreSQL-18-Kopie enthielt Scan 81. Grundlage war dieselbe Statusabfrage mit 514 Schlüsseln und denselben Parametern wie in P8as.131. A verwendet die bestehende Abfrage. B vergibt je Kombination aus Schlüssel und geprüften Verwendungen eine interne Gruppennummer und führt sie durch eine gemeinsame Rekursion. Aktive Verknüpfungen und bestätigte Entfernungen werden je Gruppe gezählt. Auch die Grenze von 32 Entfernungen gilt pro Gruppe. C berechnet zusätzlich die beiden Gruppenergebnisse mit `MATERIALIZED` jeweils einmal.
+
+B und C lieferten für alle 516 Gruppen dieselben aufgelösten Verknüpfungen wie A. Das schließt die 507 Gruppen mit Nachfolgern und darunter 36 mit bestätigten Entfernungen ein. Alle 1.031 Statuszeilen einschließlich Sprache und Revision stimmten überein. Das galt auch in den vier Kontrollfällen aus P8as.132. Im Fall mit unterschiedlichen Sprachentscheidungen blieben 1.028 Gruppen und getrennte Entscheidungen für alle 514 Schlüssel erhalten.
+
+### Laufzeiten der Statusabfrage
+
+Mediane einschließlich PDO-Abruf nach Warmlauf. Jede Reihe wechselte die Reihenfolge der Varianten. Die zweite Reihe begann in umgekehrter Reihenfolge. Die Werte gelten für die SQL-Abfrage, der Browser war nicht Teil der Messung.
+
+| Vergleich | A | Gemeinsame Rekursion | Schneller als A |
+| --- | ---: | ---: | ---: |
+| B, erste Reihe | 61,08 ms | 58,20 ms | 16 von 20 |
+| B, zweite Reihe | 67,89 ms | 65,73 ms | 17 von 20 |
+| C | 60,67 ms | 59,28 ms | 18 von 20 |
+
+Die separate Größenreihe verwendete die ersten 1, 8, 32, 128, 256 und 514 Schlüssel der aufgezeichneten Eingabe mit jeweils zehn Messpaaren. Bei 32 Schlüsseln stieg der Median mit B von 9,87 auf 34,93 ms. Drei Wiederholungen mit je zehn Paaren bestätigten den Nachteil in jedem Paar. Der Plan führte beide Gruppierungen je 32-mal aus. Die Prüfung der Entfernungen erreichte 214 Aufrufe des Teilplans für die zeitbezogene Suche. C vermied die Wiederholungen. Bei 32 Schlüsseln benötigte C 11,00 gegenüber 11,41 ms und in der Kontrollreihe 9,47 gegenüber 9,60 ms. Bei acht Schlüsseln lag C mit 5,09 gegenüber 4,84 ms leicht höher.
+
+### Entscheidung
+
+Im vollständigen Plan sank die Anzahl der rekursiven Aufrufe von 516 auf einen. Die gemeinsame Rekursion verarbeitete weiterhin 8.616 Zeilen. Alle Varianten verzeichneten 95.154 Puffertreffer. Allein die Zugriffe auf Nachfolger, Vorgänge und erste Zuordnungen beanspruchten zusammen 51.483 Puffertreffer. Der geringe Zeitgewinn rechtfertigt den zusätzlichen SQL-Aufwand und die Abhängigkeit vom Ausführungsplan derzeit nicht. Die Workbench bleibt bei A.
+
+- [ ] P8as.134 · Auf der Testkopie für Nachfolger, Vorgänge und erste Zuordnungen die Zahl unterschiedlicher IDs und wiederholter Zugriffe bestimmen. Vor einem weiteren SQL-Umbau prüfen, wie viel Arbeit sich durch gemeinsames Lesen tatsächlich vermeiden ließe.
