@@ -5355,3 +5355,30 @@ Im isolierten PostgreSQL-Test meldete der Befehl für Ticket 89 bei 627 erwartet
 - [x] Workbench 0.31.0 ergänzt `php artisan translation-workbench:check-source-evidence --details`. Unter der unveränderten Zusammenfassung erscheint bei fehlenden Nachweisen je betroffener Dateigruppe ein projektbezogener relativer Pfad in alphabetischer Reihenfolge. Die Option verwendet dieselben Gruppen und Prüfschlüssel wie die Zählung und stellt keine zusätzliche Datenbankabfrage.
 
 Bei vollständiger Abdeckung entfällt die Liste. Überzählige gespeicherte Prüfschlüssel enthalten keinen rekonstruierbaren Pfad. Die Exit-Codes und der rein lesende Ablauf aus P8as.153 bleiben erhalten.
+
+## P8as.155 · Kandidatensuche für sichtbare Findings
+
+- [x] Die Laufzeit von `GenerationEditor::sharedSummaries()` und die Gruppenzuordnung mit und ohne partiellen Hashindex auf `COALESCE(raw_literal,suggested_literal)` für aktive Findings vergleichen.
+
+Auf der isolierten PostgreSQL-18-Kopie (Schema 14, Ticket 91, Stand `34b2cba89`) belegte der Testindex 2.096 KiB. Die Abfrage blieb unverändert. PostgreSQL sucht damit die aktiven Findings zum selben Literal. Die bestehende PHP-Prüfung der Aufrufargumente bildet weiterhin die Gruppen. Der Index wurde in jeder B-Transaktion zurückgerollt.
+
+Zwei Reihen mit je einem Aufwärmpaar und 16 Messpaaren pro Auswahl, Reihenfolge abwechselnd A/B und B/A. Die zweite Reihe aktualisierte vor jeder Variante mit `ANALYZE` die Statistiken. Die Tabelle zeigt deren Mediane in Millisekunden für die gesamte Methode einschließlich beider Abfragen, Ergebnisabruf und PHP-Gruppierung. Die Ermittlung der Seiten-IDs und der Indexaufbau liegen außerhalb der Messzeit.
+
+| Auswahl aus offenen Findings für de | Bisher | Mit Hashindex |
+| --- | ---: | ---: |
+| Einzelnes Finding #49282 | 15,55 | 1,35 |
+| Ein Finding zum häufigsten Literal | 16,25 | 2,56 |
+| Seite 1 mit 25 Zeilen | 17,11 | 2,47 |
+| Seite 2 mit 25 Zeilen | 16,80 | 1,85 |
+| Seite 100 mit 25 Zeilen | 15,46 | 1,81 |
+| Seite 500 mit 25 Zeilen | 16,83 | 3,97 |
+| Seite 810 mit 18 Zeilen | 15,63 | 1,67 |
+| Erste 100 Zeilen | 15,70 | 2,62 |
+
+Alle 256 Messpaare mit vorgegebenen IDs waren mit Index schneller. Kandidatenzuordnungen und Zusammenfassungen pro ID stimmten jeweils vollständig überein. Für Seite 1 sank die Ausführungszeit der ersten Abfrage in Reihe 2 von 15,20 auf 0,60 ms. Der letzte Messplan zeigte 24 Indexsuchen und 142 statt 9.171 Puffertreffern. In Reihe 1 benötigte die gesamte Methode auf Seite 1 im Median 15,74 bzw. 2,30 ms.
+
+Die zusätzliche Gegenprobe ohne ID-Vorgabe betrifft nur `candidateGroups()`. Die Zuordnung aller 15.258 Einträge war identisch. Bei 56,27 bzw. 56,76 ms und acht schnelleren Indexläufen in 16 Paaren gab es dort keinen erkennbaren Vorteil. Die Messung erlaubt keine Aussage zum gesamten Tabwechsel oder zu Schreibkosten.
+
+**Scan-Stand.** Ticket 91 deckt laut Diagnose 627 von 627 Dateigruppen ab. Von 2.901 verifizierten Fundstellen waren 2.899 durch Scans bestätigt und 2.896 abgeschlossen. Für #49002 und #49003 in `GenerationEditor.php` fehlt die Bestätigung des aktuellen Dateihashes. Das erklärt 20.243 statt 20.241 offene Findings. Nach dem nächsten gespeicherten regulären Scan beide IDs erneut prüfen.
+
+- [ ] P8as.156 · Die beiden Indexvorschläge aus P8as.149 und P8as.155 einzeln und gemeinsam auf einer isolierten Kopie vergleichen. Zuerst Lesezeiten und Schreibkosten prüfen, bevor eine Schemaänderung erwogen wird.
