@@ -4793,4 +4793,26 @@ Median der gesamten Methode `scanConfirmedFindingIds()` einschließlich PDO in M
 
 Bei zwei Pfaden war B in allen Messpaaren schneller. Bei 2.901 IDs gewann B sieben von zehn Paaren. Eine Kontrollreihe mit je einer bestätigten ID auf 1, 2, 8, 32, 128, 256, 512 und 627 Pfaden ergab durchgehend gleiche IDs und um 1,7 bis 12,4 % kürzere Mediane. Daraus ergibt sich kein Anlass für einen Schwellenwert. Für die vollständige Livewire-Anfrage ist der Gewinn noch offen. Der Produktcode blieb unverändert.
 
-- [ ] P8as.130 · Nach Freigabe den direkten Pfadabgleich in der Workbench übernehmen, die Bindung an denselben Scan mit Regressionstests absichern und die vollständige Findings-Anfrage auf der Testkopie nachmessen.
+- [x] P8as.130 · Nach Freigabe den direkten Pfadabgleich in der Workbench übernehmen, die Bindung an denselben Scan mit Regressionstests absichern und die vollständige Findings-Anfrage auf der Testkopie nachmessen.
+
+## P8as.130 · Direkter Pfadabgleich im Scan-Inventar
+
+Workbench 0.29.88 liest in `GenerationEditor::confirmedIdsInScans()` den Hash jedes angefragten Pfads direkt aus dem JSONB-Objekt. Der Abgleich verlangt weiterhin, dass derselbe Scan das Finding und den passenden Hash für diesen Pfad enthält. Zwei neue PostgreSQL-Prüfungen decken vertauschte Hashes aus zwei Läufen und einen fehlenden Pfad bei anderweitig vorhandenem Hash ab.
+
+Chromium wechselte auf der isolierten PostgreSQL-18-Kopie von Scan 80 bei 1.440 × 1.000 Pixeln und 25 Zeilen von Findings zu Translation files und zurück. Beide Abfragen verwendeten dieselben lokalen Ansichten und Dateien. Pro Variante und Szenario folgten auf einen Warmlauf sechs Messungen mit wechselnder Reihenfolge. Die Tabelle zeigt Mediane in Millisekunden. Die Browserzeit reicht vom Klick bis zum zweiten Animationsframe nach dem Livewire-Update.
+
+- Im aktuellen Arbeitsbaum fehlen für #49002 und #49003 die Bestätigungen nach der Änderung von `GenerationEditor.php`. Beide Varianten prüfen daher zwei IDs in der Historie.
+- Der Belastungsfall simuliert wie D in P8as.128 zusätzlich 21 unbekannte Dateihashes und vier verschobene Positionen in der Abschlussprüfung. Die historische Suche betrifft damit 23 IDs. Auf Seite 1 sind 16 Zeilen verknüpft.
+
+| Szenario | Pfadabgleich | Inventar | Historie gesamt | PDO gesamt | PHP gesamt | Browser |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Arbeitsbaum | bisher | 9,7 | 11,4 | 192,3 | 417,8 | 568,8 |
+| Arbeitsbaum | direkt | 8,7 | 10,4 | 191,2 | 417,3 | 561,3 |
+| Belastungsfall | bisher | 99,0 | 100,7 | 311,7 | 561,1 | 732,5 |
+| Belastungsfall | direkt | 85,8 | 87,7 | 298,7 | 551,8 | 726,5 |
+
+Die historische Suche war in allen zwölf Paaren schneller. Die Zahl der PDO-Aufrufe blieb bei 24 im Arbeitsbaum und 27 im Belastungsfall. Im Browser war die direkte Variante je Szenario nur in drei von sechs Paaren schneller. Ein stabiler Vorteil für den gesamten Tabwechsel ist damit offen.
+
+Alle 56 Tabwechsel einschließlich der Warmläufe zeigten das richtige Panel mit einer Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Die 23 Dialogelemente blieben verbunden. IDs, sichtbare Findings-Texte und Zähler stimmten je Szenario zwischen den Varianten überein. Die isolierte PostgreSQL-Integration bestand 928 Prüfungen.
+
+- [ ] P8as.131 · Nach einem regulären Scan die Bestätigungen für #49002 und #49003 kontrollieren und die Rückkehr zu Findings ohne ausstehende Bestätigung messen. Die rund 83 ms für `completedSourceFindings()` nach Einzelabfragen aufschlüsseln.

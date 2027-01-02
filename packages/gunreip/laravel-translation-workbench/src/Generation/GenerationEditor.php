@@ -2630,10 +2630,10 @@ class GenerationEditor
                   AND EXISTS (SELECT 1 FROM translation_workbench_scan_findings sf JOIN candidates v ON v.id=sf.finding_id
                               WHERE sf.scan_run_id=s.id)
             ), matching_files AS MATERIALIZED (
-                SELECT s.scan_id,h.path,h.hash
+                SELECT s.scan_id,w.path,w.hash
                 FROM inventories s
-                CROSS JOIN LATERAL jsonb_each_text(CASE WHEN jsonb_typeof(s.hashes)='object' THEN s.hashes END) AS h(path,hash)
-                JOIN (SELECT DISTINCT path,hash FROM candidates) wanted USING (path,hash)
+                JOIN (SELECT DISTINCT path,hash FROM candidates) w
+                  ON jsonb_typeof(s.hashes)='object' AND s.hashes->>w.path=w.hash
             )
             SELECT DISTINCT v.id FROM candidates v
             JOIN matching_files m ON m.path=v.path AND m.hash=v.hash

@@ -1504,6 +1504,13 @@ try {
     $check($confirmations->invoke($editor, [$candidate]) === [$auditFinding], 'Unrelated recent runs must not hide an older confirmation');
     $check($confirmations->invoke($editor, [$peerCandidate, $candidate]) === [$peer, $auditFinding],
         'Combine recent and historical confirmations without duplicating findings');
+    $inScans = new ReflectionMethod(GenerationEditor::class, 'confirmedIdsInScans');
+    $otherHash = hash('sha256', 'other bytes');
+    $batch = [$newScan, $recent];
+    $check($inScans->invoke($editor, [$candidate, ['hash' => $otherHash] + $peerCandidate], $batch) === [],
+        'Each finding must match the hash in its own scan even when both scans contain the same path');
+    $check($inScans->invoke($editor, [['path' => 'missing/'.$auditPath] + $peerCandidate, ['hash' => $otherHash] + $candidate], $batch) === [$auditFinding],
+        'A matching hash under another path must not confirm a finding');
     $q('INSERT INTO translation_workbench_finding_confirmations VALUES (?,1,?,now(),?)
         ON CONFLICT (finding_id) DO UPDATE SET source_sha256=excluded.source_sha256', [$auditFinding, $newScan, hash('sha256', 'other bytes')]);
     $compact = new ReflectionMethod(GenerationEditor::class, 'currentScanConfirmedFindingIds');
