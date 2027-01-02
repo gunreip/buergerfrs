@@ -5178,4 +5178,37 @@ Eine temporäre Kopie der Ereignistabelle mit Indizes erhielt zusätzliche Ereig
 
 Die leere jüngste Einreichung reaktivierte keine ältere. Das Freigabeereignis beendet die offene Prüfung. Für den Status approved wäre zusätzlich ein passender Freigabenachweis erforderlich.
 
-- [ ] P8as.146 · Isoliert eine mengenbasierte Vorprüfung der Entscheidungen für die angeforderten Revisionen testen. Kleine und große Mengen, offene Prüfungen und die Kosten des gemeinsamen Pending-Pfads vergleichen. Aus den bisherigen Stichproben keine feste Umschaltgrenze ableiten.
+- [x] P8as.146 · Isoliert eine mengenbasierte Vorprüfung der Entscheidungen für die angeforderten Revisionen testen. Kleine und große Mengen, offene Prüfungen und die Kosten des gemeinsamen Pending-Pfads vergleichen. Aus den bisherigen Stichproben keine feste Umschaltgrenze ableiten.
+
+## P8as.146 · Mengenbasierte Vorprüfung der Entscheidungen
+
+Isolierte PostgreSQL-18-Kopie von Ticket 89, Stand `1b6ac0d8d`. A ist die aufgezeichnete Statusabfrage aus P8as.144. Die Varianten beschränken den Pending-Zweig der Tabelle auf die Schlüssel der angeforderten Findings. Sie wählen die jüngste Einreichung je aktueller Revision und materialisieren nur die noch unentschiedenen Einreichungen mit passender Schlüsselversion vor der rekursiven Prüfung. Der Abgleich umfasst weiterhin sämtliche aktiven Verknüpfungen des Schlüssels.
+
+- B prüft mit `NOT EXISTS` auf spätere Freigaben oder Widerrufe.
+- C gruppiert diese Entscheidungsereignisse zuvor über alle Revisionen nach dem Revisionstext und vergleicht die höchste Ereignis-ID je Revision mit der ID der letzten Einreichung.
+
+### Messungen
+
+Zwei getrennte Messreihen mit jeweils eigener Referenz A. Mediane in ms für PDO `execute()` ohne Ergebnisabruf nach zwei Warmläufen, Reihenfolge paarweise gewechselt. Die Stichproben ergänzten #49267 um Vertreter aus der Abschlussprüfung. Der separate Pending-Test umfasst alle Schlüssel ohne Einschränkung auf eine Seite.
+
+| Umfang | Paare je Reihe | A (Reihe 1) | B | A (Reihe 2) | C |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Erste Seite mit einem verknüpften Finding | 20 | 14,25 | 9,53 | 13,20 | 10,36 |
+| 5 verknüpfte Findings | 8 | 16,04 | 10,95 | 16,02 | 12,45 |
+| 25 verknüpfte Findings | 8 | 32,76 | 19,75 | 33,11 | 21,50 |
+| 100 verknüpfte Findings | 8 | 88,56 | 48,98 | 92,07 | 50,40 |
+| 514 verknüpfte Findings | 8 | 138,20 | 137,76 | 143,44 | 143,95 |
+| Pending allein, keine offenen Einreichungen | 6 | 3,67 | 3,93 | 3,92 | 4,01 |
+| Pending allein, 50 offene Einreichungen | 8 | 5,84 | 5,91 | 6,20 | 6,35 |
+
+Bei 514 Findings blieb in B ein Nested-Loop-Anti-Join mit 1.029 Indexzugriffen auf Entscheidungen. C las die Ereignistabelle für die Entscheidungen einmal und fasste 1.217 Ereignisse zu 1.072 Revisionen zusammen. Die 1.031 Indexzugriffe auf die jeweils jüngste Einreichung blieben bestehen. Bei dieser Größe gewann B fünf und C vier von acht Paaren. Ein verlässlicher Zeitvorteil ist hier nicht erkennbar. Bei 5, 25 und 100 Findings waren beide Varianten in jedem Paar schneller.
+
+### Kontrollfälle und Folgerung
+
+Alle Ergebnisfelder und die Reihenfolge stimmten mit A überein. Die sechs Ereignisfolgen aus P8as.145 wurden auf temporären Ereignistabellen wiederholt. Einreichung und erneute Einreichung nach Freigabe oder Widerruf führten zu review. Ein Entscheidungsereignis oder eine jüngere Einreichung ohne Verknüpfungen ergaben bei Revision 414 wieder draft. Der getrennte Pending-Test lieferte jeweils die jüngste offene Einreichung oder keine Zeile.
+
+Für 100 weitere Schlüssel wurde je eine Revision eingereicht und jede zweite Einreichung widerrufen. Der Pending-Zweig lieferte genau 50 offene Einreichungen. Im Tabellenstatus hatten die bestehenden Veröffentlichungen für alle 203 Sprachzeilen Vorrang. Die Simulation änderte nur Ereignisse und bildet keinen vollständigen Freigabeablauf ab.
+
+Der gemeinsame Pending-Pfad zeigt keinen Vorteil. Eine feste Umschaltgrenze ist aus den Stichproben nicht ableitbar. Der Produktivcode bleibt unverändert.
+
+- [ ] P8as.147 · B und C im isolierten vollständigen Schritt von Translation files zu Findings gegen A messen. Für die Tabellenabfrage die tatsächlich verknüpften Zeilen erfassen und PHP-Zeit, SQL-Zeit, Browserzeit und Ergebnisgleichheit vergleichen. Den gemeinsamen Pending-Pfad unverändert lassen.
