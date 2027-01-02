@@ -5279,4 +5279,22 @@ Nach einem Aufwärmpaar wechselte die Reihenfolge zwischen A/B und B/A. Jede Var
 
 Der Median der paarweisen Differenzen der jeweiligen fünf Aufrufe betrug 9,02 ms. In den letzten 13 Paaren meldeten beide Pläne ausschließlich Puffertreffer. Auch dort lag der Vorteil bei 8,30 ms. Nach `VACUUM (ANALYZE)` waren 9.071 von 9.096 Tabellenseiten als vollständig sichtbar markiert. Der Indexplan benötigte keine Heap-Zugriffe. Nach Schreibvorgängen kann das anders ausfallen. Die Messung erfasst weder den gesamten Tabwechsel noch die Schreibkosten. Das produktive Schema bleibt unverändert.
 
-- [ ] P8as.150 · Auf isolierten Kopien die Versionsabfrage unmittelbar nach typischen Änderungen an Findings und nach VACUUM vergleichen. Heap-Zugriffe und zusätzliche Schreibkosten des partiellen Index erfassen, bevor über eine Schemaänderung entschieden wird.
+- [x] P8as.150 · Auf isolierten Kopien die Versionsabfrage unmittelbar nach typischen Änderungen an Findings und nach VACUUM vergleichen. Heap-Zugriffe und zusätzliche Schreibkosten des partiellen Index erfassen, bevor über eine Schemaänderung entschieden wird.
+
+## P8as.150 · Versionsabfrage nach Schreibvorgängen
+
+Der partielle Index aus P8as.149 beschleunigte die erste Versionsabfrage nach dem Commit in allen 48 Paaren. Auch bei 500 ersetzten Findings betrug der paarweise Vorteil im Median 9,58 ms. Für die gesamte Schreibzeit zeigte sich bei 100 und 500 Findings keine einheitliche Richtung.
+
+| Ersetzte Findings | Direkt ohne / mit Index (ms) | Nach VACUUM ohne / mit Index (ms) | Heap-Zugriffe mit Index direkt / nach VACUUM | Schreiben ohne / mit Index (ms) | Paarweise Mehrzeit Schreiben (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 11,78 / 1,00 | 11,28 / 1,07 | 13 / 4,5 | 0,54 / 0,50 | −0,04 |
+| 100 | 11,59 / 1,28 | 11,21 / 1,15 | 1.224 / 367,5 | 18,42 / 18,45 | +0,79 |
+| 500 | 11,79 / 2,15 | 11,15 / 1,13 | 3.673,5 / 0 | 86,84 / 86,78 | +0,18 |
+
+Mediane aus 16 Paaren je Größe nach einer Aufwärmrunde, Reihenfolge je Runde gewechselt. Die letzte Spalte verwendet den Median der Differenzen innerhalb jedes Paars. Bei 100 und 500 Findings war das Schreiben mit Index jeweils in acht von 16 Paaren langsamer. Der Abstand der WAL-Schreibpositionen nahm im paarweisen Median um 64, 6.424 bzw. 29.592 Bytes zu. Das ist eine clusterweite Messung auf dem isolierten Server.
+
+Stand `9af6fb7a3`, PostgreSQL 18, Ticket 89 und Scan wie P8as.148. Zwei getrennte Tabellenkopien mit den bisherigen Indizes und Fremdschlüsseln, nur eine davon mit dem zusätzlichen Index. Nach initialem `VACUUM (ANALYZE)` liefen die Größen 1, 100 und 500 fortlaufend auf beiden Kopien mit denselben über die Tabelle verteilten, jeweils neuen IDs. Analog zum Scanner markierte ein UPDATE die bisherigen Findings als obsolete. Pro Nachfolger folgte ein INSERT mit derselben Position und Verweis auf den Vorgänger. Die PDO-Schreibzeit umfasst beide Schritte ohne Commit, weitere Scan-Tabellen oder Indexaufbau.
+
+Bei deaktiviertem Autovacuum auf den Kopien erfolgten je vier Versionsabfragen direkt nach Commit und nach manuellem VACUUM. Die Tabelle zeigt jeweils den ersten Aufruf. Der anschließende separate Messplan erfasste die Heap-Zugriffe. PostgreSQL wählte durchgehend Seq Scan ohne und Index Only Scan mit Zusatzindex. Alle 816 Abfragen einschließlich Aufwärmen bestätigten 23.139 aktive Findings und die jeweils erwartete höchste ID. Die Messung erfasst weder einen vollständigen Scan noch einen Tabwechsel. Das produktive Schema bleibt unverändert.
+
+- [ ] P8as.151 · Den Index auf isolierten Kopien beim vollständigen Wechsel von Translation files zu Findings gegen den bisherigen Stand prüfen. Katalogprüfung beibehalten, Cache-Treffer getrennt auswerten und Antwortgleichheit prüfen. Danach über eine Schemaänderung entscheiden.
