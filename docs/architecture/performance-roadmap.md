@@ -5086,4 +5086,34 @@ Playwright mit Chromium bei 1.440 × 1.000 px auf einer isolierten PostgreSQL-Ko
 
 Die Fehleraktion steuert das Feld ausdrücklich auf Anforderung an. Die Überschrift aus P8as.141 holte sich in keinem dieser Fälle den Fokus zurück. Im Vorlauf verursachte ein künstlicher Zuweisungsgrund ohne passende Select-Option eine Flux-Meldung. Der Kontrolllauf mit einem vorhandenen Grund blieb ohne JavaScript- oder HTTP-Fehler. Die Testzuweisung betraf nur die temporäre Kopie.
 
-- [ ] P8as.143 · Die Rückkehr von Translation files zu Findings nach der Layoutkorrektur erneut messen. PHP-Zeit, Anfragezeit und Browserzeit bis zum zweiten Frame getrennt ausweisen und langsame Wechsel mit P8as.136 vergleichen.
+- [x] P8as.143 · Die Rückkehr von Translation files zu Findings nach der Layoutkorrektur erneut messen. PHP-Zeit, Anfragezeit und Browserzeit bis zum zweiten Frame getrennt ausweisen und langsame Wechsel mit P8as.136 vergleichen.
+
+## P8as.143 · Rückkehr zu Findings nach der Layoutkorrektur
+
+Stand `b79f2952a` einschließlich lokaler Ansichtsänderungen, PostgreSQL-18-Kopie mit Ticket 89. Wie in P8as.136 wechselte Chromium bei 1.440 × 1.000 px von Findings zu Translation files und zurück. Ein Warmlauf, zehn Zeitmessungen und fünf separate Browseraufzeichnungen. Alle 32 Wechsel hatten genau eine Livewire-Antwort, ein sichtbares Zielpanel und 23 weiterhin verbundene Dialoge. Keine HTTP- oder JavaScript-Fehler. Bei jeder Rückkehr blieben die Zähler, der sichtbare Findings-Text und die 25 Zeilen innerhalb der Serie stabil. Die Dokumentbreite betrug 1.440 px.
+
+### Vergleich der zehn Rückwege ohne Tracing
+
+Die Mediane in Millisekunden wurden je Abschnitt aus den Rohdaten berechnet. SQL ist in der PHP-Zeit enthalten, PHP in der Anfragezeit. Zwei aufeinanderfolgende Frames dienen als Näherung für die Darstellung.
+
+| Abschnitt | P8as.136 Median | P8as.143 Median | P8as.143 Min. bis Max. |
+| --- | ---: | ---: | ---: |
+| Klick bis zweiter Frame | 494,55 | 493,70 | 475,50 bis 540,70 |
+| Anfrage bis Antwortende | 359,15 | 366,80 | 344,40 bis 387,60 |
+| PHP | 354,44 | 362,38 | 337,52 bis 383,13 |
+| Gemessene SQL-Ausführung | 175,81 | 184,42 | 171,79 bis 205,03 |
+| Antwortende bis zweiter Frame | 120,00 | 119,95 | 105,00 bis 145,40 |
+| Antwortende bis `morph` | 17,90 | 15,70 | 15,10 bis 19,60 |
+| DOM-Abgleich zwischen den Hooks | 53,95 | 50,85 | 48,10 bis 56,00 |
+| `morphed` bis erster Frame | 32,75 | 33,05 | 30,10 bis 35,00 |
+| Erster bis zweiter Frame | 12,55 | 18,80 | 4,90 bis 35,40 |
+
+Beim langsamsten Wechsel (540,7 ms) vergingen 18,3 ms bis zum Anfragestart, 377,0 ms für die Anfrage einschließlich 372,58 ms PHP und 145,4 ms nach Antwortende. Davon unabhängig lag die größte Differenz zwischen Anfrage und PHP bei 6,88 ms. Der frühere Ausreißer mit 723,6 ms insgesamt und 211,81 ms Differenz trat hier nicht auf. Seine Ursache bleibt offen.
+
+Die fünf separaten Aufzeichnungen ergaben im Median 6,01 ms HTML-Verarbeitung vor `morph`, 27,39 ms Layout zwischen `morphed` und dem ersten Frame sowie 2,58 ms Zeichnen zwischen den Frames.
+
+### Unterschied der ersten Seite
+
+Bei weiterhin 20.241 Findings stieg die dekodierte Antwort von 1.034.452 auf 1.067.951 Byte, die Zahl der Elemente im Panel von 2.975 auf 3.065. Die aktuelle erste Seite enthält verknüpfte Zeilen. In allen zehn Läufen kam zu den zuvor 21 SQL-Ausführungen eine weitere hinzu. `GenerationEditor::page()` ruft für diese Zeilen `readWorkflowStates()` mit ausstehenden Prüfungen auf (Median 16,37 ms). Die vorherige Auswertung für `sourceCompletion` schließt diese Prüfungen aus. Der unterschiedliche Seiteninhalt lässt keine isolierte Aussage über den Zeiteffekt der Layoutkorrektur zu. Die Gesamtmediane liegen weniger als eine Millisekunde auseinander.
+
+- [ ] P8as.144 · Auf einer isolierten Kopie die zusätzliche Statusabfrage für verknüpfte Zeilen untersuchen. Ausführungsplan und Kosten für ausstehende Prüfungen bestimmen und die unterschiedlichen fachlichen Anforderungen der beiden Aufrufe abgrenzen.
