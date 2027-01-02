@@ -4840,4 +4840,32 @@ Die rund 83 ms aus P8as.130 umfassten nur die beiden Aufrufe von `PDOStatement::
 
 Die Statusabfrage lief anschließend mit denselben Parametern unter `EXPLAIN (ANALYZE, BUFFERS)` im Lesemodus. Nach einem Warmlauf benötigte PostgreSQL in drei Messungen 64,8 bis 70,7 ms. Der Teilplan `resolved` benötigte davon 52,5 bis 57,9 ms. Er prüfte für 1.031 Review-Zeilen 516 unterschiedliche Kombinationen aus Schlüssel und geprüften Verknüpfungen. Pro Kombination lief `usage_walk` einmal. Die Pläne zeigten keine Lesezugriffe außerhalb des PostgreSQL-Puffers und keine temporären Schreibvorgänge.
 
-- [ ] P8as.132 · Auf der isolierten Kopie zählen, wie oft die vollständigen Verknüpfungen aus dem Review exakt mit den aktiven Verknüpfungen übereinstimmen. Nur für diese Fälle einen direkten Vergleich gegen die rekursive Prüfung messen. Abweichende, verschobene und entfernte Verwendungen sowie getrennte Sprachentscheidungen auf Ergebnisgleichheit prüfen.
+- [x] P8as.132 · Auf der isolierten Kopie zählen, wie oft die vollständigen Verknüpfungen aus dem Review exakt mit den aktiven Verknüpfungen übereinstimmen. Nur für diese Fälle einen direkten Vergleich gegen die rekursive Prüfung messen. Abweichende, verschobene und entfernte Verwendungen sowie getrennte Sprachentscheidungen auf Ergebnisgleichheit prüfen.
+
+## P8as.132 · Direkter Vergleich der Review-Verknüpfungen
+
+Auf der isolierten PostgreSQL-18-Kopie von Scan 81 lief die in P8as.131 erfasste Statusabfrage mit denselben Parametern für 514 Schlüssel. A verwendet die unveränderte Abfrage aus Workbench 0.29.88. B vergleicht pro Kombination aus Schlüssel und geprüften Verwendungen das vollständige JSONB-Array mit den aktiven Verknüpfungen in Link-ID-Reihenfolge. Nur bei Gleichheit übernimmt B die aktiven Verknüpfungen direkt. Alle weiteren Prüfungen bleiben erhalten.
+
+| Auflösung | Gruppen | Review-Zeilen |
+| --- | ---: | ---: |
+| Exakt gleich | 7 | 14 |
+| Mit Nachfolgern ohne bestätigte Entfernung | 471 | 940 |
+| Mit Nachfolgern und bestätigten Entfernungen | 36 | 73 |
+| Unverändert aufgelöst, aber abweichend vom aktiven Bestand | 1 | 2 |
+| Keine gültige Auflösung | 1 | 2 |
+| Gesamt | 516 | 1.031 |
+
+In 507 Gruppen führten Vorgängerbeziehungen zu mindestens einem aufgelösten Nachfolger. Die längste beobachtete Kette umfasste 53 Übergänge. A und B lieferten identische aufgelöste Verknüpfungen und identische Statuszeilen einschließlich Finding, Sprache, Revision und veröffentlichter Revision. 1.029 Zeilen waren veröffentlicht, zwei im Entwurf.
+
+Vier zusätzliche Eingaben ersetzten die Review-Verwendungen nur innerhalb der Testabfrage. Geprüft wurden exakte Übereinstimmung für alle Schlüssel, ein fehlender erster Eintrag, ein doppelter erster Eintrag und eine abweichende Link-ID für weitere Sprachrevisionen desselben Schlüssels. Alle 1.031 Ergebniszeilen je Fall stimmten zwischen A und B überein. Im letzten Fall blieben bei allen 514 Schlüsseln unterschiedliche Entscheidungen erhalten.
+
+Nach dem Warmlauf folgten je Szenario 20 Messpaare mit wechselnder Reihenfolge. Gemessen wurde die Statusabfrage einschließlich PDO-Abruf. Die Aufrufzahlen für `usage_walk` stammen aus separaten Ausführungsplänen.
+
+| Szenario | Aufrufe A → B | Median A | Median B | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Scan 81 | 516 → 509 | 59,38 ms | 59,04 ms | 11 von 20 |
+| Synthetisch vollständig identisch | 514 → 0 | 40,32 ms | 30,45 ms | 20 von 20 |
+
+Die synthetische Eingabe ändert die Gruppierung und dient nur als Kontrollfall. Im aktuellen Bestand profitieren 1,36 % der Gruppen. Bei 0,34 ms Unterschied der Mediane gibt es keinen belastbaren Vorteil für die zusätzliche Verzweigung. Der Produktcode bleibt unverändert.
+
+- [ ] P8as.133 · Auf einer isolierten Kopie prüfen, ob eine gemeinsame rekursive Abfrage für mehrere Review-Gruppen die Kosten der 516 Einzelprüfungen senkt. Gruppenzuordnung, Nachfolger, bestätigte Entfernungen und Sprachentscheidungen gegen die bisherige Abfrage vergleichen.
