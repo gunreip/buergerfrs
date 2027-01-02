@@ -5042,4 +5042,22 @@ Workbench 0.29.91 setzt am äußeren Findings-Callout die Mindestbreite des dire
 
 Playwright mit Chromium und kompilierten Vite-Assets auf der isolierten PostgreSQL-Kopie mit Ticket 86 bestätigte beim Laden und nach Rückkehr von Translation files alle drei Breiten aus P8as.138. Die Kopfzeile blieb fixiert, die Scrollattribute stimmten an Anfang, Mitte und Ende. Die Bearbeiten-Buttons der ersten und letzten Zeile waren erreichbar. Der ID-Filter reduzierte 25 Zeilen auf die gesuchte Zeile und zeigte nach dem Löschen wieder 25. Beim Tabben von der Kopfzeile zum ersten Bearbeiten-Button scrollte die Tabelle um 666, 330 bzw. 0 px. Der Button war jeweils ganz sichtbar und die Seite blieb horizontal bei null. Keine HTTP- oder JavaScript-Fehler.
 
-- [ ] P8as.140 · Den anfänglichen Tastaturfokus beim direkten Aufruf und beim Tabwechsel separat im isolierten Browser untersuchen.
+- [x] P8as.140 · Den anfänglichen Tastaturfokus beim direkten Aufruf und beim Tabwechsel separat im isolierten Browser untersuchen.
+
+## P8as.140 · Anfangsfokus der Workbench-Dialoge
+
+Playwright mit Chromium bei 1.440 × 1.000 px, isolierte PostgreSQL-Kopie mit Ticket 87. Findings und Completed jeweils direkt aufgerufen und aus dem anderen Tab angeklickt. Vor der Dialogöffnung lag der Fokus beim Direktaufruf auf `body`, nach dem Tabwechsel auf dem angeklickten Tab. Für Workflow status und Finding edit jeweils den Auslöser der ersten Zeile fokussiert und Enter gedrückt.
+
+Im Ausgangszustand erhielt beim nativen `showModal()` zunächst der Flux-Platzhalter `[data-flux-focus-placeholder]` den Fokus. Die Ereignisaufzeichnung beider Dialoge in Findings zeigte beim Fokusverlust für denselben weiterhin verbundenen Knoten `display: none`. Nach 300 und 1.100 ms war in allen acht Fällen `document.body` aktiv. Das trat auch ohne vorherigen Tabwechsel auf.
+
+Für die Gegenproben wurden Attribute ausschließlich im Browser unmittelbar vor `showModal()` gesetzt. Je Variante gab es acht Öffnungen.
+
+| Ziel | Fokus nach 300 und 1.100 ms | Tab im Dialog | Escape zurück zum Auslöser |
+| --- | --- | ---: | ---: |
+| Ausgangszustand | body | 8/8 | 8/8 |
+| Dialog mit `autofocus` | body | 8/8 | 8/8 |
+| Überschrift mit `tabindex="-1"` und `autofocus` | Überschrift | 8/8 | 8/8 |
+
+Der erste Tab führte je Dialog weiterhin zum gleichen Button. Die Gegenprobe deckt weder die Blade-Ausgabe noch den Fokus bei Validierungsfehlern oder verschachtelten Modalen ab.
+
+- [ ] P8as.141 · Nach Abstimmung den Anfangsfokus lokal auf die Überschriften von Workflow status und Finding edit setzen. In der gerenderten Anwendung Direktaufruf, Tabwechsel, Tab, Escape und die Rückkehr aus einem untergeordneten Dialog prüfen.
