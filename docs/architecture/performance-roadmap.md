@@ -5436,4 +5436,14 @@ Die beiden Lesevorgänge für dieselben 25 unveränderten IDs von Seite 1 waren 
 
 **Bewertung.** In 12 von 13 vergleichbaren Paaren war der vollständige Wechsel mit beiden Indizes schneller. Die paarweise Ersparnis betrug im Median 33,8 ms bzw. 7,1 %. Davon lassen sich rund 28 ms durch die gemessenen SQL-Zeiten erklären. Der Unterschied nach Eingang der Antwort lässt sich den Indizes nicht sicher zuschreiben. Angesichts der Schreibkosten aus P8as.156 empfehlen wir beide Indizes gemeinsam für das nächste Schema-Upgrade. Die Entwicklungsdatenbank bleibt bei Schema 14.
 
-- [ ] P8as.158 · Nach Abstimmung beide partiellen Indizes in Schema 15 des Pakets aufnehmen. Neuinstallation, Upgrade von 14, Katalogprüfung und Erneuerung der Nachweise isoliert testen. Das Upgrade der Entwicklungsdatenbank separat abstimmen.
+- [x] P8as.158 · Nach Abstimmung beide partiellen Indizes in Schema 15 des Pakets aufnehmen. Neuinstallation, Upgrade von 14, Katalogprüfung und Erneuerung der Nachweise isoliert testen. Das Upgrade der Entwicklungsdatenbank separat abstimmen.
+
+## P8as.158 · Schema 15 im Paket
+
+Workbench 0.32.0 enthält beide partiellen Indizes aus P8as.156 für aktive Findings. Neuinstallationen verwenden Schema 15. Bestehende Installationen behalten ihre Version bis zum expliziten Upgrade.
+
+Der isolierte PostgreSQL-18-Test `tests/Integration/TranslationWorkbench/source-replacement.php` bestand alle 977 Prüfungen. Für jedes Ausgangsschema von 2 bis 14 entsprach der aktualisierte Katalog der Neuinstallation. Geprüft wurden auch die Indexdefinitionen, die Sperre bei konkurrierenden Schreibzugriffen, die Wiederholung des Upgrades und die Ablehnung eines fehlenden Hashindex.
+
+Auf einer isolierten Kopie des Scans `03ceda9b-0c00-4f24-865c-7f8317fa4412` bestätigte `check-source-evidence` mit Schema 14 alle 627 Gruppen. Direkt nach dem Upgrade auf 15 passte keine Gruppe mehr (Exit 1). Nach `renew-source-evidence` deckte Ticket 94 der Kopie alle 627 Gruppen ohne zusätzliche Einträge ab (Exit 0). Ein erneutes Upgrade blieb ohne Änderung.
+
+- [ ] P8as.159 · Nach separater Freigabe die Entwicklungsdatenbank sichern, eine Schreibpause einhalten und Schema 14 auf 15 aktualisieren. Anschließend den Katalog prüfen, die Nachweise gemäß [Betriebshandbuch](../operations.md#source-evidence-after-a-schema-upgrade) erneuern und die vollständige Abdeckung sowie unveränderte Finding-Zähler kontrollieren.

@@ -82,10 +82,14 @@ try {
         $legacyGeneration = (string) Str::uuid();
         $fresh = $schemaManager->install($db, 'editor', $schema, $legacyGeneration);
         $db->exec("SET search_path TO $schema,pg_catalog");
-        $db->exec('DROP TRIGGER record_publication_actor ON translation_workbench_publication_runs;
-            DROP FUNCTION tw_record_publication_actor(), tw_publication_actor(uuid,text,text);
-            DROP TABLE translation_workbench_publication_actors');
-        $manifest = "manifest-'v14/publication-actors.sql'";
+        $db->exec('DROP INDEX workbench_active_id, workbench_active_literal');
+        $manifest = "manifest-'v15/active-finding-indexes.sql'";
+        if ($version < 14) {
+            $db->exec('DROP TRIGGER record_publication_actor ON translation_workbench_publication_runs;
+                DROP FUNCTION tw_record_publication_actor(), tw_publication_actor(uuid,text,text);
+                DROP TABLE translation_workbench_publication_actors');
+            $manifest .= "-'v14/publication-actors.sql'";
+        }
         if ($version < 13) {
             $db->exec('DROP INDEX workbench_findings_source_file');
             $manifest .= "-'v13/finding-source-file-index.sql'";
@@ -202,15 +206,15 @@ try {
                 '{"actor":88,"preview":{"key_id":1},"finish":"00000000-0000-0000-0000-000000000099"}',now())
             SQL;
         $check(WorkingGenerationSchema::hasPreparedReplacements($db) === ($version >= 11), 'Unexpected prepared replacement support');
-        if (in_array($version, [8, 10, 12, 13], true)) {
-            // The backfills and the file index build must wait for pending writes.
+        if (in_array($version, [8, 10, 12, 13, 14], true)) {
+            // The backfills and index builds must wait for pending writes.
             $writer = new PDO('pgsql:host='.$dir.'/socket;dbname=editor;user=tester');
             $writer->beginTransaction();
             $writer->exec("SET LOCAL search_path TO $schema,pg_catalog");
             $writer->exec(match ($version) {
                 8, 13 => $insertPlan,
                 10 => $insertPrepared,
-                12 => 'LOCK TABLE translation_workbench_findings IN ROW EXCLUSIVE MODE',
+                12, 14 => 'LOCK TABLE translation_workbench_findings IN ROW EXCLUSIVE MODE',
             });
             $db->exec("SET lock_timeout='200ms'");
             try {
@@ -250,6 +254,15 @@ try {
             'Latest publication must match key and locale in one context');
         $check($schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Schema upgrade did not run');
         $check($schemaManager->verify($db, 'editor', $schema, $legacyGeneration) === $fresh, 'Upgraded catalog must match a fresh installation');
+        $check($db->query("SELECT count(*) FROM pg_index i
+            JOIN pg_class c ON c.oid=i.indexrelid JOIN pg_am am ON am.oid=c.relam
+            WHERE i.indrelid='translation_workbench_findings'::regclass
+                AND NOT i.indisunique AND i.indisvalid AND i.indnatts=1
+                AND pg_get_expr(i.indpred, i.indrelid)='(status = ''active''::text)'
+                AND (c.relname, am.amname, pg_get_indexdef(i.indexrelid, 1, true)) IN (
+                    ('workbench_active_id','btree','id'),
+                    ('workbench_active_literal','hash','COALESCE(raw_literal, suggested_literal)')
+                )")->fetchColumn() === 2, 'Expected both partial indexes for active findings');
         $check($db->query("SELECT NOT indisunique AND indisvalid AND indpred IS NULL AND indnatts=1
             AND pg_get_indexdef(indexrelid, 1, true)='source_file_id'
             FROM pg_index WHERE indexrelid='workbench_findings_source_file'::regclass
@@ -354,8 +367,8 @@ try {
             ['finding_id' => 3, 'confirmation_count' => 2, 'source_sha256' => 'latest-bytes'],
         ], 'Upgrade must count actual scans across predecessor chains and retain the latest observed hash');
         $check(! $schemaManager->upgrade($db, 'editor', $schema, $legacyGeneration)['changed'], 'Repeated upgrade changed schema');
-        if ($version === 12) {
-            $db->exec('DROP INDEX workbench_findings_source_file');
+        if (in_array($version, [12, 14], true)) {
+            $db->exec($version === 12 ? 'DROP INDEX workbench_findings_source_file' : 'DROP INDEX workbench_active_literal');
             $reject(fn () => $schemaManager->verify($db, 'editor', $schema, $legacyGeneration),
                 'Installed generation schema differs from its recorded structure');
         }

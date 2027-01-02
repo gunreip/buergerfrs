@@ -1,6 +1,6 @@
 # Versionierte Arbeitsgeneration
 
-Neue Arbeitsgenerationen verwenden **Version 14**. Die Dateiprüfsummen der
+Neue Arbeitsgenerationen verwenden **Version 15**. Die Dateiprüfsummen der
 vorherigen Versionen bleiben gültig. `verify()` prüft bestehende Schemata ab
 Version 2 anhand ihrer jeweiligen Manifestdateien. Der explizite Befehl
 `php artisan translation-workbench:upgrade-scan-schema --apply` ergänzt die
@@ -65,11 +65,20 @@ anhand von Lauf-ID, Plan-Hash und Prüfsummen. Fehlt eine Zuordnung oder ist
 sie ungültig, lesen sie den Originalplan dieses Laufs. Bei älteren Schemata
 oder fehlenden Tabellen bleibt die bisherige Abfrage aktiv.
 
+Version 15 ergänzt zwei partielle Indizes für aktive Findings.
+`workbench_active_id` unterstützt die Abfrage von Anzahl und höchster ID.
+`workbench_active_literal` beschleunigt die Suche nach Kandidaten mit
+gleichem `COALESCE(raw_literal, suggested_literal)` per Hashindex.
+Während des Indexaufbaus sind Schreibzugriffe auf die Findings bis zum
+Transaktionsende blockiert. Für das Upgrade eine Schreibpause einplanen.
+
 Nach dem Upgrade passen die gespeicherten Quellcode-Nachweise wegen der
 neuen Versionsnummer im Fingerabdruck nicht mehr. Die Workbench prüft dann
 die Dateien beim Listenaufbau erneut. Mit
 `php artisan translation-workbench:renew-source-evidence` lassen sich die
-Nachweise für den letzten abgeschlossenen Scan direkt erneuern. Bei laufendem
+Nachweise für den letzten abgeschlossenen Scan direkt erneuern. Anschließend
+mit `php artisan translation-workbench:check-source-evidence` die vollständige
+Abdeckung prüfen. Bei laufendem
 Scheduler ist die Erneuerung alle 30 Minuten eingeplant.
 
 `v1/` ist die zentrale PostgreSQL-Schemagrundlage der neuen Arbeitsgeneration.
