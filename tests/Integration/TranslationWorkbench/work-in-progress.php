@@ -739,12 +739,12 @@ try {
         $generation = $db->query('SELECT generation FROM workbench_generation')->fetchColumn();
         $store = new SourceEvidenceStore($db, $generation);
         $renew = static fn () => $lists->reserveEvidenceRenewal($scan, $generation);
-        $coverage = static function () use ($db, $lists, $generation) {
+        $coverage = static function (bool $details = false) use ($db, $lists, $generation) {
             $db->beginTransaction();
             try {
                 $db->exec('SET TRANSACTION READ ONLY');
 
-                return $lists->sourceEvidenceCoverage($generation);
+                return $lists->sourceEvidenceCoverage($generation, $details);
             } finally {
                 $db->rollBack();
             }
@@ -764,11 +764,13 @@ try {
         $state = $store->state($scan);
         $check(! $state['pending'] && count($state['known']) === 1, 'Publish only the complete group');
         $current = $coverage();
+        $check(! isset($current['missing_paths']) && $coverage(true)['missing_paths'] === [], 'Omit paths by default and exclude covered files');
         $check($current['ticket'] === 'Published' && $current['matching'] === 1 && $current['missing'] === 0 && $current['extra'] === 0,
             'Published evidence covers the current file');
         $check($renew() === null && $store->state($scan) === $state, 'Skip unchanged evidence');
         file_put_contents($sourceFile, str_replace('2fa_done', 'different', $sourceBytes));
         $changed = $coverage();
+        $check($coverage(true) === $changed + ['missing_paths' => ['fixture.php']], 'Only the missing group contributes a relative path');
         $check($changed['ticket'] === 'Published' && $changed['expected'] === 1 && $changed['matching'] === 0
             && $changed['missing'] === 1 && $changed['extra'] === 1 && $store->state($scan) === $state,
             'Equal counts must not conceal a changed fingerprint or renew the active ticket');

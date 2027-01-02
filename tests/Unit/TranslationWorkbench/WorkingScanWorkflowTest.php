@@ -623,7 +623,7 @@ it('reconciles repeated moved calls only with unique matching source windows', f
 it('reports source evidence coverage separately from ticket status', function (string $ticket, int $expected, int $missing, int $extra, string $status, int $exit) {
     $target = ['schema_version' => 14, 'generation' => 'current'];
     $this->mock(WorkingScanService::class)->shouldReceive('target')->twice()->andReturn($target);
-    $this->mock(GenerationEditor::class)->shouldReceive('sourceEvidenceCoverage')->once()->with('current')->andReturn([
+    $this->mock(GenerationEditor::class)->shouldReceive('sourceEvidenceCoverage')->once()->with('current', false)->andReturn([
         'scan' => 'latest', 'requested' => 89, 'active' => $ticket === 'Pending' ? 88 : 89,
         'ticket' => $ticket, 'expected' => $expected, 'matching' => $expected - $missing, 'missing' => $missing, 'extra' => $extra,
     ]);
@@ -654,3 +654,21 @@ it('does not confirm coverage without a scan or after a target change', function
         ->expectsOutputToContain($changed ? 'generation changed' : 'No completed regular scan')
         ->assertExitCode(2);
 })->with([true, false]);
+
+it('lists missing source evidence paths only on request without changing the exit code', function (bool $details, bool $missing) {
+    $target = ['schema_version' => 14, 'generation' => 'current'];
+    $this->mock(WorkingScanService::class)->shouldReceive('target')->twice()->andReturn($target);
+    $path = 'resources/views/example.blade.php';
+    $this->mock(GenerationEditor::class)->shouldReceive('sourceEvidenceCoverage')->once()->with('current', $details)->andReturn([
+        'scan' => 'latest', 'requested' => 89, 'active' => 89, 'ticket' => 'Published',
+        'expected' => 2, 'matching' => $missing ? 1 : 2, 'missing' => (int) $missing, 'extra' => 1,
+    ] + ($details ? ['missing_paths' => $missing ? [$path] : []] : []));
+
+    $command = $this->artisan('translation-workbench:check-source-evidence', ['--details' => $details]);
+    if ($details && $missing) {
+        $command->expectsOutput('Missing source evidence')->expectsOutput($path);
+    } else {
+        $command->doesntExpectOutputToContain('Missing source evidence')->doesntExpectOutputToContain($path);
+    }
+    $command->assertExitCode($missing ? 1 : 0);
+})->with([true, false])->with([true, false]);

@@ -54,6 +54,8 @@ On schema 12 and later, run the following command from the application with the 
 php artisan translation-workbench:check-source-evidence
 ```
 
+To identify missing groups, run `php artisan translation-workbench:check-source-evidence --details`. The command appends a sorted list of project-relative paths below the summary only when evidence is missing. Each affected file appears once. Extra stored fingerprints cannot be mapped back to paths. Both modes use the same exit codes.
+
 | Exit code | Meaning | Action |
 | --- | --- | --- |
 | 0 | The latest scan has a published ticket and no missing groups. | Check whether the expected count makes sense. A separate message identifies an empty set. Extra groups alone do not indicate missing coverage. |

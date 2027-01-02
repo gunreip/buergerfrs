@@ -5349,3 +5349,9 @@ Workbench 0.30.0 ergänzt `php artisan translation-workbench:check-source-eviden
 Die Diagnose vergleicht Dateigruppen zum Prüfzeitpunkt. Sie sperrt keine Dateien und ersetzt keine erneute Prüfung der einzelnen Aufrufe. Sie läuft ausschließlich auf Anforderung. Der [Betriebsablauf](../operations.md#source-evidence-after-a-schema-upgrade) beschreibt die getrennte Erneuerung und Nachkontrolle.
 
 Im isolierten PostgreSQL-Test meldete der Befehl für Ticket 89 bei 627 erwarteten und 627 gespeicherten Gruppen einen fehlenden und einen überzähligen Schlüssel (Exit 1). Betroffen war `GenerationEditor.php`. Nach der Erneuerung auf der Kopie passten mit Ticket 90 alle 627 Gruppen (Exit 0). Beide Diagnoseaufrufe liefen mit PostgreSQL-Schreibschutz und derselben Scan-ID.
+
+## P8as.154 · Dateipfade fehlender Nachweise
+
+- [x] Workbench 0.31.0 ergänzt `php artisan translation-workbench:check-source-evidence --details`. Unter der unveränderten Zusammenfassung erscheint bei fehlenden Nachweisen je betroffener Dateigruppe ein projektbezogener relativer Pfad in alphabetischer Reihenfolge. Die Option verwendet dieselben Gruppen und Prüfschlüssel wie die Zählung und stellt keine zusätzliche Datenbankabfrage.
+
+Bei vollständiger Abdeckung entfällt die Liste. Überzählige gespeicherte Prüfschlüssel enthalten keinen rekonstruierbaren Pfad. Die Exit-Codes und der rein lesende Ablauf aus P8as.153 bleiben erhalten.

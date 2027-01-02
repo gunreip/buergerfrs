@@ -2717,7 +2717,7 @@ class GenerationEditor
     }
 
     /** Compare published file groups with the active batch without reserving or publishing a ticket. */
-    public function sourceEvidenceCoverage(string $generation): ?array
+    public function sourceEvidenceCoverage(string $generation, bool $details = false): ?array
     {
         $scan = $this->latestCompletedScanId();
         if ($scan === null) {
@@ -2732,9 +2732,10 @@ class GenerationEditor
         }
 
         $known = $state['known'] ?? [];
-        $matching = count(array_intersect_key($files, $known));
+        $missing = array_diff_key($files, $known);
+        $matching = count($files) - count($missing);
 
-        return [
+        $coverage = [
             'scan' => $scan,
             'requested' => $state['requested_ticket'] ?? null,
             'active' => $state['active_ticket'] ?? null,
@@ -2745,9 +2746,20 @@ class GenerationEditor
             },
             'expected' => count($files),
             'matching' => $matching,
-            'missing' => count($files) - $matching,
+            'missing' => count($missing),
             'extra' => count($known) - $matching,
         ];
+
+        if ($details) {
+            $paths = [];
+            foreach ($missing as $file) {
+                $paths[] = $file['rows'][0]['path'];
+            }
+            sort($paths, SORT_STRING);
+            $coverage['missing_paths'] = $paths;
+        }
+
+        return $coverage;
     }
 
     /** Recover a missed dispatch, or refresh a changed set without disturbing a running job. */
