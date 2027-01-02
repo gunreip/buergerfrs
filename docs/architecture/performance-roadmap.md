@@ -5890,4 +5890,35 @@ Bei 50.000 Dateien mit hohen inaktiven IDs las auch J nach dem vollständigen Au
 
 **Kontrollen.** Alle 756 gemessenen Aufrufe lieferten regulär keine Abweichungen. In allen 21 Fällen stimmten zwischen A, I und J die fünf Felder aller Zeilen, die Reihenfolge und die vollständige Zusammenfassung mit 31 simulierten offenen und 16 erhaltenen Findings einschließlich der fünf Beispiele überein. Produktivcode, Entwicklungsschema und Wartungseinstellungen der Anwendung blieben unverändert.
 
-- [ ] P8as.174 · Den tatsächlichen Umfang neuer und archivierter Findings je regulärem Scan auf einer isolierten Kopie ermitteln. Die Aussagekraft der historischen Zuordnung prüfen und typische sowie hohe Schreiblasten für den nächsten Vergleich von A und J ableiten.
+- [x] P8as.174 · Den tatsächlichen Umfang neuer und archivierter Findings je regulärem Scan auf einer isolierten Kopie ermitteln. Die Aussagekraft der historischen Zuordnung prüfen und typische sowie hohe Schreiblasten für den nächsten Vergleich von A und J ableiten.
+
+## P8as.174 · Schreiblast regulärer Scans
+
+**Ergebnis.** Von 565 regulären Scans änderten 221 keine Finding-Zeile. Die übrigen 344 änderten im Median 62 Zeilen, am 95. Perzentil 471 und höchstens 2.566. Der vollständige Austausch von 23.139 aktiven Findings in P8as.173 verursachte mit 46.278 Zeilenänderungen rund das 18-Fache des beobachteten Maximums.
+
+**Datenbasis.** Isolierte PostgreSQL-18-Kopie von Generation 15, Ticket 96, letzter Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`. Berücksichtigt sind alle Operationen `complete_rescan` mit Abschlusszeit und gleichnamiger Scan-ID im Status `completed` vom 21.10.2026 bis 02.01.2027. Die letzten 100 sind nach Abschlusszeit und ID absteigend ausgewählt.
+
+**Zuordnung.** Die 3.460 Einträge in `created` und die 22.532 Nachfolger in `moved` ergaben insgesamt 25.992 Einfügungen. Je Scan stimmten die IDs exakt mit den über `captured_scan_id` ermittelten Finding-IDs überein. Jeder Nachfolger verwies auf den protokollierten Vorgänger. Bei Neuanlagen war `predecessor_id` leer. Die Vorgänger und die 536 IDs in `removed` belegten 23.068 Archivierungen ohne Doppelzählung. Je Scan entsprach diese ID-Menge exakt den archivierten Zeilen mit `retired_at = completed_at`. Alle 565 Abschlusszeiten waren verschieden. Der Zeitvergleich kontrolliert die Zuordnung anhand der IDs.
+
+Von 49.282 Finding-Zeilen entstanden 23.290 außerhalb dieser Scans. Darunter waren 2.821 Einfügungen durch Quellcodeersetzung, 135 durch Positionsentscheidungen und 20.334 ohne zugeordnete Operation. Auch 3.075 der 26.143 Archivierungen lagen außerhalb der Scan-Belege, etwa durch Quellcodeersetzungen und manuelle Entscheidungen. Diese Änderungen bleiben ausgeklammert.
+
+**Verteilung.** Eine Verschiebung zählt als Archivierung und Einfügung. Gezählt werden Änderungen an der Findings-Tabelle. Bestätigungen in anderen Tabellen, Indexarbeit und physische Seitenzugriffe sind darin nicht enthalten. Die Perzentile verwenden den aufgerundeten Rang der je Scan summierten Änderungen.
+
+| Auswahl | Scans | Einfügungen | Archivierungen | P50 | P90 | P95 | P99 | Max. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Alle | 565 | 25.992 | 23.068 | 8 | 251 | 398 | 696 | 2.566 |
+| Mit Änderungen | 344 | 25.992 | 23.068 | 62 | 348 | 471 | 1.305 | 2.566 |
+| Letzte 100 | 100 | 5.302 | 5.186 | 18 | 285 | 427 | 696 | 1.799 |
+| Davon mit Änderungen | 72 | 5.302 | 5.186 | 60 | 398 | 490 | 1.799 | 1.799 |
+
+**Messprofile für A und J.** Die letzten 72 schreibenden Scans bestätigen die Größenordnung für typische und hohe Last. Für den Vergleich eignen sich diese tatsächlich beobachteten Kombinationen aus der gesamten Historie, ergänzt um einen unveränderten Kontrolllauf.
+
+| Profil | Scan-ID (Präfix) | Neu | Verschoben | Entfernt | Einfügungen | Archivierungen | Betroffene Dateien |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Typisch (P50 mit Änderungen) | `08aaf51d` | 2 | 30 | 0 | 32 | 30 | 2 |
+| Hoch (P95 mit Änderungen) | `b1100168` | 15 | 228 | 0 | 243 | 228 | 7 |
+| Maximum | `0914b3a5` | 17 | 1.274 | 1 | 1.291 | 1.275 | 42 |
+
+Die Historie belegt die Last einzelner Scans. Wie viele Tabellenblöcke zwischen zwei Wartungsläufen ihre Sichtbarkeitsmarkierung verloren, lässt sich daraus nicht rekonstruieren.
+
+- [ ] P8as.175 · A und J auf isolierten Kopien mit 1.025 und 50.000 Dateien ohne Änderungen sowie unmittelbar nach den drei Schreibprofilen aus P8as.174 vergleichen. Je Profil denselben Ausgangszustand herstellen, Ergebnisgleichheit, Ausführungspläne, Heap Fetches und paarweise Laufzeiten prüfen.
