@@ -4947,4 +4947,31 @@ Nach einem Warmlauf je Variante folgten zwei Reihen mit je 20 Messpaaren und wec
 
 Die Einzelzugriffe auf Vorgänge sanken von 5.703 auf 2.231. Die Puffertreffer der gesamten Abfrage sanken von 95.154 auf 84.928. Bei einem einzelnen Schlüssel stieg der Median in zehn Paaren von 3,08 auf 3,41 ms. Der zusätzliche Prüfzweig spart beim vollständigen Bestand rund 1,7 ms. Für diesen Gewinn lohnt es sich derzeit nicht, zwei Wege der Nachweisprüfung zu pflegen. Die produktive SQL-Abfrage bleibt unverändert.
 
-- [ ] P8as.136 · Die in P8as.131 gemessenen rund 125 ms zwischen Antwortende und zweitem Animationsframe bei der Rückkehr zu Findings erneut messen. Livewire-DOM-Aktualisierung und anschließende Browserarbeit zeitlich trennen, bevor weitere Änderungen ausgewählt werden.
+- [x] P8as.136 · Die in P8as.131 gemessenen rund 125 ms zwischen Antwortende und zweitem Animationsframe bei der Rückkehr zu Findings erneut messen. Livewire-DOM-Aktualisierung und anschließende Browserarbeit zeitlich trennen, bevor weitere Änderungen ausgewählt werden.
+
+## P8as.136 · Browserzeit bei der Rückkehr zu Findings
+
+Chromium wechselte auf einer isolierten PostgreSQL-18-Kopie von Scan 85 von Findings zu Translation files und zurück. Stand war `05ce79d2f` mit den lokalen Ansichtsänderungen, 1.440 × 1.000 Pixeln und 25 Zeilen. Auf einen Warmlauf folgten zehn Messungen ohne Chromium-Tracing, fünf separate Aufzeichnungen der Browserarbeit und drei weitere mit Aufrufstellen. Alle 38 Tabwechsel zeigten das richtige Panel, jeweils eine Livewire-Antwort und 23 weiterhin verbundene Dialogelemente ohne HTTP- oder JavaScript-Fehler. Zähler und sichtbarer Text der Findings-Seite blieben stabil.
+
+### Zeitabschnitte ohne Tracing
+
+Die Ressourcenzeit `responseEnd` markiert das Ende des Antwortempfangs. Livewire setzt das HTML des neuen Teilbaums bereits vor dem Hook `morph`. Der Abschnitt bis `morphed` schließt den DOM-Abgleich und die zugehörigen Hooks ein. Zwei aufeinanderfolgende Aufrufe von `requestAnimationFrame` dienen wie in P8as.131 als Näherung für die Darstellung. Sie messen keinen exakten Zeitpunkt der Bildschirmausgabe.
+
+| Abschnitt | Median (ms) | Minimum (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: |
+| Klick bis zweiter Frame | 494,55 | 469,40 | 723,60 |
+| Antwortende bis zweiter Frame | 120,00 | 102,60 | 137,40 |
+| Antwortende bis `morph` | 17,90 | 15,20 | 19,40 |
+| `morph` bis `morphed` | 53,95 | 48,50 | 57,50 |
+| `morphed` bis erster Frame | 32,75 | 31,00 | 36,60 |
+| Erster bis zweiter Frame | 12,55 | 5,10 | 30,70 |
+
+Die Mediane wurden separat gebildet. Jede dekodierte Findings-Antwort umfasste 1.034.452 Byte. Beim längsten Wechsel entfielen 565,8 ms auf die Anfrage, davon 354,0 ms auf die gemessene PHP-Zeit. Der Grund für diese Differenz blieb offen. Der Ausreißer ist enthalten.
+
+### Browserarbeit und Auslöser
+
+Die fünf separaten Aufzeichnungen ergaben im Median 5,94 ms HTML-Verarbeitung vor `morph`, 25,34 ms Layout zwischen `morphed` und dem ersten Frame sowie 2,73 ms Zeichnen zwischen den Frames. Mit Tracing dauerte der DOM-Abgleich im Median 64,8 ms. Die Aufzeichnungen dienen zur Zuordnung der Arbeit und sind getrennt von der Hauptmessung ausgewertet.
+
+In allen drei Kontrollläufen mit Aufrufstellen begann die längste Layoutberechnung beim Lesen von `scrollLeft` in `updateAttributes()` der Flux-Komponente `table-scroll-area` (23,08 / 25,63 / 27,29 ms). Beim Einhängen registriert Flux einen `ResizeObserver` und ruft die Methode zusätzlich per `queueMicrotask` auf. Dieser Lesezugriff löst die Berechnung des ausstehenden Layouts aus. Wie viel davon vermeidbar ist, lässt sich aus dem Aufrufstapel allein nicht ableiten.
+
+- [ ] P8as.137 · Nur im isolierten Browser die initiale Scrollmessung mit einer Variante vergleichen, die den ersten ResizeObserver-Aufruf nutzt. Gesamtdauer bis zum zweiten Frame, Layoutzeit und Anzahl der Layoutberechnungen sowie Scrollhinweise bei schmalen und breiten Ansichten prüfen. Keine Änderung an Vendor-Dateien.
