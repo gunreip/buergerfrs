@@ -4916,4 +4916,35 @@ Bei gemeinsamer Nutzung innerhalb einer Review-Gruppe blieben 4.076 Kombinatione
 
 Alle 3.496 Scan-Übergänge hatten einen passenden Eintrag für Scan, Vorgänger und Nachfolger im Verschiebungsindex. Bei 3.472 stimmten zusätzlich Quelldatei und Ausdruck überein. Das spricht dafür, die Prüfung der Vorgangsart getrennt vom umfangreicheren JSON-Ergebnis zu untersuchen. Die Vorgangsart und die Nachweise für jeden einzelnen Übergang bleiben erforderlich. An der Workbench wurde nichts verändert.
 
-- [ ] P8as.135 · Auf der Testkopie messen, ob sich die Vorgangsart für wiederholte Scan-IDs gemeinsam lesen lässt. Den Zugriff auf das JSON-Ergebnis nur bei belegbar ausreichenden Indexdaten vermeiden. Statuszeilen und Verknüpfungen auch bei fehlenden Indexeinträgen, Dateiverschiebungen und Formatierungsänderungen vergleichen.
+- [x] P8as.135 · Auf der Testkopie messen, ob sich die Vorgangsart für wiederholte Scan-IDs gemeinsam lesen lässt. Den Zugriff auf das JSON-Ergebnis nur bei belegbar ausreichenden Indexdaten vermeiden. Statuszeilen und Verknüpfungen auch bei fehlenden Indexeinträgen, Dateiverschiebungen und Formatierungsänderungen vergleichen.
+
+## P8as.135 · Gemeinsame Prüfung der Scan-IDs
+
+Der aktuelle Stand der isolierten PostgreSQL-18-Kopie war Scan 83. Deshalb wurden die Parameter der Findings-Abschlussprüfung für diesen Stand neu ermittelt. Variante A verwendet die bestehende Statusabfrage. B ermittelt einmal die 559 Vorgangs-IDs der Art `complete_rescan`. Ein Übergang kann den direkten Weg nur nehmen, wenn die ID zu dieser Menge gehört, Datei, Ausdruck und Literale übereinstimmen und der Verschiebungsindex genau den Scan, Vorgänger und Nachfolger belegt. Sonst greift die bisherige Prüfung einschließlich JSON-Nachweisen.
+
+### Ergebnisgleichheit
+
+Beide Varianten lieferten dieselben Verknüpfungen für 516 Gruppen und dieselben 1.031 Statuszeilen einschließlich Sprache und Revision. Die vier Kontrollfälle aus P8as.132 stimmten ebenfalls überein. Für die folgenden Prüfungen wurden Nachweise nur in der Testabfrage ausgeblendet. Die letzte Spalte zählt die Gruppen, deren Auflösung sich bei beiden Varianten gegenüber dem vollständigen Bestand änderte.
+
+| Ausgeblendete Nachweise | Geänderte Gruppen |
+| --- | ---: |
+| Verschiebungsindex | 0 |
+| Formatierungsänderungen | 5 |
+| Dateiwechsel | 18 |
+| Alle JSON-Verschiebungen | 23 |
+| Verschiebungsindex und alle JSON-Verschiebungen | 329 |
+
+Im ersten Testaufbau blieb der Index im neuen direkten Zweig sichtbar. Der kombinierte Negativfall deckte diese Asymmetrie auf. Die Tabelle enthält ausschließlich den korrigierten Lauf mit identischem Nachweisangebot.
+
+### Messung und Entscheidung
+
+Nach einem Warmlauf je Variante folgten zwei Reihen mit je 20 Messpaaren und wechselnder Reihenfolge. Die zweite Reihe begann mit der jeweils anderen Variante. Gemessen wurde die Statusabfrage einschließlich PDO-Abruf, ohne Browser.
+
+| Reihe | Median A | Median B | B schneller |
+| --- | ---: | ---: | ---: |
+| 1 | 58,30 ms | 56,58 ms | 16 von 20 |
+| 2 | 58,63 ms | 56,97 ms | 15 von 20 |
+
+Die Einzelzugriffe auf Vorgänge sanken von 5.703 auf 2.231. Die Puffertreffer der gesamten Abfrage sanken von 95.154 auf 84.928. Bei einem einzelnen Schlüssel stieg der Median in zehn Paaren von 3,08 auf 3,41 ms. Der zusätzliche Prüfzweig spart beim vollständigen Bestand rund 1,7 ms. Für diesen Gewinn lohnt es sich derzeit nicht, zwei Wege der Nachweisprüfung zu pflegen. Die produktive SQL-Abfrage bleibt unverändert.
+
+- [ ] P8as.136 · Die in P8as.131 gemessenen rund 125 ms zwischen Antwortende und zweitem Animationsframe bei der Rückkehr zu Findings erneut messen. Livewire-DOM-Aktualisierung und anschließende Browserarbeit zeitlich trennen, bevor weitere Änderungen ausgewählt werden.
