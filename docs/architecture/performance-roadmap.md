@@ -5297,4 +5297,28 @@ Stand `9af6fb7a3`, PostgreSQL 18, Ticket 89 und Scan wie P8as.148. Zwei getrennt
 
 Bei deaktiviertem Autovacuum auf den Kopien erfolgten je vier Versionsabfragen direkt nach Commit und nach manuellem VACUUM. Die Tabelle zeigt jeweils den ersten Aufruf. Der anschließende separate Messplan erfasste die Heap-Zugriffe. PostgreSQL wählte durchgehend Seq Scan ohne und Index Only Scan mit Zusatzindex. Alle 816 Abfragen einschließlich Aufwärmen bestätigten 23.139 aktive Findings und die jeweils erwartete höchste ID. Die Messung erfasst weder einen vollständigen Scan noch einen Tabwechsel. Das produktive Schema bleibt unverändert.
 
-- [ ] P8as.151 · Den Index auf isolierten Kopien beim vollständigen Wechsel von Translation files zu Findings gegen den bisherigen Stand prüfen. Katalogprüfung beibehalten, Cache-Treffer getrennt auswerten und Antwortgleichheit prüfen. Danach über eine Schemaänderung entscheiden.
+- [x] P8as.151 · Den Index auf isolierten Kopien beim vollständigen Wechsel von Translation files zu Findings gegen den bisherigen Stand prüfen. Katalogprüfung beibehalten, Cache-Treffer getrennt auswerten und Antwortgleichheit prüfen. Danach über eine Schemaänderung entscheiden.
+
+## P8as.151 · Tabwechsel mit partiellem Index
+
+Verglichen wurde der Wechsel von *Translation files* zu *Findings* mit Playwright in Chromium (de-DE, dunkel, 1440 × 1000). Zwei getrennte PostgreSQL-18-Instanzen starteten mit demselben Datenverzeichnis als Kopie nach sauberem Herunterfahren (Ticket 89, Scan wie P8as.148). A behielt Schema 14. Nur B erhielt über eine temporäre Version 15 von `WorkingGenerationSchema::upgrade` den partiellen Index aus P8as.149. Die Manifest- und Katalogprüfung blieb aktiv. Stand `23f75ffbb` mit lokalen Views und identischer Messinstrumentierung.
+
+**Effekt des Upgrades.** Die Schemaversion fließt in den Prüfschlüssel von `SourceReplacementGroups::groupEvidence` ein. Auf B passten nach dem Upgrade 0 von 627 Nachweisen, auf A alle 627. Die Workbench prüfte auf B die Dateien bei jedem Aufruf erneut. In den 17 Paaren mit Treffern im Cache der Scan-Zusammenfassung dauerte der Tabwechsel auf B durchgehend länger (paarweiser Median +681,70 ms), obwohl die Versionsabfrage 11,68 ms einsparte. Die Nachweiserneuerung über `reserveEvidenceRenewal` und `prepareSourceEvidence` dauerte auf B einmalig 674 ms. Danach passten alle 627 Nachweise (Ticket 90). A blieb bei Ticket 89.
+
+**Nach Erneuerung.** Mediane in Millisekunden. Die Differenz ist der Median der 18 paarweisen Differenzen B minus A.
+
+| Messbereich | A | B | Differenz | B schneller |
+| --- | ---: | ---: | ---: | ---: |
+| Versionsabfrage | 13,68 | 1,32 | −12,48 | 18/18 |
+| Scan-Zusammenfassung | 15,27 | 2,91 | −12,67 | 18/18 |
+| Gemessene Workbench-SQL-Zeit | 192,55 | 179,65 | −13,34 | 17/18 |
+| PHP insgesamt | 372,47 | 358,23 | −12,27 | 16/18 |
+| Livewire-Anfrage | 376,40 | 362,40 | −13,60 | 15/18 |
+| Browser nach der Antwort | 119,60 | 125,90 | +3,95 | 8/18 |
+| Klick bis zum zweiten Animationsframe | 511,95 | 511,35 | −4,30 | 12/18 |
+
+Beide Serien umfassten ein Aufwärmpaar und 18 Paare mit wechselnder Reihenfolge und frischer Seite je Variante. Nur in der ersten Serie musste B in Runde 4 die Scan-Zusammenfassung neu berechnen. Dieses Paar blieb aus dem Treffervergleich heraus. Alle 152 Tabwechsel liefen ohne Browser- oder HTTP-Fehler. Bei allen 76 Rückwechseln waren sichtbarer Text, 25 IDs, Zähler, Workflow-Daten, Scan-Zusammenfassung und Antwortgröße (1.067.950 Bytes) identisch.
+
+**Empfehlung.** Den Index für das nächste ohnehin geplante Schema-Upgrade vormerken. Der Server spart zuverlässig Zeit, der gemessene Vorteil für den gesamten Tabwechsel liegt unter einem Prozent. Dafür lohnt sich ein eigener Versionswechsel kaum. Nach jedem Upgrade gemäß [Betriebshandbuch](../operations.md) unmittelbar `translation-workbench:renew-source-evidence` ausführen und die Abdeckung der Nachweise prüfen. Die Ticketnummer allein belegt nach einem Versionswechsel keine gültigen Prüfschlüssel. Produktivschema 14 bleibt unverändert.
+
+- [ ] P8as.152 · Für die nächste Schemaänderung prüfen, wie sich nach dem Upgrade fehlende Quellcode-Nachweise anhand der aktuellen Prüfschlüssel erkennen lassen. Zunächst den bestehenden Prüfablauf und seine Grenzen dokumentieren.
