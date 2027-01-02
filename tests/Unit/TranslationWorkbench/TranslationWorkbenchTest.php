@@ -137,14 +137,36 @@ it('preserves closed dialogs only for acknowledged pure switches between finding
     expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor');
 });
 
+it('preserves dialogs only on a pure acknowledged return from translation files to findings', function () {
+    [$editor] = translationWorkbenchFixture();
+    $editor->shouldReceive('translationFileInventory')->andReturn([]);
+    $component = Livewire::test(TranslationWorkbench::class);
+    $commit = ['method' => '$commit', 'params' => [], 'path' => '', 'metadata' => ['preserveWorkbenchDialogs' => 'v1']];
+
+    $component->update([$commit], ['tab' => 'translation-files']);
+    expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor');
+    $component->update([$commit], ['tab' => 'findings'])->assertSet('tab', 'findings');
+    expect($component->effects['html'])->toContain('data-workbench-dialogs="keep"')->not->toContain('<ui-modal ');
+
+    foreach ([
+        [[array_replace($commit, ['metadata' => []])], []],
+        [[$commit], ['search' => 'Save']],
+        [[$commit, ['method' => 'gotoPage', 'params' => [2, 'findingsPage'], 'path' => '']], []],
+    ] as [$calls, $updates]) {
+        $component->set('tab', 'translation-files')->update($calls, ['tab' => 'findings'] + $updates);
+        expect($component->effects['html'])->toContain('data-workbench-dialogs="render"', 'generation-finding-editor');
+    }
+});
+
 it('allows only an empty commit from the completed table belonging to this workbench', function () {
     $workbench = new TranslationWorkbench;
     $workbench->setId('workbench');
     $workbench->tab = 'findings';
-    $root = ['snapshot' => json_encode([
-        'data' => ['tab' => 'completed'],
+    $rootFor = fn (string $tab) => ['snapshot' => json_encode([
+        'data' => ['tab' => $tab],
         'memo' => ['id' => 'workbench', 'children' => [['div', 'table']]],
     ])];
+    $root = $rootFor('completed');
     $snapshot = fn (string $id, string $name) => json_encode(['memo' => compact('id', 'name')]);
     $commit = ['method' => '$commit', 'params' => [], 'metadata' => []];
     $table = [
@@ -166,6 +188,9 @@ it('allows only an empty commit from the completed table belonging to this workb
         expect($check->invoke($workbench, [$root, $change + $table]))->toBeFalse();
     }
     expect($check->invoke($workbench, [$root, $table, $table]))->toBeFalse();
+
+    expect($check->invoke($workbench, [$rootFor('translation-files'), $table]))->toBeFalse();
+    expect($check->invoke($workbench, [$rootFor('translations')]))->toBeFalse();
 });
 
 it('keeps rendering an open editor even with a dialog preservation hint', function () {

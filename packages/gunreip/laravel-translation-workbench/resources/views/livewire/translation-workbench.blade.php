@@ -37,7 +37,9 @@
                     if (this.stopDialogMorph && action.component.el === root && root.isConnected
                         && ['gotoPage', '$commit'].includes(action.name)) {
                         const dialogs = root.querySelector(':scope > [data-workbench-dialogs]');
-                        if (dialogs?.querySelector('ui-modal') && !dialogs.querySelector('dialog[open]')) {
+                        // Translation file details are rendered inside the tab.
+                        const scope = action.component.canonical.tab === 'translation-files' ? root : dialogs;
+                        if (dialogs?.querySelector('ui-modal') && !scope.querySelector('dialog[open]')) {
                             action.mergeMetadata({ preserveWorkbenchDialogs: 'v1' });
                         }
                     }

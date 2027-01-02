@@ -623,8 +623,8 @@ class TranslationWorkbench extends Component
     private function isIsolatedFindingTabSwitch(array $components): bool
     {
         $root = json_decode($components[0]['snapshot'] ?? '', true);
-        $previous = $this->tab === 'findings' ? 'completed' : 'findings';
-        if (($root['memo']['id'] ?? null) !== $this->getId() || ($root['data']['tab'] ?? null) !== $previous) {
+        $sources = $this->tab === 'findings' ? ['completed', 'translation-files'] : ['findings'];
+        if (($root['memo']['id'] ?? null) !== $this->getId() || ! in_array($root['data']['tab'] ?? null, $sources, true)) {
             return false;
         }
 
@@ -633,7 +633,7 @@ class TranslationWorkbench extends Component
         }
 
         // Leaving Completed can bundle an empty commit from its reactive table.
-        if ($previous !== 'completed' || count($components) !== 2) {
+        if ($root['data']['tab'] !== 'completed' || count($components) !== 2) {
             return false;
         }
 

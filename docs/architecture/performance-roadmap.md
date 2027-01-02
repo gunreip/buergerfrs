@@ -4652,4 +4652,29 @@ In A war das HTML des gemeinsamen Dialogbereichs innerhalb jeder Sitzung beim Hi
 
 Auch nach dem Öffnen und Schließen der Dateidetails per Escape behielt B die 23 Dialoge beim Rückweg bei. Beide Aktionen öffneten weiterhin #49065 und gaben nach Escape den Fokus zurück.
 
-- [ ] P8as.126 · Nach Abstimmung nur den reinen Wechsel von Translation files zu Findings ergänzen. Beim Ausgangstab Translation files offene Dialoge in der gesamten Workbench berücksichtigen. Rückfälle automatisiert absichern und den eingebauten Code in Chromium prüfen.
+- [x] P8as.126 · Nach Abstimmung nur den reinen Wechsel von Translation files zu Findings ergänzen. Beim Ausgangstab Translation files offene Dialoge in der gesamten Workbench berücksichtigen. Rückfälle automatisiert absichern und den eingebauten Code in Chromium prüfen.
+
+## P8as.126 · Rückkehr von Translation files zu Findings
+
+Workbench 0.29.87 behält die gemeinsamen Dialoge bei einem reinen, vom Browser bestätigten Wechsel von Translation files zu Findings. Der Browser prüft beim Ausgangstab Translation files auch die Dialoge im Tab selbst. Nur beim Verlassen von Completed bleibt der leere Commit der zugehörigen Tabelle zulässig.
+
+### Prüfungen vor dem neuen Scan
+
+32 gezielte Pest-Tests mit 515 Assertions und Pint waren erfolgreich. Chromium prüfte auf einer isolierten PostgreSQL-18-Kopie von Scan 78 mit lokalen Ansichtsänderungen die bisherige PHP-Klasse und die neue Klasse mit derselben aktualisierten Blade-Ansicht. Nach einem Warmlauf pro Variante folgten acht Paare mit wechselnder Reihenfolge bei 1.440 × 1.000 Pixeln und 25 Findings.
+
+| Variante | Gesamt | PHP | Gemessene PDO-Zeit | Ab Antwortende | Dekodierte Antwort |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vollständige Ausgabe | 841,2 ms | 665,7 ms | 446,8 ms | 155,8 ms | 1.566.753 Byte |
+| Dialoge beibehalten | 791,9 ms | 640,4 ms | 446,3 ms | 125,3 ms | 1.192.697 Byte |
+
+Die Tabelle zeigt Mediane. Sieben von acht Rückwechseln waren schneller. Kein Rückwechsel blieb unter 500 ms. Alle 36 Wechsel lieferten je eine Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Die Zähler, sichtbaren Paneltexte und Zeilenzahlen stimmten überein. Alle 23 gemeinsamen Dialoge blieben verbunden.
+
+Bei geöffneten Dateidetails, fehlender Hook-Bestätigung, gleichzeitiger Suche und zusätzlichem Seitenwechsel lieferte die neue Version alle 23 Dialoge. Workflow status und Finding edit öffneten #49074 und gaben den Fokus nach Escape zurück, auch nach zuvor geschlossenen Dateidetails. Der bekannte anfängliche Tastaturfokus bleibt separat offen.
+
+Anders als bei P8as.125 enthielt der vollständige Dialogbereich in Findings 4.668 Byte mehr als in Translation files. Der HTML-Vergleich zeigte Flaggen statt Sprachkürzeln in den beiden geschlossenen Begründungsdialogen. Beim Öffnen über den Finding-Editor renderten beide Varianten in beiden Dialogen die Flaggen für GB und DE.
+
+### Ausstehende Scanbestätigung
+
+Die Testkopie zeigte 2.873 Completed, 21 wartende Bestätigungen, sieben offene Ersetzungen und vier Source issues. In TranslationWorkbench.php blieben die Zeilennummern gleich. In translation-workbench.blade.php standen die Ausdrücke von #48920, #48922, #48924 und #48925 bei gleicher Spalte jeweils zwei Zeilen tiefer. Der Vergleich mit P8as.125 umfasst daher auch einen anderen Bestätigungsstand.
+
+- [ ] P8as.127 · Nach dem regulären Scan die 21 Bestätigungen und vier verschobenen Blade-Fundstellen prüfen. Translation files → Findings erneut paarweise messen und den PDO-Anteil mit P8as.125 und P8as.126 vergleichen.
