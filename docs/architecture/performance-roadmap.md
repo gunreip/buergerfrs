@@ -5142,4 +5142,40 @@ Die gepaarte Differenz lag im Median bei 6,18 ms. Alle 20 Gegenproben waren schn
 
 Im separaten `EXPLAIN (ANALYZE, BUFFERS)` der Tabellenabfrage wurden 5.898 Blocktreffer und keine gelesenen Blöcke gezählt. Sowohl für die Freigabe als auch für die ausstehende Prüfung lief die rekursive Verfolgung der Verknüpfungen zweimal mit jeweils 125 Zeilen. Die letzten Einreichungen und Reviews hatten je Revision denselben Nutzungskontext mit 26 Verknüpfungen. Für beide Einreichungen existierte bereits eine spätere Entscheidung. Im Pending-Zweig scheiterte der Abgleich der Verknüpfungen vor dem Anti-Join. Der innere Indexzugriff auf spätere Entscheidungen hatte null Aufrufe.
 
-- [ ] P8as.145 · Isoliert testen, ob sich nach Auswahl der jeweils letzten Einreichung bereits entschiedene Fälle vor dem rekursiven Abgleich ausschließen lassen. Ergebnisse und Pläne auch bei offenen Prüfungen, Widerruf und erneuter Einreichung vergleichen.
+- [x] P8as.145 · Isoliert testen, ob sich nach Auswahl der jeweils letzten Einreichung bereits entschiedene Fälle vor dem rekursiven Abgleich ausschließen lassen. Ergebnisse und Pläne auch bei offenen Prüfungen, Widerruf und erneuter Einreichung vergleichen.
+
+## P8as.145 · Frühere Entscheidungsprüfung für Einreichungen
+
+Isolierte PostgreSQL-18-Kopie von Ticket 89, Stand `f03e5706f`. A verwendet die aufgezeichnete Statusabfrage aus P8as.144. B wählt ebenfalls zuerst je Revision die jüngste Einreichung nach Ereignis-ID. In B liegt die Prüfung auf spätere Freigabe oder späteren Widerruf unmittelbar danach in einer LATERAL-Unterabfrage mit `OFFSET 0`, vor dem rekursiven Abgleich der Verknüpfungen. Der Freigabezweig bleibt gleich. Keine Produktänderung.
+
+### Status und Kosten
+
+Verglichen wurden alle Ergebnisfelder in Reihenfolge, mit getrennten Ausführungsplänen und wechselnder Messreihenfolge nach zwei Warmläufen. Mediane für PDO `execute()` in ms ohne Abruf. Bei #49267 war B in allen 20 Paaren schneller. Die gepaarte Ersparnis betrug im Median 4,38 ms. Im Plan sank die Zahl der Blocktreffer von 5.898 auf 2.990. Die Rekursion für offene Prüfungen entfiel für beide entschiedenen Revisionen. Die Freigabeprüfung lief weiterhin zweimal.
+
+| Umfang | Paare | A | B |
+| --- | ---: | ---: | ---: |
+| Erste Seite, ein verknüpftes Finding #49267 | 20 | 13,05 | 8,86 |
+| Stichprobe mit 5 verknüpften Findings | 8 | 14,91 | 10,72 |
+| 25 verknüpfte Findings | 8 | 29,60 | 19,97 |
+| 100 verknüpfte Findings | 8 | 81,57 | 53,76 |
+| 514 verknüpfte Findings | 8 | 126,22 | 174,24 |
+| Pending-Abfrage allein über alle Schlüssel | 6 | 3,78 | 7,69 |
+
+Die Stichproben ergänzten #49267 um Vertreter aus der Abschlussprüfung, jeweils mit der Tabellenlogik einschließlich Pending. Bei 514 Findings lieferte jede Variante 1.031 identische Sprachzeilen. A prüfte die Entscheidungen über einen Hash-Anti-Join mit einem sequenziellen Durchlauf. B verwendete einen Nested-Loop-Anti-Join mit 1.029 Indexzugriffen auf die Entscheidungsereignisse. B war in allen acht Paaren langsamer. Auch die separate Pending-Abfrage mit leerem Ergebnis wurde in allen sechs Paaren langsamer.
+
+### Kontrollfälle
+
+Eine temporäre Kopie der Ereignistabelle mit Indizes erhielt zusätzliche Ereignisse für Revision 414. Die übrigen Tabellen blieben unverändert. Damit prüft der Versuch gezielt den Pending-Zweig, keinen vollständigen Freigabevorgang. Pro Zustand wurden zehn Paare und separate Pläne geprüft. Beide Varianten lieferten dieselben Zeilen. Revision 413 blieb durchgehend im Entwurf.
+
+| Letztes simuliertes Ereignis für Revision 414 | Status | Rekursionen für Pending in B über beide Revisionen |
+| --- | --- | ---: |
+| Einreichung mit aktuellen Verknüpfungen | review | 1 |
+| Freigabeereignis | draft | 0 |
+| Erneute Einreichung | review | 1 |
+| Widerruf | draft | 0 |
+| Erneute Einreichung nach Widerruf | review | 1 |
+| Neuere Einreichung ohne Verknüpfungen | draft | 0 |
+
+Die leere jüngste Einreichung reaktivierte keine ältere. Das Freigabeereignis beendet die offene Prüfung. Für den Status approved wäre zusätzlich ein passender Freigabenachweis erforderlich.
+
+- [ ] P8as.146 · Isoliert eine mengenbasierte Vorprüfung der Entscheidungen für die angeforderten Revisionen testen. Kleine und große Mengen, offene Prüfungen und die Kosten des gemeinsamen Pending-Pfads vergleichen. Aus den bisherigen Stichproben keine feste Umschaltgrenze ableiten.
