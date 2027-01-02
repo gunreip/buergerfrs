@@ -5381,4 +5381,35 @@ Die zusätzliche Gegenprobe ohne ID-Vorgabe betrifft nur `candidateGroups()`. Di
 
 **Scan-Stand.** Ticket 91 deckt laut Diagnose 627 von 627 Dateigruppen ab. Von 2.901 verifizierten Fundstellen waren 2.899 durch Scans bestätigt und 2.896 abgeschlossen. Für #49002 und #49003 in `GenerationEditor.php` fehlt die Bestätigung des aktuellen Dateihashes. Das erklärt 20.243 statt 20.241 offene Findings. Nach dem nächsten gespeicherten regulären Scan beide IDs erneut prüfen.
 
-- [ ] P8as.156 · Die beiden Indexvorschläge aus P8as.149 und P8as.155 einzeln und gemeinsam auf einer isolierten Kopie vergleichen. Zuerst Lesezeiten und Schreibkosten prüfen, bevor eine Schemaänderung erwogen wird.
+- [x] P8as.156 · Die beiden Indexvorschläge aus P8as.149 und P8as.155 einzeln und gemeinsam auf einer isolierten Kopie vergleichen. Zuerst Lesezeiten und Schreibkosten prüfen, bevor eine Schemaänderung erwogen wird.
+
+## P8as.156 · Beide Indizes im Vergleich
+
+**Scan-Stand.** Der reguläre Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412` bestätigt den aktuellen Dateihash von `GenerationEditor.php` für #49002 und #49003. Beide sind abgeschlossen. Alle 2.901 verifizierten Findings sind scanbestätigt und abgeschlossen. Für Deutsch bleiben 20.238 offen. Ticket 93 ist veröffentlicht und deckt alle 627 Gruppen ohne zusätzliche Gruppen ab.
+
+**Versuch.** Vier identische Tabellenkopien unter PostgreSQL 18 mit Schema 14 und denselben Fremdschlüsseln. A behält die bisherigen Indizes. B ergänzt den partiellen B-Baum auf `id` aus P8as.149, C den partiellen Hashindex auf `COALESCE(raw_literal, suggested_literal)` aus P8as.155. Beide gelten nur für aktive Findings. D ergänzt beide Indizes. Nach `VACUUM ANALYZE` und einer Aufwärmrunde folgen je Fall 16 Messrunden in wechselnder Reihenfolge (ABDC, BCAD, CDBA, DACB). Alle Zeiten sind Mediane in ms. Differenzen sind Mediane der paarweisen Differenzen.
+
+**Lesen.** Gemessen wurden die Anzahl und höchste ID aktiver Findings sowie anschließend `GenerationEditor::sharedSummaries()` einschließlich PHP-Auswertung. Die IDs für offene deutsche Findings standen vorab fest. Seitenauswahl und vollständiger Tabwechsel sind nicht enthalten.
+
+| Auswahl | A | B | C | D | Ersparnis A − D |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Erste ID | 29,187 | 18,919 | 16,211 | 2,525 | 26,421 |
+| Seite 1 mit 25 IDs | 29,259 | 19,340 | 15,875 | 2,766 | 26,580 |
+| Seite 500 mit 25 IDs | 29,166 | 19,906 | 17,325 | 3,856 | 25,241 |
+| Erste 100 IDs | 29,156 | 19,808 | 16,726 | 3,707 | 25,522 |
+
+D war in allen 64 Paaren schneller als A. Anzahl, höchste ID und Kandidatenübersichten je ID stimmten über alle Varianten überein, auch bei den Kontrollen nach dem Schreiben.
+
+**Schreiben.** Pro Durchgang setzte ein UPDATE die ausgewählten aktiven Findings auf `obsolete`. Für jedes folgte ein einzelnes INSERT an derselben Position. Die Zeit schließt den Commit aus. Die zusätzlichen WAL-Bytes sind Näherungswerte aus der clusterweiten Änderung von `pg_current_wal_insert_lsn()`.
+
+| Ersetzungen | A | B | C | D | Zeit D − A | WAL D − A in Bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,549 | 0,473 | 0,548 | 0,511 | −0,065 | +136 |
+| 100 | 18,902 | 18,671 | 19,123 | 18,640 | −0,654 | +13.648 |
+| 500 | 88,634 | 87,362 | 92,457 | 91,532 | +2,797 | +68.992 |
+
+Bei 500 Ersetzungen war D in 11 von 16 Paaren langsamer. Für kleinere Mengen zeigte sich kein konsistenter Mehraufwand bei der Laufzeit. Das WAL-Volumen nahm bei allen drei Größen im Median zu.
+
+Die beiden Lesevorgänge für dieselben 25 unveränderten IDs von Seite 1 waren mit D direkt nach dem Commit und nach manuellem VACUUM jeweils in allen 48 Paaren schneller als mit A. Nach 500 Ersetzungen lagen die Zeiten direkt nach dem Commit bei 49,283 ms (A) und 4,303 ms (D), nach VACUUM bei 48,100 und 3,068 ms. Wegen unterschiedlicher Pufferzustände sind nur Varianten innerhalb derselben Messreihe vergleichbar. Das Anwendungsschema bleibt unverändert.
+
+- [ ] P8as.157 · Beide Indizes gemeinsam beim vollständigen Tabwechsel von Translation files zu Findings auf isolierten Kopien mit dem bisherigen Stand vergleichen. Katalogprüfung aktiv lassen, Quellcode-Nachweise nach dem Testupgrade erneuern und mit `check-source-evidence` kontrollieren. Cache-Treffer getrennt auswerten.
