@@ -5791,4 +5791,61 @@ Bei 10.000 und 20.000 Dateien kehrte sich das Ergebnis ohne JIT um. Bei 50.000 b
 
 **Gleichheit.** In allen neun Fällen stimmten die fünf abgefragten Felder und die Reihenfolge sämtlicher 23.139 Findings überein. Beide Abfragen ergaben regulär keine Abweichungen. Bei 47 simulierten Abweichungen stimmten jeweils auch die vollständigen Zusammenfassungen mit 16 erhaltenen und 31 offenen Findings einschließlich der fünf Beispiele überein. Produktivcode, Schema und Servereinstellungen blieben unverändert.
 
-- [ ] P8as.172 · Isoliert prüfen, ob eine vorab auf aktive Datei-IDs begrenzte Abfrage die unnötigen Indexzugriffe von G vermeidet. Gegen A und G im Bestand und in großen Katalogen messen, ohne JIT-Einstellungen oder feste Umschaltgrenzen einzubauen.
+- [x] P8as.172 · Isoliert prüfen, ob eine vorab auf aktive Datei-IDs begrenzte Abfrage die unnötigen Indexzugriffe von G vermeidet. Gegen A und G im Bestand und in großen Katalogen messen, ohne JIT-Einstellungen oder feste Umschaltgrenzen einzubauen.
+
+## P8as.172 · Vorauswahl aktiver Datei-IDs
+
+**Ergebnis.** Beide Varianten mit Vorauswahl waren in jeweils 208 von 208 Paaren schneller als die bisherige Abfrage A. Für den nächsten Vergleich bevorzugen wir I mit `DISTINCT`. Bei der Vorauswahl nutzte I in allen Fällen einen einzigen Durchlauf des Index für aktive Positionen. J mit `EXISTS` war im Bestand ähnlich schnell, benötigte dort aber eine zusätzliche Indexsuche für jede Datei. Einen durchgängigen Zeitvorteil einer der beiden Varianten gab es nicht.
+
+**Aufbau.** Isolierte PostgreSQL-18-Kopie, Stand `4754dfb45`, Schema 15, Ticket 96. Gleiche neun Verteilungen wie P8as.171 mit 23.139 aktiven Findings. Die ersten sechs Fälle enthalten 1.001 aktive Dateien. Zusätzliche inaktive Pfade erhielten zunächst IDs oberhalb der vorhandenen IDs. Vier Kontrollfälle verwendeten stattdessen negative IDs, damit diese Pfade im Primärindex vor den aktiven Dateien liegen.
+
+A verwendet den bisherigen Join mit `FETCH_BOTH`. G liest wie in P8as.170 je Datei mit `LATERAL` und `FETCH_ASSOC`. I und J ersetzen in G die äußere Dateitabelle durch die nach Pfad sortierte Vorauswahl. Bei I lautet die vollständige Abfrage wie folgt.
+
+```sql
+SELECT f.id, s.path, f.source_line, f.source_column, f.raw_expression
+FROM (
+    SELECT p.id, p.path
+    FROM translation_workbench_source_files p
+    JOIN (
+        SELECT DISTINCT source_file_id
+        FROM translation_workbench_findings
+        WHERE status = 'active'
+    ) a ON a.source_file_id = p.id
+    ORDER BY p.path OFFSET 0
+) s
+CROSS JOIN LATERAL (
+    SELECT id, source_line, source_column, raw_expression
+    FROM translation_workbench_findings
+    WHERE source_file_id = s.id AND status = 'active'
+    OFFSET 0
+) f
+ORDER BY s.path, f.id
+```
+
+J verwendet für die Vorauswahl `WHERE EXISTS (SELECT 1 FROM translation_workbench_findings a WHERE a.source_file_id = p.id AND a.status = 'active')`. JIT-Einstellungen blieben unverändert. Keine Variante verwendet eine feste Umschaltgrenze.
+
+**Laufzeiten.** Je Fall eine Aufwärmrunde und 16 Messrunden mit wechselnder Reihenfolge. Mediane in ms vom Vorbereiten der Abfrage bis zum Ende von `SourceLocationSummary::inspect()`. Die letzte Spalte zeigt den Median der paarweisen Differenzen. Negative Werte bedeuten eine Ersparnis. Vergleiche gelten innerhalb einer Zeile.
+
+| Verteilung | A | G | I | J | I minus A |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bestand · 1.025 Dateien | 47,27 | 39,19 | 40,59 | 40,14 | −6,56 |
+| 2.000 Dateien | 50,51 | 40,66 | 39,98 | 40,44 | −10,19 |
+| 5.000 Dateien | 53,30 | 42,59 | 40,35 | 40,59 | −12,66 |
+| 10.000 Dateien | 53,63 | 60,95 | 40,54 | 40,90 | −12,55 |
+| 20.000 Dateien | 51,63 | 65,39 | 41,07 | 40,63 | −10,85 |
+| 50.000 Dateien | 54,04 | 79,78 | 42,30 | 41,38 | −11,64 |
+| Gleichmäßig | 41,26 | 30,11 | 31,85 | 31,28 | −9,42 |
+| 90 % in einer Datei | 39,40 | 26,36 | 27,42 | 26,92 | −11,98 |
+| Zehn aktive Dateien | 35,90 | 23,08 | 22,13 | 21,82 | −13,67 |
+| 5.000 · inaktive IDs zuerst | 59,75 | 41,98 | 39,06 | 40,07 | −20,05 |
+| 10.000 · inaktive IDs zuerst | 57,04 | 60,00 | 39,14 | 39,44 | −16,88 |
+| 20.000 · inaktive IDs zuerst | 51,66 | 65,59 | 40,46 | 40,56 | −11,09 |
+| 50.000 · inaktive IDs zuerst | 51,70 | 80,07 | 40,60 | 41,88 | −11,19 |
+
+**Pläne und Puffer.** Je Fall und Variante wurden acht separate Pläne mit `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, SERIALIZE TEXT)` erfasst. I und J führten den inneren Abruf der vollständigen Findings genau einmal pro aktiver Datei aus. Im Bestand kostete I gegenüber G paarweise 1,26 ms mehr. Bei 50.000 Dateien mit hohen inaktiven IDs sank die Anzahl der inneren Abrufe von 50.000 auf 1.001 und die Zahl der Puffertreffer von 159.325 auf 12.458. I sparte dort gegenüber G paarweise 37,52 ms.
+
+Bei 50.000 Dateien las J zuerst per Merge Join nur 1.026 Dateizeilen, da die aktiven IDs am Anfang lagen. Mit niedrigen inaktiven IDs wechselte J zum Hash Join mit vollständigem Durchlauf des Dateikatalogs. Beide Varianten blieben schneller als A. Keiner der Pläne von I und J verwendete JIT.
+
+**Kontrollen und Grenze.** Alle 832 gemessenen Aufrufe ergaben dieselbe reguläre Zusammenfassung. Je Verteilung stimmten alle fünf Felder in identischer Reihenfolge sowie die vollständigen Zusammenfassungen mit 31 simulierten offenen und 16 erhaltenen Findings einschließlich der fünf Beispiele überein. Nach `VACUUM ANALYZE` meldeten alle Index-Only-Scans der Vorauswahl null Heap Fetches. Die Kosten nach frischen Schreibvorgängen bleiben offen. Produktivcode und Schema der Anwendung blieben unverändert.
+
+- [ ] P8as.173 · Auf einer isolierten Kopie nach Schreibvorgängen und vor erneutem VACUUM die Varianten A, I und J vergleichen. Zusätzliche Tabellenzugriffe der Vorauswahl, Planwechsel und Ergebnisgleichheit im Bestand und im großen Katalog prüfen.
