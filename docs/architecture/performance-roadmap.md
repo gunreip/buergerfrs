@@ -5236,4 +5236,30 @@ Im direkten Vergleich innerhalb derselben Runde sparte B bei der Statusabfrage i
 
 In Runde 5 benötigte C 800,6 ms. Nur hier wurde `GenerationEditor::scanRequirementSummary` bei 30 Sekunden Cache-Laufzeit neu berechnet. Die beiden zusätzlichen Abfragen (24 statt 22) kosteten 9,76 ms für den Scan-Umfang und 37,39 ms für die Fundstellen. Die Zeit für `SourceLocationSummary::inspect()` wurde nicht separat erfasst. Ohne diese gesamte Runde bleiben die paarweisen Differenzen positiv (B +24,10 ms, C +5,10 ms).
 
-- [ ] P8as.148 · Mit A auf derselben isolierten Datenbasis Cache-Treffer und Neuberechnung von `scanRequirementSummary` gezielt vergleichen. SQL, PHP-Anteil von `inspect()` und gesamte Anfrage getrennt messen und die Cache-Nutzung beim regulären Tabwechsel prüfen.
+- [x] P8as.148 · Mit A auf derselben isolierten Datenbasis Cache-Treffer und Neuberechnung von `scanRequirementSummary` gezielt vergleichen. SQL, PHP-Anteil von `inspect()` und gesamte Anfrage getrennt messen und die Cache-Nutzung beim regulären Tabwechsel prüfen.
+
+## P8as.148 · Kosten der Scan-Zusammenfassung
+
+Die Neuberechnung von `GenerationEditor::scanRequirementSummary` verlängerte den Wechsel von *Translation files* zu *Findings* in allen zwölf Vergleichspaaren. Der Median der paarweisen Mehrzeit lag bei 78,65 ms bis zum zweiten Animationsframe.
+
+Playwright unter denselben Bedingungen wie P8as.147 mit Variante A, Stand `27d86db10`, lokalen Views und einer frischen isolierten PostgreSQL-18-Kopie desselben Scans (Ticket 89). Für die Neuberechnung erhielt ausschließlich der Schlüssel der Zusammenfassung in der Messkopie einen einmaligen Zusatz. Die Gegenseite verwendete den regulären Schlüssel. Cache-Ereignisse und Aufrufe von `inspect()` bestätigten die Zuordnung. Je sechs Paare begannen mit Treffer bzw. Neuberechnung.
+
+| Messbereich in ms | Treffer | Neuberechnung | Paarweise Differenz |
+| --- | ---: | ---: | ---: |
+| Vorbereitung des Cache-Zugriffs | 15,09 | 14,16 | −0,32 |
+| SQL für Scan-Umfang | – | 8,17 | +8,17 |
+| SQL für aktive Fundstellen | – | 26,91 | +26,91 |
+| SourceLocationSummary::inspect() | – | 24,24 | +24,24 |
+| Scan-Zusammenfassung insgesamt | 15,60 | 89,65 | +73,71 |
+| Gemessene Workbench-SQL-Zeit | 193,45 | 228,36 | +33,25 |
+| PHP insgesamt | 361,00 | 436,48 | +70,74 |
+| Livewire-Anfrage | 365,15 | 440,70 | +70,40 |
+| Klick bis zum zweiten Animationsframe | 505,45 | 577,20 | +78,65 |
+
+Alle Spalten zeigen Mediane. Die Messbereiche überschneiden sich. Die Laufzeit von `inspect()` umfasst auch das Iterieren des PDO-Ergebnisses und Dateizugriffe. Der gesamte Cache-Callback einschließlich Snapshot-Aufbereitung dauerte im Median 68,56 ms.
+
+In Runde 7 lief der reguläre Eintrag vor dem geplanten Treffer ab (90,50 ms für die Zusammenfassung). Dieses Paar wurde in gleicher Reihenfolge nach einer Aufwärmrunde wiederholt. Ein Kontrollversuch nach 31 Sekunden Wartezeit ergab 98,88 ms mit 24 Workbench-Abfragen, der nächste Rückwechsel 15,61 ms mit 22 Abfragen. Beide Ablaufbeobachtungen und die Aufwärmrunden sind aus dem Paarvergleich ausgenommen. Bei allen 32 Rückwechseln waren Zusammenfassung, Zähler, sichtbarer Text, 25 IDs und Workflow-Daten identisch.
+
+Auch bei einem Treffer kostete die Versionsabfrage mit `count(*)` und `max(id)` im Median 13,90 ms. Ein einzelnes `EXPLAIN (ANALYZE, BUFFERS)` zeigte einen sequenziellen Durchlauf über 49.282 Zeilen, davon 23.139 aktiv, mit 9.096 Puffertreffern. Die Cache-Laufzeit und der Produktivcode bleiben unverändert.
+
+- [ ] P8as.149 · Auf einer isolierten Kopie prüfen, ob ein partieller Index auf `id` für aktive Findings die unveränderte Versionsabfrage beschleunigt. Plan, Laufzeit, Indexgröße und Ergebnisgleichheit vergleichen. Keine produktive Schemaänderung.
