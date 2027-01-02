@@ -5592,4 +5592,27 @@ Bei Source issues gab es zwei Fehlmeldungen für denselben Cache-Schlüssel und 
 
 **Priorität.** Findings und Completed hatten in allen zehn Runden einen Treffer für die Scan-Zusammenfassung. Der Zeitpuffer bis zum Ziel betrug beim jeweils langsamsten Wechsel nur 40,6 bzw. 36,9 ms. P8as.163 zeigte bei Findings bereits einen Wechsel von 542,5 ms mit Neuberechnung. Die aktuelle Reihe belegt daher die Zielerreichung für die gemessene Menüfolge, lässt die beiden Fälle mit abgelaufenem Cache aber offen.
 
-- [ ] P8as.165 · Für Findings und Completed jeweils einen Cache-Treffer mit einer gezielten Neuberechnung der Scan-Zusammenfassung auf der isolierten Testkopie vergleichen. Reihenfolge wechseln, alle übrigen Caches beibehalten und Zielüberschreitungen nach Server- und Browserzeit aufteilen.
+- [x] P8as.165 · Für Findings und Completed jeweils einen Cache-Treffer mit einer gezielten Neuberechnung der Scan-Zusammenfassung auf der isolierten Testkopie vergleichen. Reihenfolge wechseln, alle übrigen Caches beibehalten und Zielüberschreitungen nach Server- und Browserzeit aufteilen.
+
+## P8as.165 · Tabwechsel bei abgelaufener Scan-Zusammenfassung
+
+Playwright wechselte von *Translation files* zu *Findings* und von *Source issues* zu *Completed*. Gleicher Browseraufbau wie in P8as.164, Stand `e13d9c4a9` mit lokalen Ansichtsänderungen, isolierte PostgreSQL-18-Kopie mit Schema 15. Nach einer Aufwärmrunde folgten zwölf Runden mit frischem Browserkontext je Runde. Je sechs Paare pro Tab begannen mit einem Treffer bzw. einer Neuberechnung. Auch die Reihenfolge der beiden Tabs wechselte.
+
+Vor dem Zielklick setzte eine separate Anfrage nur die Ablaufzeit des vorhandenen Eintrags für `tw-source-location-summary` auf 30 Sekunden in der Zukunft oder fünf Sekunden in der Vergangenheit. Alle übrigen Caches liefen regulär weiter. Die Vorbereitung zählt nicht zur Wechselzeit. Die Verteilung der beiden Fälle im Alltag lässt sich aus dieser gezielten Messung nicht ableiten.
+
+Zeiten in ms vom Klick bis zum zweiten Animationsframe nach dem Livewire-Update. PHP enthält die gemessenen SQL-Aufrufe der Workbench-Verbindung. Die Browserzeit beginnt am Antwortende. Die Gesamtzeit enthält zusätzlich den Vorlauf bis zur Anfrage und die Übertragung. Die Spalten bis einschließlich Browser zeigen Mediane.
+
+| Tab | Scan-Zusammenfassung | Gesamt | PHP | SQL | Browser | Maximum gesamt | Unter 500 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Findings | Treffer | 445,5 | 305,8 | 142,5 | 116,0 | 497,3 | 12/12 |
+| Findings | Neuberechnung | 526,5 | 388,3 | 176,8 | 119,8 | 587,6 | 1/12 |
+| Completed | Treffer | 448,0 | 309,0 | 129,8 | 123,9 | 470,6 | 12/12 |
+| Completed | Neuberechnung | 515,7 | 383,5 | 164,0 | 122,4 | 584,1 | 2/12 |
+
+**Paarvergleich.** In allen 24 Paaren dauerte der Wechsel mit Neuberechnung länger. Der Median der paarweisen Differenzen betrug bei Findings +82,8 ms gesamt, davon +80,4 ms in PHP und +1,7 ms im Browser. Bei Completed waren es +66,5 ms gesamt, +76,1 ms in PHP und −5,8 ms im Browser. Die zwei zusätzlichen SQL-Aufrufe erhöhten die gemessene SQL-Zeit im Paarvergleich um 36,0 bzw. 35,1 ms. Vom Cache-Fehlschlag bis zum Speichern vergingen im Median 76,2 bzw. 77,4 ms.
+
+**Über 500 ms.** Bei den elf Überschreitungen in Findings lagen die Mediane bei 389,1 ms PHP und 120,6 ms Browserzeit, bei den zehn in Completed bei 385,9 und 122,6 ms. Beim langsamsten Wechsel in Findings entfielen von 587,6 ms allein 173,1 ms auf den Browser. Eine schnellere Neuberechnung kann daher die Überschreitungen reduzieren, garantiert aber keine Obergrenze.
+
+**Kontrollen.** Ticket 94, Scan `03ceda9b-0c00-4f24-865c-7f8317fa4412`. Alle 104 Wechsel einschließlich Aufwärmen und Ausgangstabs liefen mit je einer Livewire-Antwort ohne HTTP- oder JavaScript-Fehler. Cache-Ereignisse bestätigten die jeweilige Variante. Der gespeicherte Wert vor den Zielklicks hatte stets denselben Hash. Die 48 gemessenen Zielwechsel zeigten je Tab denselben sichtbaren Text und 25 Zeilen. Die beim Einstieg erfassten Zähler blieben über alle Runden gleich (20.238 Findings, 2.901 Completed).
+
+- [ ] P8as.166 · Auf einer isolierten Kopie prüfen, ob eine SQL-Projektion auf die von `SourceLocationSummary` benötigten Teile von `scope_snapshot` die Neuberechnung beschleunigt. Übertragene Datenmenge, SQL-Zeit, JSON-Dekodierung und vollständige Ergebnisgleichheit einschließlich erhaltener Findings vergleichen. Cache-Laufzeit unverändert lassen.
