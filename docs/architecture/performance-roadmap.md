@@ -5116,4 +5116,30 @@ Die fünf separaten Aufzeichnungen ergaben im Median 6,01 ms HTML-Verarbeitung v
 
 Bei weiterhin 20.241 Findings stieg die dekodierte Antwort von 1.034.452 auf 1.067.951 Byte, die Zahl der Elemente im Panel von 2.975 auf 3.065. Die aktuelle erste Seite enthält verknüpfte Zeilen. In allen zehn Läufen kam zu den zuvor 21 SQL-Ausführungen eine weitere hinzu. `GenerationEditor::page()` ruft für diese Zeilen `readWorkflowStates()` mit ausstehenden Prüfungen auf (Median 16,37 ms). Die vorherige Auswertung für `sourceCompletion` schließt diese Prüfungen aus. Der unterschiedliche Seiteninhalt lässt keine isolierte Aussage über den Zeiteffekt der Layoutkorrektur zu. Die Gesamtmediane liegen weniger als eine Millisekunde auseinander.
 
-- [ ] P8as.144 · Auf einer isolierten Kopie die zusätzliche Statusabfrage für verknüpfte Zeilen untersuchen. Ausführungsplan und Kosten für ausstehende Prüfungen bestimmen und die unterschiedlichen fachlichen Anforderungen der beiden Aufrufe abgrenzen.
+- [x] P8as.144 · Auf einer isolierten Kopie die zusätzliche Statusabfrage für verknüpfte Zeilen untersuchen. Ausführungsplan und Kosten für ausstehende Prüfungen bestimmen und die unterschiedlichen fachlichen Anforderungen der beiden Aufrufe abgrenzen.
+
+## P8as.144 · Statusabfrage für verknüpfte Findings
+
+Auf der isolierten PostgreSQL-18-Kopie von Ticket 89 wurden beim Rückweg von Translation files zu Findings die beiden Aufrufe von `readWorkflowStates()` mit ihren Parametern erfasst. Stand `20a35081c` mit lokalen Ansichtsänderungen. Die ersten 25 Zeilen enthielten genau ein verknüpftes Finding (#49267).
+
+### Überschneidung und fachliche Grenzen
+
+Beide Aufrufe verwendeten dieselben Publikationsdaten. Die Abschlussprüfung wählte für 514 Schlüssel je ein bestätigtes Finding aus und lieferte 1.031 Sprachzeilen (1.029 veröffentlicht, zwei Entwürfe). Die beiden Entwürfe für #49267 stimmten einschließlich Revision und Publikationsrevision exakt mit dem Ergebnis der Tabellenabfrage überein.
+
+Die Abschlussprüfung ergänzt Dateinachweise und benötigt für ihre Entscheidung keine Unterscheidung zwischen Entwurf und ausstehender Prüfung. Die Tabellenabfrage verlangt diese Unterscheidung für die sichtbaren verknüpften Findings. Diese können außerhalb der bestätigten Menge liegen oder einen anderen Vertreter desselben Schlüssels haben. Außerdem gelten die Review-Nachweise für alle aktiven Verknüpfungen. Ein ungeprüftes Übernehmen der Entwurfszeilen könnte `review` als `draft` ausweisen.
+
+### Messung und Ausführungsplan
+
+Schreibgeschützte Wiederholung mit PDO, zwei Warmläufe und 20 Messungen in wechselnder Reihenfolge. Gemessen wurde `execute()` ohne Ergebnisabruf. Die Ergebnisse jeder Variante wurden nach jedem Lauf auf Stabilität geprüft. Die Gegenprobe entfernt nur den Pending-Zweig samt Join und CASE-Bedingung aus der Tabellenabfrage. Sie dient der Kostenschätzung.
+
+| Abfrage | Median (ms) | Min. bis Max. (ms) |
+| --- | ---: | ---: |
+| Abschlussprüfung | 62,35 | 60,59 bis 67,56 |
+| Sichtbare Zeilen | 13,55 | 12,94 bis 14,76 |
+| Sichtbare Zeilen ohne Pending | 7,38 | 7,03 bis 8,77 |
+
+Die gepaarte Differenz lag im Median bei 6,18 ms. Alle 20 Gegenproben waren schneller und ergaben hier dieselben beiden Zeilen. Der Wert umfasst auch Planungsunterschiede. Er ist keine Prognose für eine fachlich vollständige Optimierung.
+
+Im separaten `EXPLAIN (ANALYZE, BUFFERS)` der Tabellenabfrage wurden 5.898 Blocktreffer und keine gelesenen Blöcke gezählt. Sowohl für die Freigabe als auch für die ausstehende Prüfung lief die rekursive Verfolgung der Verknüpfungen zweimal mit jeweils 125 Zeilen. Die letzten Einreichungen und Reviews hatten je Revision denselben Nutzungskontext mit 26 Verknüpfungen. Für beide Einreichungen existierte bereits eine spätere Entscheidung. Im Pending-Zweig scheiterte der Abgleich der Verknüpfungen vor dem Anti-Join. Der innere Indexzugriff auf spätere Entscheidungen hatte null Aufrufe.
+
+- [ ] P8as.145 · Isoliert testen, ob sich nach Auswahl der jeweils letzten Einreichung bereits entschiedene Fälle vor dem rekursiven Abgleich ausschließen lassen. Ergebnisse und Pläne auch bei offenen Prüfungen, Widerruf und erneuter Einreichung vergleichen.
