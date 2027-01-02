@@ -5921,4 +5921,35 @@ Von 49.282 Finding-Zeilen entstanden 23.290 außerhalb dieser Scans. Darunter wa
 
 Die Historie belegt die Last einzelner Scans. Wie viele Tabellenblöcke zwischen zwei Wartungsläufen ihre Sichtbarkeitsmarkierung verloren, lässt sich daraus nicht rekonstruieren.
 
-- [ ] P8as.175 · A und J auf isolierten Kopien mit 1.025 und 50.000 Dateien ohne Änderungen sowie unmittelbar nach den drei Schreibprofilen aus P8as.174 vergleichen. Je Profil denselben Ausgangszustand herstellen, Ergebnisgleichheit, Ausführungspläne, Heap Fetches und paarweise Laufzeiten prüfen.
+- [x] P8as.175 · A und J auf isolierten Kopien mit 1.025 und 50.000 Dateien ohne Änderungen sowie unmittelbar nach den drei Schreibprofilen aus P8as.174 vergleichen. Je Profil denselben Ausgangszustand herstellen, Ergebnisgleichheit, Ausführungspläne, Heap Fetches und paarweise Laufzeiten prüfen.
+
+## P8as.175 · A und J nach einzelnen Scans
+
+**Ergebnis.** J war in 143 von 144 Paaren schneller. Über alle vier Profile sparte J bei 1.025 Dateien paarweise im Median 5,70 ms, bei 50.000 Dateien mit hohen inaktiven IDs 11,07 ms und mit niedrigen 9,91 ms. J ist damit der bevorzugte Kandidat für die Prüfung im vollständigen Aufruf. Bei einem Treffer im 30-Sekunden-Cache von `scanRequirementSummary()` entfällt die gemessene Abfrage bereits heute.
+
+**Aufbau.** Isolierte PostgreSQL-18-Kopie von Schema 15, Ticket 96, Stand `b74d2a46e`. Vor jedem Profil wurde die Testtabelle aus denselben 49.282 Zeilen in physischer Reihenfolge aufgebaut, neu indiziert und mit `VACUUM ANALYZE` vorbereitet. Nur für diese Tabelle war Autovacuum abgeschaltet. Die drei Kataloge je Profil teilten sich dieselbe Tabelle mit anfangs 23.139 aktiven Findings in 1.001 Dateien. ↑ und ↓ bezeichnen zusätzliche inaktive IDs oberhalb bzw. unterhalb des ursprünglichen Bereichs.
+
+Die Simulation übernahm aus P8as.174 die Anzahlen der Neuanlagen, Verschiebungen, Entfernungen und betroffenen Dateien. Sie verteilte die Änderungen reihum auf die 2, 7 bzw. 42 Dateien mit den meisten aktiven Findings. Nachfolger erhielten an derselben Position eine neue ID. Neue Zeilen verwendeten einen um ein Zeichen gekürzten Ausdruck mit entsprechend versetzter Startspalte. So blieben die Quelldateien unverändert. Die historische Verteilung auf einzelne Tabellenblöcke ist unbekannt. Nach dem Schreiben erfolgte keine weitere Wartung.
+
+**Messung.** A verwendet den bisherigen Join mit `FETCH_BOTH`, J die Vorauswahl mit `EXISTS`, anschließend `LATERAL` und `FETCH_ASSOC`. Nach einem Aufwärmpaar folgten zwölf Paare in wechselnder Reihenfolge. Die Zeiten umfassen SQL, Übertragung und `SourceLocationSummary::inspect()` in Millisekunden. Die Ersparnis ist der Median der paarweisen Differenzen. Die Heap Fetches stammen aus sechs separaten Ausführungsplänen je Variante und Fall.
+
+| Dateien | Änderungen | A | J | Ersparnis | Heap Fetches J |
+|---|---:|---:|---:|---:|---:|
+| 1.025 | 0 | 45,59 | 39,57 | 5,81 | 0 |
+| 1.025 | 62 | 45,42 | 39,08 | 6,12 | 0 |
+| 1.025 | 471 | 45,04 | 40,46 | 4,60 | 5 |
+| 1.025 | 2.566 | 45,77 | 40,31 | 5,39 | 77 |
+| 50.000 ↑ | 0 | 51,03 | 40,20 | 11,39 | 0 |
+| 50.000 ↑ | 62 | 51,18 | 40,22 | 10,65 | 166 |
+| 50.000 ↑ | 471 | 52,03 | 40,41 | 11,27 | 1.204 |
+| 50.000 ↑ | 2.566 | 52,43 | 41,38 | 10,99 | 5.652 |
+| 50.000 ↓ | 0 | 52,60 | 42,13 | 10,61 | 0 |
+| 50.000 ↓ | 62 | 51,88 | 41,29 | 10,38 | 166 |
+| 50.000 ↓ | 471 | 51,45 | 41,67 | 9,91 | 1.204 |
+| 50.000 ↓ | 2.566 | 51,50 | 43,12 | 8,69 | 5.652 |
+
+**Pläne und Kontrollen.** A las die Findings sequenziell. J behielt bei allen Lasten den Index-Only-Scan für die Vorauswahl bei. Im kleinen Katalog prüfte J jede Datei einzeln, in den großen Katalogen las J den Index einmal und verband die aktiven Datei-IDs per Merge Join (↑) oder Hash Join (↓). Auch mit 5.652 Heap Fetches blieb J im Median schneller. Der einzige langsamere Einzelwert trat bei 50.000 ↓ und maximaler Last auf. Kumulierte Änderungen über mehrere Scans bleiben eine Grenze dieser Messung.
+
+Alle 288 gemessenen Aufrufe meldeten keine Abweichungen. In allen zwölf Fällen stimmten die fünf benannten Felder jeder Zeile, die Reihenfolge und die Kontrollauswertung mit 31 simulierten offenen und 16 erhaltenen Findings einschließlich der fünf Beispiele überein. Der Testserver wurde beendet. Die Anwendung verwendet weiterhin A.
+
+- [ ] P8as.176 · A und J auf einer isolierten Kopie im vollständigen Aufruf von `GenerationEditor::scanRequirementSummary()` vergleichen. Erzwungene Aktualisierung und Cache-Treffer getrennt messen, Ergebnis einschließlich Scan-Metadaten prüfen und über die Umstellung entscheiden.
